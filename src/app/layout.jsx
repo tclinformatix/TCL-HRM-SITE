@@ -15,7 +15,7 @@ export const metadata = {
     template: '%s | Tanvir Construction Limited HRM System',
     default: DEFAULT_PAGE_TITLE
   },
-  description: 'A fully responsive premium admin dashboard template, Real Estate Management Admin Template'
+  description: 'A fully responsive HRM Dashboard.'
 };
 const splashScreenStyles = `
 #splash-screen {

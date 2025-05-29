@@ -23,6 +23,46 @@ export const MENU_ITEMS = [{
     parentKey: 'dashboards'
   }]
 }, {
+  key: 'business-company',
+  label: 'Business & Company',
+  icon: 'ri:briefcase-2-line',
+  children: [{
+    key: 'industry',
+    label: 'Industry',
+    url: '/business-company/industry',
+    parentKey: 'business-company'
+  }, {
+    key: 'company-group',
+    label: 'Company Group',
+    url: '/business-company/company-group',
+    parentKey: 'business-company'
+  }, {
+    key: 'company',
+    label: 'Company',
+    url: '/business-company/company',
+    parentKey: 'business-company'
+  }, {
+    key: 'company-location',
+    label: 'Company Location',
+    url: '/business-company/company-location',
+    parentKey: 'business-company'
+  }]
+}, {
+  key: 'employees',
+  label: 'Employees',
+  icon: 'ri:team-line',
+  children: [{
+    key: 'list',
+    label: 'List',
+    url: '/employees/list',
+    parentKey: 'employees'
+  }, {
+    key: 'add',
+    label: 'Add Employee',
+    url: '/employees/add',
+    parentKey: 'employees'
+  }]
+}, {
   key: 'property',
   label: 'Property',
   icon: 'ri:community-line',
