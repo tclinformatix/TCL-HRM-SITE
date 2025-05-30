@@ -46,6 +46,31 @@ export const MENU_ITEMS = [{
     label: 'Company Location',
     url: '/business-company/company-location',
     parentKey: 'business-company'
+  }, {
+    key: 'company-department',
+    label: 'Company Department',
+    url: '/business-company/company-department',
+    parentKey: 'business-company'
+  }, {
+    key: 'designation',
+    label: 'Designation',
+    url: '/business-company/designation',
+    parentKey: 'business-company'
+  }, {
+    key: 'employee-id-settings',
+    label: 'Employee Id Settings',
+    url: '/business-company/employee-id-settings',
+    parentKey: 'business-company'
+  }, {
+    key: 'company-relationship',
+    label: 'Company Relationship',
+    url: '/business-company/company-relationship',
+    parentKey: 'business-company'
+  }, {
+    key: 'holiday',
+    label: 'Holiday',
+    url: '/business-company/holiday',
+    parentKey: 'business-company'
   }]
 }, {
   key: 'employees',
