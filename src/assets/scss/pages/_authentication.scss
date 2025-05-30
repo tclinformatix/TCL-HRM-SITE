@@ -4,7 +4,7 @@
 
 body {
      &.authentication-bg {
-          background: linear-gradient(90deg, hsla(205, 46%, 30%, 1) 0%, hsla(260, 29%, 36%, 1) 100%);
+          background: #eeeef3;
 
           .account-pages {
                align-items: center;
@@ -32,6 +32,12 @@ html[data-bs-theme="dark"] {
 
           .logo-light {
                display: block;
+          }
+     }
+
+     body {
+          &.authentication-bg {
+               background: #26262f;
           }
      }
 }

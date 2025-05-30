@@ -285,7 +285,7 @@ const SignUp = () => {
               </CardBody>
             </Card>
 
-            <p className="mb-0 text-center text-white">
+            <p className="mb-0 text-center">
               Already have an account?{' '}
               <Link
                 href="/auth/sign-in"

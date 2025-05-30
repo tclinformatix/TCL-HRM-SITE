@@ -296,7 +296,7 @@ const EmailVerification = () => {
                             </CardBody>
                         </Card>
 
-                        <p className="mb-0 text-center text-white">
+                        <p className="mb-0 text-center">
                             Back to{' '}
                             <Link
                                 href="/auth/sign-in"

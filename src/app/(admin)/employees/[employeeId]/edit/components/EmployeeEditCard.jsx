@@ -5,8 +5,121 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { Button, Card, CardBody, Col, Row } from 'react-bootstrap';
 
-const EmployeeEditCard = ({ employee }) => {
-    if (!employee) return null;
+const EmployeeEditCard = ({ formData, photoPreview, completedTabs, originalEmployee, companies = [], departments = [], designations = [], locations = [] }) => {
+    // Build full name from form data or fallback to original employee data
+    const getFullName = () => {
+        const parts = [
+            formData?.employee_first_name || originalEmployee?.employee_first_name,
+            formData?.employee_middle_name || originalEmployee?.employee_middle_name,
+            formData?.employee_last_name || originalEmployee?.employee_last_name
+        ].filter(Boolean);
+        return parts.length > 0 ? parts.join(' ') : originalEmployee?.employee_full_name || 'Employee Name';
+    };
+
+    // Get company name - More robust handling
+    const getCompanyName = () => {
+        const companyId = formData?.employee_company || originalEmployee?.employee_company;
+        if (companyId && Array.isArray(companies) && companies.length > 0) {
+            const company = companies.find(c => c.id && c.id.toString() === companyId.toString());
+            return company?.name || originalEmployee?.employee_company_name || 'To be assigned';
+        }
+        return originalEmployee?.employee_company_name || 'To be assigned';
+    };
+
+    // Get department name - More robust handling
+    const getDepartmentName = () => {
+        const departmentId = formData?.employee_department || originalEmployee?.employee_department;
+        if (departmentId && Array.isArray(departments) && departments.length > 0) {
+            const department = departments.find(d => d.id && d.id.toString() === departmentId.toString());
+            return department?.name || originalEmployee?.employee_department_name || 'To be assigned';
+        }
+        return originalEmployee?.employee_department_name || 'To be assigned';
+    };
+
+    // Get designation name - More robust handling
+    const getDesignationName = () => {
+        const designationId = formData?.employee_designation || originalEmployee?.employee_designation;
+        if (designationId && Array.isArray(designations) && designations.length > 0) {
+            const designation = designations.find(d => d.id && d.id.toString() === designationId.toString());
+            return designation?.title || originalEmployee?.employee_designation_name || 'To be assigned';
+        }
+        return originalEmployee?.employee_designation_name || 'To be assigned';
+    };
+
+    // Get appointment location name - More robust handling
+    const getAppointmentLocationName = () => {
+        const locationId = formData?.employee_appointment_location || originalEmployee?.employee_appointment_location;
+        if (locationId && Array.isArray(locations) && locations.length > 0) {
+            const location = locations.find(l => l.id && l.id.toString() === locationId.toString());
+            return location ? `${location.name} - ${location.location_type}` : 'Location assigned';
+        }
+        return 'Not assigned';
+    };
+
+    // Get working location name - More robust handling
+    const getWorkingLocationName = () => {
+        const locationId = formData?.employee_working_location || originalEmployee?.employee_working_location;
+        if (locationId && Array.isArray(locations) && locations.length > 0) {
+            const location = locations.find(l => l.id && l.id.toString() === locationId.toString());
+            return location ? `${location.name} - ${location.location_type}` : 'Location assigned';
+        }
+        return 'Not assigned';
+    };
+
+    // Calculate completion percentage
+    const getCompletionPercentage = () => {
+        const totalTabs = 8; // Updated to 8 tabs: basic, personal, contact, education, work_experience, nationality, medical, bank
+        const completedCount = Object.values(completedTabs || {}).filter(Boolean).length;
+        return Math.round((completedCount / totalTabs) * 100);
+    };
+
+    // Get tab status
+    const getTabStatus = (tabKey) => {
+        if (completedTabs?.[tabKey]) {
+            return { label: 'Complete', class: 'bg-success text-white' };
+        }
+        // Check if any fields are filled for this tab
+        const hasData = checkTabHasData(tabKey);
+        if (hasData) {
+            return { label: 'In Progress', class: 'bg-warning text-dark' };
+        }
+        return { label: 'Not Started', class: 'bg-danger text-white' };
+    };
+
+    const checkTabHasData = (tabKey) => {
+        if (!formData && !originalEmployee) return false;
+
+        // Combine form data with original employee data
+        const combinedData = { ...originalEmployee, ...formData };
+
+        switch (tabKey) {
+            case 'basic':
+                return !!(combinedData.employee_id || combinedData.employee_first_name || combinedData.employee_last_name);
+            case 'personal':
+                return !!(combinedData.employee_gender || combinedData.employee_fathers_name || combinedData.employee_date_of_birth ||
+                    combinedData.personal_information?.employee_gender || combinedData.personal_information?.employee_fathers_name);
+            case 'contact':
+                return !!(combinedData.employee_personal_contact_no || combinedData.employee_personal_email ||
+                    combinedData.contact_information?.employee_personal_contact_no || combinedData.contact_information?.employee_personal_email);
+            case 'education':
+                return !!(combinedData.employee_highest_achieved_degree || combinedData.employee_highest_achieving_institution_name ||
+                    combinedData.educational_information?.employee_highest_achieved_degree);
+            case 'work_experience':
+                return !!(combinedData.employee_previous_organization_name || combinedData.employee_previous_organization_designation ||
+                    combinedData.work_experience?.Employee_Previous_Organization_Name);
+            case 'nationality':
+                return !!(combinedData.employee_nationality || combinedData.employee_national_id ||
+                    combinedData.nationality_information?.employee_nationality);
+            case 'medical':
+                return !!(combinedData.asthma_history || combinedData.diabetes_history || combinedData.allergy_history ||
+                    combinedData.medical_history?.asthma_history);
+            case 'bank':
+                return !!(combinedData.bank_name || combinedData.account_number ||
+                    combinedData.bank_information?.bank_name);
+            default:
+                return false;
+        }
+    };
 
     const getStatusBadgeClass = (status) => {
         switch (status) {
@@ -17,37 +130,24 @@ const EmployeeEditCard = ({ employee }) => {
             case 'On Leave':
                 return 'bg-warning text-dark';
             case 'Resigned':
-                return 'bg-info text-white';
+                return 'bg-danger text-white';
             case 'Terminated':
                 return 'bg-danger text-white';
             case 'Retired':
-                return 'bg-dark text-white';
+                return 'bg-info text-white';
             default:
-                return 'bg-light text-dark';
+                return 'bg-success text-white';
         }
     };
 
-    // Calculate profile completion
-    const calculateProfileCompletion = () => {
-        let totalSections = 6; // Basic, Personal, Contact, Education, Nationality, Bank
-        let completedSections = 0;
-
-        // Check each section
-        if (employee.employee_first_name && employee.employee_last_name) completedSections++;
-        if (employee.personal_information?.employee_date_of_birth) completedSections++;
-        if (employee.contact_information?.employee_personal_email) completedSections++;
-        if (employee.educational_information?.employee_highest_achieved_degree) completedSections++;
-        if (employee.nationality_information?.employee_nationality) completedSections++;
-        if (employee.bank_information?.bank_name) completedSections++;
-
-        return Math.round((completedSections / totalSections) * 100);
-    };
-
-    // Calculate documents count
-    const calculateDocumentsCount = () => {
+    // Count uploaded files
+    const getDocumentCount = () => {
         let count = 0;
-        if (employee.educational_information) {
-            const eduInfo = employee.educational_information;
+        if (photoPreview || originalEmployee?.employee_photo) count++;
+
+        // Count existing documents from original employee
+        if (originalEmployee?.educational_information) {
+            const eduInfo = originalEmployee.educational_information;
             [
                 'employee_ssc_certificate',
                 'employee_hsc_certificate',
@@ -59,8 +159,9 @@ const EmployeeEditCard = ({ employee }) => {
                 if (eduInfo[cert]) count++;
             });
         }
-        if (employee.nationality_information) {
-            const natInfo = employee.nationality_information;
+
+        if (originalEmployee?.nationality_information) {
+            const natInfo = originalEmployee.nationality_information;
             [
                 'employee_national_id_scanned_copy',
                 'employee_passport_scanned_copy',
@@ -69,27 +170,39 @@ const EmployeeEditCard = ({ employee }) => {
                 if (natInfo[doc]) count++;
             });
         }
-        if (employee.work_experience?.employee_previous_organization_experience_certificate) {
+
+        if (originalEmployee?.work_experience?.employee_previous_organization_experience_certificate) {
             count++;
         }
+
         return count;
     };
 
-    const profileCompletion = calculateProfileCompletion();
-    const documentsCount = calculateDocumentsCount();
+    const employeeId = formData?.employee_id || originalEmployee?.employee_id;
+    const employeeStatus = formData?.employee_status || originalEmployee?.employee_status || 'Active';
 
     return (
         <Col xl={3} lg={12}>
             <Card className="overflow-hidden">
                 <CardBody>
                     <div className="customer-bg rounded position-relative">
-                        {employee.employee_photo ? (
+                        {photoPreview ? (
                             <Image
-                                src={employee.employee_photo}
+                                src={photoPreview}
                                 alt="employee"
                                 className="avatar-xl border border-light border-3 rounded-circle position-absolute top-100 start-0 translate-middle ms-5"
                                 width={80}
                                 height={80}
+                                style={{ objectFit: 'cover' }}
+                            />
+                        ) : originalEmployee?.employee_photo ? (
+                            <Image
+                                src={originalEmployee.employee_photo}
+                                alt="employee"
+                                className="avatar-xl border border-light border-3 rounded-circle position-absolute top-100 start-0 translate-middle ms-5"
+                                width={80}
+                                height={80}
+                                style={{ objectFit: 'cover' }}
                             />
                         ) : (
                             <div className="avatar-xl border border-light border-3 rounded-circle position-absolute top-100 start-0 translate-middle ms-5 bg-primary bg-opacity-10 d-flex align-items-center justify-content-center">
@@ -99,88 +212,172 @@ const EmployeeEditCard = ({ employee }) => {
                     </div>
                     <div className="mt-5 pt-3 ms-1">
                         <div className="d-flex justify-content-between align-items-center mb-3">
-                            <h4 className="mb-0 text-dark fw-semibold">{employee.employee_full_name || 'Unknown'}</h4>
+                            <h4 className="mb-0 text-dark fw-semibold">{getFullName()}</h4>
                             <div>
-                                <span className={`badge ${getStatusBadgeClass(employee.employee_status)} fs-12 px-2 py-1`}>
-                                    {employee.employee_status}
+                                <span className={`badge fs-12 px-2 py-1 ${getStatusBadgeClass(employeeStatus)}`}>
+                                    {employeeStatus}
                                 </span>
                             </div>
                         </div>
 
                         <p className="text-muted fw-medium fs-14 mb-1">
-                            <span className="text-dark me-1">Employee ID : </span> {employee.employee_id}
+                            <span className="text-dark me-1">Employee ID : </span> {employeeId || 'EMP-XXXX'}
                         </p>
                         <p className="text-muted fw-medium fs-14 mb-1">
-                            <span className="text-dark me-1">Department : </span> {employee.employee_department_name || 'Not assigned'}
+                            <span className="text-dark me-1">Department : </span> {getDepartmentName()}
                         </p>
                         <p className="text-muted fw-medium fs-14 mb-1">
-                            <span className="text-dark me-1">Designation : </span> {employee.employee_designation_name || 'Not assigned'}
+                            <span className="text-dark me-1">Designation : </span> {getDesignationName()}
                         </p>
                         <p className="text-muted fw-medium fs-14 mb-1">
-                            <span className="text-dark me-1">Company : </span> {employee.employee_company_name || 'Not assigned'}
+                            <span className="text-dark me-1">Company : </span> {getCompanyName()}
                         </p>
 
                         <Row className="mt-3 justify-content-between">
                             <Col lg={4}>
                                 <p className="fw-medium mb-2">Profile</p>
-                                <h5 className="mb-0 fw-semibold text-dark">{profileCompletion}%</h5>
+                                <h5 className="mb-0 fw-semibold text-dark">{getCompletionPercentage()}%</h5>
                             </Col>
                             <Col lg={4}>
                                 <p className="fw-medium mb-2">Documents</p>
-                                <h5 className="mb-0 fw-semibold text-dark">{documentsCount}</h5>
+                                <h5 className="mb-0 fw-semibold text-dark">{getDocumentCount()}</h5>
                             </Col>
                             <Col lg={4}>
                                 <p className="fw-medium mb-2">Status</p>
                                 <h5 className="mb-0 fw-semibold text-dark">
-                                    {employee.employee_joining_date ? 'Active' : 'New'}
+                                    {getCompletionPercentage() === 100 ? 'Complete' : 'Updating'}
                                 </h5>
                             </Col>
                         </Row>
 
-                        <h4 className="mt-3 fs-17">Information Status :</h4>
+                        <h4 className="mt-3 fs-17">Quick Info :</h4>
                         <div className="mt-3">
                             <div className="d-flex justify-content-between align-items-center mb-2">
                                 <span className="text-muted fs-14">Basic Information</span>
-                                <span className="badge bg-success text-white fs-11">Complete</span>
-                            </div>
-                            <div className="d-flex justify-content-between align-items-center mb-2">
-                                <span className="text-muted fs-14">Contact Information</span>
-                                <span className={`badge ${employee.contact_information ? 'bg-success text-white' : 'bg-warning text-dark'} fs-11`}>
-                                    {employee.contact_information ? 'Complete' : 'Incomplete'}
+                                <span className={`badge fs-11 ${getTabStatus('basic').class}`}>
+                                    {getTabStatus('basic').label}
                                 </span>
                             </div>
                             <div className="d-flex justify-content-between align-items-center mb-2">
                                 <span className="text-muted fs-14">Personal Information</span>
-                                <span className={`badge ${employee.personal_information ? 'bg-success text-white' : 'bg-danger text-white'} fs-11`}>
-                                    {employee.personal_information ? 'Complete' : 'Missing'}
+                                <span className={`badge fs-11 ${getTabStatus('personal').class}`}>
+                                    {getTabStatus('personal').label}
+                                </span>
+                            </div>
+                            <div className="d-flex justify-content-between align-items-center mb-2">
+                                <span className="text-muted fs-14">Contact Information</span>
+                                <span className={`badge fs-11 ${getTabStatus('contact').class}`}>
+                                    {getTabStatus('contact').label}
                                 </span>
                             </div>
                             <div className="d-flex justify-content-between align-items-center mb-2">
                                 <span className="text-muted fs-14">Educational Information</span>
-                                <span className={`badge ${employee.educational_information ? 'bg-success text-white' : 'bg-danger text-white'} fs-11`}>
-                                    {employee.educational_information ? 'Complete' : 'Missing'}
+                                <span className={`badge fs-11 ${getTabStatus('education').class}`}>
+                                    {getTabStatus('education').label}
+                                </span>
+                            </div>
+                            <div className="d-flex justify-content-between align-items-center mb-2">
+                                <span className="text-muted fs-14">Work Experience</span>
+                                <span className={`badge fs-11 ${getTabStatus('work_experience').class}`}>
+                                    {getTabStatus('work_experience').label}
+                                </span>
+                            </div>
+                            <div className="d-flex justify-content-between align-items-center mb-2">
+                                <span className="text-muted fs-14">Nationality Information</span>
+                                <span className={`badge fs-11 ${getTabStatus('nationality').class}`}>
+                                    {getTabStatus('nationality').label}
+                                </span>
+                            </div>
+                            <div className="d-flex justify-content-between align-items-center mb-2">
+                                <span className="text-muted fs-14">Medical & Legal</span>
+                                <span className={`badge fs-11 ${getTabStatus('medical').class}`}>
+                                    {getTabStatus('medical').label}
                                 </span>
                             </div>
                             <div className="d-flex justify-content-between align-items-center mb-2">
                                 <span className="text-muted fs-14">Bank Information</span>
-                                <span className={`badge ${employee.bank_information ? 'bg-success text-white' : 'bg-warning text-dark'} fs-11`}>
-                                    {employee.bank_information ? 'Complete' : 'Incomplete'}
+                                <span className={`badge fs-11 ${getTabStatus('bank').class}`}>
+                                    {getTabStatus('bank').label}
                                 </span>
+                            </div>
+                        </div>
+
+                        {/* Additional Info Section */}
+                        {(formData?.employee_personal_email || originalEmployee?.contact_information?.employee_personal_email ||
+                            formData?.employee_personal_contact_no || originalEmployee?.contact_information?.employee_personal_contact_no) && (
+                                <div className="mt-3">
+                                    <h4 className="fs-17">Contact Info :</h4>
+                                    <div className="mt-2">
+                                        {(formData?.employee_personal_email || originalEmployee?.contact_information?.employee_personal_email) && (
+                                            <p className="text-muted fw-medium fs-14 mb-1">
+                                                <IconifyIcon icon="solar:letter-broken" className="me-2" />
+                                                {formData?.employee_personal_email || originalEmployee?.contact_information?.employee_personal_email}
+                                            </p>
+                                        )}
+                                        {(formData?.employee_personal_contact_no || originalEmployee?.contact_information?.employee_personal_contact_no) && (
+                                            <p className="text-muted fw-medium fs-14 mb-1">
+                                                <IconifyIcon icon="solar:phone-broken" className="me-2" />
+                                                {formData?.employee_personal_contact_no || originalEmployee?.contact_information?.employee_personal_contact_no}
+                                            </p>
+                                        )}
+                                    </div>
+                                </div>
+                            )}
+
+                        {/* Location Info */}
+                        <div className="mt-3">
+                            <h4 className="fs-17">Location Info :</h4>
+                            <div className="mt-2">
+                                <p className="text-muted fw-medium fs-14 mb-1">
+                                    <span className="text-dark me-1">Appointment : </span> {getAppointmentLocationName()}
+                                </p>
+                                <p className="text-muted fw-medium fs-14 mb-1">
+                                    <span className="text-dark me-1">Working : </span> {getWorkingLocationName()}
+                                </p>
+                            </div>
+                        </div>
+
+                        {/* Additional Employee Details */}
+                        <div className="mt-3">
+                            <h4 className="fs-17">Employment Dates :</h4>
+                            <div className="mt-2">
+                                {(formData?.employee_hiring_date || originalEmployee?.employee_hiring_date) && (
+                                    <p className="text-muted fw-medium fs-14 mb-1">
+                                        <span className="text-dark me-1">Hiring Date : </span>
+                                        {new Date(formData?.employee_hiring_date || originalEmployee?.employee_hiring_date).toLocaleDateString()}
+                                    </p>
+                                )}
+                                {(formData?.employee_joining_date || originalEmployee?.employee_joining_date) && (
+                                    <p className="text-muted fw-medium fs-14 mb-1">
+                                        <span className="text-dark me-1">Joining Date : </span>
+                                        {new Date(formData?.employee_joining_date || originalEmployee?.employee_joining_date).toLocaleDateString()}
+                                    </p>
+                                )}
+                                {(formData?.employee_termination_date || originalEmployee?.employee_termination_date) && (
+                                    <p className="text-muted fw-medium fs-14 mb-1">
+                                        <span className="text-dark me-1">Termination Date : </span>
+                                        {new Date(formData?.employee_termination_date || originalEmployee?.employee_termination_date).toLocaleDateString()}
+                                    </p>
+                                )}
                             </div>
                         </div>
 
                         <div className="mt-4 pt-3 border-top">
                             <div className="d-grid gap-2">
-                                <Link href={`/employees/${employee.employee_id}`}>
+                                <Link href={`/employees/${employeeId}`}>
                                     <Button variant="outline-primary" size="sm" className="w-100">
                                         <IconifyIcon icon="solar:eye-broken" className="me-1" />
                                         View Profile
                                     </Button>
                                 </Link>
-                                <Button variant="outline-secondary" size="sm">
-                                    <IconifyIcon icon="solar:printer-broken" className="me-1" />
-                                    Print Profile
-                                </Button>
+                                <div className="text-center mt-2">
+                                    <small className="text-muted">
+                                        {getCompletionPercentage() === 100
+                                            ? 'All sections completed! Employee profile is up to date.'
+                                            : `Update remaining sections to complete profile (${getCompletionPercentage()}% done)`
+                                        }
+                                    </small>
+                                </div>
                             </div>
                         </div>
                     </div>

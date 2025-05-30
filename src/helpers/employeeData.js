@@ -1,7 +1,15 @@
 // helpers/employeeData.js
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || 'http://127.0.0.1:8000';
-const token = localStorage.getItem('access_token') || '';
+
+// Helper function to get authorization headers
+const getAuthHeaders = () => {
+    const token = localStorage.getItem('access_token');
+    return {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${token}`
+    };
+};
 
 /**
  * Fetch all employees from the API
@@ -11,11 +19,7 @@ export const getAllEmployees = async () => {
     try {
         const response = await fetch(`${API_BASE_URL}/api/employee/employees/fetch-all/`, {
             method: 'GET',
-            headers: {
-                'Content-Type': 'application/json',
-                // Add authentication headers if needed
-                'Authorization': `Bearer ${token}`,
-            },
+            headers: getAuthHeaders(),
         });
 
         if (!response.ok) {
@@ -26,8 +30,7 @@ export const getAllEmployees = async () => {
         return data;
     } catch (error) {
         console.error('Error fetching employees:', error);
-        // Return empty array or mock data for development
-        return getMockEmployeeData();
+        return [];
     }
 };
 
@@ -40,11 +43,7 @@ export const getEmployeeById = async (employeeId) => {
     try {
         const response = await fetch(`${API_BASE_URL}/api/employee/employees/${employeeId}/fetch-employee/`, {
             method: 'GET',
-            headers: {
-                'Content-Type': 'application/json',
-                // Add authentication headers if needed
-                'Authorization': `Bearer ${token}`,
-            },
+            headers: getAuthHeaders(),
         });
 
         if (!response.ok) {
@@ -68,11 +67,7 @@ export const getEmployeeDetailById = async (employeeId) => {
     try {
         const response = await fetch(`${API_BASE_URL}/api/employee/employees/${employeeId}/fetch-employee-detail/`, {
             method: 'GET',
-            headers: {
-                'Content-Type': 'application/json',
-                // Add authentication headers if needed
-                'Authorization': `Bearer ${token}`,
-            },
+            headers: getAuthHeaders(),
         });
 
         if (!response.ok) {
@@ -83,30 +78,70 @@ export const getEmployeeDetailById = async (employeeId) => {
         return data;
     } catch (error) {
         console.error('Error fetching employee details:', error);
-        // Return mock detailed data for development
-        return getMockEmployeeDetailData(employeeId);
+        throw error;
     }
 };
 
 /**
- * Create new employee
- * @param {Object} employeeData - Employee data to create
- * @returns {Promise<Object>} Created employee data
+ * Get employee current work schedule
+ * @param {string} employeeId - Employee ID
+ * @returns {Promise<Object|null>} Work schedule data or null if not found
  */
-export const createEmployee = async (employeeData) => {
+export const getEmployeeWorkSchedule = async (employeeId) => {
     try {
-        const response = await fetch(`${API_BASE_URL}/api/employee/employees/create/`, {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                // Add authentication headers if needed
-                'Authorization': `Bearer ${token}`,
-            },
-            body: JSON.stringify(employeeData),
+        const response = await fetch(`${API_BASE_URL}/api/employee/employee-work-schedule/${employeeId}/current/`, {
+            method: 'GET',
+            headers: getAuthHeaders(),
         });
 
         if (!response.ok) {
-            throw new Error(`HTTP error! status: ${response.status}`);
+            if (response.status === 404) {
+                return null; // No schedule found
+            }
+            throw new Error(`Failed to fetch work schedule: ${response.status}`);
+        }
+
+        return await response.json();
+    } catch (error) {
+        console.error('Error fetching work schedule:', error);
+        throw error;
+    }
+};
+
+/**
+ * Create new employee with file upload support
+ * @param {Object} employeeData - Employee data to create
+ * @param {File} photoFile - Employee photo file (optional)
+ * @returns {Promise<Object>} Created employee data
+ */
+export const createEmployee = async (employeeData, photoFile = null) => {
+    try {
+        const formData = new FormData();
+
+        // Append all employee data
+        Object.keys(employeeData).forEach(key => {
+            if (employeeData[key] !== null && employeeData[key] !== '' && employeeData[key] !== undefined) {
+                formData.append(key, employeeData[key]);
+            }
+        });
+
+        // Append photo if provided
+        if (photoFile) {
+            formData.append('employee_photo', photoFile);
+        }
+
+        const token = localStorage.getItem('access_token');
+        const response = await fetch(`${API_BASE_URL}/api/employee/employees/create/`, {
+            method: 'POST',
+            headers: {
+                'Authorization': `Bearer ${token}`,
+            },
+            body: formData,
+        });
+
+        if (!response.ok) {
+            const errorData = await response.json();
+            throw new Error(errorData.error || 'Failed to create employee');
         }
 
         const data = await response.json();
@@ -118,25 +153,40 @@ export const createEmployee = async (employeeData) => {
 };
 
 /**
- * Update employee
+ * Update employee with file upload support
  * @param {string} employeeId - Employee ID
  * @param {Object} employeeData - Updated employee data
+ * @param {File} photoFile - Employee photo file (optional)
  * @returns {Promise<Object>} Updated employee data
  */
-export const updateEmployee = async (employeeId, employeeData) => {
+export const updateEmployee = async (employeeId, employeeData, photoFile = null) => {
     try {
+        const formData = new FormData();
+
+        // Append all employee data
+        Object.keys(employeeData).forEach(key => {
+            if (employeeData[key] !== null && employeeData[key] !== '' && employeeData[key] !== undefined) {
+                formData.append(key, employeeData[key]);
+            }
+        });
+
+        // Append photo if provided
+        if (photoFile) {
+            formData.append('employee_photo', photoFile);
+        }
+
+        const token = localStorage.getItem('access_token');
         const response = await fetch(`${API_BASE_URL}/api/employee/employees/${employeeId}/update/`, {
             method: 'PUT',
             headers: {
-                'Content-Type': 'application/json',
-                // Add authentication headers if needed
                 'Authorization': `Bearer ${token}`,
             },
-            body: JSON.stringify(employeeData),
+            body: formData,
         });
 
         if (!response.ok) {
-            throw new Error(`HTTP error! status: ${response.status}`);
+            const errorData = await response.json();
+            throw new Error(errorData.error || 'Failed to update employee');
         }
 
         const data = await response.json();
@@ -156,11 +206,7 @@ export const deleteEmployee = async (employeeId) => {
     try {
         const response = await fetch(`${API_BASE_URL}/api/employee/employees/${employeeId}/delete/`, {
             method: 'DELETE',
-            headers: {
-                'Content-Type': 'application/json',
-                // Add authentication headers if needed
-                'Authorization': `Bearer ${token}`,
-            },
+            headers: getAuthHeaders(),
         });
 
         if (!response.ok) {
@@ -174,22 +220,18 @@ export const deleteEmployee = async (employeeId) => {
     }
 };
 
-// Add these functions to your existing employeeData.js file:
-
 // ============== PERSONAL INFORMATION ==============
 export const createEmployeePersonalInfo = async (personalData) => {
     try {
         const response = await fetch(`${API_BASE_URL}/api/employee/employee-personal-info/create/`, {
             method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'Authorization': `Bearer ${token}`,
-            },
+            headers: getAuthHeaders(),
             body: JSON.stringify(personalData),
         });
 
         if (!response.ok) {
-            throw new Error(`HTTP error! status: ${response.status}`);
+            const errorData = await response.json();
+            throw new Error(errorData.error || 'Failed to create personal info');
         }
 
         return await response.json();
@@ -203,15 +245,13 @@ export const updateEmployeePersonalInfo = async (employeeId, personalData) => {
     try {
         const response = await fetch(`${API_BASE_URL}/api/employee/employee-personal-info/${employeeId}/update/`, {
             method: 'PUT',
-            headers: {
-                'Content-Type': 'application/json',
-                'Authorization': `Bearer ${token}`,
-            },
+            headers: getAuthHeaders(),
             body: JSON.stringify(personalData),
         });
 
         if (!response.ok) {
-            throw new Error(`HTTP error! status: ${response.status}`);
+            const errorData = await response.json();
+            throw new Error(errorData.error || 'Failed to update personal info');
         }
 
         return await response.json();
@@ -226,15 +266,13 @@ export const createEmployeeContactInfo = async (contactData) => {
     try {
         const response = await fetch(`${API_BASE_URL}/api/employee/employee-contact-info/create/`, {
             method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'Authorization': `Bearer ${token}`,
-            },
+            headers: getAuthHeaders(),
             body: JSON.stringify(contactData),
         });
 
         if (!response.ok) {
-            throw new Error(`HTTP error! status: ${response.status}`);
+            const errorData = await response.json();
+            throw new Error(errorData.error || 'Failed to create contact info');
         }
 
         return await response.json();
@@ -248,15 +286,13 @@ export const updateEmployeeContactInfo = async (employeeId, contactData) => {
     try {
         const response = await fetch(`${API_BASE_URL}/api/employee/employee-contact-info/${employeeId}/update/`, {
             method: 'PUT',
-            headers: {
-                'Content-Type': 'application/json',
-                'Authorization': `Bearer ${token}`,
-            },
+            headers: getAuthHeaders(),
             body: JSON.stringify(contactData),
         });
 
         if (!response.ok) {
-            throw new Error(`HTTP error! status: ${response.status}`);
+            const errorData = await response.json();
+            throw new Error(errorData.error || 'Failed to update contact info');
         }
 
         return await response.json();
@@ -267,19 +303,36 @@ export const updateEmployeeContactInfo = async (employeeId, contactData) => {
 };
 
 // ============== EDUCATIONAL INFORMATION ==============
-export const createEmployeeEducationalInfo = async (educationalData) => {
+export const createEmployeeEducationalInfo = async (educationalData, certificateFiles = {}) => {
     try {
+        const formData = new FormData();
+
+        // Append all educational data
+        Object.keys(educationalData).forEach(key => {
+            if (educationalData[key] !== null && educationalData[key] !== '' && educationalData[key] !== undefined) {
+                formData.append(key, educationalData[key]);
+            }
+        });
+
+        // Append certificate files
+        Object.keys(certificateFiles).forEach(key => {
+            if (certificateFiles[key]) {
+                formData.append(key, certificateFiles[key]);
+            }
+        });
+
+        const token = localStorage.getItem('access_token');
         const response = await fetch(`${API_BASE_URL}/api/employee/employee-educational-info/create/`, {
             method: 'POST',
             headers: {
-                'Content-Type': 'application/json',
                 'Authorization': `Bearer ${token}`,
             },
-            body: JSON.stringify(educationalData),
+            body: formData,
         });
 
         if (!response.ok) {
-            throw new Error(`HTTP error! status: ${response.status}`);
+            const errorData = await response.json();
+            throw new Error(errorData.error || 'Failed to create educational info');
         }
 
         return await response.json();
@@ -289,19 +342,36 @@ export const createEmployeeEducationalInfo = async (educationalData) => {
     }
 };
 
-export const updateEmployeeEducationalInfo = async (employeeId, educationalData) => {
+export const updateEmployeeEducationalInfo = async (employeeId, educationalData, certificateFiles = {}) => {
     try {
+        const formData = new FormData();
+
+        // Append all educational data
+        Object.keys(educationalData).forEach(key => {
+            if (educationalData[key] !== null && educationalData[key] !== '' && educationalData[key] !== undefined) {
+                formData.append(key, educationalData[key]);
+            }
+        });
+
+        // Append certificate files
+        Object.keys(certificateFiles).forEach(key => {
+            if (certificateFiles[key]) {
+                formData.append(key, certificateFiles[key]);
+            }
+        });
+
+        const token = localStorage.getItem('access_token');
         const response = await fetch(`${API_BASE_URL}/api/employee/employee-educational-info/${employeeId}/update/`, {
             method: 'PUT',
             headers: {
-                'Content-Type': 'application/json',
                 'Authorization': `Bearer ${token}`,
             },
-            body: JSON.stringify(educationalData),
+            body: formData,
         });
 
         if (!response.ok) {
-            throw new Error(`HTTP error! status: ${response.status}`);
+            const errorData = await response.json();
+            throw new Error(errorData.error || 'Failed to update educational info');
         }
 
         return await response.json();
@@ -311,20 +381,112 @@ export const updateEmployeeEducationalInfo = async (employeeId, educationalData)
     }
 };
 
-// ============== NATIONALITY INFORMATION ==============
-export const createEmployeeNationalityInfo = async (nationalityData) => {
+// ============== WORK EXPERIENCE ==============
+export const createEmployeeWorkExperience = async (workExperienceData, certificateFile = null) => {
     try {
-        const response = await fetch(`${API_BASE_URL}/api/employee/employee-nationality-info/create/`, {
+        const formData = new FormData();
+
+        // Append all work experience data
+        Object.keys(workExperienceData).forEach(key => {
+            if (workExperienceData[key] !== null && workExperienceData[key] !== '' && workExperienceData[key] !== undefined) {
+                formData.append(key, workExperienceData[key]);
+            }
+        });
+
+        // Append experience certificate if provided
+        if (certificateFile) {
+            formData.append('employee_previous_organization_experience_certificate', certificateFile);
+        }
+
+        const token = localStorage.getItem('access_token');
+        const response = await fetch(`${API_BASE_URL}/api/employee/employee-work-experience/create/`, {
             method: 'POST',
             headers: {
-                'Content-Type': 'application/json',
                 'Authorization': `Bearer ${token}`,
             },
-            body: JSON.stringify(nationalityData),
+            body: formData,
         });
 
         if (!response.ok) {
-            throw new Error(`HTTP error! status: ${response.status}`);
+            const errorData = await response.json();
+            throw new Error(errorData.error || 'Failed to create work experience');
+        }
+
+        return await response.json();
+    } catch (error) {
+        console.error('Error creating work experience:', error);
+        throw error;
+    }
+};
+
+export const updateEmployeeWorkExperience = async (employeeId, workExperienceData, certificateFile = null) => {
+    try {
+        const formData = new FormData();
+
+        // Append all work experience data
+        Object.keys(workExperienceData).forEach(key => {
+            if (workExperienceData[key] !== null && workExperienceData[key] !== '' && workExperienceData[key] !== undefined) {
+                formData.append(key, workExperienceData[key]);
+            }
+        });
+
+        // Append experience certificate if provided
+        if (certificateFile) {
+            formData.append('employee_previous_organization_experience_certificate', certificateFile);
+        }
+
+        const token = localStorage.getItem('access_token');
+        const response = await fetch(`${API_BASE_URL}/api/employee/employee-work-experience/${employeeId}/update/`, {
+            method: 'PUT',
+            headers: {
+                'Authorization': `Bearer ${token}`,
+            },
+            body: formData,
+        });
+
+        if (!response.ok) {
+            const errorData = await response.json();
+            throw new Error(errorData.error || 'Failed to update work experience');
+        }
+
+        return await response.json();
+    } catch (error) {
+        console.error('Error updating work experience:', error);
+        throw error;
+    }
+};
+
+// ============== NATIONALITY INFORMATION ==============
+export const createEmployeeNationalityInfo = async (nationalityData, documentFiles = {}) => {
+    try {
+        const formData = new FormData();
+
+        // Append all nationality data
+        Object.keys(nationalityData).forEach(key => {
+            if (nationalityData[key] !== null && nationalityData[key] !== '' && nationalityData[key] !== undefined) {
+                formData.append(key, nationalityData[key]);
+            }
+        });
+
+        // Append document files
+        Object.keys(documentFiles).forEach(key => {
+            if (documentFiles[key]) {
+                formData.append(key, documentFiles[key]);
+            }
+        });
+
+        const token = localStorage.getItem('access_token');
+        const response = await fetch(`${API_BASE_URL}/api/employee/employee-nationality-info/create/`, {
+            method: 'POST',
+            headers: {
+                'Authorization': `Bearer ${token}`,
+            },
+            body: formData,
+        });
+
+        if (!response.ok) {
+            const errorData = await response.json();
+            throw new Error(errorData.error || 'Failed to create nationality info');
         }
 
         return await response.json();
@@ -334,19 +496,36 @@ export const createEmployeeNationalityInfo = async (nationalityData) => {
     }
 };
 
-export const updateEmployeeNationalityInfo = async (employeeId, nationalityData) => {
+export const updateEmployeeNationalityInfo = async (employeeId, nationalityData, documentFiles = {}) => {
     try {
+        const formData = new FormData();
+
+        // Append all nationality data
+        Object.keys(nationalityData).forEach(key => {
+            if (nationalityData[key] !== null && nationalityData[key] !== '' && nationalityData[key] !== undefined) {
+                formData.append(key, nationalityData[key]);
+            }
+        });
+
+        // Append document files
+        Object.keys(documentFiles).forEach(key => {
+            if (documentFiles[key]) {
+                formData.append(key, documentFiles[key]);
+            }
+        });
+
+        const token = localStorage.getItem('access_token');
         const response = await fetch(`${API_BASE_URL}/api/employee/employee-nationality-info/${employeeId}/update/`, {
             method: 'PUT',
             headers: {
-                'Content-Type': 'application/json',
                 'Authorization': `Bearer ${token}`,
             },
-            body: JSON.stringify(nationalityData),
+            body: formData,
         });
 
         if (!response.ok) {
-            throw new Error(`HTTP error! status: ${response.status}`);
+            const errorData = await response.json();
+            throw new Error(errorData.error || 'Failed to update nationality info');
         }
 
         return await response.json();
@@ -361,15 +540,13 @@ export const createEmployeeBankInfo = async (bankData) => {
     try {
         const response = await fetch(`${API_BASE_URL}/api/employee/employee-bank-info/create/`, {
             method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'Authorization': `Bearer ${token}`,
-            },
+            headers: getAuthHeaders(),
             body: JSON.stringify(bankData),
         });
 
         if (!response.ok) {
-            throw new Error(`HTTP error! status: ${response.status}`);
+            const errorData = await response.json();
+            throw new Error(errorData.error || 'Failed to create bank info');
         }
 
         return await response.json();
@@ -383,15 +560,13 @@ export const updateEmployeeBankInfo = async (employeeId, bankData) => {
     try {
         const response = await fetch(`${API_BASE_URL}/api/employee/employee-bank-info/${employeeId}/update/`, {
             method: 'PUT',
-            headers: {
-                'Content-Type': 'application/json',
-                'Authorization': `Bearer ${token}`,
-            },
+            headers: getAuthHeaders(),
             body: JSON.stringify(bankData),
         });
 
         if (!response.ok) {
-            throw new Error(`HTTP error! status: ${response.status}`);
+            const errorData = await response.json();
+            throw new Error(errorData.error || 'Failed to update bank info');
         }
 
         return await response.json();
@@ -406,15 +581,13 @@ export const createEmployeeMedicalHistory = async (medicalData) => {
     try {
         const response = await fetch(`${API_BASE_URL}/api/employee/employee-medical-history/create/`, {
             method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'Authorization': `Bearer ${token}`,
-            },
+            headers: getAuthHeaders(),
             body: JSON.stringify(medicalData),
         });
 
         if (!response.ok) {
-            throw new Error(`HTTP error! status: ${response.status}`);
+            const errorData = await response.json();
+            throw new Error(errorData.error || 'Failed to create medical history');
         }
 
         return await response.json();
@@ -424,20 +597,38 @@ export const createEmployeeMedicalHistory = async (medicalData) => {
     }
 };
 
+export const updateEmployeeMedicalHistory = async (employeeId, medicalData) => {
+    try {
+        const response = await fetch(`${API_BASE_URL}/api/employee/employee-medical-history/${employeeId}/update/`, {
+            method: 'PUT',
+            headers: getAuthHeaders(),
+            body: JSON.stringify(medicalData),
+        });
+
+        if (!response.ok) {
+            const errorData = await response.json();
+            throw new Error(errorData.error || 'Failed to update medical history');
+        }
+
+        return await response.json();
+    } catch (error) {
+        console.error('Error updating medical history:', error);
+        throw error;
+    }
+};
+
 // ============== POLICE CASE INFORMATION ==============
 export const createEmployeePoliceCaseInfo = async (policeCaseData) => {
     try {
         const response = await fetch(`${API_BASE_URL}/api/employee/employee-police-case-info/create/`, {
             method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'Authorization': `Bearer ${token}`,
-            },
+            headers: getAuthHeaders(),
             body: JSON.stringify(policeCaseData),
         });
 
         if (!response.ok) {
-            throw new Error(`HTTP error! status: ${response.status}`);
+            const errorData = await response.json();
+            throw new Error(errorData.error || 'Failed to create police case info');
         }
 
         return await response.json();
@@ -447,184 +638,22 @@ export const createEmployeePoliceCaseInfo = async (policeCaseData) => {
     }
 };
 
-/**
- * Mock employee data for development/testing
- * @returns {Array} Mock employee data
- */
-// const getMockEmployeeData = () => {
-//     return [
-//         {
-//             employee_id: "EMP001",
-//             employee_full_name: "John Michael Smith",
-//             employee_first_name: "John",
-//             employee_middle_name: "Michael",
-//             employee_last_name: "Smith",
-//             employee_company_name: "TechCorp Solutions",
-//             employee_department_name: "Software Development",
-//             employee_designation_name: "Senior Developer",
-//             employee_status: "Active",
-//             employee_photo: "/images/employees/emp001.jpg",
-//             employee_hiring_date: "2023-01-15",
-//             employee_joining_date: "2023-02-01",
-//             contact_information: {
-//                 employee_personal_contact_no: "+1234567890",
-//                 employee_personal_email: "john.smith@email.com"
-//             }
-//         },
-//         {
-//             employee_id: "EMP002",
-//             employee_full_name: "Sarah Johnson",
-//             employee_first_name: "Sarah",
-//             employee_last_name: "Johnson",
-//             employee_company_name: "TechCorp Solutions",
-//             employee_department_name: "Human Resources",
-//             employee_designation_name: "HR Manager",
-//             employee_status: "Active",
-//             employee_photo: null,
-//             employee_hiring_date: "2022-08-10",
-//             employee_joining_date: "2022-09-01",
-//             contact_information: {
-//                 employee_personal_contact_no: "+1234567891",
-//                 employee_personal_email: "sarah.johnson@email.com"
-//             }
-//         },
-//         {
-//             employee_id: "EMP003",
-//             employee_full_name: "David Brown",
-//             employee_first_name: "David",
-//             employee_last_name: "Brown",
-//             employee_company_name: "TechCorp Solutions",
-//             employee_department_name: "Marketing",
-//             employee_designation_name: "Marketing Executive",
-//             employee_status: "On Leave",
-//             employee_photo: "/images/employees/emp003.jpg",
-//             employee_hiring_date: "2023-03-20",
-//             employee_joining_date: "2023-04-01",
-//             contact_information: {
-//                 employee_personal_contact_no: "+1234567892",
-//                 employee_personal_email: "david.brown@email.com"
-//             }
-//         },
-//         {
-//             employee_id: "EMP004",
-//             employee_full_name: "Lisa Anderson",
-//             employee_first_name: "Lisa",
-//             employee_last_name: "Anderson",
-//             employee_company_name: "TechCorp Solutions",
-//             employee_department_name: "Finance",
-//             employee_designation_name: "Financial Analyst",
-//             employee_status: "Inactive",
-//             employee_photo: null,
-//             employee_hiring_date: "2021-11-05",
-//             employee_joining_date: "2021-12-01",
-//             contact_information: {
-//                 employee_personal_contact_no: "+1234567893",
-//                 employee_personal_email: "lisa.anderson@email.com"
-//             }
-//         }
-//     ];
-// };
+export const updateEmployeePoliceCaseInfo = async (employeeId, policeCaseData) => {
+    try {
+        const response = await fetch(`${API_BASE_URL}/api/employee/employee-police-case-info/${employeeId}/update/`, {
+            method: 'PUT',
+            headers: getAuthHeaders(),
+            body: JSON.stringify(policeCaseData),
+        });
 
-// /**
-//  * Mock detailed employee data for development/testing
-//  * @param {string} employeeId - Employee ID
-//  * @returns {Object} Mock detailed employee data
-//  */
-// const getMockEmployeeDetailData = (employeeId) => {
-//     return {
-//         // Basic Information
-//         employee_id: employeeId || "EMP001",
-//         employee_full_name: "John Michael Smith",
-//         employee_first_name: "John",
-//         employee_middle_name: "Michael",
-//         employee_last_name: "Smith",
-//         employee_company_name: "TechCorp Solutions",
-//         employee_department_name: "Software Development",
-//         employee_designation_name: "Senior Developer",
-//         employee_status: "Active",
-//         employee_photo: "/images/employees/emp001.jpg",
-//         employee_hiring_date: "2023-01-15",
-//         employee_joining_date: "2023-02-01",
-//         employee_termination_date: null,
+        if (!response.ok) {
+            const errorData = await response.json();
+            throw new Error(errorData.error || 'Failed to update police case info');
+        }
 
-//         // Personal Information
-//         personal_information: {
-//             employee_gender: "male",
-//             employee_fathers_name: "Robert Smith",
-//             employee_mothers_name: "Mary Smith",
-//             employee_marital_status: "Married",
-//             employee_spouse_name: "Jane Smith",
-//             employee_blood_group: "A+",
-//             employee_date_of_birth: "1990-05-15"
-//         },
-
-//         // Contact Information
-//         contact_information: {
-//             employee_personal_contact_no: "+1234567890",
-//             employee_alternative_contact_no: "+1234567891",
-//             employee_office_contact_no: "+1234567892",
-//             employee_personal_email: "john.smith@email.com",
-//             employee_office_email: "john.smith@techcorp.com",
-//             employee_present_address: "123 Main Street, Downtown, City, State 12345",
-//             employee_permanent_address: "456 Oak Avenue, Hometown, State 67890"
-//         },
-
-//         // Educational Information
-//         educational_information: {
-//             employee_highest_achieved_degree: "Bachelor",
-//             employee_highest_achieving_institution_name: "State University",
-//             employee_ssc_certificate: "/documents/ssc_cert.pdf",
-//             employee_hsc_certificate: "/documents/hsc_cert.pdf",
-//             employee_bachelor_certificate: "/documents/bachelor_cert.pdf",
-//             employee_master_certificate: null,
-//             employee_phd_certificate: null
-//         },
-
-//         // Work Experience
-//         work_experience: {
-//             Employee_Previous_Organization_Name: "Previous Tech Company",
-//             employee_previous_organization_designation: "Junior Developer",
-//             employee_previous_organization_joining_date: "2021-06-01",
-//             employee_previous_organization_leaving_date: "2022-12-31",
-//             employee_previous_organization_experience_certificate: "/documents/experience_cert.pdf"
-//         },
-
-//         // Nationality Information
-//         nationality_information: {
-//             employee_nationality: "American",
-//             employee_national_id: "123456789",
-//             employee_national_id_scanned_copy: "/documents/national_id.pdf",
-//             employee_passport_number: "A12345678",
-//             employee_passport_scanned_copy: "/documents/passport.pdf",
-//             employe_ssn: "123-45-6789",
-//             employee_other_nationality_document: null
-//         },
-
-//         // Medical History
-//         medical_history: {
-//             asthma_history: false,
-//             diabetes_history: false,
-//             heart_disease_history: false,
-//             epilepsy_history: false,
-//             kidney_disease_history: false,
-//             blood_pressure_history: false,
-//             allergy_history: "No known allergies"
-//         },
-
-//         // Police Case Information
-//         police_case_information: {
-//             police_case_history: false,
-//             police_case_description: null
-//         },
-
-//         // Bank Information
-//         bank_information: {
-//             bank_name: "First National Bank",
-//             branch_name: "Downtown Branch",
-//             bank_address: "789 Bank Street, Financial District, City, State 12345",
-//             account_holder_name: "John Michael Smith",
-//             account_number: "1234567890123456",
-//             account_type: "Salary"
-//         }
-//     };
-// };
+        return await response.json();
+    } catch (error) {
+        console.error('Error updating police case info:', error);
+        throw error;
+    }
+};

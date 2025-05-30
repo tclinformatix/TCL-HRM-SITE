@@ -1,24 +1,192 @@
-import FileUpload from '@/components/FileUpload';
+'use client';
+
 import PageTitle from '@/components/PageTitle';
 import EmployeeAddCard from './components/EmployeeAddCard';
 import AddEmployee from './components/AddEmployee';
-import { Col, Row } from 'react-bootstrap';
-
-export const metadata = {
-  title: 'Add Employee'
-};
+import { Col, Row, Alert } from 'react-bootstrap';
+import { useState, useEffect } from 'react';
 
 const EmployeeAddPage = () => {
+  const [formData, setFormData] = useState({});
+  const [photoPreview, setPhotoPreview] = useState('');
+  const [completedTabs, setCompletedTabs] = useState({});
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState('');
+
+  // Dropdown data states
+  const [companies, setCompanies] = useState([]);
+  const [departments, setDepartments] = useState([]);
+  const [designations, setDesignations] = useState([]);
+  const [locations, setLocations] = useState([]);
+
+  // API Configuration
+  const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || 'http://127.0.0.1:8000';
+  const API_TOKEN = localStorage.getItem('access_token') || '';
+
+  // Fetch dropdown data on component mount
+  useEffect(() => {
+    fetchDropdownData();
+  }, []);
+
+  const fetchDropdownData = async () => {
+    try {
+      setIsLoading(true);
+      setError('');
+
+      const headers = {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${API_TOKEN}`
+      };
+
+      // Fetch all dropdown data concurrently
+      const [companiesRes, departmentsRes, designationsRes, locationsRes] = await Promise.all([
+        fetch(`${API_BASE_URL}/api/business_company/company/fetch-all/`, { headers }),
+        fetch(`${API_BASE_URL}/api/business_company/company-department/fetch-all/`, { headers }),
+        fetch(`${API_BASE_URL}/api/business_company/company-designation/fetch-all/`, { headers }),
+        fetch(`${API_BASE_URL}/api/business_company/company-location/fetch-all/`, { headers })
+      ]);
+
+      // Process companies
+      if (companiesRes.ok) {
+        const companiesData = await companiesRes.json();
+        console.log('Fetched companies:', companiesData);
+        setCompanies(Array.isArray(companiesData) ? companiesData : []);
+      } else {
+        console.error('Failed to fetch companies:', companiesRes.status, companiesRes.statusText);
+        throw new Error(`Failed to fetch companies: ${companiesRes.status}`);
+      }
+
+      // Process departments
+      if (departmentsRes.ok) {
+        const departmentsData = await departmentsRes.json();
+        console.log('Fetched departments:', departmentsData);
+        setDepartments(Array.isArray(departmentsData) ? departmentsData : []);
+      } else {
+        console.error('Failed to fetch departments:', departmentsRes.status, departmentsRes.statusText);
+        throw new Error(`Failed to fetch departments: ${departmentsRes.status}`);
+      }
+
+      // Process designations
+      if (designationsRes.ok) {
+        const designationsData = await designationsRes.json();
+        console.log('Fetched designations:', designationsData);
+        setDesignations(Array.isArray(designationsData) ? designationsData : []);
+      } else {
+        console.error('Failed to fetch designations:', designationsRes.status, designationsRes.statusText);
+        throw new Error(`Failed to fetch designations: ${designationsRes.status}`);
+      }
+
+      // Process locations
+      if (locationsRes.ok) {
+        const locationsData = await locationsRes.json();
+        console.log('Fetched locations:', locationsData);
+        setLocations(Array.isArray(locationsData) ? locationsData : []);
+      } else {
+        console.error('Failed to fetch locations:', locationsRes.status, locationsRes.statusText);
+        throw new Error(`Failed to fetch locations: ${locationsRes.status}`);
+      }
+
+    } catch (error) {
+      console.error('Error fetching dropdown data:', error);
+      setError(`Failed to load form data: ${error.message}. Please check your connection and try refreshing the page.`);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  // Retry function for failed requests
+  const handleRetry = () => {
+    fetchDropdownData();
+  };
+
   return (
     <>
       <PageTitle title="Add Employee" subName="Employee Management" />
-      <Row>
-        <EmployeeAddCard />
-        <Col xl={9} lg={12}>
-          <FileUpload title="Add Employee Photo" />
-          <AddEmployee />
-        </Col>
-      </Row>
+
+      {/* Loading State */}
+      {isLoading && (
+        <Row>
+          <Col lg={12}>
+            <Alert variant="info" className="d-flex align-items-center">
+              <div className="spinner-border spinner-border-sm me-2" role="status" />
+              Loading form data...
+            </Alert>
+          </Col>
+        </Row>
+      )}
+
+      {/* Error State */}
+      {error && !isLoading && (
+        <Row>
+          <Col lg={12}>
+            <Alert variant="danger" className="d-flex justify-content-between align-items-center">
+              <div>
+                <strong>Error:</strong> {error}
+              </div>
+              <button
+                className="btn btn-outline-danger btn-sm"
+                onClick={handleRetry}
+              >
+                Retry
+              </button>
+            </Alert>
+          </Col>
+        </Row>
+      )}
+
+      {/* Main Content - Only show when not loading and no error */}
+      {!isLoading && !error && (
+        <Row>
+          <EmployeeAddCard
+            formData={formData}
+            photoPreview={photoPreview}
+            completedTabs={completedTabs}
+            companies={companies}
+            departments={departments}
+            designations={designations}
+            locations={locations} // Now properly passed
+          />
+          <Col xl={9} lg={12}>
+            <AddEmployee
+              setFormData={setFormData}
+              setPhotoPreview={setPhotoPreview}
+              setCompletedTabs={setCompletedTabs}
+              companies={companies}
+              departments={departments}
+              designations={designations}
+              locations={locations}
+            />
+          </Col>
+        </Row>
+      )}
+
+      {/* Fallback Content - Show basic form even if dropdown data fails */}
+      {!isLoading && error && (
+        <Row>
+          <Col xl={3} lg={12}>
+            <div className="card">
+              <div className="card-body text-center">
+                <div className="avatar-xl bg-light rounded-circle mx-auto mb-3 d-flex align-items-center justify-content-center">
+                  <i className="fas fa-user text-muted" style={{ fontSize: '2rem' }}></i>
+                </div>
+                <h5>New Employee</h5>
+                <p className="text-muted">Form data loading failed</p>
+              </div>
+            </div>
+          </Col>
+          <Col xl={9} lg={12}>
+            <div className="card">
+              <div className="card-body">
+                <h4>Employee Form Unavailable</h4>
+                <p>There was an error loading the employee form. Please check your connection and try again.</p>
+                <button className="btn btn-primary" onClick={handleRetry}>
+                  Retry Loading Form
+                </button>
+              </div>
+            </div>
+          </Col>
+        </Row>
+      )}
     </>
   );
 };

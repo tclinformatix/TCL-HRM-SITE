@@ -1355,7 +1355,7 @@ const CompanyManagementPage = () => {
                 </Modal.Footer>
             </Modal>
 
-            {/* Edit Company Modal */}
+            {/* Edit Company Modal - Same structure as Add modal */}
             <Modal show={showEditModal} onHide={() => setShowEditModal(false)} size="xl" centered>
                 <Modal.Header closeButton>
                     <Modal.Title>
@@ -1812,8 +1812,8 @@ const CompanyManagementPage = () => {
                 </Modal.Footer>
             </Modal>
 
-            {/* View Company Modal */}
-            <Modal show={showViewModal} onHide={() => setShowViewModal(false)} size="lg" centered>
+            {/* View Company Modal - Complete Details */}
+            <Modal show={showViewModal} onHide={() => setShowViewModal(false)} size="xl" centered>
                 <Modal.Header closeButton>
                     <Modal.Title>
                         <IconifyIcon icon="solar:eye-broken" className="me-2" />
@@ -1836,96 +1836,182 @@ const CompanyManagementPage = () => {
                                 </div>
                             )}
 
-                            <Row>
-                                <Col md={6}>
-                                    <div className="mb-3">
-                                        <label className="form-label fw-semibold">Company Name</label>
-                                        <p className="text-muted mb-0">{selectedCompany.name}</p>
-                                    </div>
-                                </Col>
-                                <Col md={6}>
-                                    <div className="mb-3">
-                                        <label className="form-label fw-semibold">Legal Name</label>
-                                        <p className="text-muted mb-0">{selectedCompany.legal_name || 'Not provided'}</p>
-                                    </div>
-                                </Col>
-                            </Row>
+                            <Tabs defaultActiveKey="basic" className="mb-3">
+                                <Tab eventKey="basic" title="Basic Information">
+                                    <Row>
+                                        <Col md={6}>
+                                            <div className="mb-3">
+                                                <label className="form-label fw-semibold">Company Name</label>
+                                                <p className="text-muted mb-0">{selectedCompany.name}</p>
+                                            </div>
+                                        </Col>
+                                        <Col md={6}>
+                                            <div className="mb-3">
+                                                <label className="form-label fw-semibold">Legal Name</label>
+                                                <p className="text-muted mb-0">{selectedCompany.legal_name || 'Not provided'}</p>
+                                            </div>
+                                        </Col>
+                                    </Row>
 
-                            <Row>
-                                <Col md={6}>
-                                    <div className="mb-3">
-                                        <label className="form-label fw-semibold">Company Type</label>
-                                        <p className="mb-0">
-                                            <span className="badge bg-info bg-opacity-10 text-info fs-12 px-2 py-1">
-                                                {COMPANY_TYPES.find(t => t.value === selectedCompany.company_type)?.label || selectedCompany.company_type}
-                                            </span>
-                                        </p>
-                                    </div>
-                                </Col>
-                                <Col md={6}>
-                                    <div className="mb-3">
-                                        <label className="form-label fw-semibold">Status</label>
-                                        <p className="mb-0">
-                                            <span className={`badge ${getStatusBadgeClass(selectedCompany.status)} fs-12 px-2 py-1`}>
-                                                {STATUS_CHOICES.find(s => s.value === selectedCompany.status)?.label || selectedCompany.status}
-                                            </span>
-                                        </p>
-                                    </div>
-                                </Col>
-                            </Row>
+                                    <Row>
+                                        <Col md={6}>
+                                            <div className="mb-3">
+                                                <label className="form-label fw-semibold">Trading Name</label>
+                                                <p className="text-muted mb-0">{selectedCompany.trading_name || 'Not provided'}</p>
+                                            </div>
+                                        </Col>
+                                        <Col md={6}>
+                                            <div className="mb-3">
+                                                <label className="form-label fw-semibold">Short Name</label>
+                                                <p className="text-muted mb-0">{selectedCompany.short_name || 'Not provided'}</p>
+                                            </div>
+                                        </Col>
+                                    </Row>
 
-                            <Row>
-                                <Col md={6}>
-                                    <div className="mb-3">
-                                        <label className="form-label fw-semibold">Email</label>
-                                        <p className="text-muted mb-0">{selectedCompany.email || 'Not provided'}</p>
-                                    </div>
-                                </Col>
-                                <Col md={6}>
-                                    <div className="mb-3">
-                                        <label className="form-label fw-semibold">Phone</label>
-                                        <p className="text-muted mb-0">{selectedCompany.phone || 'Not provided'}</p>
-                                    </div>
-                                </Col>
-                            </Row>
+                                    <Row>
+                                        <Col md={6}>
+                                            <div className="mb-3">
+                                                <label className="form-label fw-semibold">Company Type</label>
+                                                <p className="mb-0">
+                                                    <span className="badge bg-info bg-opacity-10 text-info fs-12 px-2 py-1">
+                                                        {COMPANY_TYPES.find(t => t.value === selectedCompany.company_type)?.label || selectedCompany.company_type}
+                                                    </span>
+                                                </p>
+                                            </div>
+                                        </Col>
+                                        <Col md={6}>
+                                            <div className="mb-3">
+                                                <label className="form-label fw-semibold">Status</label>
+                                                <p className="mb-0">
+                                                    <span className={`badge ${getStatusBadgeClass(selectedCompany.status)} fs-12 px-2 py-1`}>
+                                                        {STATUS_CHOICES.find(s => s.value === selectedCompany.status)?.label || selectedCompany.status}
+                                                    </span>
+                                                </p>
+                                            </div>
+                                        </Col>
+                                    </Row>
 
-                            <Row>
-                                <Col md={6}>
-                                    <div className="mb-3">
-                                        <label className="form-label fw-semibold">City</label>
-                                        <p className="text-muted mb-0">{selectedCompany.city || 'Not provided'}</p>
-                                    </div>
-                                </Col>
-                                <Col md={6}>
-                                    <div className="mb-3">
-                                        <label className="form-label fw-semibold">Country</label>
-                                        <p className="text-muted mb-0">
-                                            {selectedCompany.country ?
-                                                COUNTRIES.find(c => c.code === selectedCompany.country)?.name || selectedCompany.country
-                                                : 'Not provided'
-                                            }
-                                        </p>
-                                    </div>
-                                </Col>
-                            </Row>
+                                    <Row>
+                                        <Col md={6}>
+                                            <div className="mb-3">
+                                                <label className="form-label fw-semibold">Registration Number</label>
+                                                <p className="text-muted mb-0">{selectedCompany.registration_number || 'Not provided'}</p>
+                                            </div>
+                                        </Col>
+                                        <Col md={6}>
+                                            <div className="mb-3">
+                                                <label className="form-label fw-semibold">Tax ID</label>
+                                                <p className="text-muted mb-0">{selectedCompany.tax_id || 'Not provided'}</p>
+                                            </div>
+                                        </Col>
+                                    </Row>
 
-                            <Row>
-                                <Col md={6}>
+                                    <Row>
+                                        <Col md={6}>
+                                            <div className="mb-3">
+                                                <label className="form-label fw-semibold">Employee ID Prefix</label>
+                                                <p className="text-muted mb-0">{selectedCompany.employee_id_prefix || 'Not provided'}</p>
+                                            </div>
+                                        </Col>
+                                        <Col md={6}>
+                                            <div className="mb-3">
+                                                <label className="form-label fw-semibold">Company Group</label>
+                                                <p className="text-muted mb-0">
+                                                    {selectedCompany.company_group_name || 'Not assigned to any group'}
+                                                </p>
+                                            </div>
+                                        </Col>
+                                    </Row>
+
+                                    <Row>
+                                        <Col md={6}>
+                                            <div className="mb-3">
+                                                <label className="form-label fw-semibold">Founded Date</label>
+                                                <p className="text-muted mb-0">
+                                                    {selectedCompany.founded_date ?
+                                                        new Date(selectedCompany.founded_date).toLocaleDateString('en-US', {
+                                                            day: '2-digit',
+                                                            month: 'long',
+                                                            year: 'numeric'
+                                                        }) :
+                                                        'Not provided'
+                                                    }
+                                                </p>
+                                            </div>
+                                        </Col>
+                                        <Col md={6}>
+                                            <div className="mb-3">
+                                                <label className="form-label fw-semibold">Parent Company</label>
+                                                <p className="mb-0">
+                                                    <span className={`badge ${selectedCompany.is_parent_company ? 'bg-success' : 'bg-secondary'} fs-12 px-2 py-1`}>
+                                                        {selectedCompany.is_parent_company ? 'Yes' : 'No'}
+                                                    </span>
+                                                </p>
+                                            </div>
+                                        </Col>
+                                    </Row>
+                                </Tab>
+
+                                <Tab eventKey="contact" title="Contact & Address">
+                                    <Row>
+                                        <Col md={6}>
+                                            <div className="mb-3">
+                                                <label className="form-label fw-semibold">Email</label>
+                                                <p className="text-muted mb-0">{selectedCompany.email || 'Not provided'}</p>
+                                            </div>
+                                        </Col>
+                                        <Col md={6}>
+                                            <div className="mb-3">
+                                                <label className="form-label fw-semibold">Phone</label>
+                                                <p className="text-muted mb-0">{selectedCompany.phone || 'Not provided'}</p>
+                                            </div>
+                                        </Col>
+                                    </Row>
+                                    <Row>
+                                        <Col md={6}>
+                                            <div className="mb-3">
+                                                <label className="form-label fw-semibold">City</label>
+                                                <p className="text-muted mb-0">{selectedCompany.city || 'Not provided'}</p>
+                                            </div>
+                                        </Col>
+                                        <Col md={6}>
+                                            <div className="mb-3">
+                                                <label className="form-label fw-semibold">State/Province</label>
+                                                <p className="text-muted mb-0">{selectedCompany.state_province || 'Not provided'}</p>
+                                            </div>
+                                        </Col>
+                                    </Row>
+
+                                    <Row>
+                                        <Col md={6}>
+                                            <div className="mb-3">
+                                                <label className="form-label fw-semibold">Postal Code</label>
+                                                <p className="text-muted mb-0">{selectedCompany.postal_code || 'Not provided'}</p>
+                                            </div>
+                                        </Col>
+                                        <Col md={6}>
+                                            <div className="mb-3">
+                                                <label className="form-label fw-semibold">Country</label>
+                                                <p className="text-muted mb-0">
+                                                    {selectedCompany.country ?
+                                                        COUNTRIES.find(c => c.code === selectedCompany.country)?.name || selectedCompany.country
+                                                        : 'Not provided'
+                                                    }
+                                                </p>
+                                            </div>
+                                        </Col>
+                                    </Row>
+
                                     <div className="mb-3">
-                                        <label className="form-label fw-semibold">Founded Date</label>
-                                        <p className="text-muted mb-0">
-                                            {selectedCompany.founded_date ?
-                                                new Date(selectedCompany.founded_date).toLocaleDateString('en-US', {
-                                                    day: '2-digit',
-                                                    month: 'long',
-                                                    year: 'numeric'
-                                                }) :
-                                                'Not provided'
-                                            }
-                                        </p>
+                                        <label className="form-label fw-semibold">Address Line 1</label>
+                                        <p className="text-muted mb-0">{selectedCompany.address_line1 || 'Not provided'}</p>
                                     </div>
-                                </Col>
-                                <Col md={6}>
+
+                                    <div className="mb-3">
+                                        <label className="form-label fw-semibold">Address Line 2</label>
+                                        <p className="text-muted mb-0">{selectedCompany.address_line2 || 'Not provided'}</p>
+                                    </div>
+
                                     <div className="mb-3">
                                         <label className="form-label fw-semibold">Website</label>
                                         <p className="mb-0">
@@ -1943,22 +2029,56 @@ const CompanyManagementPage = () => {
                                             )}
                                         </p>
                                     </div>
-                                </Col>
-                            </Row>
 
-                            {selectedCompany.description && (
-                                <div className="mb-3">
-                                    <label className="form-label fw-semibold">Description</label>
-                                    <p className="text-muted mb-0">{selectedCompany.description}</p>
-                                </div>
-                            )}
 
-                            {selectedCompany.tag_line && (
-                                <div className="mb-3">
-                                    <label className="form-label fw-semibold">Tag Line</label>
-                                    <p className="text-muted mb-0 fst-italic">"{selectedCompany.tag_line}"</p>
-                                </div>
-                            )}
+                                </Tab>
+
+                                <Tab eventKey="details" title="Business Details">
+                                    {selectedCompany.tag_line && (
+                                        <div className="mb-3">
+                                            <label className="form-label fw-semibold">Tag Line</label>
+                                            <p className="text-muted mb-0 fst-italic">"{selectedCompany.tag_line}"</p>
+                                        </div>
+                                    )}
+
+                                    {selectedCompany.description && (
+                                        <div className="mb-3">
+                                            <label className="form-label fw-semibold">Description</label>
+                                            <p className="text-muted mb-0">{selectedCompany.description}</p>
+                                        </div>
+                                    )}
+
+                                    {selectedCompany.mission_statement && (
+                                        <div className="mb-3">
+                                            <label className="form-label fw-semibold">Mission Statement</label>
+                                            <p className="text-muted mb-0">{selectedCompany.mission_statement}</p>
+                                        </div>
+                                    )}
+
+                                    {selectedCompany.vision_statement && (
+                                        <div className="mb-3">
+                                            <label className="form-label fw-semibold">Vision Statement</label>
+                                            <p className="text-muted mb-0">{selectedCompany.vision_statement}</p>
+                                        </div>
+                                    )}
+
+                                    {selectedCompany.industries && selectedCompany.industries.length > 0 && (
+                                        <div className="mb-3">
+                                            <label className="form-label fw-semibold">Industries</label>
+                                            <div className="d-flex flex-wrap gap-2">
+                                                {selectedCompany.industries.map(industryId => {
+                                                    const industry = industries.find(ind => ind.id === industryId);
+                                                    return industry ? (
+                                                        <span key={industryId} className="badge bg-primary bg-opacity-10 text-primary fs-12 px-2 py-1">
+                                                            {industry.name}
+                                                        </span>
+                                                    ) : null;
+                                                })}
+                                            </div>
+                                        </div>
+                                    )}
+                                </Tab>
+                            </Tabs>
                         </div>
                     )}
                 </Modal.Body>

@@ -203,6 +203,30 @@ const CompanyRelationshipManagementPage = () => {
         setShowAddModal(true);
     };
 
+    const formatDateForInput = (dateString) => {
+        if (!dateString) return '';
+
+        try {
+            // Create date object from the string
+            const date = new Date(dateString);
+
+            // Check if date is valid
+            if (isNaN(date.getTime())) {
+                return '';
+            }
+
+            // Format as YYYY-MM-DD for HTML date input
+            const year = date.getFullYear();
+            const month = String(date.getMonth() + 1).padStart(2, '0');
+            const day = String(date.getDate()).padStart(2, '0');
+
+            return `${year}-${month}-${day}`;
+        } catch (error) {
+            console.error('Error formatting date:', error);
+            return '';
+        }
+    };
+
     const handleEditClick = (relationship) => {
         setSelectedRelationship(relationship);
         setFormData({
@@ -210,8 +234,8 @@ const CompanyRelationshipManagementPage = () => {
             to_company: relationship.to_company || '',
             relationship_type: relationship.relationship_type || 'PARTNER',
             ownership_percentage: relationship.ownership_percentage || '',
-            start_date: relationship.start_date || '',
-            end_date: relationship.end_date || '',
+            start_date: formatDateForInput(relationship.start_date),
+            end_date: formatDateForInput(relationship.end_date),
             description: relationship.description || ''
         });
         setFormErrors({});

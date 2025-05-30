@@ -88,20 +88,6 @@ const SignIn = () => {
                       />
                     </div>
 
-                    <div className="mb-3">
-                      <div className="form-check">
-                        <input
-                          type="checkbox"
-                          className="form-check-input"
-                          id="checkbox-signin"
-                          disabled={loading}
-                        />
-                        <label className="form-check-label" htmlFor="checkbox-signin">
-                          Remember me
-                        </label>
-                      </div>
-                    </div>
-
                     <div className="mb-1 text-center d-grid">
                       <Button
                         variant="danger"
@@ -124,7 +110,7 @@ const SignIn = () => {
               </CardBody>
             </Card>
 
-            <p className="mb-0 text-center text-white">
+            <p className="mb-0 text-center">
               New here?{' '}
               <Link
                 href="/auth/sign-up"

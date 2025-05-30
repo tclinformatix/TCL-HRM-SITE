@@ -1,10 +1,9 @@
 'use client';
 
-import FileUpload from '@/components/FileUpload';
 import PageTitle from '@/components/PageTitle';
 import EmployeeEditCard from './components/EmployeeEditCard';
 import EditEmployee from './components/EditEmployee';
-import { Col, Row, Card, CardBody } from 'react-bootstrap';
+import { Col, Row, Alert } from 'react-bootstrap';
 import { useState, useEffect } from 'react';
 import { useParams } from 'next/navigation';
 import { getEmployeeDetailById } from '@/helpers/employeeData';
@@ -13,28 +12,121 @@ import IconifyIcon from '@/components/wrappers/IconifyIcon';
 const EmployeeEditPage = () => {
     const params = useParams();
     const employeeId = params.employeeId;
-    const [employeeData, setEmployeeData] = useState(null);
-    const [loading, setLoading] = useState(true);
-    const [error, setError] = useState(null);
 
+    // Main employee data state
+    const [originalEmployee, setOriginalEmployee] = useState(null);
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState('');
+
+    // Shared state between form and preview card (like in AddEmployee)
+    const [formData, setFormData] = useState({});
+    const [photoPreview, setPhotoPreview] = useState('');
+    const [completedTabs, setCompletedTabs] = useState({});
+
+    // Dropdown data states
+    const [companies, setCompanies] = useState([]);
+    const [departments, setDepartments] = useState([]);
+    const [designations, setDesignations] = useState([]);
+    const [locations, setLocations] = useState([]);
+
+    // API Configuration
+    const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || 'http://127.0.0.1:8000';
+    const API_TOKEN = localStorage.getItem('access_token') || '';
+
+    // Fetch employee data and dropdown data on component mount
     useEffect(() => {
         if (employeeId) {
-            fetchEmployeeData();
+            fetchAllData();
         }
     }, [employeeId]);
 
-    const fetchEmployeeData = async () => {
+    const fetchAllData = async () => {
         try {
             setLoading(true);
-            setError(null);
-            const data = await getEmployeeDetailById(employeeId);
-            setEmployeeData(data);
+            setError('');
+
+            const headers = {
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${API_TOKEN}`
+            };
+
+            // Fetch employee data and dropdown data concurrently
+            const [employeeRes, companiesRes, departmentsRes, designationsRes, locationsRes] = await Promise.all([
+                getEmployeeDetailById(employeeId),
+                fetch(`${API_BASE_URL}/api/business_company/company/fetch-all/`, { headers }),
+                fetch(`${API_BASE_URL}/api/business_company/company-department/fetch-all/`, { headers }),
+                fetch(`${API_BASE_URL}/api/business_company/company-designation/fetch-all/`, { headers }),
+                fetch(`${API_BASE_URL}/api/business_company/company-location/fetch-all/`, { headers })
+            ]);
+
+            // Set employee data
+            console.log('Fetched employee data:', employeeRes);
+            setOriginalEmployee(employeeRes);
+
+            // Process companies
+            if (companiesRes.ok) {
+                const companiesData = await companiesRes.json();
+                console.log('Fetched companies:', companiesData);
+                setCompanies(Array.isArray(companiesData) ? companiesData : []);
+            } else {
+                console.error('Failed to fetch companies:', companiesRes.status, companiesRes.statusText);
+                throw new Error(`Failed to fetch companies: ${companiesRes.status}`);
+            }
+
+            // Process departments
+            if (departmentsRes.ok) {
+                const departmentsData = await departmentsRes.json();
+                console.log('Fetched departments:', departmentsData);
+                setDepartments(Array.isArray(departmentsData) ? departmentsData : []);
+            } else {
+                console.error('Failed to fetch departments:', departmentsRes.status, departmentsRes.statusText);
+                throw new Error(`Failed to fetch departments: ${departmentsRes.status}`);
+            }
+
+            // Process designations
+            if (designationsRes.ok) {
+                const designationsData = await designationsRes.json();
+                console.log('Fetched designations:', designationsData);
+                setDesignations(Array.isArray(designationsData) ? designationsData : []);
+            } else {
+                console.error('Failed to fetch designations:', designationsRes.status, designationsRes.statusText);
+                throw new Error(`Failed to fetch designations: ${designationsRes.status}`);
+            }
+
+            // Process locations
+            if (locationsRes.ok) {
+                const locationsData = await locationsRes.json();
+                console.log('Fetched locations:', locationsData);
+                setLocations(Array.isArray(locationsData) ? locationsData : []);
+            } else {
+                console.error('Failed to fetch locations:', locationsRes.status, locationsRes.statusText);
+                throw new Error(`Failed to fetch locations: ${locationsRes.status}`);
+            }
+
         } catch (error) {
-            console.error('Error fetching employee data:', error);
-            setError(error.message);
+            console.error('Error fetching data:', error);
+            setError(`Failed to load employee data: ${error.message}. Please check your connection and try refreshing the page.`);
         } finally {
             setLoading(false);
         }
+    };
+
+    // Retry function for failed requests
+    const handleRetry = () => {
+        fetchAllData();
+    };
+
+    // Get employee name for page title
+    const getEmployeeName = () => {
+        if (!originalEmployee) return 'Employee';
+
+        const nameParts = [
+            originalEmployee.employee_first_name,
+            originalEmployee.employee_middle_name,
+            originalEmployee.employee_last_name
+        ].filter(Boolean);
+
+        return nameParts.length > 0 ? nameParts.join(' ') : 'Employee';
     };
 
     if (loading) {
@@ -43,16 +135,10 @@ const EmployeeEditPage = () => {
                 <PageTitle title="Edit Employee" subName="Employee Management" />
                 <Row>
                     <Col xl={12}>
-                        <Card>
-                            <CardBody className="text-center py-5">
-                                <div className="d-flex justify-content-center align-items-center">
-                                    <div className="spinner-border text-primary" role="status">
-                                        <span className="visually-hidden">Loading...</span>
-                                    </div>
-                                    <span className="ms-2">Loading employee data...</span>
-                                </div>
-                            </CardBody>
-                        </Card>
+                        <Alert variant="info" className="d-flex align-items-center">
+                            <div className="spinner-border spinner-border-sm me-2" role="status" />
+                            Loading employee data and form options...
+                        </Alert>
                     </Col>
                 </Row>
             </>
@@ -65,39 +151,34 @@ const EmployeeEditPage = () => {
                 <PageTitle title="Edit Employee" subName="Employee Management" />
                 <Row>
                     <Col xl={12}>
-                        <Card>
-                            <CardBody className="text-center py-5">
-                                <IconifyIcon icon="solar:danger-circle-broken" className="fs-48 text-danger mb-3" />
-                                <h5 className="text-danger">Error Loading Employee</h5>
-                                <p className="text-muted mb-3">{error}</p>
-                                <button
-                                    className="btn btn-primary"
-                                    onClick={fetchEmployeeData}
-                                >
-                                    <IconifyIcon icon="solar:refresh-broken" className="me-1" />
-                                    Try Again
-                                </button>
-                            </CardBody>
-                        </Card>
+                        <Alert variant="danger" className="d-flex justify-content-between align-items-center">
+                            <div>
+                                <IconifyIcon icon="solar:danger-circle-broken" className="me-2" />
+                                <strong>Error:</strong> {error}
+                            </div>
+                            <button
+                                className="btn btn-outline-danger btn-sm"
+                                onClick={handleRetry}
+                            >
+                                Retry
+                            </button>
+                        </Alert>
                     </Col>
                 </Row>
             </>
         );
     }
 
-    if (!employeeData) {
+    if (!originalEmployee) {
         return (
             <>
                 <PageTitle title="Edit Employee" subName="Employee Management" />
                 <Row>
                     <Col xl={12}>
-                        <Card>
-                            <CardBody className="text-center py-5">
-                                <IconifyIcon icon="solar:user-broken" className="fs-48 text-muted mb-3" />
-                                <h5 className="text-muted">Employee Not Found</h5>
-                                <p className="text-muted mb-0">The employee with ID "{employeeId}" could not be found.</p>
-                            </CardBody>
-                        </Card>
+                        <Alert variant="warning">
+                            <IconifyIcon icon="solar:user-broken" className="me-2" />
+                            <strong>Employee Not Found:</strong> The employee with ID "{employeeId}" could not be found.
+                        </Alert>
                     </Col>
                 </Row>
             </>
@@ -106,12 +187,31 @@ const EmployeeEditPage = () => {
 
     return (
         <>
-            <PageTitle title={`Edit Employee - ${employeeData.employee_full_name}`} subName="Employee Management" />
+            <PageTitle title={`Edit Employee - ${getEmployeeName()}`} subName="Employee Management" />
+
+            {/* Main Content */}
             <Row>
-                <EmployeeEditCard employee={employeeData} />
+                <EmployeeEditCard
+                    formData={formData}
+                    photoPreview={photoPreview}
+                    completedTabs={completedTabs}
+                    originalEmployee={originalEmployee}
+                    companies={companies}
+                    departments={departments}
+                    designations={designations}
+                    locations={locations}
+                />
                 <Col xl={9} lg={12}>
-                    <FileUpload title="Update Employee Photo" />
-                    <EditEmployee employee={employeeData} onUpdate={fetchEmployeeData} />
+                    <EditEmployee
+                        originalEmployee={originalEmployee}
+                        setFormData={setFormData}
+                        setPhotoPreview={setPhotoPreview}
+                        setCompletedTabs={setCompletedTabs}
+                        companies={companies}
+                        departments={departments}
+                        designations={designations}
+                        locations={locations}
+                    />
                 </Col>
             </Row>
         </>

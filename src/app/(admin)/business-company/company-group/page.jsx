@@ -23,6 +23,7 @@ const CompanyGroupManagementPage = () => {
     const [showViewModal, setShowViewModal] = useState(false);
 
     // Form states
+    const [selectedCompany, setSelectedCompany] = useState([]);
     const [selectedCompanyGroup, setSelectedCompanyGroup] = useState(null);
     const [formData, setFormData] = useState({
         name: '',
@@ -57,6 +58,23 @@ const CompanyGroupManagementPage = () => {
         fetchCompanyGroups();
     }, []);
 
+    const fetchCompanies = async (id) => {
+        try {
+            const response = await fetch(`${API_BASE_URL}/api/business_company/company/fetch-all/`, {
+                method: 'GET',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${API_TOKEN}`,
+                },
+            });
+            const data = await response.json();
+            setSelectedCompany(data.filter(company => company.company_group === id));
+        } catch (error) {
+            console.error(error);
+            showAlert('Failed to fetch companies', 'danger');
+        }
+    }
+
     // API Functions
     const fetchCompanyGroups = async () => {
         try {
@@ -72,6 +90,7 @@ const CompanyGroupManagementPage = () => {
             if (response.ok) {
                 const data = await response.json();
                 setCompanyGroups(data);
+                fetchCompanies(data[0].id); // Fetch companies for the first group
             } else {
                 throw new Error('Failed to fetch company groups');
             }
@@ -409,10 +428,13 @@ const CompanyGroupManagementPage = () => {
                         <CardHeader className="border-bottom">
                             <div className="d-flex justify-content-between align-items-center mb-3">
                                 <CardTitle as={'h4'} className="mb-0">Company Group List</CardTitle>
-                                <Button variant="primary" size="sm" onClick={handleAddClick}>
-                                    <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
-                                    Add Company Group
-                                </Button>
+                                {/* Only show Add button if company groups length is not 1 */}
+                                {companyGroups.length !== 1 && (
+                                    <Button variant="primary" size="sm" onClick={handleAddClick}>
+                                        <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
+                                        Add Company Group
+                                    </Button>
+                                )}
                             </div>
 
                             {/* Search */}
@@ -471,10 +493,12 @@ const CompanyGroupManagementPage = () => {
                                             Clear Filters
                                         </Button>
                                     ) : (
-                                        <Button variant="primary" onClick={handleAddClick}>
-                                            <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
-                                            Add Company Group
-                                        </Button>
+                                        companyGroups.length !== 1 && (
+                                            <Button variant="primary" onClick={handleAddClick}>
+                                                <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
+                                                Add Company Group
+                                            </Button>
+                                        )
                                     )}
                                 </div>
                             ) : (
@@ -487,7 +511,7 @@ const CompanyGroupManagementPage = () => {
                                                 <th>Description</th>
                                                 <th>Headquarters</th>
                                                 <th>Founded</th>
-                                                <th>Companies</th>
+                                                <th>Total Companies</th>
                                                 <th>Website</th>
                                                 <th style={{ width: '120px' }}>Actions</th>
                                             </tr>
@@ -555,9 +579,14 @@ const CompanyGroupManagementPage = () => {
                                                         }
                                                     </td>
                                                     <td>
-                                                        <Badge bg="info" className="fs-12">
-                                                            {group.company_count || 0} Companies
-                                                        </Badge>
+                                                        <div className="d-flex flex-column align-items-center">
+                                                            <span className="fs-20 fw-bold text-primary">
+                                                                {selectedCompany.length || 0}
+                                                            </span>
+                                                            <span className="fs-12 text-muted">
+                                                                {(selectedCompany.length || 0) === 1 ? 'Company' : 'Companies'}
+                                                            </span>
+                                                        </div>
                                                     </td>
                                                     <td>
                                                         {group.website ? (
@@ -1088,9 +1117,14 @@ const CompanyGroupManagementPage = () => {
                                     <div className="mb-3">
                                         <label className="form-label fw-semibold">Total Companies</label>
                                         <p className="mb-0">
-                                            <Badge bg="info" className="fs-12">
-                                                {selectedCompanyGroup.company_count || 0} Companies
-                                            </Badge>
+                                            <div className="d-flex align-items-center">
+                                                <span className="fs-20 fw-bold text-primary me-2">
+                                                    {selectedCompany.length || 0}
+                                                </span>
+                                                <span className="text-muted">
+                                                    {(selectedCompany.length || 0) === 1 ? 'Company' : 'Companies'}
+                                                </span>
+                                            </div>
                                         </p>
                                     </div>
                                 </Col>
@@ -1176,7 +1210,7 @@ const CompanyGroupManagementPage = () => {
                                     <div>
                                         <h6 className="mb-1">{selectedCompanyGroup.name}</h6>
                                         <p className="text-muted mb-0">
-                                            {selectedCompanyGroup.company_count || 0} Companies • {selectedCompanyGroup.headquarters_city || 'No city'}
+                                            {selectedCompany.length || 0} Companies • {selectedCompanyGroup.headquarters_city || 'No city'}
                                         </p>
                                     </div>
                                 </div>

@@ -47,6 +47,11 @@ export const MENU_ITEMS = [{
     url: '/business-company/company-location',
     parentKey: 'business-company'
   }, {
+    key: 'company-department-type',
+    label: 'Company Department Type',
+    url: '/business-company/company-department-type',
+    parentKey: 'business-company'
+  }, {
     key: 'company-department',
     label: 'Company Department',
     url: '/business-company/company-department',

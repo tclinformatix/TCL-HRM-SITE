@@ -37,6 +37,7 @@ const CompanyLocationManagementPage = () => {
         state_province: '',
         postal_code: '',
         country: '',
+        country_code: '+880', // Default to Bangladesh
         phone: '',
         email: '',
         opening_date: '',
@@ -74,6 +75,44 @@ const CompanyLocationManagementPage = () => {
         { code: 'BD', name: 'Bangladesh' },
         // Add more countries as needed
     ];
+
+    const COUNTRY_CODES = [
+        { code: '+1', country: 'US/CA', name: 'United States/Canada' },
+        { code: '+44', country: 'GB', name: 'United Kingdom' },
+        { code: '+61', country: 'AU', name: 'Australia' },
+        { code: '+49', country: 'DE', name: 'Germany' },
+        { code: '+33', country: 'FR', name: 'France' },
+        { code: '+81', country: 'JP', name: 'Japan' },
+        { code: '+86', country: 'CN', name: 'China' },
+        { code: '+91', country: 'IN', name: 'India' },
+        { code: '+880', country: 'BD', name: 'Bangladesh' },
+        { code: '+971', country: 'AE', name: 'UAE' },
+        { code: '+966', country: 'SA', name: 'Saudi Arabia' },
+        { code: '+65', country: 'SG', name: 'Singapore' },
+        { code: '+60', country: 'MY', name: 'Malaysia' },
+        { code: '+852', country: 'HK', name: 'Hong Kong' },
+        // Add more as needed
+    ];
+
+    const formatDateForInput = (dateString) => {
+        if (!dateString) return '';
+
+        try {
+            const date = new Date(dateString);
+            if (isNaN(date.getTime())) {
+                return '';
+            }
+
+            const year = date.getFullYear();
+            const month = String(date.getMonth() + 1).padStart(2, '0');
+            const day = String(date.getDate()).padStart(2, '0');
+
+            return `${year}-${month}-${day}`;
+        } catch (error) {
+            console.error('Error formatting date:', error);
+            return '';
+        }
+    };
 
     useEffect(() => {
         fetchLocations();
@@ -193,6 +232,7 @@ const CompanyLocationManagementPage = () => {
             state_province: '',
             postal_code: '',
             country: '',
+            country_code: '+880',
             phone: '',
             email: '',
             opening_date: '',
@@ -225,6 +265,19 @@ const CompanyLocationManagementPage = () => {
             errors.country = 'Country is required';
         }
 
+        if (!formData.opening_date) {
+            errors.opening_date = 'Opening date is required';
+        }
+
+        // Phone is now required
+        if (!formData.country_code) {
+            errors.country_code = 'Country code is required';
+        }
+
+        if (!formData.phone || !formData.phone.trim()) {
+            errors.phone = 'Phone number is required';
+        }
+
         if (formData.email && !isValidEmail(formData.email)) {
             errors.email = 'Please enter a valid email address';
         }
@@ -249,6 +302,23 @@ const CompanyLocationManagementPage = () => {
 
     const handleEditClick = (location) => {
         setSelectedLocation(location);
+
+        // Parse phone number to extract country code and number
+        let countryCode = '+880';
+        let phoneNumber = '';
+
+        if (location.phone) {
+            // Try to extract country code from phone number
+            const phoneStr = location.phone.toString();
+            const foundCode = COUNTRY_CODES.find(cc => phoneStr.startsWith(cc.code));
+            if (foundCode) {
+                countryCode = foundCode.code;
+                phoneNumber = phoneStr.substring(foundCode.code.length).trim();
+            } else {
+                phoneNumber = phoneStr;
+            }
+        }
+
         setFormData({
             company: location.company || '',
             name: location.name || '',
@@ -260,9 +330,10 @@ const CompanyLocationManagementPage = () => {
             state_province: location.state_province || '',
             postal_code: location.postal_code || '',
             country: location.country || '',
-            phone: location.phone || '',
+            country_code: countryCode,
+            phone: phoneNumber,
             email: location.email || '',
-            opening_date: location.opening_date || '',
+            opening_date: formatDateForInput(location.opening_date),
             is_active: location.is_active !== undefined ? location.is_active : true
         });
         setFormErrors({});
@@ -301,7 +372,13 @@ const CompanyLocationManagementPage = () => {
 
         setSubmitLoading(true);
         try {
-            await createLocation(formData);
+            // Combine country code and phone number (both are required)
+            const dataToSend = {
+                ...formData,
+                phone: `${formData.country_code}${formData.phone}`
+            };
+
+            await createLocation(dataToSend);
             setShowAddModal(false);
             resetForm();
             await fetchLocations();
@@ -318,7 +395,13 @@ const CompanyLocationManagementPage = () => {
 
         setSubmitLoading(true);
         try {
-            await updateLocation(selectedLocation.id, formData);
+            // Combine country code and phone number (both are required)
+            const dataToSend = {
+                ...formData,
+                phone: `${formData.country_code}${formData.phone}`
+            };
+
+            await updateLocation(selectedLocation.id, dataToSend);
             setShowEditModal(false);
             resetForm();
             await fetchLocations();
@@ -582,7 +665,7 @@ const CompanyLocationManagementPage = () => {
                                                     <td>
                                                         <div className="d-flex flex-column">
                                                             <span className="fs-13 text-dark">
-                                                                {location.phone || 'N/A'}
+                                                                {location.phone ? `${location.phone}` : 'N/A'}
                                                             </span>
                                                             <span className="fs-12 text-muted">
                                                                 {location.email || 'N/A'}
@@ -877,16 +960,40 @@ const CompanyLocationManagementPage = () => {
                         </Row>
 
                         <Row>
-                            <Col md={6}>
+                            <Col md={3}>
                                 <Form.Group className="mb-3">
-                                    <Form.Label>Phone</Form.Label>
+                                    <Form.Label>Country Code <span className="text-danger">*</span></Form.Label>
+                                    <Form.Select
+                                        name="country_code"
+                                        value={formData.country_code}
+                                        onChange={handleInputChange}
+                                        isInvalid={!!formErrors.country_code}
+                                    >
+                                        {COUNTRY_CODES.map(cc => (
+                                            <option key={cc.code} value={cc.code}>
+                                                {cc.code} ({cc.country})
+                                            </option>
+                                        ))}
+                                    </Form.Select>
+                                    <Form.Control.Feedback type="invalid">
+                                        {formErrors.country_code}
+                                    </Form.Control.Feedback>
+                                </Form.Group>
+                            </Col>
+                            <Col md={3}>
+                                <Form.Group className="mb-3">
+                                    <Form.Label>Phone Number <span className="text-danger">*</span></Form.Label>
                                     <Form.Control
                                         type="text"
                                         name="phone"
                                         value={formData.phone}
                                         onChange={handleInputChange}
                                         placeholder="Enter phone number"
+                                        isInvalid={!!formErrors.phone}
                                     />
+                                    <Form.Control.Feedback type="invalid">
+                                        {formErrors.phone}
+                                    </Form.Control.Feedback>
                                 </Form.Group>
                             </Col>
                             <Col md={6}>
@@ -910,7 +1017,7 @@ const CompanyLocationManagementPage = () => {
                         <Row>
                             <Col md={6}>
                                 <Form.Group className="mb-3">
-                                    <Form.Label>Opening Date</Form.Label>
+                                    <Form.Label>Opening Date <span className="text-danger">*</span></Form.Label>
                                     <Form.Control
                                         type="date"
                                         name="opening_date"

@@ -2,48 +2,10 @@
 
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { Button, Card, CardBody, CardHeader, CardTitle } from 'react-bootstrap';
-import { useState, useEffect } from 'react';
 
-const EmployeeWorkSchedule = ({ employeeId }) => {
-    const [scheduleData, setScheduleData] = useState(null);
-    const [loading, setLoading] = useState(true);
-
-    useEffect(() => {
-        fetchWorkSchedule();
-    }, [employeeId]);
-
-    const fetchWorkSchedule = async () => {
-        try {
-            setLoading(true);
-            // Mock API call - replace with actual API
-            // const response = await fetch(`/api/employee-work-schedule/${employeeId}/current/`);
-            // const data = await response.json();
-
-            // Mock data for now
-            const mockData = {
-                workshift_name: 'Morning Shift',
-                effective_from: '2024-01-01',
-                effective_to: '2024-12-31',
-                is_current: true,
-                workshift_details: {
-                    start_time: '09:00',
-                    end_time: '17:00',
-                    break_duration: '1 hour',
-                    weekly_hours: '40 hours'
-                }
-            };
-
-            setTimeout(() => {
-                setScheduleData(mockData);
-                setLoading(false);
-            }, 1000);
-        } catch (error) {
-            console.error('Error fetching work schedule:', error);
-            setLoading(false);
-        }
-    };
-
+const EmployeeWorkSchedule = ({ employeeId, scheduleData, hasSchedule }) => {
     const formatDate = (dateString) => {
+        if (!dateString) return 'Not Set';
         return new Date(dateString).toLocaleDateString('en-US', {
             day: '2-digit',
             month: 'short',
@@ -51,8 +13,19 @@ const EmployeeWorkSchedule = ({ employeeId }) => {
         });
     };
 
+    const formatTime = (timeString) => {
+        if (!timeString) return 'Not Set';
+        // Handle both HH:MM and HH:MM:SS formats
+        const time = timeString.split(':');
+        const hours = parseInt(time[0]);
+        const minutes = time[1];
+        const ampm = hours >= 12 ? 'PM' : 'AM';
+        const displayHours = hours % 12 || 12;
+        return `${displayHours}:${minutes} ${ampm}`;
+    };
+
     return (
-        <Card>
+        <Card className="mb-3">
             <CardHeader className="d-flex align-items-center justify-content-between">
                 <CardTitle as={'h4'}>Work Schedule</CardTitle>
                 <Button variant="outline-primary" size="sm">
@@ -61,14 +34,7 @@ const EmployeeWorkSchedule = ({ employeeId }) => {
                 </Button>
             </CardHeader>
             <CardBody>
-                {loading ? (
-                    <div className="text-center py-4">
-                        <div className="spinner-border spinner-border-sm text-primary" role="status">
-                            <span className="visually-hidden">Loading...</span>
-                        </div>
-                        <p className="text-muted mt-2 mb-0">Loading schedule...</p>
-                    </div>
-                ) : scheduleData ? (
+                {hasSchedule && scheduleData ? (
                     <div>
                         {/* Current Schedule */}
                         <div className="d-flex align-items-center gap-3 mb-4">
@@ -76,7 +42,7 @@ const EmployeeWorkSchedule = ({ employeeId }) => {
                                 <IconifyIcon icon="solar:clock-circle-broken" width={24} height={24} className="text-primary" />
                             </div>
                             <div>
-                                <h6 className="mb-1">{scheduleData.workshift_name}</h6>
+                                <h6 className="mb-1">{scheduleData.workshift_name || 'Work Schedule'}</h6>
                                 <p className="text-muted mb-0">
                                     {scheduleData.is_current ? (
                                         <span className="badge bg-success text-white fs-11">Current</span>
@@ -88,46 +54,56 @@ const EmployeeWorkSchedule = ({ employeeId }) => {
                         </div>
 
                         {/* Schedule Details */}
-                        <div className="border rounded p-3 mb-3">
-                            <div className="row g-3">
-                                <div className="col-6">
-                                    <div className="d-flex align-items-center gap-2">
-                                        <IconifyIcon icon="solar:sunrise-broken" className="text-success" />
-                                        <div>
-                                            <p className="text-muted mb-0 fs-12">Start Time</p>
-                                            <p className="mb-0 fw-semibold">{scheduleData.workshift_details.start_time}</p>
+                        {scheduleData.workshift_details && (
+                            <div className="border rounded p-3 mb-3">
+                                <div className="row g-3">
+                                    <div className="col-6">
+                                        <div className="d-flex align-items-center gap-2">
+                                            <IconifyIcon icon="solar:sunrise-broken" className="text-success" />
+                                            <div>
+                                                <p className="text-muted mb-0 fs-12">Start Time</p>
+                                                <p className="mb-0 fw-semibold">
+                                                    {formatTime(scheduleData.workshift_details.start_time)}
+                                                </p>
+                                            </div>
                                         </div>
                                     </div>
-                                </div>
-                                <div className="col-6">
-                                    <div className="d-flex align-items-center gap-2">
-                                        <IconifyIcon icon="solar:sunset-broken" className="text-warning" />
-                                        <div>
-                                            <p className="text-muted mb-0 fs-12">End Time</p>
-                                            <p className="mb-0 fw-semibold">{scheduleData.workshift_details.end_time}</p>
+                                    <div className="col-6">
+                                        <div className="d-flex align-items-center gap-2">
+                                            <IconifyIcon icon="solar:sunset-broken" className="text-warning" />
+                                            <div>
+                                                <p className="text-muted mb-0 fs-12">End Time</p>
+                                                <p className="mb-0 fw-semibold">
+                                                    {formatTime(scheduleData.workshift_details.end_time)}
+                                                </p>
+                                            </div>
                                         </div>
                                     </div>
-                                </div>
-                                <div className="col-6">
-                                    <div className="d-flex align-items-center gap-2">
-                                        <IconifyIcon icon="solar:cup-broken" className="text-info" />
-                                        <div>
-                                            <p className="text-muted mb-0 fs-12">Break</p>
-                                            <p className="mb-0 fw-semibold">{scheduleData.workshift_details.break_duration}</p>
+                                    {scheduleData.workshift_details.break_duration && (
+                                        <div className="col-6">
+                                            <div className="d-flex align-items-center gap-2">
+                                                <IconifyIcon icon="solar:cup-broken" className="text-info" />
+                                                <div>
+                                                    <p className="text-muted mb-0 fs-12">Break</p>
+                                                    <p className="mb-0 fw-semibold">{scheduleData.workshift_details.break_duration}</p>
+                                                </div>
+                                            </div>
                                         </div>
-                                    </div>
-                                </div>
-                                <div className="col-6">
-                                    <div className="d-flex align-items-center gap-2">
-                                        <IconifyIcon icon="solar:calendar-date-broken" className="text-primary" />
-                                        <div>
-                                            <p className="text-muted mb-0 fs-12">Weekly</p>
-                                            <p className="mb-0 fw-semibold">{scheduleData.workshift_details.weekly_hours}</p>
+                                    )}
+                                    {scheduleData.workshift_details.weekly_hours && (
+                                        <div className="col-6">
+                                            <div className="d-flex align-items-center gap-2">
+                                                <IconifyIcon icon="solar:calendar-date-broken" className="text-primary" />
+                                                <div>
+                                                    <p className="text-muted mb-0 fs-12">Weekly</p>
+                                                    <p className="mb-0 fw-semibold">{scheduleData.workshift_details.weekly_hours}</p>
+                                                </div>
+                                            </div>
                                         </div>
-                                    </div>
+                                    )}
                                 </div>
                             </div>
-                        </div>
+                        )}
 
                         {/* Effective Period */}
                         <div className="bg-light rounded p-3">

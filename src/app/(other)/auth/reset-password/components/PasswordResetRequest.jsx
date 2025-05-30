@@ -206,7 +206,7 @@ const PasswordResetRequest = () => {
                             </CardBody>
                         </Card>
 
-                        <p className="mb-0 text-center text-white">
+                        <p className="mb-0 text-center">
                             Remember your password?{' '}
                             <Link
                                 href="/auth/sign-in"

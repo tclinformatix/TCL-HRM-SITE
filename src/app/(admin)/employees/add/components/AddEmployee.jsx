@@ -1,111 +1,88 @@
 'use client';
 
-import ChoicesFormInput from '@/components/from/ChoicesFormInput';
+import { useForm, Controller } from 'react-hook-form';
+import { useEffect, useState } from 'react';
 import TextAreaFormInput from '@/components/from/TextAreaFormInput';
 import TextFormInput from '@/components/from/TextFormInput';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import { createEmployee, createEmployeePersonalInfo, createEmployeeContactInfo, createEmployeeEducationalInfo, createEmployeeWorkExperience, createEmployeeNationalityInfo, createEmployeeMedicalHistory, createEmployeePoliceCaseInfo, createEmployeeBankInfo } from '@/helpers/employeeData';
+import {
+  createEmployee,
+  createEmployeePersonalInfo,
+  createEmployeeContactInfo,
+  createEmployeeEducationalInfo,
+  createEmployeeWorkExperience,
+  createEmployeeNationalityInfo,
+  createEmployeeMedicalHistory,
+  createEmployeePoliceCaseInfo,
+  createEmployeeBankInfo
+} from '@/helpers/employeeData';
 import { yupResolver } from '@hookform/resolvers/yup';
-import { Button, Card, CardBody, CardHeader, CardTitle, Col, Row, Nav, Tab, Alert } from 'react-bootstrap';
-import { useForm } from 'react-hook-form';
-import { useEffect, useState } from 'react';
+import { Button, Card, CardBody, CardHeader, CardTitle, Col, Row, Nav, Tab, Alert, Form } from 'react-bootstrap';
 import { useRouter } from 'next/navigation';
+import Image from 'next/image';
 import * as yup from 'yup';
 
-const AddEmployee = () => {
+const AddEmployee = ({ setFormData, setPhotoPreview, setCompletedTabs, companies = [], departments = [], designations = [], locations = [] }) => {
   const router = useRouter();
   const [activeTab, setActiveTab] = useState('basic');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
 
-  // Add these states after existing useState declarations:
+  // Photo and file states
+  const [localPhotoPreview, setLocalPhotoPreview] = useState('');
+  const [selectedPhoto, setSelectedPhoto] = useState(null);
+  const [selectedFiles, setSelectedFiles] = useState({
+    // Educational certificates
+    employee_ssc_certificate: null,
+    employee_hsc_certificate: null,
+    employee_diploma_certificate: null,
+    employee_bachelor_certificate: null,
+    employee_master_certificate: null,
+    employee_phd_certificate: null,
+    // Work experience certificate
+    employee_previous_organization_experience_certificate: null,
+    // Nationality documents
+    employee_national_id_scanned_copy: null,
+    employee_passport_scanned_copy: null,
+    employee_other_nationality_document: null,
+  });
+
+  // Tab validation states
   const [tabErrors, setTabErrors] = useState({});
-  const [completedTabs, setCompletedTabs] = useState({});
+  const [localCompletedTabs, setLocalCompletedTabs] = useState({});
 
-  // Add this validation function:
-  const validateTabCompletion = (formData) => {
-    const errors = {};
-    const completed = {};
+  // Filtered dropdown states
+  const [filteredLocations, setFilteredLocations] = useState([]);
+  const [filteredDepartments, setFilteredDepartments] = useState([]);
+  const [filteredDesignations, setFilteredDesignations] = useState([]);
 
-    // Basic Info validation
-    const basicRequired = ['employee_id', 'employee_first_name', 'employee_last_name', 'employee_status'];
-    const basicErrors = basicRequired.filter(field => !formData[field]);
-    if (basicErrors.length > 0) {
-      errors.basic = `Missing: ${basicErrors.join(', ')}`;
-      completed.basic = false;
-    } else {
-      completed.basic = true;
-    }
-
-    // Personal Info validation
-    const personalRequired = ['employee_gender', 'employee_fathers_name', 'employee_mothers_name', 'employee_marital_status', 'employee_blood_group', 'employee_date_of_birth'];
-    const personalErrors = personalRequired.filter(field => !formData[field]);
-    if (personalErrors.length > 0) {
-      errors.personal = `Missing: ${personalErrors.join(', ')}`;
-      completed.personal = false;
-    } else {
-      completed.personal = true;
-    }
-
-    // Contact Info validation
-    const contactRequired = ['employee_personal_contact_no', 'employee_personal_email', 'employee_present_address', 'employee_permanent_address'];
-    const contactErrors = contactRequired.filter(field => !formData[field]);
-    if (contactErrors.length > 0) {
-      errors.contact = `Missing: ${contactErrors.join(', ')}`;
-      completed.contact = false;
-    } else {
-      completed.contact = true;
-    }
-
-    // Education Info validation
-    const educationRequired = ['employee_highest_achieved_degree', 'employee_highest_achieving_institution_name'];
-    const educationErrors = educationRequired.filter(field => !formData[field]);
-    if (educationErrors.length > 0) {
-      errors.education = `Missing: ${educationErrors.join(', ')}`;
-      completed.education = false;
-    } else {
-      completed.education = true;
-    }
-
-    // Nationality Info validation
-    const nationalityRequired = ['employee_nationality'];
-    const nationalityErrors = nationalityRequired.filter(field => !formData[field]);
-    if (nationalityErrors.length > 0) {
-      errors.nationality = `Missing: ${nationalityErrors.join(', ')}`;
-      completed.nationality = false;
-    } else {
-      completed.nationality = true;
-    }
-
-    // Bank Info validation
-    const bankRequired = ['bank_name', 'branch_name', 'account_number', 'account_type'];
-    const bankErrors = bankRequired.filter(field => !formData[field]);
-    if (bankErrors.length > 0) {
-      errors.bank = `Missing: ${bankErrors.join(', ')}`;
-      completed.bank = false;
-    } else {
-      completed.bank = true;
-    }
-
-    setTabErrors(errors);
-    setCompletedTabs(completed);
-    return { errors, completed };
-  };
+  // API Configuration
+  const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || 'http://127.0.0.1:8000';
+  const API_TOKEN = localStorage.getItem('access_token') || '';
 
   // Comprehensive validation schema
   const employeeSchema = yup.object({
-    // Basic Information
+    // Basic Information - ALL fields from EmployeeBasicInformation model
     employee_id: yup.string().required('Employee ID is required'),
     employee_first_name: yup.string().required('First name is required'),
     employee_middle_name: yup.string(),
     employee_last_name: yup.string().required('Last name is required'),
-    employee_company: yup.string(),
+    employee_company: yup.string().required('Company is required'),
     employee_department: yup.string(),
     employee_designation: yup.string(),
+    employee_appointment_location: yup.string(),
+    employee_working_location: yup.string(),
     employee_status: yup.string().required('Employee status is required'),
-    employee_hiring_date: yup.date(),
-    employee_joining_date: yup.date(),
+    employee_hiring_date: yup.date().nullable().transform((value, originalValue) => {
+      return originalValue === '' ? null : value;
+    }),
+    employee_joining_date: yup.date().nullable().transform((value, originalValue) => {
+      return originalValue === '' ? null : value;
+    }),
+    employee_termination_date: yup.date().nullable().transform((value, originalValue) => {
+      return originalValue === '' ? null : value;
+    }),
 
     // Personal Information
     employee_gender: yup.string().required('Gender is required'),
@@ -129,6 +106,16 @@ const AddEmployee = () => {
     employee_highest_achieved_degree: yup.string().required('Highest degree is required'),
     employee_highest_achieving_institution_name: yup.string().required('Institution name is required'),
 
+    // Work Experience (all optional)
+    employee_previous_organization_name: yup.string(),
+    employee_previous_organization_designation: yup.string(),
+    employee_previous_organization_joining_date: yup.date().nullable().transform((value, originalValue) => {
+      return originalValue === '' ? null : value;
+    }),
+    employee_previous_organization_leaving_date: yup.date().nullable().transform((value, originalValue) => {
+      return originalValue === '' ? null : value;
+    }),
+
     // Nationality Information
     employee_nationality: yup.string().required('Nationality is required'),
     employee_national_id: yup.string(),
@@ -141,6 +128,20 @@ const AddEmployee = () => {
     account_number: yup.string().required('Account number is required'),
     account_type: yup.string().required('Account type is required'),
     account_holder_name: yup.string(),
+    bank_address: yup.string(),
+
+    // Medical History
+    asthma_history: yup.boolean(),
+    diabetes_history: yup.boolean(),
+    heart_disease_history: yup.boolean(),
+    epilepsy_history: yup.boolean(),
+    kidney_disease_history: yup.boolean(),
+    blood_pressure_history: yup.boolean(),
+    allergy_history: yup.string(),
+
+    // Police Case Information
+    police_case_history: yup.boolean(),
+    police_case_description: yup.string(),
   });
 
   const {
@@ -159,16 +160,231 @@ const AddEmployee = () => {
       employee_blood_group: 'A+',
       employee_highest_achieved_degree: 'Bachelor',
       employee_nationality: 'Bangladeshi',
-      account_type: 'Salary'
+      account_type: 'Salary',
+      asthma_history: false,
+      diabetes_history: false,
+      heart_disease_history: false,
+      epilepsy_history: false,
+      kidney_disease_history: false,
+      blood_pressure_history: false,
+      police_case_history: false,
     }
   });
 
-  // Add this useEffect to validate on form changes:
-  const watchedFields = watch();
-  useEffect(() => {
-    validateTabCompletion(watchedFields);
-  }, [watchedFields]);
+  // Form validation and completion tracking
+  const validateTabCompletion = (formData) => {
+    const errors = {};
+    const completed = {};
 
+    // Basic Info validation
+    const basicRequired = ['employee_id', 'employee_first_name', 'employee_last_name', 'employee_status', 'employee_company'];
+    const basicErrors = basicRequired.filter(field => !formData[field] || formData[field] === '');
+    if (basicErrors.length > 0) {
+      errors.basic = `Missing: ${basicErrors.join(', ')}`;
+      completed.basic = false;
+    } else {
+      completed.basic = true;
+    }
+
+    // Personal Info validation
+    const personalRequired = ['employee_gender', 'employee_fathers_name', 'employee_mothers_name', 'employee_marital_status', 'employee_blood_group', 'employee_date_of_birth'];
+    const personalErrors = personalRequired.filter(field => !formData[field] || formData[field] === '');
+    if (personalErrors.length > 0) {
+      errors.personal = `Missing: ${personalErrors.join(', ')}`;
+      completed.personal = false;
+    } else {
+      completed.personal = true;
+    }
+
+    // Contact Info validation
+    const contactRequired = ['employee_personal_contact_no', 'employee_personal_email', 'employee_present_address', 'employee_permanent_address'];
+    const contactErrors = contactRequired.filter(field => !formData[field] || formData[field] === '');
+    if (contactErrors.length > 0) {
+      errors.contact = `Missing: ${contactErrors.join(', ')}`;
+      completed.contact = false;
+    } else {
+      completed.contact = true;
+    }
+
+    // Education Info validation
+    const educationRequired = ['employee_highest_achieved_degree', 'employee_highest_achieving_institution_name'];
+    const educationErrors = educationRequired.filter(field => !formData[field] || formData[field] === '');
+    if (educationErrors.length > 0) {
+      errors.education = `Missing: ${educationErrors.join(', ')}`;
+      completed.education = false;
+    } else {
+      completed.education = true;
+    }
+
+    // Work experience is completely optional
+    completed.work_experience = true;
+
+    // Nationality Info validation
+    const nationalityRequired = ['employee_nationality'];
+    const nationalityErrors = nationalityRequired.filter(field => !formData[field] || formData[field] === '');
+    if (nationalityErrors.length > 0) {
+      errors.nationality = `Missing: ${nationalityErrors.join(', ')}`;
+      completed.nationality = false;
+    } else {
+      completed.nationality = true;
+    }
+
+    // Medical history is optional
+    completed.medical = true;
+
+    // Bank Info validation
+    const bankRequired = ['bank_name', 'branch_name', 'account_number', 'account_type'];
+    const bankErrors = bankRequired.filter(field => !formData[field] || formData[field] === '');
+    if (bankErrors.length > 0) {
+      errors.bank = `Missing: ${bankErrors.join(', ')}`;
+      completed.bank = false;
+    } else {
+      completed.bank = true;
+    }
+
+    return { errors, completed };
+  };
+
+  // Watch form changes and update parent
+  const watchedFields = watch();
+  const selectedCompany = watch('employee_company');
+  const selectedDepartment = watch('employee_department');
+
+  // Debug logging
+  useEffect(() => {
+    console.log('Form data state:', {
+      selectedCompany,
+      selectedDepartment,
+      companiesAvailable: companies.length,
+      locationsAvailable: locations.length,
+      departmentsAvailable: departments.length,
+      designationsAvailable: designations.length
+    });
+  }, [selectedCompany, selectedDepartment, companies.length, locations.length, departments.length, designations.length]);
+
+  // Company selection handler - filters locations and departments
+  useEffect(() => {
+    console.log('Company selection changed:', selectedCompany);
+
+    // Filter locations based on selected company
+    if (selectedCompany && locations.length > 0) {
+      const filtered = locations.filter(location =>
+        location.company && location.company.toString() === selectedCompany.toString()
+      );
+      setFilteredLocations(filtered);
+      console.log('Filtered locations:', filtered.length, filtered);
+    } else {
+      setFilteredLocations([]);
+      console.log('No company selected or no locations available');
+    }
+
+    // Filter departments based on selected company
+    if (selectedCompany && departments.length > 0) {
+      const filtered = departments.filter(department =>
+        department.company && department.company.toString() === selectedCompany.toString()
+      );
+      setFilteredDepartments(filtered);
+      console.log('Filtered departments:', filtered.length, filtered);
+    } else {
+      setFilteredDepartments([]);
+      console.log('No company selected or no departments available');
+    }
+
+    // Reset dependent fields when company changes (but not on initial load)
+    if (selectedCompany) {
+      console.log('Resetting dependent fields for company change');
+      setValue('employee_appointment_location', '');
+      setValue('employee_working_location', '');
+      setValue('employee_department', '');
+      setValue('employee_designation', '');
+    }
+  }, [selectedCompany, locations, departments, setValue]);
+
+  // Department selection handler - filters designations
+  useEffect(() => {
+    console.log('Department selection changed:', selectedDepartment);
+
+    // Filter designations based on company and department
+    if (selectedCompany && designations.length > 0) {
+      let filtered = designations.filter(designation =>
+        designation.company && designation.company.toString() === selectedCompany.toString()
+      );
+
+      // Further filter by department if selected
+      if (selectedDepartment) {
+        filtered = filtered.filter(designation =>
+          designation.department && designation.department.toString() === selectedDepartment.toString()
+        );
+      }
+
+      setFilteredDesignations(filtered);
+      console.log('Filtered designations:', filtered.length, filtered);
+    } else {
+      setFilteredDesignations([]);
+      console.log('No company selected or no designations available');
+    }
+
+    // Reset designation when department changes
+    if (selectedDepartment) {
+      setValue('employee_designation', '');
+    }
+  }, [selectedCompany, selectedDepartment, designations, setValue]);
+
+  // Main form data update handler
+  useEffect(() => {
+    const validation = validateTabCompletion(watchedFields);
+
+    // Update local states
+    setTabErrors(validation.errors);
+    setLocalCompletedTabs(validation.completed);
+
+    // Update parent components with current form data
+    if (setFormData) {
+      setFormData(watchedFields);
+    }
+
+    if (setCompletedTabs) {
+      setCompletedTabs(validation.completed);
+    }
+  }, [watchedFields, setFormData, setCompletedTabs]);
+
+  // File handling functions
+  const handlePhotoChange = (e) => {
+    const file = e.target.files[0];
+    if (file) {
+      if (file.size > 5 * 1024 * 1024) { // 5MB limit
+        setError('Photo file size must be less than 5MB');
+        return;
+      }
+
+      setSelectedPhoto(file);
+
+      // Create preview
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        const preview = reader.result;
+        setLocalPhotoPreview(preview);
+        if (setPhotoPreview) {
+          setPhotoPreview(preview);
+        }
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
+  const handleFileChange = (fieldName, file) => {
+    if (file && file.size > 10 * 1024 * 1024) { // 10MB limit for documents
+      setError(`${fieldName} file size must be less than 10MB`);
+      return;
+    }
+
+    setSelectedFiles(prev => ({
+      ...prev,
+      [fieldName]: file
+    }));
+  };
+
+  // Form submission
   const onSubmit = async (data) => {
     try {
       setLoading(true);
@@ -177,12 +393,13 @@ const AddEmployee = () => {
 
       // Format dates properly for API
       const formatDate = (dateString) => {
-        if (!dateString) return null;
+        if (!dateString || dateString === '' || dateString === 'Invalid Date') return null;
         const date = new Date(dateString);
+        if (isNaN(date.getTime())) return null; // Check if date is valid
         return date.toISOString().split('T')[0]; // Returns YYYY-MM-DD format
       };
 
-      // Step 1: Create basic employee information
+      // Step 1: Create basic employee information with photo
       const basicData = {
         employee_id: data.employee_id,
         employee_first_name: data.employee_first_name,
@@ -191,12 +408,15 @@ const AddEmployee = () => {
         employee_company: data.employee_company,
         employee_department: data.employee_department,
         employee_designation: data.employee_designation,
+        employee_appointment_location: data.employee_appointment_location,
+        employee_working_location: data.employee_working_location,
         employee_status: data.employee_status,
         employee_hiring_date: formatDate(data.employee_hiring_date),
         employee_joining_date: formatDate(data.employee_joining_date),
+        employee_termination_date: formatDate(data.employee_termination_date),
       };
 
-      const createdEmployee = await createEmployee(basicData);
+      const createdEmployee = await createEmployee(basicData, selectedPhoto);
       const employeeId = createdEmployee.employee_id;
 
       // Step 2: Create personal information
@@ -227,16 +447,41 @@ const AddEmployee = () => {
 
       await createEmployeeContactInfo(contactData);
 
-      // Step 4: Create educational information
+      // Step 4: Create educational information with certificates
       const educationalData = {
         employee_id: employeeId,
         employee_highest_achieved_degree: data.employee_highest_achieved_degree,
         employee_highest_achieving_institution_name: data.employee_highest_achieving_institution_name,
       };
 
-      await createEmployeeEducationalInfo(educationalData);
+      const educationalFiles = {
+        employee_ssc_certificate: selectedFiles.employee_ssc_certificate,
+        employee_hsc_certificate: selectedFiles.employee_hsc_certificate,
+        employee_diploma_certificate: selectedFiles.employee_diploma_certificate,
+        employee_bachelor_certificate: selectedFiles.employee_bachelor_certificate,
+        employee_master_certificate: selectedFiles.employee_master_certificate,
+        employee_phd_certificate: selectedFiles.employee_phd_certificate,
+      };
 
-      // Step 5: Create nationality information
+      await createEmployeeEducationalInfo(educationalData, educationalFiles);
+
+      // Step 5: Create work experience (if provided)
+      if (data.employee_previous_organization_name) {
+        const workExperienceData = {
+          employee_id: employeeId,
+          employee_previous_organization_name: data.employee_previous_organization_name,
+          employee_previous_organization_designation: data.employee_previous_organization_designation || '',
+          employee_previous_organization_joining_date: formatDate(data.employee_previous_organization_joining_date),
+          employee_previous_organization_leaving_date: formatDate(data.employee_previous_organization_leaving_date),
+        };
+
+        await createEmployeeWorkExperience(
+          workExperienceData,
+          selectedFiles.employee_previous_organization_experience_certificate
+        );
+      }
+
+      // Step 6: Create nationality information with documents
       const nationalityData = {
         employee_id: employeeId,
         employee_nationality: data.employee_nationality,
@@ -245,47 +490,53 @@ const AddEmployee = () => {
         employe_ssn: data.employe_ssn || '',
       };
 
-      await createEmployeeNationalityInfo(nationalityData);
+      const nationalityFiles = {
+        employee_national_id_scanned_copy: selectedFiles.employee_national_id_scanned_copy,
+        employee_passport_scanned_copy: selectedFiles.employee_passport_scanned_copy,
+        employee_other_nationality_document: selectedFiles.employee_other_nationality_document,
+      };
 
-      // Step 6: Create bank information
+      await createEmployeeNationalityInfo(nationalityData, nationalityFiles);
+
+      // Step 7: Create bank information
       const bankData = {
         employee_id: employeeId,
         bank_name: data.bank_name,
         branch_name: data.branch_name,
         account_number: data.account_number,
         account_type: data.account_type,
-        account_holder_name: data.account_holder_name || data.employee_first_name + ' ' + data.employee_last_name,
+        account_holder_name: data.account_holder_name || `${data.employee_first_name} ${data.employee_last_name}`,
+        bank_address: data.bank_address || '',
       };
 
       await createEmployeeBankInfo(bankData);
 
-      // Step 7: Create medical history (basic defaults)
+      // Step 8: Create medical history
       const medicalData = {
         employee_id: employeeId,
-        asthma_history: false,
-        diabetes_history: false,
-        heart_disease_history: false,
-        epilepsy_history: false,
-        kidney_disease_history: false,
-        blood_pressure_history: false,
+        asthma_history: data.asthma_history || false,
+        diabetes_history: data.diabetes_history || false,
+        heart_disease_history: data.heart_disease_history || false,
+        epilepsy_history: data.epilepsy_history || false,
+        kidney_disease_history: data.kidney_disease_history || false,
+        blood_pressure_history: data.blood_pressure_history || false,
         allergy_history: data.allergy_history || '',
       };
 
       await createEmployeeMedicalHistory(medicalData);
 
-      // Step 8: Create police case information (basic defaults)
+      // Step 9: Create police case information
       const policeCaseData = {
         employee_id: employeeId,
-        police_case_history: false,
-        police_case_description: '',
+        police_case_history: data.police_case_history || false,
+        police_case_description: data.police_case_description || '',
       };
 
       await createEmployeePoliceCaseInfo(policeCaseData);
 
       setSuccess('Employee created successfully!');
-      setTimeout(() => {
-        router.push(`/employees/${employeeId}`);
-      }, 2000);
+      router.push(`/employees/${employeeId}`);
+
 
     } catch (error) {
       console.error('Error creating employee:', error);
@@ -295,6 +546,7 @@ const AddEmployee = () => {
     }
   };
 
+  // Render functions for each tab
   const renderBasicInformation = () => (
     <Row>
       <Col lg={6}>
@@ -311,21 +563,28 @@ const AddEmployee = () => {
       <Col lg={6}>
         <div className="mb-3">
           <label htmlFor="employee_status" className="form-label">Employment Status *</label>
-          <ChoicesFormInput
-            control={control}
+          <Controller
             name="employee_status"
-            className="form-control"
-            id="employee_status"
-          >
-            <option value="Active">Active</option>
-            <option value="Inactive">Inactive</option>
-            <option value="On Leave">On Leave</option>
-            <option value="Resigned">Resigned</option>
-            <option value="Terminated">Terminated</option>
-            <option value="Retired">Retired</option>
-          </ChoicesFormInput>
+            control={control}
+            render={({ field }) => (
+              <Form.Select
+                {...field}
+                className="form-control"
+                id="employee_status"
+              >
+                <option value="Active">Active</option>
+                <option value="Inactive">Inactive</option>
+                <option value="On Leave">On Leave</option>
+                <option value="Resigned">Resigned</option>
+                <option value="Terminated">Terminated</option>
+                <option value="Retired">Retired</option>
+              </Form.Select>
+            )}
+          />
         </div>
       </Col>
+
+      {/* Name Fields */}
       <Col lg={4}>
         <div className="mb-3">
           <TextFormInput
@@ -358,7 +617,174 @@ const AddEmployee = () => {
           />
         </div>
       </Col>
+
+      {/* Company, Department, Designation */}
+      <Col lg={12}>
+        <div className="mb-3">
+          <Alert variant="info" className="py-2">
+            <small>
+              <IconifyIcon icon="solar:info-circle-broken" className="me-1" />
+              <strong>Selection Flow:</strong> Company → Location → Department → Designation
+            </small>
+          </Alert>
+        </div>
+      </Col>
+
       <Col lg={6}>
+        <div className="mb-3">
+          <label htmlFor="employee_company" className="form-label">Company *</label>
+          <Controller
+            name="employee_company"
+            control={control}
+            render={({ field }) => (
+              <Form.Select
+                {...field}
+                className="form-control"
+                id="employee_company"
+              >
+                <option value="">Select Company</option>
+                {companies.map(company => (
+                  <option key={company.id} value={company.id}>
+                    {company.name}
+                  </option>
+                ))}
+              </Form.Select>
+            )}
+          />
+          {errors.employee_company && (
+            <div className="invalid-feedback d-block">{errors.employee_company.message}</div>
+          )}
+          {selectedCompany && (
+            <Form.Text className="text-success">
+              Selected: {companies.find(c => c.id.toString() === selectedCompany.toString())?.name} |
+              Locations: {filteredLocations.length} |
+              Departments: {filteredDepartments.length}
+            </Form.Text>
+          )}
+        </div>
+      </Col>
+
+      <Col lg={6}>
+        <div className="mb-3">
+          <label htmlFor="employee_department" className="form-label">Department</label>
+          <Controller
+            name="employee_department"
+            control={control}
+            render={({ field }) => (
+              <Form.Select
+                {...field}
+                className="form-control"
+                id="employee_department"
+              >
+                <option value="">Select Department</option>
+                {filteredDepartments.map(department => (
+                  <option key={department.id} value={department.id}>
+                    {department.name}
+                  </option>
+                ))}
+              </Form.Select>
+            )}
+          />
+          {!selectedCompany && (
+            <Form.Text className="text-muted">Please select a company first</Form.Text>
+          )}
+          {selectedCompany && filteredDepartments.length === 0 && (
+            <Form.Text className="text-warning">No departments available for this company</Form.Text>
+          )}
+        </div>
+      </Col>
+
+      <Col lg={6}>
+        <div className="mb-3">
+          <label htmlFor="employee_designation" className="form-label">Designation</label>
+          <Controller
+            name="employee_designation"
+            control={control}
+            render={({ field }) => (
+              <Form.Select
+                {...field}
+                className="form-control"
+                id="employee_designation"
+              >
+                <option value="">Select Designation</option>
+                {filteredDesignations.map(designation => (
+                  <option key={designation.id} value={designation.id}>
+                    {designation.title}
+                  </option>
+                ))}
+              </Form.Select>
+            )}
+          />
+          {!selectedCompany && (
+            <Form.Text className="text-muted">Please select a company first</Form.Text>
+          )}
+          {selectedCompany && filteredDesignations.length === 0 && (
+            <Form.Text className="text-muted">
+              {selectedDepartment ? 'No designations available for selected department' : 'Select a department to see designations'}
+            </Form.Text>
+          )}
+        </div>
+      </Col>
+
+      <Col lg={6}>
+        <div className="mb-3">
+          <label htmlFor="employee_appointment_location" className="form-label">Appointment Location</label>
+          <Controller
+            name="employee_appointment_location"
+            control={control}
+            render={({ field }) => (
+              <Form.Select
+                {...field}
+                className="form-control"
+                id="employee_appointment_location"
+              >
+                <option value="">Select Location</option>
+                {filteredLocations.map(location => (
+                  <option key={location.id} value={location.id}>
+                    {location.name} - {location.location_type}
+                  </option>
+                ))}
+              </Form.Select>
+            )}
+          />
+          {!selectedCompany && (
+            <Form.Text className="text-muted">Please select a company first</Form.Text>
+          )}
+          {selectedCompany && filteredLocations.length === 0 && (
+            <Form.Text className="text-warning">No locations available for this company</Form.Text>
+          )}
+        </div>
+      </Col>
+
+      <Col lg={6}>
+        <div className="mb-3">
+          <label htmlFor="employee_working_location" className="form-label">Working Location</label>
+          <Controller
+            name="employee_working_location"
+            control={control}
+            render={({ field }) => (
+              <Form.Select
+                {...field}
+                className="form-control"
+                id="employee_working_location"
+              >
+                <option value="">Select Location</option>
+                {filteredLocations.map(location => (
+                  <option key={location.id} value={location.id}>
+                    {location.name} - {location.location_type}
+                  </option>
+                ))}
+              </Form.Select>
+            )}
+          />
+          {!selectedCompany && (
+            <Form.Text className="text-muted">Please select a company first</Form.Text>
+          )}
+        </div>
+      </Col>
+
+      {/* Date Fields */}
+      <Col lg={4}>
         <div className="mb-3">
           <TextFormInput
             control={control}
@@ -368,7 +794,7 @@ const AddEmployee = () => {
           />
         </div>
       </Col>
-      <Col lg={6}>
+      <Col lg={4}>
         <div className="mb-3">
           <TextFormInput
             control={control}
@@ -378,6 +804,47 @@ const AddEmployee = () => {
           />
         </div>
       </Col>
+      <Col lg={4}>
+        <div className="mb-3">
+          <TextFormInput
+            control={control}
+            name="employee_termination_date"
+            type="date"
+            label="Termination Date (if applicable)"
+          />
+        </div>
+      </Col>
+
+      {/* Photo Upload */}
+      <Col lg={12}>
+        <div className="mb-3">
+          <label htmlFor="employee_photo" className="form-label">Employee Photo</label>
+          <Form.Control
+            type="file"
+            id="employee_photo"
+            accept="image/*"
+            onChange={handlePhotoChange}
+          />
+          <Form.Text className="text-muted">
+            Upload employee photo (Max 5MB, JPG/PNG)
+          </Form.Text>
+        </div>
+        {localPhotoPreview && (
+          <div className="mb-3">
+            <label className="form-label">Photo Preview</label>
+            <div className="d-flex justify-content-center">
+              <Image
+                src={localPhotoPreview}
+                alt="Photo preview"
+                width={120}
+                height={120}
+                className="rounded-circle border"
+                style={{ objectFit: 'cover' }}
+              />
+            </div>
+          </div>
+        )}
+      </Col>
     </Row>
   );
 
@@ -386,17 +853,22 @@ const AddEmployee = () => {
       <Col lg={6}>
         <div className="mb-3">
           <label htmlFor="employee_gender" className="form-label">Gender *</label>
-          <ChoicesFormInput
-            control={control}
+          <Controller
             name="employee_gender"
-            className="form-control"
-            id="employee_gender"
-          >
-            <option value="male">Male</option>
-            <option value="female">Female</option>
-            <option value="other">Other</option>
-            <option value="prefer_not_to_say">Prefer Not to Say</option>
-          </ChoicesFormInput>
+            control={control}
+            render={({ field }) => (
+              <Form.Select
+                {...field}
+                className="form-control"
+                id="employee_gender"
+              >
+                <option value="male">Male</option>
+                <option value="female">Female</option>
+                <option value="other">Other</option>
+                <option value="prefer_not_to_say">Prefer Not to Say</option>
+              </Form.Select>
+            )}
+          />
         </div>
       </Col>
       <Col lg={6}>
@@ -435,18 +907,23 @@ const AddEmployee = () => {
       <Col lg={6}>
         <div className="mb-3">
           <label htmlFor="employee_marital_status" className="form-label">Marital Status *</label>
-          <ChoicesFormInput
-            control={control}
+          <Controller
             name="employee_marital_status"
-            className="form-control"
-            id="employee_marital_status"
-          >
-            <option value="Single">Single</option>
-            <option value="Married">Married</option>
-            <option value="Divorced">Divorced</option>
-            <option value="Widowed">Widowed</option>
-            <option value="Widower">Widower</option>
-          </ChoicesFormInput>
+            control={control}
+            render={({ field }) => (
+              <Form.Select
+                {...field}
+                className="form-control"
+                id="employee_marital_status"
+              >
+                <option value="Single">Single</option>
+                <option value="Married">Married</option>
+                <option value="Divorced">Divorced</option>
+                <option value="Widowed">Widowed</option>
+                <option value="Widower">Widower</option>
+              </Form.Select>
+            )}
+          />
         </div>
       </Col>
       <Col lg={6}>
@@ -462,21 +939,26 @@ const AddEmployee = () => {
       <Col lg={6}>
         <div className="mb-3">
           <label htmlFor="employee_blood_group" className="form-label">Blood Group *</label>
-          <ChoicesFormInput
-            control={control}
+          <Controller
             name="employee_blood_group"
-            className="form-control"
-            id="employee_blood_group"
-          >
-            <option value="A+">A+</option>
-            <option value="A-">A-</option>
-            <option value="B+">B+</option>
-            <option value="B-">B-</option>
-            <option value="AB+">AB+</option>
-            <option value="AB-">AB-</option>
-            <option value="O+">O+</option>
-            <option value="O-">O-</option>
-          </ChoicesFormInput>
+            control={control}
+            render={({ field }) => (
+              <Form.Select
+                {...field}
+                className="form-control"
+                id="employee_blood_group"
+              >
+                <option value="A+">A+</option>
+                <option value="A-">A-</option>
+                <option value="B+">B+</option>
+                <option value="B-">B-</option>
+                <option value="AB+">AB+</option>
+                <option value="AB-">AB-</option>
+                <option value="O+">O+</option>
+                <option value="O-">O-</option>
+              </Form.Select>
+            )}
+          />
         </div>
       </Col>
     </Row>
@@ -502,6 +984,16 @@ const AddEmployee = () => {
             name="employee_alternative_contact_no"
             placeholder="+1234567890"
             label="Alternative Contact"
+          />
+        </div>
+      </Col>
+      <Col lg={6}>
+        <div className="mb-3">
+          <TextFormInput
+            control={control}
+            name="employee_office_contact_no"
+            placeholder="+1234567890"
+            label="Office Contact"
           />
         </div>
       </Col>
@@ -561,19 +1053,24 @@ const AddEmployee = () => {
       <Col lg={6}>
         <div className="mb-3">
           <label htmlFor="employee_highest_achieved_degree" className="form-label">Highest Degree *</label>
-          <ChoicesFormInput
-            control={control}
+          <Controller
             name="employee_highest_achieved_degree"
-            className="form-control"
-            id="employee_highest_achieved_degree"
-          >
-            <option value="SSC">SSC</option>
-            <option value="HSC">HSC</option>
-            <option value="Diploma">Diploma</option>
-            <option value="Bachelor">Bachelor</option>
-            <option value="Master">Master</option>
-            <option value="PhD">PhD</option>
-          </ChoicesFormInput>
+            control={control}
+            render={({ field }) => (
+              <Form.Select
+                {...field}
+                className="form-control"
+                id="employee_highest_achieved_degree"
+              >
+                <option value="SSC">SSC</option>
+                <option value="HSC">HSC</option>
+                <option value="Diploma">Diploma</option>
+                <option value="Bachelor">Bachelor</option>
+                <option value="Master">Master</option>
+                <option value="PhD">PhD</option>
+              </Form.Select>
+            )}
+          />
         </div>
       </Col>
       <Col lg={12}>
@@ -587,6 +1084,141 @@ const AddEmployee = () => {
           />
         </div>
       </Col>
+
+      {/* Educational Certificates Upload */}
+      <Col lg={12}>
+        <h5 className="mb-3 mt-4">Educational Certificates</h5>
+      </Col>
+      <Col lg={6}>
+        <div className="mb-3">
+          <label className="form-label">SSC Certificate</label>
+          <Form.Control
+            type="file"
+            accept=".pdf,.doc,.docx,.jpg,.jpeg,.png"
+            onChange={(e) => handleFileChange('employee_ssc_certificate', e.target.files[0])}
+          />
+          <Form.Text className="text-muted">PDF, DOC, or Image files (Max 10MB)</Form.Text>
+        </div>
+      </Col>
+      <Col lg={6}>
+        <div className="mb-3">
+          <label className="form-label">HSC Certificate</label>
+          <Form.Control
+            type="file"
+            accept=".pdf,.doc,.docx,.jpg,.jpeg,.png"
+            onChange={(e) => handleFileChange('employee_hsc_certificate', e.target.files[0])}
+          />
+          <Form.Text className="text-muted">PDF, DOC, or Image files (Max 10MB)</Form.Text>
+        </div>
+      </Col>
+      <Col lg={6}>
+        <div className="mb-3">
+          <label className="form-label">Diploma Certificate</label>
+          <Form.Control
+            type="file"
+            accept=".pdf,.doc,.docx,.jpg,.jpeg,.png"
+            onChange={(e) => handleFileChange('employee_diploma_certificate', e.target.files[0])}
+          />
+          <Form.Text className="text-muted">PDF, DOC, or Image files (Max 10MB)</Form.Text>
+        </div>
+      </Col>
+      <Col lg={6}>
+        <div className="mb-3">
+          <label className="form-label">Bachelor Certificate</label>
+          <Form.Control
+            type="file"
+            accept=".pdf,.doc,.docx,.jpg,.jpeg,.png"
+            onChange={(e) => handleFileChange('employee_bachelor_certificate', e.target.files[0])}
+          />
+          <Form.Text className="text-muted">PDF, DOC, or Image files (Max 10MB)</Form.Text>
+        </div>
+      </Col>
+      <Col lg={6}>
+        <div className="mb-3">
+          <label className="form-label">Master Certificate</label>
+          <Form.Control
+            type="file"
+            accept=".pdf,.doc,.docx,.jpg,.jpeg,.png"
+            onChange={(e) => handleFileChange('employee_master_certificate', e.target.files[0])}
+          />
+          <Form.Text className="text-muted">PDF, DOC, or Image files (Max 10MB)</Form.Text>
+        </div>
+      </Col>
+      <Col lg={6}>
+        <div className="mb-3">
+          <label className="form-label">PhD Certificate</label>
+          <Form.Control
+            type="file"
+            accept=".pdf,.doc,.docx,.jpg,.jpeg,.png"
+            onChange={(e) => handleFileChange('employee_phd_certificate', e.target.files[0])}
+          />
+          <Form.Text className="text-muted">PDF, DOC, or Image files (Max 10MB)</Form.Text>
+        </div>
+      </Col>
+    </Row>
+  );
+
+  const renderWorkExperience = () => (
+    <Row>
+      <Col lg={12}>
+        <div className="mb-3">
+          <Alert variant="info">
+            <IconifyIcon icon="solar:info-circle-broken" className="me-2" />
+            Work experience information is optional. Fill only if the employee has previous work experience.
+          </Alert>
+        </div>
+      </Col>
+      <Col lg={12}>
+        <div className="mb-3">
+          <TextFormInput
+            control={control}
+            name="employee_previous_organization_name"
+            placeholder="Previous Organization Name"
+            label="Previous Organization Name"
+          />
+        </div>
+      </Col>
+      <Col lg={12}>
+        <div className="mb-3">
+          <TextFormInput
+            control={control}
+            name="employee_previous_organization_designation"
+            placeholder="Previous Designation"
+            label="Previous Designation"
+          />
+        </div>
+      </Col>
+      <Col lg={6}>
+        <div className="mb-3">
+          <TextFormInput
+            control={control}
+            name="employee_previous_organization_joining_date"
+            type="date"
+            label="Previous Job Joining Date"
+          />
+        </div>
+      </Col>
+      <Col lg={6}>
+        <div className="mb-3">
+          <TextFormInput
+            control={control}
+            name="employee_previous_organization_leaving_date"
+            type="date"
+            label="Previous Job Leaving Date"
+          />
+        </div>
+      </Col>
+      <Col lg={12}>
+        <div className="mb-3">
+          <label className="form-label">Experience Certificate</label>
+          <Form.Control
+            type="file"
+            accept=".pdf,.doc,.docx,.jpg,.jpeg,.png"
+            onChange={(e) => handleFileChange('employee_previous_organization_experience_certificate', e.target.files[0])}
+          />
+          <Form.Text className="text-muted">PDF, DOC, or Image files (Max 10MB)</Form.Text>
+        </div>
+      </Col>
     </Row>
   );
 
@@ -595,22 +1227,27 @@ const AddEmployee = () => {
       <Col lg={6}>
         <div className="mb-3">
           <label htmlFor="employee_nationality" className="form-label">Nationality *</label>
-          <ChoicesFormInput
-            control={control}
+          <Controller
             name="employee_nationality"
-            className="form-control"
-            id="employee_nationality"
-          >
-            <option value="Bangladeshi">Bangladeshi</option>
-            <option value="Indian">Indian</option>
-            <option value="Emirati">Emirati</option>
-            <option value="Nepali">Nepali</option>
-            <option value="Bhutanese">Bhutanese</option>
-            <option value="Sri Lankan">Sri Lankan</option>
-            <option value="Pakistani">Pakistani</option>
-            <option value="Afghani">Afghani</option>
-            <option value="Other">Other</option>
-          </ChoicesFormInput>
+            control={control}
+            render={({ field }) => (
+              <Form.Select
+                {...field}
+                className="form-control"
+                id="employee_nationality"
+              >
+                <option value="Bangladeshi">Bangladeshi</option>
+                <option value="Indian">Indian</option>
+                <option value="Emirati">Emirati</option>
+                <option value="Nepali">Nepali</option>
+                <option value="Bhutanese">Bhutanese</option>
+                <option value="Sri Lankan">Sri Lankan</option>
+                <option value="Pakistani">Pakistani</option>
+                <option value="Afghani">Afghani</option>
+                <option value="Other">Other</option>
+              </Form.Select>
+            )}
+          />
         </div>
       </Col>
       <Col lg={6}>
@@ -643,6 +1280,205 @@ const AddEmployee = () => {
           />
         </div>
       </Col>
+
+      {/* Identity Documents Upload */}
+      <Col lg={12}>
+        <h5 className="mb-3 mt-4">Identity Documents</h5>
+      </Col>
+      <Col lg={6}>
+        <div className="mb-3">
+          <label className="form-label">National ID Scanned Copy</label>
+          <Form.Control
+            type="file"
+            accept=".pdf,.jpg,.jpeg,.png"
+            onChange={(e) => handleFileChange('employee_national_id_scanned_copy', e.target.files[0])}
+          />
+          <Form.Text className="text-muted">PDF or Image files (Max 10MB)</Form.Text>
+        </div>
+      </Col>
+      <Col lg={6}>
+        <div className="mb-3">
+          <label className="form-label">Passport Scanned Copy</label>
+          <Form.Control
+            type="file"
+            accept=".pdf,.jpg,.jpeg,.png"
+            onChange={(e) => handleFileChange('employee_passport_scanned_copy', e.target.files[0])}
+          />
+          <Form.Text className="text-muted">PDF or Image files (Max 10MB)</Form.Text>
+        </div>
+      </Col>
+      <Col lg={12}>
+        <div className="mb-3">
+          <label className="form-label">Other Nationality Document</label>
+          <Form.Control
+            type="file"
+            accept=".pdf,.doc,.docx,.jpg,.jpeg,.png"
+            onChange={(e) => handleFileChange('employee_other_nationality_document', e.target.files[0])}
+          />
+          <Form.Text className="text-muted">Any other nationality-related document (Max 10MB)</Form.Text>
+        </div>
+      </Col>
+    </Row>
+  );
+
+  const renderMedicalHistory = () => (
+    <Row>
+      <Col lg={12}>
+        <div className="mb-3">
+          <Alert variant="info">
+            <IconifyIcon icon="solar:health-broken" className="me-2" />
+            Medical history information is confidential and optional. This information helps in emergency situations.
+          </Alert>
+        </div>
+      </Col>
+      <Col lg={12}>
+        <h5 className="mb-3">Medical History</h5>
+      </Col>
+      <Col lg={6}>
+        <div className="mb-3">
+          <Controller
+            name="asthma_history"
+            control={control}
+            render={({ field }) => (
+              <Form.Check
+                type="checkbox"
+                id="asthma_history"
+                label="Asthma History"
+                checked={field.value || false}
+                onChange={(e) => field.onChange(e.target.checked)}
+              />
+            )}
+          />
+        </div>
+      </Col>
+      <Col lg={6}>
+        <div className="mb-3">
+          <Controller
+            name="diabetes_history"
+            control={control}
+            render={({ field }) => (
+              <Form.Check
+                type="checkbox"
+                id="diabetes_history"
+                label="Diabetes History"
+                checked={field.value || false}
+                onChange={(e) => field.onChange(e.target.checked)}
+              />
+            )}
+          />
+        </div>
+      </Col>
+      <Col lg={6}>
+        <div className="mb-3">
+          <Controller
+            name="heart_disease_history"
+            control={control}
+            render={({ field }) => (
+              <Form.Check
+                type="checkbox"
+                id="heart_disease_history"
+                label="Heart Disease History"
+                checked={field.value || false}
+                onChange={(e) => field.onChange(e.target.checked)}
+              />
+            )}
+          />
+        </div>
+      </Col>
+      <Col lg={6}>
+        <div className="mb-3">
+          <Controller
+            name="epilepsy_history"
+            control={control}
+            render={({ field }) => (
+              <Form.Check
+                type="checkbox"
+                id="epilepsy_history"
+                label="Epilepsy History"
+                checked={field.value || false}
+                onChange={(e) => field.onChange(e.target.checked)}
+              />
+            )}
+          />
+        </div>
+      </Col>
+      <Col lg={6}>
+        <div className="mb-3">
+          <Controller
+            name="kidney_disease_history"
+            control={control}
+            render={({ field }) => (
+              <Form.Check
+                type="checkbox"
+                id="kidney_disease_history"
+                label="Kidney Disease History"
+                checked={field.value || false}
+                onChange={(e) => field.onChange(e.target.checked)}
+              />
+            )}
+          />
+        </div>
+      </Col>
+      <Col lg={6}>
+        <div className="mb-3">
+          <Controller
+            name="blood_pressure_history"
+            control={control}
+            render={({ field }) => (
+              <Form.Check
+                type="checkbox"
+                id="blood_pressure_history"
+                label="Blood Pressure History"
+                checked={field.value || false}
+                onChange={(e) => field.onChange(e.target.checked)}
+              />
+            )}
+          />
+        </div>
+      </Col>
+      <Col lg={12}>
+        <div className="mb-3">
+          <TextAreaFormInput
+            control={control}
+            name="allergy_history"
+            label="Allergy History"
+            rows={3}
+            placeholder="Describe any known allergies or leave blank if none"
+          />
+        </div>
+      </Col>
+
+      <Col lg={12}>
+        <h5 className="mb-3 mt-4">Police Case Information</h5>
+      </Col>
+      <Col lg={6}>
+        <div className="mb-3">
+          <Controller
+            name="police_case_history"
+            control={control}
+            render={({ field }) => (
+              <Form.Check
+                type="checkbox"
+                id="police_case_history"
+                label="Any Police Case History"
+                checked={field.value || false}
+                onChange={(e) => field.onChange(e.target.checked)}
+              />
+            )}
+          />
+        </div>
+      </Col>
+      <Col lg={12}>
+        <div className="mb-3">
+          <TextAreaFormInput
+            control={control}
+            name="police_case_description"
+            label="Police Case Description (if any)"
+            rows={3}
+            placeholder="Describe any police case history or leave blank if none"
+          />
+        </div>
+      </Col>
     </Row>
   );
 
@@ -670,6 +1506,17 @@ const AddEmployee = () => {
           />
         </div>
       </Col>
+      <Col lg={12}>
+        <div className="mb-3">
+          <TextAreaFormInput
+            control={control}
+            name="bank_address"
+            label="Bank Address"
+            rows={2}
+            placeholder="Enter bank address"
+          />
+        </div>
+      </Col>
       <Col lg={6}>
         <div className="mb-3">
           <TextFormInput
@@ -684,19 +1531,29 @@ const AddEmployee = () => {
       <Col lg={6}>
         <div className="mb-3">
           <label htmlFor="account_type" className="form-label">Account Type *</label>
-          <ChoicesFormInput
-            control={control}
+          <Controller
             name="account_type"
-            className="form-control"
-            id="account_type"
-          >
-            <option value="Savings">Savings</option>
-            <option value="Salary">Salary</option>
-            <option value="Current">Current</option>
-            <option value="Joint">Joint</option>
-            <option value="Business">Business</option>
-            <option value="Corporate">Corporate</option>
-          </ChoicesFormInput>
+            control={control}
+            render={({ field }) => (
+              <Form.Select
+                {...field}
+                className="form-control"
+                id="account_type"
+              >
+                <option value="Savings">Savings</option>
+                <option value="Salary">Salary</option>
+                <option value="Current">Current</option>
+                <option value="Joint">Joint</option>
+                <option value="Business">Business</option>
+                <option value="Corporate">Corporate</option>
+                <option value="NRI">NRI</option>
+                <option value="Student">Student</option>
+                <option value="Zero Balance">Zero Balance</option>
+                <option value="Fixed Deposit">Fixed Deposit</option>
+                <option value="Recurring Deposit">Recurring Deposit</option>
+              </Form.Select>
+            )}
+          />
         </div>
       </Col>
       <Col lg={12}>
@@ -707,6 +1564,9 @@ const AddEmployee = () => {
             placeholder="Account Holder Name"
             label="Account Holder Name"
           />
+          <Form.Text className="text-muted">
+            Leave blank to auto-fill with employee name
+          </Form.Text>
         </div>
       </Col>
     </Row>
@@ -717,7 +1577,9 @@ const AddEmployee = () => {
     { key: 'personal', label: 'Personal', icon: 'solar:heart-broken', content: renderPersonalInformation },
     { key: 'contact', label: 'Contact', icon: 'solar:phone-broken', content: renderContactInformation },
     { key: 'education', label: 'Education', icon: 'solar:book-broken', content: renderEducationalInformation },
+    { key: 'work_experience', label: 'Experience', icon: 'solar:case-broken', content: renderWorkExperience },
     { key: 'nationality', label: 'Nationality', icon: 'solar:flag-broken', content: renderNationalityInformation },
+    { key: 'medical', label: 'Medical & Legal', icon: 'solar:medical-kit-broken', content: renderMedicalHistory },
     { key: 'bank', label: 'Bank Info', icon: 'solar:card-broken', content: renderBankInformation }
   ];
 
@@ -749,7 +1611,7 @@ const AddEmployee = () => {
                   <Nav.Link
                     eventKey={tab.key}
                     className={`d-flex align-items-center gap-2 me-2 mb-2 ${tabErrors[tab.key] ? 'border border-danger' :
-                      completedTabs[tab.key] ? 'border border-success' : ''
+                      localCompletedTabs[tab.key] ? 'border border-success' : ''
                       }`}
                   >
                     <IconifyIcon icon={tab.icon} />
@@ -757,7 +1619,7 @@ const AddEmployee = () => {
                     {tabErrors[tab.key] && (
                       <IconifyIcon icon="solar:danger-circle-broken" className="text-danger ms-1" />
                     )}
-                    {completedTabs[tab.key] && !tabErrors[tab.key] && (
+                    {localCompletedTabs[tab.key] && !tabErrors[tab.key] && (
                       <IconifyIcon icon="solar:check-circle-broken" className="text-success ms-1" />
                     )}
                   </Nav.Link>

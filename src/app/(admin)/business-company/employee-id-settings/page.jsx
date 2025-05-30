@@ -52,6 +52,10 @@ const EmployeeIDSettingsManagementPage = () => {
     // Preview and generation states
     const [previewData, setPreviewData] = useState(null);
     const [analysisData, setAnalysisData] = useState(null);
+    const [previewForm, setPreviewForm] = useState({
+        location_id: '',
+        department_id: ''
+    });
     const [generateForm, setGenerateForm] = useState({
         location_id: '',
         department_id: ''
@@ -370,25 +374,27 @@ const EmployeeIDSettingsManagementPage = () => {
         setShowDeleteModal(true);
     };
 
-    const handlePreviewClick = async (settings) => {
+    const handlePreviewClick = (settings) => {
         setSelectedSettings(settings);
-        try {
-            const preview = await getPreview(settings.id);
-            setPreviewData(preview);
-            setShowPreviewModal(true);
-        } catch (error) {
-            showAlert(error.message, 'danger');
-        }
+        setPreviewForm({
+            location_id: '',
+            department_id: ''
+        });
+        setPreviewData(null);
+        setShowPreviewModal(true);
     };
 
     const handleAnalysisClick = async (settings) => {
         setSelectedSettings(settings);
         try {
+            setSubmitLoading(true);
             const analysis = await analyzeExistingIDs(settings.id);
             setAnalysisData(analysis);
             setShowAnalysisModal(true);
         } catch (error) {
             showAlert(error.message, 'danger');
+        } finally {
+            setSubmitLoading(false);
         }
     };
 
@@ -419,12 +425,38 @@ const EmployeeIDSettingsManagementPage = () => {
         }
     };
 
+    const handlePreviewFormChange = (e) => {
+        const { name, value } = e.target;
+        setPreviewForm(prev => ({
+            ...prev,
+            [name]: value
+        }));
+    };
+
     const handleGenerateFormChange = (e) => {
         const { name, value } = e.target;
         setGenerateForm(prev => ({
             ...prev,
             [name]: value
         }));
+    };
+
+    const handleGeneratePreview = async () => {
+        if (!previewForm.location_id) {
+            showAlert('Please select a location', 'danger');
+            return;
+        }
+
+        try {
+            setSubmitLoading(true);
+            const preview = await getPreview(selectedSettings.id, previewForm.location_id, previewForm.department_id);
+            setPreviewData(preview);
+            showAlert('Preview generated successfully!', 'success');
+        } catch (error) {
+            showAlert(error.message, 'danger');
+        } finally {
+            setSubmitLoading(false);
+        }
     };
 
     const handleAddSubmit = async () => {
@@ -1366,6 +1398,370 @@ const EmployeeIDSettingsManagementPage = () => {
                                 Update Settings
                             </>
                         )}
+                    </Button>
+                </Modal.Footer>
+            </Modal>
+
+            {/* Preview Modal */}
+            <Modal show={showPreviewModal} onHide={() => setShowPreviewModal(false)} size="lg" centered>
+                <Modal.Header closeButton>
+                    <Modal.Title>
+                        <IconifyIcon icon="solar:document-text-broken" className="me-2" />
+                        Employee ID Preview
+                    </Modal.Title>
+                </Modal.Header>
+                <Modal.Body>
+                    {selectedSettings && (
+                        <div>
+                            <div className="mb-3">
+                                <label className="form-label fw-semibold">Company</label>
+                                <p className="text-muted mb-0">{selectedSettings.company_name}</p>
+                            </div>
+
+                            <div className="mb-3">
+                                <label className="form-label fw-semibold">ID Format</label>
+                                <p className="mb-0">
+                                    <code className="text-primary">{selectedSettings.id_format}</code>
+                                </p>
+                            </div>
+
+                            <Form>
+                                <Form.Group className="mb-3">
+                                    <Form.Label>Location <span className="text-danger">*</span></Form.Label>
+                                    <Form.Select
+                                        name="location_id"
+                                        value={previewForm.location_id}
+                                        onChange={handlePreviewFormChange}
+                                    >
+                                        <option value="">Select Location</option>
+                                        {getCompanyLocations(selectedSettings.company).map(location => (
+                                            <option key={location.id} value={location.id}>
+                                                {location.name}
+                                            </option>
+                                        ))}
+                                    </Form.Select>
+                                </Form.Group>
+
+                                {selectedSettings.use_department_prefix && (
+                                    <Form.Group className="mb-3">
+                                        <Form.Label>Department</Form.Label>
+                                        <Form.Select
+                                            name="department_id"
+                                            value={previewForm.department_id}
+                                            onChange={handlePreviewFormChange}
+                                        >
+                                            <option value="">Select Department (Optional)</option>
+                                            {getCompanyDepartments(selectedSettings.company).map(department => (
+                                                <option key={department.id} value={department.id}>
+                                                    {department.name}
+                                                </option>
+                                            ))}
+                                        </Form.Select>
+                                    </Form.Group>
+                                )}
+                            </Form>
+
+                            {previewData && (
+                                <div className="bg-light p-3 rounded mt-3">
+                                    <label className="form-label fw-semibold">Preview Results</label>
+                                    <div className="row">
+                                        <div className="col-md-6">
+                                            <div className="mb-2">
+                                                <small className="text-muted">Sample ID:</small>
+                                                <div>
+                                                    <code className="fs-5 text-primary fw-bold">
+                                                        {previewData.sample_id || 'N/A'}
+                                                    </code>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div className="col-md-6">
+                                            <div className="mb-2">
+                                                <small className="text-muted">Next ID Number:</small>
+                                                <div>
+                                                    <Badge bg="info" className="fs-12">
+                                                        {previewData.next_number || 'N/A'}
+                                                    </Badge>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    {previewData.prefix_breakdown && (
+                                        <div className="mt-3">
+                                            <small className="text-muted">Prefix Breakdown:</small>
+                                            <div className="d-flex flex-wrap gap-2 mt-1">
+                                                {previewData.prefix_breakdown.company_prefix && (
+                                                    <Badge bg="primary" className="fs-11">
+                                                        Co: {previewData.prefix_breakdown.company_prefix}
+                                                    </Badge>
+                                                )}
+                                                {previewData.prefix_breakdown.location_prefix && (
+                                                    <Badge bg="warning" className="fs-11">
+                                                        Loc: {previewData.prefix_breakdown.location_prefix}
+                                                    </Badge>
+                                                )}
+                                                {previewData.prefix_breakdown.department_prefix && (
+                                                    <Badge bg="info" className="fs-11">
+                                                        Dept: {previewData.prefix_breakdown.department_prefix}
+                                                    </Badge>
+                                                )}
+                                            </div>
+                                        </div>
+                                    )}
+
+                                    {previewData.examples && previewData.examples.length > 0 && (
+                                        <div className="mt-3">
+                                            <small className="text-muted">Example IDs:</small>
+                                            <div className="mt-1">
+                                                {previewData.examples.map((example, index) => (
+                                                    <code key={index} className="d-block text-primary mb-1">
+                                                        {example}
+                                                    </code>
+                                                ))}
+                                            </div>
+                                        </div>
+                                    )}
+                                </div>
+                            )}
+                        </div>
+                    )}
+                </Modal.Body>
+                <Modal.Footer>
+                    <Button variant="secondary" onClick={() => setShowPreviewModal(false)}>
+                        Close
+                    </Button>
+                    <Button
+                        variant="primary"
+                        onClick={handleGeneratePreview}
+                        disabled={submitLoading || !previewForm.location_id}
+                    >
+                        {submitLoading ? (
+                            <>
+                                <div className="spinner-border spinner-border-sm me-2" role="status">
+                                    <span className="visually-hidden">Loading...</span>
+                                </div>
+                                Generating...
+                            </>
+                        ) : (
+                            <>
+                                <IconifyIcon icon="solar:document-text-broken" className="me-1" />
+                                Generate Preview
+                            </>
+                        )}
+                    </Button>
+                </Modal.Footer>
+            </Modal>
+
+            {/* Analysis Modal */}
+            <Modal show={showAnalysisModal} onHide={() => setShowAnalysisModal(false)} size="xl" centered>
+                <Modal.Header closeButton>
+                    <Modal.Title>
+                        <IconifyIcon icon="solar:chart-2-broken" className="me-2" />
+                        Employee ID Analysis
+                    </Modal.Title>
+                </Modal.Header>
+                <Modal.Body style={{ maxHeight: '70vh', overflowY: 'auto' }}>
+                    {selectedSettings && analysisData && (
+                        <div>
+                            <div className="mb-4">
+                                <h6 className="fw-semibold">Company: {selectedSettings.company_name}</h6>
+                                <p className="text-muted mb-0">
+                                    Analysis of existing employee IDs based on format:
+                                    <code className="ms-1">{selectedSettings.id_format}</code>
+                                </p>
+                            </div>
+
+                            <Row>
+                                <Col md={3}>
+                                    <Card className="bg-primary bg-opacity-10 border-primary border-opacity-25 mb-3">
+                                        <CardBody className="text-center py-3">
+                                            <h4 className="text-primary mb-1">{analysisData.total_employees || 0}</h4>
+                                            <p className="text-muted mb-0 fs-13">Total Employees</p>
+                                        </CardBody>
+                                    </Card>
+                                </Col>
+                                <Col md={3}>
+                                    <Card className="bg-success bg-opacity-10 border-success border-opacity-25 mb-3">
+                                        <CardBody className="text-center py-3">
+                                            <h4 className="text-success mb-1">{analysisData.valid_ids || 0}</h4>
+                                            <p className="text-muted mb-0 fs-13">Valid IDs</p>
+                                        </CardBody>
+                                    </Card>
+                                </Col>
+                                <Col md={3}>
+                                    <Card className="bg-warning bg-opacity-10 border-warning border-opacity-25 mb-3">
+                                        <CardBody className="text-center py-3">
+                                            <h4 className="text-warning mb-1">{analysisData.invalid_ids || 0}</h4>
+                                            <p className="text-muted mb-0 fs-13">Invalid IDs</p>
+                                        </CardBody>
+                                    </Card>
+                                </Col>
+                                <Col md={3}>
+                                    <Card className="bg-info bg-opacity-10 border-info border-opacity-25 mb-3">
+                                        <CardBody className="text-center py-3">
+                                            <h4 className="text-info mb-1">{analysisData.next_available || 'N/A'}</h4>
+                                            <p className="text-muted mb-0 fs-13">Next Available</p>
+                                        </CardBody>
+                                    </Card>
+                                </Col>
+                            </Row>
+
+                            {analysisData.location_breakdown && (
+                                <div className="mb-4">
+                                    <h6 className="fw-semibold mb-3">Breakdown by Location</h6>
+                                    <div className="table-responsive">
+                                        <table className="table table-sm table-hover">
+                                            <thead className="bg-light">
+                                                <tr>
+                                                    <th>Location</th>
+                                                    <th>Total IDs</th>
+                                                    <th>Last Used</th>
+                                                    <th>Next Available</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                {Object.entries(analysisData.location_breakdown).map(([locationId, data]) => (
+                                                    <tr key={locationId}>
+                                                        <td>
+                                                            <span className="fw-medium">
+                                                                {data.location_name || `Location ${locationId}`}
+                                                            </span>
+                                                        </td>
+                                                        <td>
+                                                            <Badge bg="primary" className="fs-12">
+                                                                {data.count || 0}
+                                                            </Badge>
+                                                        </td>
+                                                        <td>
+                                                            <code className="fs-12">{data.last_used || 'None'}</code>
+                                                        </td>
+                                                        <td>
+                                                            <Badge bg="success" className="fs-12">
+                                                                {data.next_available || 'N/A'}
+                                                            </Badge>
+                                                        </td>
+                                                    </tr>
+                                                ))}
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </div>
+                            )}
+
+                            {analysisData.department_breakdown && (
+                                <div className="mb-4">
+                                    <h6 className="fw-semibold mb-3">Breakdown by Department</h6>
+                                    <div className="table-responsive">
+                                        <table className="table table-sm table-hover">
+                                            <thead className="bg-light">
+                                                <tr>
+                                                    <th>Department</th>
+                                                    <th>Total IDs</th>
+                                                    <th>Last Used</th>
+                                                    <th>Next Available</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                {Object.entries(analysisData.department_breakdown).map(([deptId, data]) => (
+                                                    <tr key={deptId}>
+                                                        <td>
+                                                            <span className="fw-medium">
+                                                                {data.department_name || `Department ${deptId}`}
+                                                            </span>
+                                                        </td>
+                                                        <td>
+                                                            <Badge bg="info" className="fs-12">
+                                                                {data.count || 0}
+                                                            </Badge>
+                                                        </td>
+                                                        <td>
+                                                            <code className="fs-12">{data.last_used || 'None'}</code>
+                                                        </td>
+                                                        <td>
+                                                            <Badge bg="success" className="fs-12">
+                                                                {data.next_available || 'N/A'}
+                                                            </Badge>
+                                                        </td>
+                                                    </tr>
+                                                ))}
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </div>
+                            )}
+
+                            {analysisData.duplicate_ids && analysisData.duplicate_ids.length > 0 && (
+                                <div className="mb-4">
+                                    <h6 className="fw-semibold mb-3 text-danger">
+                                        <IconifyIcon icon="solar:danger-circle-broken" className="me-1" />
+                                        Duplicate IDs Found
+                                    </h6>
+                                    <div className="table-responsive">
+                                        <table className="table table-sm table-hover">
+                                            <thead className="bg-danger bg-opacity-10">
+                                                <tr>
+                                                    <th>Employee ID</th>
+                                                    <th>Count</th>
+                                                    <th>Employees</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                {analysisData.duplicate_ids.map((duplicate, index) => (
+                                                    <tr key={index}>
+                                                        <td>
+                                                            <code className="text-danger">{duplicate.employee_id}</code>
+                                                        </td>
+                                                        <td>
+                                                            <Badge bg="danger" className="fs-12">
+                                                                {duplicate.count}
+                                                            </Badge>
+                                                        </td>
+                                                        <td>
+                                                            <small className="text-muted">
+                                                                {duplicate.employee_names ? duplicate.employee_names.join(', ') : 'N/A'}
+                                                            </small>
+                                                        </td>
+                                                    </tr>
+                                                ))}
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </div>
+                            )}
+
+                            {analysisData.recommendations && analysisData.recommendations.length > 0 && (
+                                <div className="mb-4">
+                                    <h6 className="fw-semibold mb-3 text-info">
+                                        <IconifyIcon icon="solar:lightbulb-broken" className="me-1" />
+                                        Recommendations
+                                    </h6>
+                                    <div className="bg-info bg-opacity-10 p-3 rounded">
+                                        {analysisData.recommendations.map((recommendation, index) => (
+                                            <div key={index} className="d-flex align-items-start gap-2 mb-2">
+                                                <IconifyIcon icon="solar:check-circle-broken" className="text-info mt-1" />
+                                                <span className="text-info fs-14">{recommendation}</span>
+                                            </div>
+                                        ))}
+                                    </div>
+                                </div>
+                            )}
+                        </div>
+                    )}
+                </Modal.Body>
+                <Modal.Footer>
+                    <Button variant="secondary" onClick={() => setShowAnalysisModal(false)}>
+                        Close
+                    </Button>
+                    <Button
+                        variant="primary"
+                        onClick={() => {
+                            setShowAnalysisModal(false);
+                            handleEditClick(selectedSettings);
+                        }}
+                    >
+                        <IconifyIcon icon="solar:pen-2-broken" className="me-1" />
+                        Edit Settings
                     </Button>
                 </Modal.Footer>
             </Modal>

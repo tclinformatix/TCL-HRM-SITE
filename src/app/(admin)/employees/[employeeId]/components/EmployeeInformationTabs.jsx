@@ -1,7 +1,7 @@
 'use client';
 
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import { Card, CardBody, CardHeader, CardTitle, Col, Nav, Row, Tab } from 'react-bootstrap';
+import { Card, CardBody, CardHeader, CardTitle, Col, Nav, Row, Tab, Alert } from 'react-bootstrap';
 import { useState } from 'react';
 
 const EmployeeInformationTabs = ({ employee }) => {
@@ -19,173 +19,222 @@ const EmployeeInformationTabs = ({ employee }) => {
     };
 
     const renderPersonalInfo = () => (
-        <Row>
-            <Col md={6}>
-                <div className="mb-3">
-                    <label className="form-label fw-semibold">Gender</label>
-                    <p className="mb-0">{employee.personal_information?.employee_gender || 'Not Provided'}</p>
-                </div>
-            </Col>
-            <Col md={6}>
-                <div className="mb-3">
-                    <label className="form-label fw-semibold">Date of Birth</label>
-                    <p className="mb-0">{formatDate(employee.personal_information?.employee_date_of_birth)}</p>
-                </div>
-            </Col>
-            <Col md={6}>
-                <div className="mb-3">
-                    <label className="form-label fw-semibold">Father's Name</label>
-                    <p className="mb-0">{employee.personal_information?.employee_fathers_name || 'Not Provided'}</p>
-                </div>
-            </Col>
-            <Col md={6}>
-                <div className="mb-3">
-                    <label className="form-label fw-semibold">Mother's Name</label>
-                    <p className="mb-0">{employee.personal_information?.employee_mothers_name || 'Not Provided'}</p>
-                </div>
-            </Col>
-            <Col md={6}>
-                <div className="mb-3">
-                    <label className="form-label fw-semibold">Marital Status</label>
-                    <p className="mb-0">{employee.personal_information?.employee_marital_status || 'Not Provided'}</p>
-                </div>
-            </Col>
-            <Col md={6}>
-                <div className="mb-3">
-                    <label className="form-label fw-semibold">Spouse Name</label>
-                    <p className="mb-0">{employee.personal_information?.employee_spouse_name || 'Not Applicable'}</p>
-                </div>
-            </Col>
-            <Col md={6}>
-                <div className="mb-3">
-                    <label className="form-label fw-semibold">Blood Group</label>
-                    <p className="mb-0">
-                        <span className="badge bg-danger text-white fs-12 px-2 py-1">
-                            {employee.personal_information?.employee_blood_group || 'Not Provided'}
-                        </span>
-                    </p>
-                </div>
-            </Col>
-        </Row>
+        <>
+            {employee.personal_information ? (
+                <Row>
+                    <Col md={6}>
+                        <div className="mb-3">
+                            <label className="form-label fw-semibold">Gender</label>
+                            <p className="mb-0">
+                                {employee.personal_information.employee_gender ?
+                                    employee.personal_information.employee_gender.charAt(0).toUpperCase() +
+                                    employee.personal_information.employee_gender.slice(1) :
+                                    'Not Provided'
+                                }
+                            </p>
+                        </div>
+                    </Col>
+                    <Col md={6}>
+                        <div className="mb-3">
+                            <label className="form-label fw-semibold">Date of Birth</label>
+                            <p className="mb-0">{formatDate(employee.personal_information.employee_date_of_birth)}</p>
+                        </div>
+                    </Col>
+                    <Col md={6}>
+                        <div className="mb-3">
+                            <label className="form-label fw-semibold">Father's Name</label>
+                            <p className="mb-0">{employee.personal_information.employee_fathers_name || 'Not Provided'}</p>
+                        </div>
+                    </Col>
+                    <Col md={6}>
+                        <div className="mb-3">
+                            <label className="form-label fw-semibold">Mother's Name</label>
+                            <p className="mb-0">{employee.personal_information.employee_mothers_name || 'Not Provided'}</p>
+                        </div>
+                    </Col>
+                    <Col md={6}>
+                        <div className="mb-3">
+                            <label className="form-label fw-semibold">Marital Status</label>
+                            <p className="mb-0">{employee.personal_information.employee_marital_status || 'Not Provided'}</p>
+                        </div>
+                    </Col>
+                    <Col md={6}>
+                        <div className="mb-3">
+                            <label className="form-label fw-semibold">Spouse Name</label>
+                            <p className="mb-0">{employee.personal_information.employee_spouse_name || 'Not Applicable'}</p>
+                        </div>
+                    </Col>
+                    <Col md={6}>
+                        <div className="mb-3">
+                            <label className="form-label fw-semibold">Blood Group</label>
+                            <p className="mb-0">
+                                <span className="badge bg-danger text-white fs-12 px-2 py-1">
+                                    {employee.personal_information.employee_blood_group || 'Not Provided'}
+                                </span>
+                            </p>
+                        </div>
+                    </Col>
+                </Row>
+            ) : (
+                <Alert variant="info">
+                    <IconifyIcon icon="solar:info-circle-broken" className="me-2" />
+                    Personal information has not been provided for this employee.
+                </Alert>
+            )}
+        </>
     );
 
     const renderContactInfo = () => (
-        <Row>
-            <Col md={6}>
-                <div className="mb-3">
-                    <label className="form-label fw-semibold">Personal Contact</label>
-                    <p className="mb-0">
-                        <a href={`tel:${employee.contact_information?.employee_personal_contact_no}`} className="text-primary">
-                            {employee.contact_information?.employee_personal_contact_no || 'Not Provided'}
-                        </a>
-                    </p>
-                </div>
-            </Col>
-            <Col md={6}>
-                <div className="mb-3">
-                    <label className="form-label fw-semibold">Alternative Contact</label>
-                    <p className="mb-0">
-                        {employee.contact_information?.employee_alternative_contact_no ? (
-                            <a href={`tel:${employee.contact_information.employee_alternative_contact_no}`} className="text-primary">
-                                {employee.contact_information.employee_alternative_contact_no}
-                            </a>
-                        ) : 'Not Provided'}
-                    </p>
-                </div>
-            </Col>
-            <Col md={6}>
-                <div className="mb-3">
-                    <label className="form-label fw-semibold">Personal Email</label>
-                    <p className="mb-0">
-                        <a href={`mailto:${employee.contact_information?.employee_personal_email}`} className="text-primary">
-                            {employee.contact_information?.employee_personal_email || 'Not Provided'}
-                        </a>
-                    </p>
-                </div>
-            </Col>
-            <Col md={6}>
-                <div className="mb-3">
-                    <label className="form-label fw-semibold">Office Email</label>
-                    <p className="mb-0">
-                        {employee.contact_information?.employee_office_email ? (
-                            <a href={`mailto:${employee.contact_information.employee_office_email}`} className="text-primary">
-                                {employee.contact_information.employee_office_email}
-                            </a>
-                        ) : 'Not Provided'}
-                    </p>
-                </div>
-            </Col>
-            <Col md={12}>
-                <div className="mb-3">
-                    <label className="form-label fw-semibold">Present Address</label>
-                    <p className="mb-0">{employee.contact_information?.employee_present_address || 'Not Provided'}</p>
-                </div>
-            </Col>
-            <Col md={12}>
-                <div className="mb-3">
-                    <label className="form-label fw-semibold">Permanent Address</label>
-                    <p className="mb-0">{employee.contact_information?.employee_permanent_address || 'Not Provided'}</p>
-                </div>
-            </Col>
-        </Row>
+        <>
+            {employee.contact_information ? (
+                <Row>
+                    <Col md={6}>
+                        <div className="mb-3">
+                            <label className="form-label fw-semibold">Personal Contact</label>
+                            <p className="mb-0">
+                                {employee.contact_information.employee_personal_contact_no ? (
+                                    <a href={`tel:${employee.contact_information.employee_personal_contact_no}`} className="text-primary">
+                                        {employee.contact_information.employee_personal_contact_no}
+                                    </a>
+                                ) : 'Not Provided'}
+                            </p>
+                        </div>
+                    </Col>
+                    <Col md={6}>
+                        <div className="mb-3">
+                            <label className="form-label fw-semibold">Alternative Contact</label>
+                            <p className="mb-0">
+                                {employee.contact_information.employee_alternative_contact_no ? (
+                                    <a href={`tel:${employee.contact_information.employee_alternative_contact_no}`} className="text-primary">
+                                        {employee.contact_information.employee_alternative_contact_no}
+                                    </a>
+                                ) : 'Not Provided'}
+                            </p>
+                        </div>
+                    </Col>
+                    <Col md={6}>
+                        <div className="mb-3">
+                            <label className="form-label fw-semibold">Office Contact</label>
+                            <p className="mb-0">
+                                {employee.contact_information.employee_office_contact_no ? (
+                                    <a href={`tel:${employee.contact_information.employee_office_contact_no}`} className="text-primary">
+                                        {employee.contact_information.employee_office_contact_no}
+                                    </a>
+                                ) : 'Not Provided'}
+                            </p>
+                        </div>
+                    </Col>
+                    <Col md={6}>
+                        <div className="mb-3">
+                            <label className="form-label fw-semibold">Personal Email</label>
+                            <p className="mb-0">
+                                {employee.contact_information.employee_personal_email ? (
+                                    <a href={`mailto:${employee.contact_information.employee_personal_email}`} className="text-primary">
+                                        {employee.contact_information.employee_personal_email}
+                                    </a>
+                                ) : 'Not Provided'}
+                            </p>
+                        </div>
+                    </Col>
+                    <Col md={6}>
+                        <div className="mb-3">
+                            <label className="form-label fw-semibold">Office Email</label>
+                            <p className="mb-0">
+                                {employee.contact_information.employee_office_email ? (
+                                    <a href={`mailto:${employee.contact_information.employee_office_email}`} className="text-primary">
+                                        {employee.contact_information.employee_office_email}
+                                    </a>
+                                ) : 'Not Provided'}
+                            </p>
+                        </div>
+                    </Col>
+                    <Col md={12}>
+                        <div className="mb-3">
+                            <label className="form-label fw-semibold">Present Address</label>
+                            <p className="mb-0">{employee.contact_information.employee_present_address || 'Not Provided'}</p>
+                        </div>
+                    </Col>
+                    <Col md={12}>
+                        <div className="mb-3">
+                            <label className="form-label fw-semibold">Permanent Address</label>
+                            <p className="mb-0">{employee.contact_information.employee_permanent_address || 'Not Provided'}</p>
+                        </div>
+                    </Col>
+                </Row>
+            ) : (
+                <Alert variant="info">
+                    <IconifyIcon icon="solar:info-circle-broken" className="me-2" />
+                    Contact information has not been provided for this employee.
+                </Alert>
+            )}
+        </>
     );
 
     const renderEducationalInfo = () => (
-        <Row>
-            <Col md={6}>
-                <div className="mb-3">
-                    <label className="form-label fw-semibold">Highest Degree</label>
-                    <p className="mb-0">
-                        <span className="badge bg-primary text-white fs-12 px-2 py-1">
-                            {employee.educational_information?.employee_highest_achieved_degree || 'Not Provided'}
-                        </span>
-                    </p>
-                </div>
-            </Col>
-            <Col md={6}>
-                <div className="mb-3">
-                    <label className="form-label fw-semibold">Institution Name</label>
-                    <p className="mb-0">{employee.educational_information?.employee_highest_achieving_institution_name || 'Not Provided'}</p>
-                </div>
-            </Col>
-            <Col md={12}>
-                <div className="mb-3">
-                    <label className="form-label fw-semibold">Available Certificates</label>
-                    <div className="d-flex flex-wrap gap-2">
-                        {employee.educational_information ? (
-                            <>
-                                {employee.educational_information.employee_ssc_certificate && (
-                                    <span className="badge bg-success text-white fs-12 px-2 py-1">SSC Certificate</span>
-                                )}
-                                {employee.educational_information.employee_hsc_certificate && (
-                                    <span className="badge bg-success text-white fs-12 px-2 py-1">HSC Certificate</span>
-                                )}
-                                {employee.educational_information.employee_diploma_certificate && (
-                                    <span className="badge bg-success text-white fs-12 px-2 py-1">Diploma Certificate</span>
-                                )}
-                                {employee.educational_information.employee_bachelor_certificate && (
-                                    <span className="badge bg-success text-white fs-12 px-2 py-1">Bachelor Certificate</span>
-                                )}
-                                {employee.educational_information.employee_master_certificate && (
-                                    <span className="badge bg-success text-white fs-12 px-2 py-1">Master Certificate</span>
-                                )}
-                                {employee.educational_information.employee_phd_certificate && (
-                                    <span className="badge bg-success text-white fs-12 px-2 py-1">PhD Certificate</span>
-                                )}
-                            </>
-                        ) : (
-                            <span className="text-muted">No certificates uploaded</span>
-                        )}
-                    </div>
-                </div>
-            </Col>
-        </Row>
+        <>
+            {employee.educational_information ? (
+                <Row>
+                    <Col md={6}>
+                        <div className="mb-3">
+                            <label className="form-label fw-semibold">Highest Degree</label>
+                            <p className="mb-0">
+                                <span className="badge bg-primary text-white fs-12 px-2 py-1">
+                                    {employee.educational_information.employee_highest_achieved_degree || 'Not Provided'}
+                                </span>
+                            </p>
+                        </div>
+                    </Col>
+                    <Col md={6}>
+                        <div className="mb-3">
+                            <label className="form-label fw-semibold">Institution Name</label>
+                            <p className="mb-0">{employee.educational_information.employee_highest_achieving_institution_name || 'Not Provided'}</p>
+                        </div>
+                    </Col>
+                    <Col md={12}>
+                        <div className="mb-3">
+                            <label className="form-label fw-semibold">Available Certificates</label>
+                            <div className="d-flex flex-wrap gap-2">
+                                {[
+                                    { key: 'employee_ssc_certificate', label: 'SSC Certificate' },
+                                    { key: 'employee_hsc_certificate', label: 'HSC Certificate' },
+                                    { key: 'employee_diploma_certificate', label: 'Diploma Certificate' },
+                                    { key: 'employee_bachelor_certificate', label: 'Bachelor Certificate' },
+                                    { key: 'employee_master_certificate', label: 'Master Certificate' },
+                                    { key: 'employee_phd_certificate', label: 'PhD Certificate' }
+                                ].map(cert => {
+                                    if (employee.educational_information[cert.key]) {
+                                        return (
+                                            <span key={cert.key} className="badge bg-success text-white fs-12 px-2 py-1">
+                                                <IconifyIcon icon="solar:document-broken" className="me-1" />
+                                                {cert.label}
+                                            </span>
+                                        );
+                                    }
+                                    return null;
+                                })}
+                                {![
+                                    'employee_ssc_certificate', 'employee_hsc_certificate', 'employee_diploma_certificate',
+                                    'employee_bachelor_certificate', 'employee_master_certificate', 'employee_phd_certificate'
+                                ].some(key => employee.educational_information[key]) && (
+                                        <span className="text-muted">No certificates uploaded</span>
+                                    )}
+                            </div>
+                        </div>
+                    </Col>
+                </Row>
+            ) : (
+                <Alert variant="info">
+                    <IconifyIcon icon="solar:info-circle-broken" className="me-2" />
+                    Educational information has not been provided for this employee.
+                </Alert>
+            )}
+        </>
     );
 
     const renderWorkExperience = () => (
-        <Row>
+        <>
             {employee.work_experience ? (
-                <>
+                <Row>
                     <Col md={6}>
                         <div className="mb-3">
                             <label className="form-label fw-semibold">Previous Organization</label>
@@ -225,19 +274,20 @@ const EmployeeInformationTabs = ({ employee }) => {
                             </p>
                         </div>
                     </Col>
-                </>
+                </Row>
             ) : (
-                <Col md={12}>
-                    <p className="text-muted text-center py-4">No work experience information available</p>
-                </Col>
+                <Alert variant="info">
+                    <IconifyIcon icon="solar:info-circle-broken" className="me-2" />
+                    Work experience information has not been provided for this employee.
+                </Alert>
             )}
-        </Row>
+        </>
     );
 
     const renderNationalityInfo = () => (
-        <Row>
+        <>
             {employee.nationality_information ? (
-                <>
+                <Row>
                     <Col md={6}>
                         <div className="mb-3">
                             <label className="form-label fw-semibold">Nationality</label>
@@ -271,13 +321,22 @@ const EmployeeInformationTabs = ({ employee }) => {
                             <label className="form-label fw-semibold">Available Documents</label>
                             <div className="d-flex flex-wrap gap-2">
                                 {employee.nationality_information.employee_national_id_scanned_copy && (
-                                    <span className="badge bg-success text-white fs-12 px-2 py-1">National ID Copy</span>
+                                    <span className="badge bg-success text-white fs-12 px-2 py-1">
+                                        <IconifyIcon icon="solar:card-broken" className="me-1" />
+                                        National ID Copy
+                                    </span>
                                 )}
                                 {employee.nationality_information.employee_passport_scanned_copy && (
-                                    <span className="badge bg-success text-white fs-12 px-2 py-1">Passport Copy</span>
+                                    <span className="badge bg-success text-white fs-12 px-2 py-1">
+                                        <IconifyIcon icon="solar:passport-broken" className="me-1" />
+                                        Passport Copy
+                                    </span>
                                 )}
                                 {employee.nationality_information.employee_other_nationality_document && (
-                                    <span className="badge bg-success text-white fs-12 px-2 py-1">Other Documents</span>
+                                    <span className="badge bg-success text-white fs-12 px-2 py-1">
+                                        <IconifyIcon icon="solar:document-broken" className="me-1" />
+                                        Other Documents
+                                    </span>
                                 )}
                                 {!employee.nationality_information.employee_national_id_scanned_copy &&
                                     !employee.nationality_information.employee_passport_scanned_copy &&
@@ -287,19 +346,20 @@ const EmployeeInformationTabs = ({ employee }) => {
                             </div>
                         </div>
                     </Col>
-                </>
+                </Row>
             ) : (
-                <Col md={12}>
-                    <p className="text-muted text-center py-4">No nationality information available</p>
-                </Col>
+                <Alert variant="info">
+                    <IconifyIcon icon="solar:info-circle-broken" className="me-2" />
+                    Nationality information has not been provided for this employee.
+                </Alert>
             )}
-        </Row>
+        </>
     );
 
     const renderBankInfo = () => (
-        <Row>
+        <>
             {employee.bank_information ? (
-                <>
+                <Row>
                     <Col md={6}>
                         <div className="mb-3">
                             <label className="form-label fw-semibold">Bank Name</label>
@@ -344,26 +404,72 @@ const EmployeeInformationTabs = ({ employee }) => {
                             <p className="mb-0">{employee.bank_information.bank_address || 'Not Provided'}</p>
                         </div>
                     </Col>
-                </>
+                </Row>
             ) : (
-                <Col md={12}>
-                    <p className="text-muted text-center py-4">No bank information available</p>
-                </Col>
+                <Alert variant="info">
+                    <IconifyIcon icon="solar:info-circle-broken" className="me-2" />
+                    Bank information has not been provided for this employee.
+                </Alert>
             )}
-        </Row>
+        </>
+    );
+
+    const renderMedicalInfo = () => (
+        <>
+            {employee.medical_history ? (
+                <Row>
+                    <Col md={12}>
+                        <div className="mb-3">
+                            <label className="form-label fw-semibold">Medical Conditions</label>
+                            <div className="d-flex flex-wrap gap-2 mb-3">
+                                {[
+                                    { key: 'asthma_history', label: 'Asthma' },
+                                    { key: 'diabetes_history', label: 'Diabetes' },
+                                    { key: 'heart_disease_history', label: 'Heart Disease' },
+                                    { key: 'epilepsy_history', label: 'Epilepsy' },
+                                    { key: 'kidney_disease_history', label: 'Kidney Disease' },
+                                    { key: 'blood_pressure_history', label: 'Blood Pressure' }
+                                ].map(condition => (
+                                    <span
+                                        key={condition.key}
+                                        className={`badge fs-12 px-2 py-1 ${employee.medical_history[condition.key] ?
+                                                'bg-warning text-dark' : 'bg-success text-white'
+                                            }`}
+                                    >
+                                        {condition.label}: {employee.medical_history[condition.key] ? 'Yes' : 'No'}
+                                    </span>
+                                ))}
+                            </div>
+                        </div>
+                    </Col>
+                    <Col md={12}>
+                        <div className="mb-3">
+                            <label className="form-label fw-semibold">Allergy History</label>
+                            <p className="mb-0">{employee.medical_history.allergy_history || 'No known allergies'}</p>
+                        </div>
+                    </Col>
+                </Row>
+            ) : (
+                <Alert variant="info">
+                    <IconifyIcon icon="solar:info-circle-broken" className="me-2" />
+                    Medical history has not been provided for this employee.
+                </Alert>
+            )}
+        </>
     );
 
     const tabs = [
-        { key: 'personal', label: 'Personal Info', icon: 'solar:user-broken', content: renderPersonalInfo },
-        { key: 'contact', label: 'Contact Info', icon: 'solar:phone-broken', content: renderContactInfo },
-        { key: 'education', label: 'Education', icon: 'solar:book-broken', content: renderEducationalInfo },
-        { key: 'experience', label: 'Experience', icon: 'solar:case-broken', content: renderWorkExperience },
-        { key: 'nationality', label: 'Nationality', icon: 'solar:flag-broken', content: renderNationalityInfo },
-        { key: 'bank', label: 'Bank Info', icon: 'solar:card-broken', content: renderBankInfo }
+        { key: 'personal', label: 'Personal Info', icon: 'solar:user-broken', content: renderPersonalInfo, available: !!employee.personal_information },
+        { key: 'contact', label: 'Contact Info', icon: 'solar:phone-broken', content: renderContactInfo, available: !!employee.contact_information },
+        { key: 'education', label: 'Education', icon: 'solar:book-broken', content: renderEducationalInfo, available: !!employee.educational_information },
+        { key: 'experience', label: 'Experience', icon: 'solar:case-broken', content: renderWorkExperience, available: !!employee.work_experience },
+        { key: 'nationality', label: 'Nationality', icon: 'solar:flag-broken', content: renderNationalityInfo, available: !!employee.nationality_information },
+        { key: 'bank', label: 'Bank Info', icon: 'solar:card-broken', content: renderBankInfo, available: !!employee.bank_information },
+        { key: 'medical', label: 'Medical', icon: 'solar:medical-kit-broken', content: renderMedicalInfo, available: !!employee.medical_history }
     ];
 
     return (
-        <Card>
+        <Card className="mb-3">
             <CardHeader>
                 <CardTitle as={'h4'}>Detailed Information</CardTitle>
             </CardHeader>
@@ -374,10 +480,14 @@ const EmployeeInformationTabs = ({ employee }) => {
                             <Nav.Item key={tab.key}>
                                 <Nav.Link
                                     eventKey={tab.key}
-                                    className="d-flex align-items-center gap-2 me-2 mb-2"
+                                    className={`d-flex align-items-center gap-2 me-2 mb-2 ${!tab.available ? 'opacity-50' : ''
+                                        }`}
                                 >
                                     <IconifyIcon icon={tab.icon} />
                                     {tab.label}
+                                    {!tab.available && (
+                                        <IconifyIcon icon="solar:info-circle-broken" className="text-warning ms-1" />
+                                    )}
                                 </Nav.Link>
                             </Nav.Item>
                         ))}

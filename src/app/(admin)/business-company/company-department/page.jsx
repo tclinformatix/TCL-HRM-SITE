@@ -44,6 +44,9 @@ const CompanyDepartmentManagementPage = () => {
     // Filtered locations based on selected company
     const [filteredLocations, setFilteredLocations] = useState([]);
 
+    // Filtered department types based on selected company
+    const [filteredDepartmentTypes, setFilteredDepartmentTypes] = useState([]);
+
     useEffect(() => {
         fetchDepartments();
         fetchCompanies();
@@ -60,6 +63,16 @@ const CompanyDepartmentManagementPage = () => {
             setFilteredLocations([]);
         }
     }, [formData.company, locations]);
+
+    // Filter department types when company changes
+    useEffect(() => {
+        if (formData.company) {
+            const companyDepartmentTypes = departmentTypes.filter(type => type.company == formData.company);
+            setFilteredDepartmentTypes(companyDepartmentTypes);
+        } else {
+            setFilteredDepartmentTypes(departmentTypes);
+        }
+    }, [formData.company, departmentTypes]);
 
     // API Functions
     const fetchDepartments = async () => {
@@ -127,20 +140,18 @@ const CompanyDepartmentManagementPage = () => {
 
     const fetchDepartmentTypes = async () => {
         try {
-            // Assuming you have an endpoint for department types
-            // If not, you can use a static list
-            setDepartmentTypes([
-                { id: 1, department_type: 'Sales' },
-                { id: 2, department_type: 'Marketing' },
-                { id: 3, department_type: 'IT' },
-                { id: 4, department_type: 'HR' },
-                { id: 5, department_type: 'Finance' },
-                { id: 6, department_type: 'Operations' },
-                { id: 7, department_type: 'Customer Service' },
-                { id: 8, department_type: 'Research & Development' },
-                { id: 9, department_type: 'Legal' },
-                { id: 10, department_type: 'Administration' }
-            ]);
+            const response = await fetch(`${API_BASE_URL}/api/business_company/company-department-type/fetch-all/`, {
+                method: 'GET',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${API_TOKEN}`,
+                },
+            });
+
+            if (response.ok) {
+                const data = await response.json();
+                setDepartmentTypes(data);
+            }
         } catch (error) {
             console.error('Error fetching department types:', error);
         }
@@ -215,6 +226,7 @@ const CompanyDepartmentManagementPage = () => {
         setFormErrors({});
         setSelectedDepartment(null);
         setFilteredLocations([]);
+        setFilteredDepartmentTypes([]);
     };
 
     const validateForm = () => {
@@ -271,11 +283,12 @@ const CompanyDepartmentManagementPage = () => {
             [name]: value
         }));
 
-        // Clear location when company changes
+        // Clear location and department types when company changes
         if (name === 'company') {
             setFormData(prev => ({
                 ...prev,
-                location: ''
+                location: '',
+                department_type: []
             }));
         }
 
@@ -835,20 +848,29 @@ const CompanyDepartmentManagementPage = () => {
 
                         <Form.Group className="mb-3">
                             <Form.Label>Department Types</Form.Label>
-                            <div className="row">
-                                {departmentTypes.map(type => (
-                                    <div key={type.id} className="col-md-6 col-lg-4 mb-2">
-                                        <Form.Check
-                                            type="checkbox"
-                                            id={`dept-type-${type.id}`}
-                                            value={type.id}
-                                            checked={formData.department_type.includes(type.id)}
-                                            onChange={handleDepartmentTypeChange}
-                                            label={type.department_type}
-                                        />
-                                    </div>
-                                ))}
-                            </div>
+                            {filteredDepartmentTypes.length > 0 ? (
+                                <div className="row">
+                                    {filteredDepartmentTypes.map(type => (
+                                        <div key={type.id} className="col-md-6 col-lg-4 mb-2">
+                                            <Form.Check
+                                                type="checkbox"
+                                                id={`dept-type-${type.id}`}
+                                                value={type.id}
+                                                checked={formData.department_type.includes(type.id)}
+                                                onChange={handleDepartmentTypeChange}
+                                                label={type.department_type}
+                                            />
+                                        </div>
+                                    ))}
+                                </div>
+                            ) : (
+                                <div className="alert alert-info">
+                                    {!formData.company
+                                        ? 'Select a company first to see available department types'
+                                        : 'No department types available for this company. Please create department types first.'
+                                    }
+                                </div>
+                            )}
                             <Form.Text className="text-muted">
                                 Select one or more types that describe this department
                             </Form.Text>
@@ -1005,20 +1027,29 @@ const CompanyDepartmentManagementPage = () => {
 
                         <Form.Group className="mb-3">
                             <Form.Label>Department Types</Form.Label>
-                            <div className="row">
-                                {departmentTypes.map(type => (
-                                    <div key={type.id} className="col-md-6 col-lg-4 mb-2">
-                                        <Form.Check
-                                            type="checkbox"
-                                            id={`dept-type-edit-${type.id}`}
-                                            value={type.id}
-                                            checked={formData.department_type.includes(type.id)}
-                                            onChange={handleDepartmentTypeChange}
-                                            label={type.department_type}
-                                        />
-                                    </div>
-                                ))}
-                            </div>
+                            {filteredDepartmentTypes.length > 0 ? (
+                                <div className="row">
+                                    {filteredDepartmentTypes.map(type => (
+                                        <div key={type.id} className="col-md-6 col-lg-4 mb-2">
+                                            <Form.Check
+                                                type="checkbox"
+                                                id={`dept-type-edit-${type.id}`}
+                                                value={type.id}
+                                                checked={formData.department_type.includes(type.id)}
+                                                onChange={handleDepartmentTypeChange}
+                                                label={type.department_type}
+                                            />
+                                        </div>
+                                    ))}
+                                </div>
+                            ) : (
+                                <div className="alert alert-info">
+                                    {!formData.company
+                                        ? 'Select a company first to see available department types'
+                                        : 'No department types available for this company. Please create department types first.'
+                                    }
+                                </div>
+                            )}
                             <Form.Text className="text-muted">
                                 Select one or more types that describe this department
                             </Form.Text>

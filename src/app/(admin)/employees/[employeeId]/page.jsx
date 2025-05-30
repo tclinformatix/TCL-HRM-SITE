@@ -1,25 +1,41 @@
 'use client';
 
 import PageTitle from '@/components/PageTitle';
-import { getEmployeeDetailById } from '@/helpers/employeeData';
+import { getEmployeeDetailById, getEmployeeWorkSchedule } from '@/helpers/employeeData';
 import EmployeeProfileCard from './components/EmployeeProfileCard';
 import EmployeeStatsCards from './components/EmployeeStatsCards';
 import EmployeeInformationTabs from './components/EmployeeInformationTabs';
 import EmployeeWorkSchedule from './components/EmployeeWorkSchedule';
-import EmployeeAttendanceChart from './components/EmployeeAttendanceChart';
 import EmployeeDocuments from './components/EmployeeDocuments';
-import EmployeeRecentActivities from './components/EmployeeRecentActivities';
-import { Card, CardBody, Col, Row } from 'react-bootstrap';
+import { Card, CardBody, Col, Row, Alert, Button } from 'react-bootstrap';
 import { useState, useEffect } from 'react';
-import { useParams } from 'next/navigation';
+import { useParams, useRouter } from 'next/navigation';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 
 const EmployeeDetailsPage = () => {
     const params = useParams();
+    const router = useRouter();
     const employeeId = params.employeeId;
+
+    // Main state
     const [employeeData, setEmployeeData] = useState(null);
+    const [workScheduleData, setWorkScheduleData] = useState(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
+
+    // Data availability states
+    const [dataAvailability, setDataAvailability] = useState({
+        basic: false,
+        personal: false,
+        contact: false,
+        educational: false,
+        work_experience: false,
+        nationality: false,
+        medical: false,
+        police_case: false,
+        bank: false,
+        work_schedule: false
+    });
 
     useEffect(() => {
         if (employeeId) {
@@ -31,15 +47,73 @@ const EmployeeDetailsPage = () => {
         try {
             setLoading(true);
             setError(null);
-            const data = await getEmployeeDetailById(employeeId);
-            console.log('Fetched employee data:', data);
-            setEmployeeData(data);
+
+            // Fetch comprehensive employee data
+            const employeeResponse = await getEmployeeDetailById(employeeId);
+            console.log('Fetched employee data:', employeeResponse);
+
+            setEmployeeData(employeeResponse);
+
+            // Check data availability
+            const availability = {
+                basic: !!employeeResponse,
+                personal: !!employeeResponse.personal_information,
+                contact: !!employeeResponse.contact_information,
+                educational: !!employeeResponse.educational_information,
+                work_experience: !!employeeResponse.work_experience,
+                nationality: !!employeeResponse.nationality_information,
+                medical: !!employeeResponse.medical_history,
+                police_case: !!employeeResponse.police_case_information,
+                bank: !!employeeResponse.bank_information,
+                work_schedule: false // Will be updated separately
+            };
+
+            // Fetch work schedule separately
+            try {
+                const scheduleResponse = await getEmployeeWorkSchedule(employeeId);
+                setWorkScheduleData(scheduleResponse);
+                availability.work_schedule = !!scheduleResponse;
+            } catch (scheduleError) {
+                console.log('No work schedule found for employee:', scheduleError.message);
+                setWorkScheduleData(null);
+            }
+
+            setDataAvailability(availability);
+
         } catch (error) {
             console.error('Error fetching employee details:', error);
             setError(error.message);
         } finally {
             setLoading(false);
         }
+    };
+
+    const handleRetry = () => {
+        fetchEmployeeDetails();
+    };
+
+    const handleEditEmployee = () => {
+        router.push(`/employees/${employeeId}/edit`);
+    };
+
+    const handleBackToList = () => {
+        router.push('/employees');
+    };
+
+    // Calculate completion statistics
+    const calculateCompletionStats = () => {
+        const totalSections = 9; // basic, personal, contact, educational, work_experience, nationality, medical, police_case, bank
+        const completedSections = Object.values(dataAvailability).filter(Boolean).length - 1; // Exclude work_schedule from count
+        const completionPercentage = Math.round((completedSections / totalSections) * 100);
+
+        return {
+            totalSections,
+            completedSections,
+            completionPercentage,
+            missingSections: Object.entries(dataAvailability)
+                .filter(([key, value]) => !value && key !== 'work_schedule')
+                .map(([key]) => key.replace('_', ' ').replace(/\b\w/g, l => l.toUpperCase()))
+        };
     };
 
     if (loading) {
@@ -75,13 +149,16 @@ const EmployeeDetailsPage = () => {
                                 <IconifyIcon icon="solar:danger-circle-broken" className="fs-48 text-danger mb-3" />
                                 <h5 className="text-danger">Error Loading Employee</h5>
                                 <p className="text-muted mb-3">{error}</p>
-                                <button
-                                    className="btn btn-primary"
-                                    onClick={fetchEmployeeDetails}
-                                >
-                                    <IconifyIcon icon="solar:refresh-broken" className="me-1" />
-                                    Try Again
-                                </button>
+                                <div className="d-flex gap-2 justify-content-center">
+                                    <Button variant="primary" onClick={handleRetry}>
+                                        <IconifyIcon icon="solar:refresh-broken" className="me-1" />
+                                        Try Again
+                                    </Button>
+                                    <Button variant="outline-secondary" onClick={handleBackToList}>
+                                        <IconifyIcon icon="solar:arrow-left-broken" className="me-1" />
+                                        Back to List
+                                    </Button>
+                                </div>
                             </CardBody>
                         </Card>
                     </Col>
@@ -100,7 +177,11 @@ const EmployeeDetailsPage = () => {
                             <CardBody className="text-center py-5">
                                 <IconifyIcon icon="solar:user-broken" className="fs-48 text-muted mb-3" />
                                 <h5 className="text-muted">Employee Not Found</h5>
-                                <p className="text-muted mb-0">The employee with ID "{employeeId}" could not be found.</p>
+                                <p className="text-muted mb-3">The employee with ID "{employeeId}" could not be found.</p>
+                                <Button variant="outline-secondary" onClick={handleBackToList}>
+                                    <IconifyIcon icon="solar:arrow-left-broken" className="me-1" />
+                                    Back to List
+                                </Button>
                             </CardBody>
                         </Card>
                     </Col>
@@ -109,9 +190,33 @@ const EmployeeDetailsPage = () => {
         );
     }
 
+    const completionStats = calculateCompletionStats();
+
     return (
         <>
             <PageTitle subName="Employee Management" title="Employee Details" />
+
+            {/* Data Completion Alert */}
+            {completionStats.completionPercentage < 100 && (
+                <Row>
+                    <Col xl={12}>
+                        <Alert variant="warning" className="d-flex justify-content-between align-items-center">
+                            <div>
+                                <IconifyIcon icon="solar:info-circle-broken" className="me-2" />
+                                <strong>Profile Incomplete:</strong> This employee's profile is {completionStats.completionPercentage}% complete.
+                                {completionStats.missingSections.length > 0 && (
+                                    <span> Missing: {completionStats.missingSections.join(', ')}</span>
+                                )}
+                            </div>
+                            <Button variant="outline-warning" size="sm" onClick={handleEditEmployee}>
+                                <IconifyIcon icon="solar:pen-2-broken" className="me-1" />
+                                Complete Profile
+                            </Button>
+                        </Alert>
+                    </Col>
+                </Row>
+            )}
+
             <Row>
                 <Col xl={8} lg={12}>
                     {/* Employee Profile Section */}
@@ -125,17 +230,57 @@ const EmployeeDetailsPage = () => {
                 </Col>
 
                 <Col xl={4} lg={12}>
-                    {/* Work Schedule Widget */}
-                    <EmployeeWorkSchedule employeeId={employeeId} />
-
-                    {/* Attendance Chart */}
-                    <EmployeeAttendanceChart employeeId={employeeId} />
+                    {/* Work Schedule Widget - Only show if we have data or if it's expected */}
+                    <EmployeeWorkSchedule
+                        employeeId={employeeId}
+                        scheduleData={workScheduleData}
+                        hasSchedule={dataAvailability.work_schedule}
+                    />
 
                     {/* Documents */}
                     <EmployeeDocuments employee={employeeData} />
 
-                    {/* Recent Activities */}
-                    <EmployeeRecentActivities employeeId={employeeId} />
+                    {/* Data Summary Card */}
+                    <Card>
+                        <CardBody>
+                            <h5 className="mb-3">
+                                <IconifyIcon icon="solar:database-broken" className="me-2" />
+                                Data Summary
+                            </h5>
+
+                            <div className="d-flex justify-content-between align-items-center mb-3">
+                                <span>Profile Completion</span>
+                                <span className="badge bg-primary">{completionStats.completionPercentage}%</span>
+                            </div>
+
+                            <div className="d-flex justify-content-between align-items-center mb-3">
+                                <span>Completed Sections</span>
+                                <span>{completionStats.completedSections}/{completionStats.totalSections}</span>
+                            </div>
+
+                            <h6 className="mt-4 mb-2">Available Information:</h6>
+                            <div className="d-flex flex-wrap gap-2">
+                                {Object.entries(dataAvailability).map(([key, available]) => {
+                                    const label = key.replace('_', ' ').replace(/\b\w/g, l => l.toUpperCase());
+                                    return (
+                                        <span
+                                            key={key}
+                                            className={`badge fs-11 ${available ? 'bg-success' : 'bg-secondary'}`}
+                                        >
+                                            {label}
+                                        </span>
+                                    );
+                                })}
+                            </div>
+
+                            <div className="mt-4 d-grid">
+                                <Button variant="outline-primary" onClick={handleEditEmployee}>
+                                    <IconifyIcon icon="solar:pen-2-broken" className="me-1" />
+                                    Edit Employee
+                                </Button>
+                            </div>
+                        </CardBody>
+                    </Card>
                 </Col>
             </Row>
         </>

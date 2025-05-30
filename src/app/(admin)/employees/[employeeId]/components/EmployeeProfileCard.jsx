@@ -36,8 +36,46 @@ const EmployeeProfileCard = ({ employee }) => {
         });
     };
 
+    // Extract employee name from nested structure or direct fields
+    const getEmployeeName = () => {
+        if (employee.contact_information?.employee_id_details?.employee_full_name) {
+            return employee.contact_information.employee_id_details.employee_full_name;
+        }
+
+        // Fallback to constructing name from individual fields
+        const nameParts = [
+            employee.employee_first_name,
+            employee.employee_middle_name,
+            employee.employee_last_name
+        ].filter(Boolean);
+
+        return nameParts.length > 0 ? nameParts.join(' ') : 'N/A';
+    };
+
+    // Get company, department, designation names
+    const getCompanyName = () => {
+        return employee.employee_company_name || 'Not Assigned';
+    };
+
+    const getDepartmentName = () => {
+        return employee.employee_department_name || 'Not Assigned';
+    };
+
+    const getDesignationName = () => {
+        return employee.employee_designation_name || 'Not Assigned';
+    };
+
+    // Get location names
+    const getWorkingLocation = () => {
+        return employee.employee_working_location || 'Not Set';
+    };
+
+    const getAppointmentLocation = () => {
+        return employee.employee_appointment_location || 'Not Set';
+    };
+
     return (
-        <Card>
+        <Card className="mb-3">
             <CardBody>
                 {/* Profile Header */}
                 <div className="d-flex align-items-center my-3 gap-3">
@@ -49,6 +87,7 @@ const EmployeeProfileCard = ({ employee }) => {
                                 className="rounded-circle avatar-xl img-thumbnail"
                                 width={80}
                                 height={80}
+                                style={{ objectFit: 'cover' }}
                             />
                         ) : (
                             <div className="avatar-xl bg-primary bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center img-thumbnail">
@@ -57,10 +96,10 @@ const EmployeeProfileCard = ({ employee }) => {
                         )}
                     </div>
                     <div className="flex-grow-1">
-                        <h3 className="fw-semibold mb-1">{employee.contact_information.employee_id_details.employee_full_name || 'N/A'}</h3>
+                        <h3 className="fw-semibold mb-1">{getEmployeeName()}</h3>
                         <p className="text-muted mb-1">Employee ID: {employee.employee_id}</p>
                         <p className="text-muted mb-0">
-                            {employee.employee_designation_name} • {employee.employee_department_name}
+                            {getDesignationName()} • {getDepartmentName()}
                         </p>
                     </div>
                     <div>
@@ -98,15 +137,15 @@ const EmployeeProfileCard = ({ employee }) => {
                 <Row className="my-4">
                     <Col lg={3}>
                         <p className="text-dark fw-semibold fs-16 mb-1">Company:</p>
-                        <p className="mb-0">{employee.employee_company_name || 'Not Assigned'}</p>
+                        <p className="mb-0">{getCompanyName()}</p>
                     </Col>
                     <Col lg={3}>
                         <p className="text-dark fw-semibold fs-16 mb-1">Department:</p>
-                        <p className="mb-0">{employee.employee_department_name || 'Not Assigned'}</p>
+                        <p className="mb-0">{getDepartmentName()}</p>
                     </Col>
                     <Col lg={3}>
                         <p className="text-dark fw-semibold fs-16 mb-1">Designation:</p>
-                        <p className="mb-0">{employee.employee_designation_name || 'Not Assigned'}</p>
+                        <p className="mb-0">{getDesignationName()}</p>
                     </Col>
                     <Col lg={3}>
                         <p className="text-dark fw-semibold fs-16 mb-1">Status:</p>
@@ -129,46 +168,76 @@ const EmployeeProfileCard = ({ employee }) => {
                     </Col>
                     <Col lg={3}>
                         <p className="text-dark fw-semibold fs-16 mb-1">Working Location:</p>
-                        <p className="mb-0">{employee.employee_working_location || 'Not Set'}</p>
+                        <p className="mb-0">{getWorkingLocation()}</p>
                     </Col>
                     <Col lg={3}>
                         <p className="text-dark fw-semibold fs-16 mb-1">Appointment Location:</p>
-                        <p className="mb-0">{employee.employee_appointment_location || 'Not Set'}</p>
+                        <p className="mb-0">{getAppointmentLocation()}</p>
                     </Col>
                 </Row>
 
                 {/* Contact Information */}
                 {employee.contact_information && (
-                    <Row className="my-4">
-                        <Col lg={6}>
-                            <p className="text-dark fw-semibold fs-16 mb-1">Email Address:</p>
-                            <p className="mb-0">
-                                <a href={`mailto:${employee.contact_information.employee_personal_email}`} className="text-primary">
-                                    {employee.contact_information.employee_personal_email || 'Not Provided'}
-                                </a>
-                            </p>
-                        </Col>
-                        <Col lg={6}>
-                            <p className="text-dark fw-semibold fs-16 mb-1">Phone Number:</p>
-                            <p className="mb-0">
-                                <a href={`tel:${employee.contact_information.employee_personal_contact_no}`} className="text-primary">
-                                    {employee.contact_information.employee_personal_contact_no || 'Not Provided'}
-                                </a>
-                            </p>
-                        </Col>
-                    </Row>
+                    <>
+                        <Row className="my-4">
+                            <Col lg={6}>
+                                <p className="text-dark fw-semibold fs-16 mb-1">Email Address:</p>
+                                <p className="mb-0">
+                                    {employee.contact_information.employee_personal_email ? (
+                                        <a href={`mailto:${employee.contact_information.employee_personal_email}`} className="text-primary">
+                                            {employee.contact_information.employee_personal_email}
+                                        </a>
+                                    ) : 'Not Provided'}
+                                </p>
+                            </Col>
+                            <Col lg={6}>
+                                <p className="text-dark fw-semibold fs-16 mb-1">Phone Number:</p>
+                                <p className="mb-0">
+                                    {employee.contact_information.employee_personal_contact_no ? (
+                                        <a href={`tel:${employee.contact_information.employee_personal_contact_no}`} className="text-primary">
+                                            {employee.contact_information.employee_personal_contact_no}
+                                        </a>
+                                    ) : 'Not Provided'}
+                                </p>
+                            </Col>
+                        </Row>
+
+                        {/* Address Information */}
+                        <Row className="my-4">
+                            <Col lg={6}>
+                                <p className="text-dark fw-semibold fs-16 mb-1">Present Address:</p>
+                                <p className="mb-0">{employee.contact_information.employee_present_address || 'Not Provided'}</p>
+                            </Col>
+                            <Col lg={6}>
+                                <p className="text-dark fw-semibold fs-16 mb-1">Permanent Address:</p>
+                                <p className="mb-0">{employee.contact_information.employee_permanent_address || 'Not Provided'}</p>
+                            </Col>
+                        </Row>
+                    </>
                 )}
 
-                {/* Address Information */}
-                {employee.contact_information && (
+                {/* Additional Personal Information */}
+                {employee.personal_information && (
                     <Row className="my-4">
-                        <Col lg={6}>
-                            <p className="text-dark fw-semibold fs-16 mb-1">Present Address:</p>
-                            <p className="mb-0">{employee.contact_information.employee_present_address || 'Not Provided'}</p>
+                        <Col lg={3}>
+                            <p className="text-dark fw-semibold fs-16 mb-1">Date of Birth:</p>
+                            <p className="mb-0">{formatDate(employee.personal_information.employee_date_of_birth)}</p>
                         </Col>
-                        <Col lg={6}>
-                            <p className="text-dark fw-semibold fs-16 mb-1">Permanent Address:</p>
-                            <p className="mb-0">{employee.contact_information.employee_permanent_address || 'Not Provided'}</p>
+                        <Col lg={3}>
+                            <p className="text-dark fw-semibold fs-16 mb-1">Blood Group:</p>
+                            <p className="mb-0">
+                                <span className="badge bg-danger text-white fs-12 px-2 py-1">
+                                    {employee.personal_information.employee_blood_group || 'Not Provided'}
+                                </span>
+                            </p>
+                        </Col>
+                        <Col lg={3}>
+                            <p className="text-dark fw-semibold fs-16 mb-1">Gender:</p>
+                            <p className="mb-0">{employee.personal_information.employee_gender?.charAt(0).toUpperCase() + employee.personal_information.employee_gender?.slice(1) || 'Not Provided'}</p>
+                        </Col>
+                        <Col lg={3}>
+                            <p className="text-dark fw-semibold fs-16 mb-1">Marital Status:</p>
+                            <p className="mb-0">{employee.personal_information.employee_marital_status || 'Not Provided'}</p>
                         </Col>
                     </Row>
                 )}
