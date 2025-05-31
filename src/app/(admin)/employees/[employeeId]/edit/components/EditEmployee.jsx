@@ -504,6 +504,7 @@ const EditEmployee = ({
                 return;
             }
 
+            console.log('Photo selected:', file.name, file.size, file.type); // Debug log
             setError('');
             setSelectedPhoto(file);
 
@@ -566,6 +567,9 @@ const EditEmployee = ({
                 employee_joining_date: formatDate(data.employee_joining_date),
                 employee_termination_date: formatDate(data.employee_termination_date),
             };
+
+            console.log('Updating basic employee information', basicData);
+            console.log('Selected photo for upload:', selectedPhoto); // Add this line            
 
             await updateEmployee(employeeId, basicData, selectedPhoto);
 

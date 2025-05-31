@@ -173,6 +173,13 @@ export const updateEmployee = async (employeeId, employeeData, photoFile = null)
         // Append photo if provided
         if (photoFile) {
             formData.append('employee_photo', photoFile);
+            console.log('Photo file added to FormData:', photoFile.name, photoFile.size);
+        }
+
+        // Debug FormData contents
+        console.log('FormData entries:');
+        for (let [key, value] of formData.entries()) {
+            console.log(key, value);
         }
 
         const token = localStorage.getItem('access_token');
@@ -180,6 +187,7 @@ export const updateEmployee = async (employeeId, employeeData, photoFile = null)
             method: 'PUT',
             headers: {
                 'Authorization': `Bearer ${token}`,
+                // DO NOT set Content-Type for FormData - let browser set it automatically
             },
             body: formData,
         });
