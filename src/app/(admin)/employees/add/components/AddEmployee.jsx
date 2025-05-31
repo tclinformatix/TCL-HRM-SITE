@@ -535,7 +535,9 @@ const AddEmployee = ({ setFormData, setPhotoPreview, setCompletedTabs, companies
       await createEmployeePoliceCaseInfo(policeCaseData);
 
       setSuccess('Employee created successfully!');
-      router.push(`/employees/${employeeId}`);
+      setTimeout(() => {
+        window.location.href = `/employees/${employeeId}`;
+      }, 2000);
 
 
     } catch (error) {
@@ -1680,8 +1682,9 @@ const AddEmployee = ({ setFormData, setPhotoPreview, setCompletedTabs, companies
               variant="danger"
               className="w-100"
               type="button"
-              onClick={() => router.push('/employees')}
+              onClick={() => window.location.href = `/employees/list`}
               disabled={loading}
+
             >
               <IconifyIcon icon="solar:close-circle-broken" className="me-1" />
               Cancel

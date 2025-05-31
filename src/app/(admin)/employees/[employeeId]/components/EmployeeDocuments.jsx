@@ -131,12 +131,12 @@ const EmployeeDocuments = ({ employee }) => {
         <Card className="mb-3">
             <CardHeader className="d-flex align-items-center justify-content-between">
                 <CardTitle as={'h4'}>Documents</CardTitle>
-                <Link href={`/employees/${employee.employee_id}/documents`}>
+                {/* <Link href={`/employees/${employee.employee_id}/documents`}>
                     <Button variant="outline-primary" size="sm">
                         <IconifyIcon icon="solar:eye-broken" className="me-1" />
                         Manage
                     </Button>
-                </Link>
+                </Link> */}
             </CardHeader>
             <CardBody>
                 {documents.length > 0 ? (

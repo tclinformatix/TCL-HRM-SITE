@@ -23,6 +23,12 @@ const EmployeeDetailsPage = () => {
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
 
+    // Lookup data states
+    const [companies, setCompanies] = useState([]);
+    const [departments, setDepartments] = useState([]);
+    const [designations, setDesignations] = useState([]);
+    const [locations, setLocations] = useState([]);
+
     // Data availability states
     const [dataAvailability, setDataAvailability] = useState({
         basic: false,
@@ -37,6 +43,10 @@ const EmployeeDetailsPage = () => {
         work_schedule: false
     });
 
+    // API Configuration
+    const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || 'http://127.0.0.1:8000';
+    const API_TOKEN = localStorage.getItem('access_token') || '';
+
     useEffect(() => {
         if (employeeId) {
             fetchEmployeeDetails();
@@ -48,11 +58,64 @@ const EmployeeDetailsPage = () => {
             setLoading(true);
             setError(null);
 
-            // Fetch comprehensive employee data
-            const employeeResponse = await getEmployeeDetailById(employeeId);
-            console.log('Fetched employee data:', employeeResponse);
+            const headers = {
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${API_TOKEN}`
+            };
 
+            // Fetch comprehensive employee data and lookup data concurrently
+            const [
+                employeeResponse,
+                companiesRes,
+                departmentsRes,
+                designationsRes,
+                locationsRes
+            ] = await Promise.all([
+                getEmployeeDetailById(employeeId),
+                fetch(`${API_BASE_URL}/api/business_company/company/fetch-all/`, { headers }),
+                fetch(`${API_BASE_URL}/api/business_company/company-department/fetch-all/`, { headers }),
+                fetch(`${API_BASE_URL}/api/business_company/company-designation/fetch-all/`, { headers }),
+                fetch(`${API_BASE_URL}/api/business_company/company-location/fetch-all/`, { headers })
+            ]);
+
+            console.log('Fetched employee data:', employeeResponse);
             setEmployeeData(employeeResponse);
+
+            // Process companies
+            if (companiesRes.ok) {
+                const companiesData = await companiesRes.json();
+                console.log('Fetched companies:', companiesData);
+                setCompanies(Array.isArray(companiesData) ? companiesData : []);
+            } else {
+                console.error('Failed to fetch companies:', companiesRes.status, companiesRes.statusText);
+            }
+
+            // Process departments
+            if (departmentsRes.ok) {
+                const departmentsData = await departmentsRes.json();
+                console.log('Fetched departments:', departmentsData);
+                setDepartments(Array.isArray(departmentsData) ? departmentsData : []);
+            } else {
+                console.error('Failed to fetch departments:', departmentsRes.status, departmentsRes.statusText);
+            }
+
+            // Process designations
+            if (designationsRes.ok) {
+                const designationsData = await designationsRes.json();
+                console.log('Fetched designations:', designationsData);
+                setDesignations(Array.isArray(designationsData) ? designationsData : []);
+            } else {
+                console.error('Failed to fetch designations:', designationsRes.status, designationsRes.statusText);
+            }
+
+            // Process locations
+            if (locationsRes.ok) {
+                const locationsData = await locationsRes.json();
+                console.log('Fetched locations:', locationsData);
+                setLocations(Array.isArray(locationsData) ? locationsData : []);
+            } else {
+                console.error('Failed to fetch locations:', locationsRes.status, locationsRes.statusText);
+            }
 
             // Check data availability
             const availability = {
@@ -219,8 +282,14 @@ const EmployeeDetailsPage = () => {
 
             <Row>
                 <Col xl={8} lg={12}>
-                    {/* Employee Profile Section */}
-                    <EmployeeProfileCard employee={employeeData} />
+                    {/* Employee Profile Section with lookup data */}
+                    <EmployeeProfileCard
+                        employee={employeeData}
+                        companies={companies}
+                        departments={departments}
+                        designations={designations}
+                        locations={locations}
+                    />
 
                     {/* Stats Cards */}
                     <EmployeeStatsCards employee={employeeData} />

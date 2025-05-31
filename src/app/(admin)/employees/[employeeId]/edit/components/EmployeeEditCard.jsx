@@ -364,12 +364,6 @@ const EmployeeEditCard = ({ formData, photoPreview, completedTabs, originalEmplo
 
                         <div className="mt-4 pt-3 border-top">
                             <div className="d-grid gap-2">
-                                <Link href={`/employees/${employeeId}`}>
-                                    <Button variant="outline-primary" size="sm" className="w-100">
-                                        <IconifyIcon icon="solar:eye-broken" className="me-1" />
-                                        View Profile
-                                    </Button>
-                                </Link>
                                 <div className="text-center mt-2">
                                     <small className="text-muted">
                                         {getCompletionPercentage() === 100

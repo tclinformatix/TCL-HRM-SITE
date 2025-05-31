@@ -28,10 +28,10 @@ const EmployeeWorkSchedule = ({ employeeId, scheduleData, hasSchedule }) => {
         <Card className="mb-3">
             <CardHeader className="d-flex align-items-center justify-content-between">
                 <CardTitle as={'h4'}>Work Schedule</CardTitle>
-                <Button variant="outline-primary" size="sm">
+                {/* <Button variant="outline-primary" size="sm">
                     <IconifyIcon icon="solar:calendar-broken" className="me-1" />
                     Manage
-                </Button>
+                </Button> */}
             </CardHeader>
             <CardBody>
                 {hasSchedule && scheduleData ? (
@@ -134,10 +134,10 @@ const EmployeeWorkSchedule = ({ employeeId, scheduleData, hasSchedule }) => {
                         <IconifyIcon icon="solar:calendar-broken" className="fs-48 text-muted mb-3" />
                         <h6 className="text-muted">No Schedule Assigned</h6>
                         <p className="text-muted mb-3">This employee doesn't have a work schedule assigned.</p>
-                        <Button variant="primary" size="sm">
+                        {/* <Button variant="primary" size="sm">
                             <IconifyIcon icon="solar:calendar-add-broken" className="me-1" />
                             Assign Schedule
-                        </Button>
+                        </Button> */}
                     </div>
                 )}
             </CardBody>

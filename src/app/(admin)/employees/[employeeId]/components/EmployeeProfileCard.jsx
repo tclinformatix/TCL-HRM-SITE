@@ -5,7 +5,13 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { Button, Card, CardBody, Col, Row } from 'react-bootstrap';
 
-const EmployeeProfileCard = ({ employee }) => {
+const EmployeeProfileCard = ({
+    employee,
+    companies = [],
+    departments = [],
+    designations = [],
+    locations = []
+}) => {
     if (!employee) return null;
 
     const getStatusBadgeClass = (status) => {
@@ -52,26 +58,84 @@ const EmployeeProfileCard = ({ employee }) => {
         return nameParts.length > 0 ? nameParts.join(' ') : 'N/A';
     };
 
-    // Get company, department, designation names
+    // Get company name with proper lookup
     const getCompanyName = () => {
-        return employee.employee_company_name || 'Not Assigned';
+        // Try direct name first
+        if (employee.employee_company_name) {
+            return employee.employee_company_name;
+        }
+
+        // Try lookup by ID if companies array is provided
+        if (employee.employee_company && Array.isArray(companies) && companies.length > 0) {
+            const company = companies.find(c => c.id && c.id.toString() === employee.employee_company.toString());
+            return company?.name || 'Company Not Found';
+        }
+
+        return 'Not Assigned';
     };
 
+    // Get department name with proper lookup
     const getDepartmentName = () => {
-        return employee.employee_department_name || 'Not Assigned';
+        // Try direct name first
+        if (employee.employee_department_name) {
+            return employee.employee_department_name;
+        }
+
+        // Try lookup by ID if departments array is provided
+        if (employee.employee_department && Array.isArray(departments) && departments.length > 0) {
+            const department = departments.find(d => d.id && d.id.toString() === employee.employee_department.toString());
+            return department?.name || 'Department Not Found';
+        }
+
+        return 'Not Assigned';
     };
 
+    // Get designation name with proper lookup
     const getDesignationName = () => {
-        return employee.employee_designation_name || 'Not Assigned';
+        // Try direct name first
+        if (employee.employee_designation_name) {
+            return employee.employee_designation_name;
+        }
+
+        // Try lookup by ID if designations array is provided
+        if (employee.employee_designation && Array.isArray(designations) && designations.length > 0) {
+            const designation = designations.find(d => d.id && d.id.toString() === employee.employee_designation.toString());
+            return designation?.title || 'Designation Not Found';
+        }
+
+        return 'Not Assigned';
     };
 
-    // Get location names
+    // Get working location name with proper lookup
     const getWorkingLocation = () => {
-        return employee.employee_working_location || 'Not Set';
+        // Try direct name first
+        if (employee.employee_working_location_name) {
+            return employee.employee_working_location_name;
+        }
+
+        // Try lookup by ID if locations array is provided
+        if (employee.employee_working_location && Array.isArray(locations) && locations.length > 0) {
+            const location = locations.find(l => l.id && l.id.toString() === employee.employee_working_location.toString());
+            return location ? `${location.name} - ${location.location_type}` : 'Location Not Found';
+        }
+
+        return 'Not Set';
     };
 
+    // Get appointment location name with proper lookup
     const getAppointmentLocation = () => {
-        return employee.employee_appointment_location || 'Not Set';
+        // Try direct name first
+        if (employee.employee_appointment_location_name) {
+            return employee.employee_appointment_location_name;
+        }
+
+        // Try lookup by ID if locations array is provided
+        if (employee.employee_appointment_location && Array.isArray(locations) && locations.length > 0) {
+            const location = locations.find(l => l.id && l.id.toString() === employee.employee_appointment_location.toString());
+            return location ? `${location.name} - ${location.location_type}` : 'Location Not Found';
+        }
+
+        return 'Not Set';
     };
 
     return (
@@ -118,18 +182,6 @@ const EmployeeProfileCard = ({ employee }) => {
                                 Edit Employee
                             </Button>
                         </Link>
-                        <Button variant="outline-primary">
-                            <IconifyIcon icon="solar:printer-broken" className="me-1" />
-                            Print Profile
-                        </Button>
-                    </div>
-                    <div className="d-flex gap-1">
-                        <Button variant="dark" className="avatar-sm d-flex align-items-center justify-content-center fs-20">
-                            <IconifyIcon icon="solar:share-broken" />
-                        </Button>
-                        <Button variant="primary" className="avatar-sm d-flex align-items-center justify-content-center fs-20">
-                            <IconifyIcon icon="solar:bookmark-broken" />
-                        </Button>
                     </div>
                 </div>
 
@@ -175,6 +227,31 @@ const EmployeeProfileCard = ({ employee }) => {
                         <p className="mb-0">{getAppointmentLocation()}</p>
                     </Col>
                 </Row>
+                {/* Additional Personal Information */}
+                {employee.personal_information && (
+                    <Row className="my-4">
+                        <Col lg={3}>
+                            <p className="text-dark fw-semibold fs-16 mb-1">Date of Birth:</p>
+                            <p className="mb-0">{formatDate(employee.personal_information.employee_date_of_birth)}</p>
+                        </Col>
+                        <Col lg={3}>
+                            <p className="text-dark fw-semibold fs-16 mb-1">Blood Group:</p>
+                            <p className="mb-0">
+                                <span className="badge bg-danger text-white fs-12 px-2 py-1">
+                                    {employee.personal_information.employee_blood_group || 'Not Provided'}
+                                </span>
+                            </p>
+                        </Col>
+                        <Col lg={3}>
+                            <p className="text-dark fw-semibold fs-16 mb-1">Gender:</p>
+                            <p className="mb-0">{employee.personal_information.employee_gender?.charAt(0).toUpperCase() + employee.personal_information.employee_gender?.slice(1) || 'Not Provided'}</p>
+                        </Col>
+                        <Col lg={3}>
+                            <p className="text-dark fw-semibold fs-16 mb-1">Marital Status:</p>
+                            <p className="mb-0">{employee.personal_information.employee_marital_status || 'Not Provided'}</p>
+                        </Col>
+                    </Row>
+                )}
 
                 {/* Contact Information */}
                 {employee.contact_information && (
@@ -216,31 +293,7 @@ const EmployeeProfileCard = ({ employee }) => {
                     </>
                 )}
 
-                {/* Additional Personal Information */}
-                {employee.personal_information && (
-                    <Row className="my-4">
-                        <Col lg={3}>
-                            <p className="text-dark fw-semibold fs-16 mb-1">Date of Birth:</p>
-                            <p className="mb-0">{formatDate(employee.personal_information.employee_date_of_birth)}</p>
-                        </Col>
-                        <Col lg={3}>
-                            <p className="text-dark fw-semibold fs-16 mb-1">Blood Group:</p>
-                            <p className="mb-0">
-                                <span className="badge bg-danger text-white fs-12 px-2 py-1">
-                                    {employee.personal_information.employee_blood_group || 'Not Provided'}
-                                </span>
-                            </p>
-                        </Col>
-                        <Col lg={3}>
-                            <p className="text-dark fw-semibold fs-16 mb-1">Gender:</p>
-                            <p className="mb-0">{employee.personal_information.employee_gender?.charAt(0).toUpperCase() + employee.personal_information.employee_gender?.slice(1) || 'Not Provided'}</p>
-                        </Col>
-                        <Col lg={3}>
-                            <p className="text-dark fw-semibold fs-16 mb-1">Marital Status:</p>
-                            <p className="mb-0">{employee.personal_information.employee_marital_status || 'Not Provided'}</p>
-                        </Col>
-                    </Row>
-                )}
+
             </CardBody>
         </Card>
     );

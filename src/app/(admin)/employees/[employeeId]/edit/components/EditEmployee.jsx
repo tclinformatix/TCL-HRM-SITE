@@ -1,28 +1,107 @@
 'use client';
 
 import { useForm, Controller } from 'react-hook-form';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useCallback, useMemo } from 'react';
 import TextAreaFormInput from '@/components/from/TextAreaFormInput';
 import TextFormInput from '@/components/from/TextFormInput';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import {
     updateEmployee,
+    createEmployeePersonalInfo,
     updateEmployeePersonalInfo,
+    createEmployeeContactInfo,
     updateEmployeeContactInfo,
+    createEmployeeEducationalInfo,
     updateEmployeeEducationalInfo,
+    createEmployeeWorkExperience,
     updateEmployeeWorkExperience,
+    createEmployeeNationalityInfo,
     updateEmployeeNationalityInfo,
+    createEmployeeBankInfo,
+    updateEmployeeBankInfo,
     createEmployeeMedicalHistory,
     updateEmployeeMedicalHistory,
     createEmployeePoliceCaseInfo,
-    updateEmployeePoliceCaseInfo,
-    updateEmployeeBankInfo
+    updateEmployeePoliceCaseInfo
 } from '@/helpers/employeeData';
 import { yupResolver } from '@hookform/resolvers/yup';
 import { Button, Card, CardBody, CardHeader, CardTitle, Col, Row, Nav, Tab, Alert, Form } from 'react-bootstrap';
 import { useRouter } from 'next/navigation';
 import Image from 'next/image';
 import * as yup from 'yup';
+
+// Helper functions to check if each section has required data
+const checkPersonalInfoExists = (originalEmployee) => {
+    const personalInfo = originalEmployee?.personal_information;
+    if (!personalInfo) return false;
+
+    // Check required fields for personal information
+    const requiredFields = ['employee_gender', 'employee_fathers_name', 'employee_mothers_name', 'employee_marital_status', 'employee_blood_group', 'employee_date_of_birth'];
+    return requiredFields.some(field => personalInfo[field] && personalInfo[field] !== '');
+};
+
+const checkContactInfoExists = (originalEmployee) => {
+    const contactInfo = originalEmployee?.contact_information;
+    if (!contactInfo) return false;
+
+    // Check required fields for contact information
+    const requiredFields = ['employee_personal_contact_no', 'employee_personal_email', 'employee_present_address', 'employee_permanent_address'];
+    return requiredFields.some(field => contactInfo[field] && contactInfo[field] !== '');
+};
+
+const checkEducationalInfoExists = (originalEmployee) => {
+    const educationalInfo = originalEmployee?.educational_information;
+    if (!educationalInfo) return false;
+
+    // Check required fields for educational information
+    const requiredFields = ['employee_highest_achieved_degree', 'employee_highest_achieving_institution_name'];
+    return requiredFields.some(field => educationalInfo[field] && educationalInfo[field] !== '');
+};
+
+const checkWorkExperienceExists = (originalEmployee) => {
+    const workExp = originalEmployee?.work_experience;
+    if (!workExp) return false;
+
+    // Work experience is optional, but if it exists, check for any data
+    const fields = ['Employee_Previous_Organization_Name', 'employee_previous_organization_designation', 'employee_previous_organization_joining_date', 'employee_previous_organization_leaving_date'];
+    return fields.some(field => workExp[field] && workExp[field] !== '');
+};
+
+const checkNationalityInfoExists = (originalEmployee) => {
+    const nationalityInfo = originalEmployee?.nationality_information;
+    if (!nationalityInfo) return false;
+
+    // Check required fields for nationality information
+    const requiredFields = ['employee_nationality'];
+    return requiredFields.some(field => nationalityInfo[field] && nationalityInfo[field] !== '');
+};
+
+const checkBankInfoExists = (originalEmployee) => {
+    const bankInfo = originalEmployee?.bank_information;
+    if (!bankInfo) return false;
+
+    // Check required fields for bank information
+    const requiredFields = ['bank_name', 'branch_name', 'account_number', 'account_type'];
+    return requiredFields.some(field => bankInfo[field] && bankInfo[field] !== '');
+};
+
+const checkMedicalHistoryExists = (originalEmployee) => {
+    const medicalHistory = originalEmployee?.medical_history;
+    if (!medicalHistory) return false;
+
+    // Medical history is optional, but check if any data exists
+    const fields = ['asthma_history', 'diabetes_history', 'heart_disease_history', 'epilepsy_history', 'kidney_disease_history', 'blood_pressure_history', 'allergy_history'];
+    return fields.some(field => medicalHistory[field] !== undefined && medicalHistory[field] !== null && medicalHistory[field] !== '');
+};
+
+const checkPoliceCaseInfoExists = (originalEmployee) => {
+    const policeCaseInfo = originalEmployee?.police_case_information;
+    if (!policeCaseInfo) return false;
+
+    // Police case info is optional, but check if any data exists
+    const fields = ['police_case_history', 'police_case_description'];
+    return fields.some(field => policeCaseInfo[field] !== undefined && policeCaseInfo[field] !== null && policeCaseInfo[field] !== '');
+};
 
 const EditEmployee = ({
     originalEmployee,
@@ -71,9 +150,9 @@ const EditEmployee = ({
     // API Configuration
     const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || 'http://127.0.0.1:8000';
 
-    // Comprehensive validation schema (same as AddEmployee)
+    // Comprehensive validation schema
     const employeeSchema = yup.object({
-        // Basic Information - ALL fields from EmployeeBasicInformation model
+        // Basic Information
         employee_id: yup.string().required('Employee ID is required'),
         employee_first_name: yup.string().required('First name is required'),
         employee_middle_name: yup.string(),
@@ -182,8 +261,8 @@ const EditEmployee = ({
         }
     });
 
-    // Form validation and completion tracking (same as AddEmployee)
-    const validateTabCompletion = (formData) => {
+    // Memoized validation function to prevent unnecessary recalculations
+    const validateTabCompletion = useCallback((formData) => {
         const errors = {};
         const completed = {};
 
@@ -254,12 +333,19 @@ const EditEmployee = ({
         }
 
         return { errors, completed };
-    };
+    }, []);
 
-    // Watch form changes and update parent
-    const watchedFields = watch();
+    // Watch specific fields instead of all fields
     const selectedCompany = watch('employee_company');
     const selectedDepartment = watch('employee_department');
+
+    // Watch all fields but use it more efficiently
+    const formValues = watch();
+
+    // Memoize the validation results to prevent unnecessary recalculations
+    const validationResults = useMemo(() => {
+        return validateTabCompletion(formValues);
+    }, [formValues, validateTabCompletion]);
 
     // Populate form with existing employee data
     useEffect(() => {
@@ -302,7 +388,7 @@ const EditEmployee = ({
                 employee_highest_achieved_degree: originalEmployee.educational_information?.employee_highest_achieved_degree || 'Bachelor',
                 employee_highest_achieving_institution_name: originalEmployee.educational_information?.employee_highest_achieving_institution_name || '',
 
-                // Work Experience (all optional)
+                // Work Experience
                 employee_previous_organization_name: originalEmployee.work_experience?.Employee_Previous_Organization_Name || '',
                 employee_previous_organization_designation: originalEmployee.work_experience?.employee_previous_organization_designation || '',
                 employee_previous_organization_joining_date: originalEmployee.work_experience?.employee_previous_organization_joining_date || '',
@@ -342,18 +428,14 @@ const EditEmployee = ({
 
     // Company selection handler - filters locations and departments
     useEffect(() => {
-        console.log('Company selection changed:', selectedCompany);
-
         // Filter locations based on selected company
         if (selectedCompany && locations.length > 0) {
             const filtered = locations.filter(location =>
                 location.company && location.company.toString() === selectedCompany.toString()
             );
             setFilteredLocations(filtered);
-            console.log('Filtered locations:', filtered.length, filtered);
         } else {
             setFilteredLocations([]);
-            console.log('No company selected or no locations available');
         }
 
         // Filter departments based on selected company
@@ -362,15 +444,12 @@ const EditEmployee = ({
                 department.company && department.company.toString() === selectedCompany.toString()
             );
             setFilteredDepartments(filtered);
-            console.log('Filtered departments:', filtered.length, filtered);
         } else {
             setFilteredDepartments([]);
-            console.log('No company selected or no departments available');
         }
 
         // Only reset dependent fields if company actually changed (not during initial load)
         if (selectedCompany && originalEmployee?.employee_company && selectedCompany !== originalEmployee.employee_company.toString()) {
-            console.log('Resetting dependent fields for company change');
             setValue('employee_appointment_location', '');
             setValue('employee_working_location', '');
             setValue('employee_department', '');
@@ -380,8 +459,6 @@ const EditEmployee = ({
 
     // Department selection handler - filters designations
     useEffect(() => {
-        console.log('Department selection changed:', selectedDepartment);
-
         // Filter designations based on company and department
         if (selectedCompany && designations.length > 0) {
             let filtered = designations.filter(designation =>
@@ -396,10 +473,8 @@ const EditEmployee = ({
             }
 
             setFilteredDesignations(filtered);
-            console.log('Filtered designations:', filtered.length, filtered);
         } else {
             setFilteredDesignations([]);
-            console.log('No company selected or no designations available');
         }
 
         // Reset designation when department changes (but not during initial load)
@@ -408,26 +483,22 @@ const EditEmployee = ({
         }
     }, [selectedCompany, selectedDepartment, designations, setValue, originalEmployee]);
 
-    // Main form data update handler
+    // Update parent components with validation results - use useEffect with proper dependencies
     useEffect(() => {
-        const validation = validateTabCompletion(watchedFields);
+        setTabErrors(validationResults.errors);
+        setLocalCompletedTabs(validationResults.completed);
 
-        // Update local states
-        setTabErrors(validation.errors);
-        setLocalCompletedTabs(validation.completed);
-
-        // Update parent components with current form data
         if (setFormData) {
-            setFormData(watchedFields);
+            setFormData(formValues);
         }
 
         if (setCompletedTabs) {
-            setCompletedTabs(validation.completed);
+            setCompletedTabs(validationResults.completed);
         }
-    }, [watchedFields, setFormData, setCompletedTabs]);
+    }, [validationResults, formValues, setFormData, setCompletedTabs]);
 
-    // File handling functions (same as AddEmployee)
-    const handlePhotoChange = (e) => {
+    // File handling functions
+    const handlePhotoChange = useCallback((e) => {
         const file = e.target.files[0];
         if (file) {
             if (file.size > 5 * 1024 * 1024) { // 5MB limit
@@ -435,7 +506,6 @@ const EditEmployee = ({
                 return;
             }
 
-            // Clear any previous errors
             setError('');
             setSelectedPhoto(file);
 
@@ -450,23 +520,22 @@ const EditEmployee = ({
             };
             reader.readAsDataURL(file);
         }
-    };
+    }, [setPhotoPreview]);
 
-    const handleFileChange = (fieldName, file) => {
+    const handleFileChange = useCallback((fieldName, file) => {
         if (file && file.size > 10 * 1024 * 1024) { // 10MB limit for documents
             setError(`${fieldName} file size must be less than 10MB`);
             return;
         }
 
-        // Clear any previous errors
         setError('');
         setSelectedFiles(prev => ({
             ...prev,
             [fieldName]: file
         }));
-    };
+    }, []);
 
-    // Form submission (updated to match AddEmployee pattern)
+    // Modified form submission with smart create/update logic
     const onSubmit = async (data) => {
         try {
             setLoading(true);
@@ -479,11 +548,11 @@ const EditEmployee = ({
             const formatDate = (dateString) => {
                 if (!dateString || dateString === '' || dateString === 'Invalid Date') return null;
                 const date = new Date(dateString);
-                if (isNaN(date.getTime())) return null; // Check if date is valid
-                return date.toISOString().split('T')[0]; // Returns YYYY-MM-DD format
+                if (isNaN(date.getTime())) return null;
+                return date.toISOString().split('T')[0];
             };
 
-            // Step 1: Update basic employee information with photo
+            // Step 1: Update basic employee information with photo (always update)
             const basicData = {
                 employee_id: data.employee_id,
                 employee_first_name: data.employee_first_name,
@@ -500,10 +569,9 @@ const EditEmployee = ({
                 employee_termination_date: formatDate(data.employee_termination_date),
             };
 
-            // Pass the selected photo to the update function (now supports file upload)
             await updateEmployee(employeeId, basicData, selectedPhoto);
 
-            // Step 2: Update personal information
+            // Step 2: Personal information - create or update based on existence
             const personalData = {
                 employee_id: employeeId,
                 employee_gender: data.employee_gender,
@@ -515,9 +583,15 @@ const EditEmployee = ({
                 employee_date_of_birth: formatDate(data.employee_date_of_birth),
             };
 
-            await updateEmployeePersonalInfo(employeeId, personalData);
+            if (checkPersonalInfoExists(originalEmployee)) {
+                console.log('Updating existing personal information');
+                await updateEmployeePersonalInfo(employeeId, personalData);
+            } else {
+                console.log('Creating new personal information');
+                await createEmployeePersonalInfo(personalData);
+            }
 
-            // Step 3: Update contact information
+            // Step 3: Contact information - create or update based on existence
             const contactData = {
                 employee_id: employeeId,
                 employee_personal_contact_no: data.employee_personal_contact_no,
@@ -529,9 +603,15 @@ const EditEmployee = ({
                 employee_permanent_address: data.employee_permanent_address,
             };
 
-            await updateEmployeeContactInfo(employeeId, contactData);
+            if (checkContactInfoExists(originalEmployee)) {
+                console.log('Updating existing contact information');
+                await updateEmployeeContactInfo(employeeId, contactData);
+            } else {
+                console.log('Creating new contact information');
+                await createEmployeeContactInfo(contactData);
+            }
 
-            // Step 4: Update educational information with certificates
+            // Step 4: Educational information - create or update based on existence
             const educationalData = {
                 employee_id: employeeId,
                 employee_highest_achieved_degree: data.employee_highest_achieved_degree,
@@ -547,9 +627,15 @@ const EditEmployee = ({
                 employee_phd_certificate: selectedFiles.employee_phd_certificate,
             };
 
-            await updateEmployeeEducationalInfo(employeeId, educationalData, educationalFiles);
+            if (checkEducationalInfoExists(originalEmployee)) {
+                console.log('Updating existing educational information');
+                await updateEmployeeEducationalInfo(employeeId, educationalData, educationalFiles);
+            } else {
+                console.log('Creating new educational information');
+                await createEmployeeEducationalInfo(educationalData, educationalFiles);
+            }
 
-            // Step 5: Update work experience (if provided)
+            // Step 5: Work experience - create or update based on existence (only if data provided)
             if (data.employee_previous_organization_name) {
                 const workExperienceData = {
                     employee_id: employeeId,
@@ -559,14 +645,23 @@ const EditEmployee = ({
                     employee_previous_organization_leaving_date: formatDate(data.employee_previous_organization_leaving_date),
                 };
 
-                await updateEmployeeWorkExperience(
-                    employeeId,
-                    workExperienceData,
-                    selectedFiles.employee_previous_organization_experience_certificate
-                );
+                if (checkWorkExperienceExists(originalEmployee)) {
+                    console.log('Updating existing work experience');
+                    await updateEmployeeWorkExperience(
+                        employeeId,
+                        workExperienceData,
+                        selectedFiles.employee_previous_organization_experience_certificate
+                    );
+                } else {
+                    console.log('Creating new work experience');
+                    await createEmployeeWorkExperience(
+                        workExperienceData,
+                        selectedFiles.employee_previous_organization_experience_certificate
+                    );
+                }
             }
 
-            // Step 6: Update nationality information with documents
+            // Step 6: Nationality information - create or update based on existence
             const nationalityData = {
                 employee_id: employeeId,
                 employee_nationality: data.employee_nationality,
@@ -581,9 +676,15 @@ const EditEmployee = ({
                 employee_other_nationality_document: selectedFiles.employee_other_nationality_document,
             };
 
-            await updateEmployeeNationalityInfo(employeeId, nationalityData, nationalityFiles);
+            if (checkNationalityInfoExists(originalEmployee)) {
+                console.log('Updating existing nationality information');
+                await updateEmployeeNationalityInfo(employeeId, nationalityData, nationalityFiles);
+            } else {
+                console.log('Creating new nationality information');
+                await createEmployeeNationalityInfo(nationalityData, nationalityFiles);
+            }
 
-            // Step 7: Update bank information
+            // Step 7: Bank information - create or update based on existence
             const bankData = {
                 employee_id: employeeId,
                 bank_name: data.bank_name,
@@ -594,9 +695,15 @@ const EditEmployee = ({
                 bank_address: data.bank_address || '',
             };
 
-            await updateEmployeeBankInfo(employeeId, bankData);
+            if (checkBankInfoExists(originalEmployee)) {
+                console.log('Updating existing bank information');
+                await updateEmployeeBankInfo(employeeId, bankData);
+            } else {
+                console.log('Creating new bank information');
+                await createEmployeeBankInfo(bankData);
+            }
 
-            // Step 8: Create/update medical history
+            // Step 8: Medical history - create or update based on existence
             const medicalData = {
                 employee_id: employeeId,
                 asthma_history: data.asthma_history || false,
@@ -608,33 +715,34 @@ const EditEmployee = ({
                 allergy_history: data.allergy_history || '',
             };
 
-            // Try to update first, if it fails (doesn't exist), create it
-            try {
+            if (checkMedicalHistoryExists(originalEmployee)) {
+                console.log('Updating existing medical history');
                 await updateEmployeeMedicalHistory(employeeId, medicalData);
-            } catch (updateError) {
-                console.log('Medical history update failed, creating new:', updateError.message);
+            } else {
+                console.log('Creating new medical history');
                 await createEmployeeMedicalHistory(medicalData);
             }
 
-            // Step 9: Create/update police case information
+            // Step 9: Police case information - create or update based on existence
             const policeCaseData = {
                 employee_id: employeeId,
                 police_case_history: data.police_case_history || false,
                 police_case_description: data.police_case_description || '',
             };
 
-            // Try to update first, if it fails (doesn't exist), create it
-            try {
+            if (checkPoliceCaseInfoExists(originalEmployee)) {
+                console.log('Updating existing police case information');
                 await updateEmployeePoliceCaseInfo(employeeId, policeCaseData);
-            } catch (updateError) {
-                console.log('Police case info update failed, creating new:', updateError.message);
+            } else {
+                console.log('Creating new police case information');
                 await createEmployeePoliceCaseInfo(policeCaseData);
             }
 
             setSuccess('Employee updated successfully!');
 
+            // Use window.location instead of router.push if still having issues
             setTimeout(() => {
-                router.push(`/employees/${employeeId}`);
+                window.location.href = `/employees/${employeeId}`;
             }, 2000);
 
         } catch (error) {
@@ -645,7 +753,7 @@ const EditEmployee = ({
         }
     };
 
-    // Render functions for each tab (same as AddEmployee)
+    // Render functions for each tab
     const renderBasicInformation = () => (
         <Row>
             <Col lg={6}>
@@ -656,7 +764,7 @@ const EditEmployee = ({
                         placeholder="EMP001"
                         label="Employee ID *"
                         error={errors.employee_id?.message}
-                        disabled={true} // Employee ID should not be editable
+                        disabled={true}
                     />
                 </div>
             </Col>
@@ -947,10 +1055,6 @@ const EditEmployee = ({
             </Col>
         </Row>
     );
-
-    // ... (Include all other render methods from AddEmployee.jsx - Personal, Contact, Education, Work Experience, Nationality, Medical, Bank)
-    // For brevity, I'm showing just the basic information. You would copy all the render methods from AddEmployee.jsx
-    // and update them with the appropriate messaging for editing vs creating
 
     const renderPersonalInformation = () => (
         <Row>
@@ -1826,7 +1930,7 @@ const EditEmployee = ({
                             variant="danger"
                             className="w-100"
                             type="button"
-                            onClick={() => router.push(`/employees/${originalEmployee.employee_id}`)}
+                            onClick={() => window.location.href = `/employees/${originalEmployee.employee_id}`}
                             disabled={loading}
                         >
                             <IconifyIcon icon="solar:close-circle-broken" className="me-1" />
