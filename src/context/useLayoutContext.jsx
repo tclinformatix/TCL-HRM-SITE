@@ -4,7 +4,9 @@ import { createContext, use, useCallback, useEffect, useMemo, useState } from 'r
 import { toggleDocumentAttribute } from '@/utils/layout';
 import useQueryParams from '@/hooks/useQueryParams';
 import useLocalStorage from '@/hooks/useLocalStorage';
+
 const ThemeContext = createContext(undefined);
+
 const useLayoutContext = () => {
   const context = use(ThemeContext);
   if (!context) {
@@ -12,12 +14,19 @@ const useLayoutContext = () => {
   }
   return context;
 };
-const getPreferredTheme = () => window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-const LayoutProvider = ({
-  children
-}) => {
+
+const getPreferredTheme = () =>
+  window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+
+const LayoutProvider = ({ children }) => {
   const queryParams = useQueryParams();
-  const override = !!(queryParams.layout_theme || queryParams.topbar_theme || queryParams.menu_theme || queryParams.menu_size);
+  const override = !!(
+    queryParams.layout_theme ||
+    queryParams.topbar_theme ||
+    queryParams.menu_theme ||
+    queryParams.menu_size
+  );
+
   const INIT_STATE = {
     theme: queryParams['layout_theme'] ? queryParams['layout_theme'] : getPreferredTheme(),
     topbarTheme: queryParams['topbar_theme'] ? queryParams['topbar_theme'] : 'light',
@@ -26,91 +35,56 @@ const LayoutProvider = ({
       size: queryParams['menu_size'] ? queryParams['menu_size'] : 'default'
     }
   };
+
   const [settings, setSettings] = useLocalStorage('__REBACK_NEXT_CONFIG__', INIT_STATE, override);
-  const [offcanvasStates, setOffcanvasStates] = useState({
-    showThemeCustomizer: false,
-    showActivityStream: false,
-    showBackdrop: false
-  });
+  const [showBackdrop, setShowBackdrop] = useState(false);
 
-  // update settings
-  const updateSettings = _newSettings => setSettings({
-    ...settings,
-    ..._newSettings
-  });
+  // Update settings
+  const updateSettings = (_newSettings) =>
+    setSettings({ ...settings, ..._newSettings });
 
-  // update theme mode
-  const changeTheme = newTheme => {
+  // Update theme mode
+  const changeTheme = (newTheme) => {
+    updateSettings({ theme: newTheme });
+  };
+
+  // Change topbar theme
+  const changeTopbarTheme = (newTheme) => {
+    updateSettings({ topbarTheme: newTheme });
+  };
+
+  // Change menu theme
+  const changeMenuTheme = (newTheme) => {
     updateSettings({
-      theme: newTheme
+      menu: { ...settings.menu, theme: newTheme }
     });
   };
 
-  // change topbar theme
-  const changeTopbarTheme = newTheme => {
+  // Change menu size
+  const changeMenuSize = (newSize) => {
     updateSettings({
-      topbarTheme: newTheme
+      menu: { ...settings.menu, size: newSize }
     });
   };
 
-  // change menu theme
-  const changeMenuTheme = newTheme => {
-    updateSettings({
-      menu: {
-        ...settings.menu,
-        theme: newTheme
-      }
-    });
-  };
-
-  // change menu theme
-  const changeMenuSize = newSize => {
-    updateSettings({
-      menu: {
-        ...settings.menu,
-        size: newSize
-      }
-    });
-  };
-
-  // toggle theme customizer offcanvas
-  const toggleThemeCustomizer = () => {
-    setOffcanvasStates({
-      ...offcanvasStates,
-      showThemeCustomizer: !offcanvasStates.showThemeCustomizer
-    });
-  };
-
-  // toggle activity stream offcanvas
-  const toggleActivityStream = () => {
-    setOffcanvasStates({
-      ...offcanvasStates,
-      showActivityStream: !offcanvasStates.showActivityStream
-    });
-  };
-  const themeCustomizer = {
-    open: offcanvasStates.showThemeCustomizer,
-    toggle: toggleThemeCustomizer
-  };
-  const activityStream = {
-    open: offcanvasStates.showActivityStream,
-    toggle: toggleActivityStream
-  };
-
-  // toggle backdrop
+  // Toggle backdrop for mobile sidebar
   const toggleBackdrop = useCallback(() => {
     const htmlTag = document.getElementsByTagName('html')[0];
-    if (offcanvasStates.showBackdrop) htmlTag.classList.remove('sidebar-enable');else htmlTag.classList.add('sidebar-enable');
-    setOffcanvasStates({
-      ...offcanvasStates,
-      showBackdrop: !offcanvasStates.showBackdrop
-    });
-  }, [offcanvasStates.showBackdrop]);
+    if (showBackdrop) {
+      htmlTag.classList.remove('sidebar-enable');
+    } else {
+      htmlTag.classList.add('sidebar-enable');
+    }
+    setShowBackdrop(!showBackdrop);
+  }, [showBackdrop]);
+
+  // Apply theme settings to document
   useEffect(() => {
     toggleDocumentAttribute('data-bs-theme', settings.theme);
     toggleDocumentAttribute('data-topbar-color', settings.topbarTheme);
     toggleDocumentAttribute('data-menu-color', settings.menu.theme);
     toggleDocumentAttribute('data-menu-size', settings.menu.size);
+
     return () => {
       toggleDocumentAttribute('data-bs-theme', settings.theme, true);
       toggleDocumentAttribute('data-topbar-color', settings.topbarTheme, true);
@@ -118,23 +92,34 @@ const LayoutProvider = ({
       toggleDocumentAttribute('data-menu-size', settings.menu.size, true);
     };
   }, [settings]);
+
+  // Reset settings to initial state
   const resetSettings = () => updateSettings(INIT_STATE);
-  return <ThemeContext.Provider value={useMemo(() => ({
-    ...settings,
-    themeMode: settings.theme,
-    changeTheme,
-    changeTopbarTheme,
-    changeMenu: {
-      theme: changeMenuTheme,
-      size: changeMenuSize
-    },
-    themeCustomizer,
-    activityStream,
-    toggleBackdrop,
-    resetSettings
-  }), [settings, offcanvasStates])}>
+
+  const contextValue = useMemo(
+    () => ({
+      ...settings,
+      themeMode: settings.theme,
+      changeTheme,
+      changeTopbarTheme,
+      changeMenu: {
+        theme: changeMenuTheme,
+        size: changeMenuSize
+      },
+      toggleBackdrop,
+      resetSettings
+    }),
+    [settings, showBackdrop]
+  );
+
+  return (
+    <ThemeContext.Provider value={contextValue}>
       {children}
-      {offcanvasStates.showBackdrop && <div className="offcanvas-backdrop fade show" onClick={toggleBackdrop} />}
-    </ThemeContext.Provider>;
+      {showBackdrop && (
+        <div className="offcanvas-backdrop fade show" onClick={toggleBackdrop} />
+      )}
+    </ThemeContext.Provider>
+  );
 };
+
 export { LayoutProvider, useLayoutContext };

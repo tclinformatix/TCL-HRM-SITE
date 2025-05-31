@@ -74,10 +74,10 @@ const EmployeeStatsCards = ({ employee }) => {
             count++;
         }
 
-        // Employee photo
-        if (employee.employee_photo) {
-            count++;
-        }
+        // // Employee photo
+        // if (employee.employee_photo) {
+        //     count++;
+        // }
 
         return count;
     };

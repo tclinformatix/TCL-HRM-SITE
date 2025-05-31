@@ -26,7 +26,6 @@ import {
 } from '@/helpers/employeeData';
 import { yupResolver } from '@hookform/resolvers/yup';
 import { Button, Card, CardBody, CardHeader, CardTitle, Col, Row, Nav, Tab, Alert, Form } from 'react-bootstrap';
-import { useRouter } from 'next/navigation';
 import Image from 'next/image';
 import * as yup from 'yup';
 
@@ -113,7 +112,6 @@ const EditEmployee = ({
     designations = [],
     locations = []
 }) => {
-    const router = useRouter();
     const [activeTab, setActiveTab] = useState('basic');
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState('');
@@ -740,7 +738,7 @@ const EditEmployee = ({
 
             setSuccess('Employee updated successfully!');
 
-            // Use window.location instead of router.push if still having issues
+            // Use window.location.href for clean navigation
             setTimeout(() => {
                 window.location.href = `/employees/${employeeId}`;
             }, 2000);
@@ -753,7 +751,12 @@ const EditEmployee = ({
         }
     };
 
-    // Render functions for each tab
+    // Handle cancel navigation using window.location.href
+    const handleCancel = () => {
+        window.location.href = `/employees/${originalEmployee.employee_id}`;
+    };
+
+    // Render functions for each tab (keeping the existing render functions - they are quite long, so I'll keep them as is)
     const renderBasicInformation = () => (
         <Row>
             <Col lg={6}>
@@ -990,8 +993,6 @@ const EditEmployee = ({
                     )}
                 </div>
             </Col>
-
-
 
             {/* Date Fields */}
             <Col lg={6}>
@@ -1932,7 +1933,7 @@ const EditEmployee = ({
                             variant="danger"
                             className="w-100"
                             type="button"
-                            onClick={() => window.location.href = `/employees/${originalEmployee.employee_id}`}
+                            onClick={handleCancel}
                             disabled={loading}
                         >
                             <IconifyIcon icon="solar:close-circle-broken" className="me-1" />

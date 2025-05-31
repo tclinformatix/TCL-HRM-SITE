@@ -18,12 +18,10 @@ import {
 } from '@/helpers/employeeData';
 import { yupResolver } from '@hookform/resolvers/yup';
 import { Button, Card, CardBody, CardHeader, CardTitle, Col, Row, Nav, Tab, Alert, Form, InputGroup } from 'react-bootstrap';
-import { useRouter } from 'next/navigation';
 import Image from 'next/image';
 import * as yup from 'yup';
 
 const AddEmployee = ({ setFormData, setPhotoPreview, setCompletedTabs, companies = [], departments = [], designations = [], locations = [] }) => {
-  const router = useRouter();
   const [activeTab, setActiveTab] = useState('basic');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -501,6 +499,11 @@ const AddEmployee = ({ setFormData, setPhotoPreview, setCompletedTabs, companies
     }));
   };
 
+  // Handle cancel navigation using window.location.href
+  const handleCancel = () => {
+    window.location.href = '/employees/list';
+  };
+
   // Form submission
   const onSubmit = async (data) => {
     try {
@@ -652,10 +655,11 @@ const AddEmployee = ({ setFormData, setPhotoPreview, setCompletedTabs, companies
       await createEmployeePoliceCaseInfo(policeCaseData);
 
       setSuccess('Employee created successfully!');
+
+      // Use window.location.href for clean navigation
       setTimeout(() => {
         window.location.href = `/employees/${employeeId}`;
       }, 2000);
-
 
     } catch (error) {
       console.error('Error creating employee:', error);
@@ -1856,9 +1860,8 @@ const AddEmployee = ({ setFormData, setPhotoPreview, setCompletedTabs, companies
               variant="danger"
               className="w-100"
               type="button"
-              onClick={() => window.location.href = `/employees/list`}
+              onClick={handleCancel}
               disabled={loading}
-
             >
               <IconifyIcon icon="solar:close-circle-broken" className="me-1" />
               Cancel

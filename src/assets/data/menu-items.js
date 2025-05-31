@@ -669,4 +669,9 @@ export const MENU_ITEMS = [{
   key: ' Disable Item',
   label: ' Disable Item',
   icon: 'ri:prohibited-2-line'
+}, {
+  key: 'settings',
+  label: 'Settings',
+  icon: 'ri:settings-4-line',
+  url: '/settings'
 }];
