@@ -186,7 +186,7 @@ const EmployeeStatsCards = ({ employee }) => {
             value: yearsOfService,
             icon: 'solar:calendar-broken',
             count: getServiceDisplay(),
-            progress: Math.min((monthsOfService / 60) * 100, 100), // 5 years scale (60 months)
+            // progress: Math.min((monthsOfService / 60) * 100, 100), // 5 years scale (60 months)
             variant: 'success'
         },
         {
@@ -194,7 +194,7 @@ const EmployeeStatsCards = ({ employee }) => {
             value: documentsCount,
             icon: 'solar:documents-broken',
             count: `${documentsCount} Document${documentsCount !== 1 ? 's' : ''}`,
-            progress: Math.min((documentsCount / 10) * 100, 100), // Max 10 documents scale
+            // progress: Math.min((documentsCount / 10) * 100, 100), // Max 10 documents scale
             variant: 'warning'
         },
         {
@@ -237,14 +237,21 @@ const EmployeeStatsCards = ({ employee }) => {
                                         <p className="mb-0 text-dark fw-semibold fs-15">{stat.count}</p>
                                     </div>
                                 </div>
-                                <ProgressBar
-                                    style={{ height: 10 }}
-                                    striped
-                                    animated
-                                    variant={stat.variant}
-                                    className="mt-2"
-                                    now={stat.progress}
-                                />
+                                {stat.progress !== undefined ? (
+                                    <ProgressBar
+                                        style={{ height: 10 }}
+                                        striped
+                                        animated
+                                        variant={stat.variant}
+                                        className="mt-2"
+                                        now={stat.progress}
+                                    />
+                                ) :
+                                    <div className="mt-2" style={{ height: 10 }}>
+
+                                    </div>
+                                }
+
 
                                 {/* Additional info for each stat */}
                                 <div className="mt-2">

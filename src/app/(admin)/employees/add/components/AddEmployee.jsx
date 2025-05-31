@@ -17,7 +17,7 @@ import {
   createEmployeeBankInfo
 } from '@/helpers/employeeData';
 import { yupResolver } from '@hookform/resolvers/yup';
-import { Button, Card, CardBody, CardHeader, CardTitle, Col, Row, Nav, Tab, Alert, Form } from 'react-bootstrap';
+import { Button, Card, CardBody, CardHeader, CardTitle, Col, Row, Nav, Tab, Alert, Form, InputGroup } from 'react-bootstrap';
 import { useRouter } from 'next/navigation';
 import Image from 'next/image';
 import * as yup from 'yup';
@@ -28,6 +28,12 @@ const AddEmployee = ({ setFormData, setPhotoPreview, setCompletedTabs, companies
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
+
+  // Employee ID generation states
+  const [isGeneratingId, setIsGeneratingId] = useState(false);
+  const [generatedId, setGeneratedId] = useState('');
+  const [idGenerationError, setIdGenerationError] = useState('');
+  const [isIdManuallyChanged, setIsIdManuallyChanged] = useState(false);
 
   // Photo and file states
   const [localPhotoPreview, setLocalPhotoPreview] = useState('');
@@ -171,6 +177,93 @@ const AddEmployee = ({ setFormData, setPhotoPreview, setCompletedTabs, companies
     }
   });
 
+  // Employee ID generation function
+  const generateEmployeeID = async (locationId, departmentId = '') => {
+    try {
+      const response = await fetch(`${API_BASE_URL}/api/business_company/company-employeeID-settings/generate-employee-id/`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${API_TOKEN}`,
+        },
+        body: JSON.stringify({
+          location_id: locationId,
+          department_id: departmentId || ''
+        }),
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.error || 'Failed to generate employee ID');
+      }
+
+      const data = await response.json();
+      return data.employee_id;
+    } catch (error) {
+      console.error('Error generating employee ID:', error);
+      throw error;
+    }
+  };
+
+  // Auto-generate employee ID when company and location are selected
+  const handleAutoGenerateEmployeeId = async (companyId, locationId, departmentId = '') => {
+    if (!companyId || !locationId || isIdManuallyChanged) {
+      return;
+    }
+
+    try {
+      setIsGeneratingId(true);
+      setIdGenerationError('');
+
+      const employeeId = await generateEmployeeID(locationId, departmentId);
+      setGeneratedId(employeeId);
+      setValue('employee_id', employeeId);
+
+      console.log('Auto-generated employee ID:', employeeId);
+    } catch (error) {
+      console.error('Failed to auto-generate employee ID:', error);
+      setIdGenerationError(error.message);
+    } finally {
+      setIsGeneratingId(false);
+    }
+  };
+
+  // Manual regenerate employee ID
+  const handleManualGenerateEmployeeId = async () => {
+    const selectedCompany = watch('employee_company');
+    const selectedLocation = watch('employee_appointment_location') || watch('employee_working_location');
+    const selectedDepartment = watch('employee_department');
+
+    if (!selectedCompany || !selectedLocation) {
+      setIdGenerationError('Please select company and location first');
+      return;
+    }
+
+    try {
+      setIsGeneratingId(true);
+      setIdGenerationError('');
+
+      const employeeId = await generateEmployeeID(selectedLocation, selectedDepartment);
+      setGeneratedId(employeeId);
+      setValue('employee_id', employeeId);
+      setIsIdManuallyChanged(false); // Reset manual change flag
+
+      console.log('Manually generated employee ID:', employeeId);
+    } catch (error) {
+      console.error('Failed to generate employee ID:', error);
+      setIdGenerationError(error.message);
+    } finally {
+      setIsGeneratingId(false);
+    }
+  };
+
+  // Handle manual employee ID changes
+  const handleEmployeeIdChange = (value) => {
+    if (value !== generatedId) {
+      setIsIdManuallyChanged(true);
+    }
+  };
+
   // Form validation and completion tracking
   const validateTabCompletion = (formData) => {
     const errors = {};
@@ -249,18 +342,37 @@ const AddEmployee = ({ setFormData, setPhotoPreview, setCompletedTabs, companies
   const watchedFields = watch();
   const selectedCompany = watch('employee_company');
   const selectedDepartment = watch('employee_department');
+  const selectedAppointmentLocation = watch('employee_appointment_location');
+  const selectedWorkingLocation = watch('employee_working_location');
 
   // Debug logging
   useEffect(() => {
     console.log('Form data state:', {
       selectedCompany,
       selectedDepartment,
+      selectedAppointmentLocation,
+      selectedWorkingLocation,
       companiesAvailable: companies.length,
       locationsAvailable: locations.length,
       departmentsAvailable: departments.length,
       designationsAvailable: designations.length
     });
-  }, [selectedCompany, selectedDepartment, companies.length, locations.length, departments.length, designations.length]);
+  }, [selectedCompany, selectedDepartment, selectedAppointmentLocation, selectedWorkingLocation, companies.length, locations.length, departments.length, designations.length]);
+
+  // Auto-generate employee ID when company and location change
+  useEffect(() => {
+    const primaryLocation = selectedAppointmentLocation || selectedWorkingLocation;
+
+    if (selectedCompany && primaryLocation && !isIdManuallyChanged) {
+      console.log('Auto-generating employee ID for:', {
+        company: selectedCompany,
+        location: primaryLocation,
+        department: selectedDepartment
+      });
+
+      handleAutoGenerateEmployeeId(selectedCompany, primaryLocation, selectedDepartment);
+    }
+  }, [selectedCompany, selectedAppointmentLocation, selectedWorkingLocation, selectedDepartment]);
 
   // Company selection handler - filters locations and departments
   useEffect(() => {
@@ -297,6 +409,11 @@ const AddEmployee = ({ setFormData, setPhotoPreview, setCompletedTabs, companies
       setValue('employee_working_location', '');
       setValue('employee_department', '');
       setValue('employee_designation', '');
+
+      // Reset employee ID generation state when company changes
+      setIsIdManuallyChanged(false);
+      setGeneratedId('');
+      setValue('employee_id', '');
     }
   }, [selectedCompany, locations, departments, setValue]);
 
@@ -551,88 +668,19 @@ const AddEmployee = ({ setFormData, setPhotoPreview, setCompletedTabs, companies
   // Render functions for each tab
   const renderBasicInformation = () => (
     <Row>
-      <Col lg={6}>
-        <div className="mb-3">
-          <TextFormInput
-            control={control}
-            name="employee_id"
-            placeholder="EMP001"
-            label="Employee ID *"
-            error={errors.employee_id?.message}
-          />
-        </div>
-      </Col>
-      <Col lg={6}>
-        <div className="mb-3">
-          <label htmlFor="employee_status" className="form-label">Employment Status *</label>
-          <Controller
-            name="employee_status"
-            control={control}
-            render={({ field }) => (
-              <Form.Select
-                {...field}
-                className="form-control"
-                id="employee_status"
-              >
-                <option value="Active">Active</option>
-                <option value="Inactive">Inactive</option>
-                <option value="On Leave">On Leave</option>
-                <option value="Resigned">Resigned</option>
-                <option value="Terminated">Terminated</option>
-                <option value="Retired">Retired</option>
-              </Form.Select>
-            )}
-          />
-        </div>
-      </Col>
-
-      {/* Name Fields */}
-      <Col lg={4}>
-        <div className="mb-3">
-          <TextFormInput
-            control={control}
-            name="employee_first_name"
-            placeholder="John"
-            label="First Name *"
-            error={errors.employee_first_name?.message}
-          />
-        </div>
-      </Col>
-      <Col lg={4}>
-        <div className="mb-3">
-          <TextFormInput
-            control={control}
-            name="employee_middle_name"
-            placeholder="Michael"
-            label="Middle Name"
-          />
-        </div>
-      </Col>
-      <Col lg={4}>
-        <div className="mb-3">
-          <TextFormInput
-            control={control}
-            name="employee_last_name"
-            placeholder="Smith"
-            label="Last Name *"
-            error={errors.employee_last_name?.message}
-          />
-        </div>
-      </Col>
-
       {/* Company, Department, Designation */}
       <Col lg={12}>
         <div className="mb-3">
           <Alert variant="info" className="py-2">
             <small>
               <IconifyIcon icon="solar:info-circle-broken" className="me-1" />
-              <strong>Selection Flow:</strong> Company → Location → Department → Designation
+              <strong>Selection Flow:</strong> Company → Location → Department → Designation | Employee ID will be auto-generated
             </small>
           </Alert>
         </div>
       </Col>
 
-      <Col lg={6}>
+      <Col lg={12}>
         <div className="mb-3">
           <label htmlFor="employee_company" className="form-label">Company *</label>
           <Controller
@@ -662,6 +710,63 @@ const AddEmployee = ({ setFormData, setPhotoPreview, setCompletedTabs, companies
               Locations: {filteredLocations.length} |
               Departments: {filteredDepartments.length}
             </Form.Text>
+          )}
+        </div>
+      </Col>
+
+      <Col lg={6}>
+        <div className="mb-3">
+          <label htmlFor="employee_appointment_location" className="form-label">Appointment Location</label>
+          <Controller
+            name="employee_appointment_location"
+            control={control}
+            render={({ field }) => (
+              <Form.Select
+                {...field}
+                className="form-control"
+                id="employee_appointment_location"
+              >
+                <option value="">Select Location</option>
+                {filteredLocations.map(location => (
+                  <option key={location.id} value={location.id}>
+                    {location.name} - {location.location_type}
+                  </option>
+                ))}
+              </Form.Select>
+            )}
+          />
+          {!selectedCompany && (
+            <Form.Text className="text-muted">Please select a company first</Form.Text>
+          )}
+          {selectedCompany && filteredLocations.length === 0 && (
+            <Form.Text className="text-warning">No locations available for this company</Form.Text>
+          )}
+        </div>
+      </Col>
+
+      <Col lg={6}>
+        <div className="mb-3">
+          <label htmlFor="employee_working_location" className="form-label">Working Location</label>
+          <Controller
+            name="employee_working_location"
+            control={control}
+            render={({ field }) => (
+              <Form.Select
+                {...field}
+                className="form-control"
+                id="employee_working_location"
+              >
+                <option value="">Select Location</option>
+                {filteredLocations.map(location => (
+                  <option key={location.id} value={location.id}>
+                    {location.name} - {location.location_type}
+                  </option>
+                ))}
+              </Form.Select>
+            )}
+          />
+          {!selectedCompany && (
+            <Form.Text className="text-muted">Please select a company first</Form.Text>
           )}
         </div>
       </Col>
@@ -728,65 +833,134 @@ const AddEmployee = ({ setFormData, setPhotoPreview, setCompletedTabs, companies
         </div>
       </Col>
 
+      {/* Employee ID with Auto-Generation */}
       <Col lg={6}>
         <div className="mb-3">
-          <label htmlFor="employee_appointment_location" className="form-label">Appointment Location</label>
-          <Controller
-            name="employee_appointment_location"
-            control={control}
-            render={({ field }) => (
-              <Form.Select
-                {...field}
-                className="form-control"
-                id="employee_appointment_location"
-              >
-                <option value="">Select Location</option>
-                {filteredLocations.map(location => (
-                  <option key={location.id} value={location.id}>
-                    {location.name} - {location.location_type}
-                  </option>
-                ))}
-              </Form.Select>
-            )}
-          />
-          {!selectedCompany && (
-            <Form.Text className="text-muted">Please select a company first</Form.Text>
+          <label htmlFor="employee_id" className="form-label">Employee ID *</label>
+          <InputGroup>
+            <Controller
+              name="employee_id"
+              control={control}
+              render={({ field }) => (
+                <Form.Control
+                  {...field}
+                  type="text"
+                  placeholder="Will be auto-generated"
+                  className={errors.employee_id ? 'is-invalid' : ''}
+                  onChange={(e) => {
+                    field.onChange(e.target.value);
+                    handleEmployeeIdChange(e.target.value);
+                  }}
+                />
+              )}
+            />
+            <Button
+              variant="outline-primary"
+              onClick={handleManualGenerateEmployeeId}
+              disabled={isGeneratingId || !selectedCompany || (!selectedAppointmentLocation && !selectedWorkingLocation)}
+              title="Generate new employee ID"
+            >
+              {isGeneratingId ? (
+                <div className="spinner-border spinner-border-sm" role="status">
+                  <span className="visually-hidden">Loading...</span>
+                </div>
+              ) : (
+                <IconifyIcon icon="solar:refresh-broken" />
+              )}
+            </Button>
+          </InputGroup>
+
+          {errors.employee_id && (
+            <div className="invalid-feedback d-block">{errors.employee_id.message}</div>
           )}
-          {selectedCompany && filteredLocations.length === 0 && (
-            <Form.Text className="text-warning">No locations available for this company</Form.Text>
+
+          {idGenerationError && (
+            <div className="text-danger small mt-1">
+              <IconifyIcon icon="solar:danger-circle-broken" className="me-1" />
+              {idGenerationError}
+            </div>
           )}
+
+          {generatedId && !isIdManuallyChanged && (
+            <div className="text-success small mt-1">
+              <IconifyIcon icon="solar:check-circle-broken" className="me-1" />
+              Auto-generated ID: <code>{generatedId}</code>
+            </div>
+          )}
+
+          {isIdManuallyChanged && (
+            <div className="text-warning small mt-1">
+              <IconifyIcon icon="solar:info-circle-broken" className="me-1" />
+              Using custom employee ID
+            </div>
+          )}
+
+          <Form.Text className="text-muted">
+            Employee ID will be automatically generated when you select company and location
+          </Form.Text>
         </div>
       </Col>
 
       <Col lg={6}>
         <div className="mb-3">
-          <label htmlFor="employee_working_location" className="form-label">Working Location</label>
+          <label htmlFor="employee_status" className="form-label">Employment Status *</label>
           <Controller
-            name="employee_working_location"
+            name="employee_status"
             control={control}
             render={({ field }) => (
               <Form.Select
                 {...field}
                 className="form-control"
-                id="employee_working_location"
+                id="employee_status"
               >
-                <option value="">Select Location</option>
-                {filteredLocations.map(location => (
-                  <option key={location.id} value={location.id}>
-                    {location.name} - {location.location_type}
-                  </option>
-                ))}
+                <option value="Active">Active</option>
+                <option value="Inactive">Inactive</option>
+                <option value="On Leave">On Leave</option>
+                <option value="Resigned">Resigned</option>
+                <option value="Terminated">Terminated</option>
+                <option value="Retired">Retired</option>
               </Form.Select>
             )}
           />
-          {!selectedCompany && (
-            <Form.Text className="text-muted">Please select a company first</Form.Text>
-          )}
+        </div>
+      </Col>
+
+      {/* Name Fields */}
+      <Col lg={6}>
+        <div className="mb-3">
+          <TextFormInput
+            control={control}
+            name="employee_first_name"
+            placeholder="Enter First Name"
+            label="First Name *"
+            error={errors.employee_first_name?.message}
+          />
+        </div>
+      </Col>
+      <Col lg={6}>
+        <div className="mb-3">
+          <TextFormInput
+            control={control}
+            name="employee_middle_name"
+            placeholder="Enter Middle Name"
+            label="Middle Name"
+          />
+        </div>
+      </Col>
+      <Col lg={6}>
+        <div className="mb-3">
+          <TextFormInput
+            control={control}
+            name="employee_last_name"
+            placeholder="Enter Last Name"
+            label="Last Name *"
+            error={errors.employee_last_name?.message}
+          />
         </div>
       </Col>
 
       {/* Date Fields */}
-      <Col lg={4}>
+      <Col lg={6}>
         <div className="mb-3">
           <TextFormInput
             control={control}
@@ -796,7 +970,7 @@ const AddEmployee = ({ setFormData, setPhotoPreview, setCompletedTabs, companies
           />
         </div>
       </Col>
-      <Col lg={4}>
+      <Col lg={6}>
         <div className="mb-3">
           <TextFormInput
             control={control}
@@ -806,7 +980,7 @@ const AddEmployee = ({ setFormData, setPhotoPreview, setCompletedTabs, companies
           />
         </div>
       </Col>
-      <Col lg={4}>
+      <Col lg={6}>
         <div className="mb-3">
           <TextFormInput
             control={control}

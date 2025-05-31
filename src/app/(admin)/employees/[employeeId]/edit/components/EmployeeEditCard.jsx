@@ -185,7 +185,7 @@ const EmployeeEditCard = ({ formData, photoPreview, completedTabs, originalEmplo
         <Col xl={3} lg={12}>
             <Card className="overflow-hidden">
                 <CardBody>
-                    <div className="customer-bg rounded position-relative">
+                    <div className="rounded position-relative" style={{ height: '80px' }}>
                         {photoPreview ? (
                             <Image
                                 src={photoPreview}

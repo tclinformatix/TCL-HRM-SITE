@@ -874,6 +874,63 @@ const EditEmployee = ({
 
             <Col lg={6}>
                 <div className="mb-3">
+                    <label htmlFor="employee_appointment_location" className="form-label">Appointment Location</label>
+                    <Controller
+                        name="employee_appointment_location"
+                        control={control}
+                        render={({ field }) => (
+                            <Form.Select
+                                {...field}
+                                className="form-control"
+                                id="employee_appointment_location"
+                            >
+                                <option value="">Select Location</option>
+                                {filteredLocations.map(location => (
+                                    <option key={location.id} value={location.id}>
+                                        {location.name} - {location.location_type}
+                                    </option>
+                                ))}
+                            </Form.Select>
+                        )}
+                    />
+                    {!selectedCompany && (
+                        <Form.Text className="text-muted">Please select a company first</Form.Text>
+                    )}
+                    {selectedCompany && filteredLocations.length === 0 && (
+                        <Form.Text className="text-warning">No locations available for this company</Form.Text>
+                    )}
+                </div>
+            </Col>
+
+            <Col lg={6}>
+                <div className="mb-3">
+                    <label htmlFor="employee_working_location" className="form-label">Working Location</label>
+                    <Controller
+                        name="employee_working_location"
+                        control={control}
+                        render={({ field }) => (
+                            <Form.Select
+                                {...field}
+                                className="form-control"
+                                id="employee_working_location"
+                            >
+                                <option value="">Select Location</option>
+                                {filteredLocations.map(location => (
+                                    <option key={location.id} value={location.id}>
+                                        {location.name} - {location.location_type}
+                                    </option>
+                                ))}
+                            </Form.Select>
+                        )}
+                    />
+                    {!selectedCompany && (
+                        <Form.Text className="text-muted">Please select a company first</Form.Text>
+                    )}
+                </div>
+            </Col>
+
+            <Col lg={6}>
+                <div className="mb-3">
                     <label htmlFor="employee_department" className="form-label">Department</label>
                     <Controller
                         name="employee_department"
@@ -934,65 +991,10 @@ const EditEmployee = ({
                 </div>
             </Col>
 
-            <Col lg={6}>
-                <div className="mb-3">
-                    <label htmlFor="employee_appointment_location" className="form-label">Appointment Location</label>
-                    <Controller
-                        name="employee_appointment_location"
-                        control={control}
-                        render={({ field }) => (
-                            <Form.Select
-                                {...field}
-                                className="form-control"
-                                id="employee_appointment_location"
-                            >
-                                <option value="">Select Location</option>
-                                {filteredLocations.map(location => (
-                                    <option key={location.id} value={location.id}>
-                                        {location.name} - {location.location_type}
-                                    </option>
-                                ))}
-                            </Form.Select>
-                        )}
-                    />
-                    {!selectedCompany && (
-                        <Form.Text className="text-muted">Please select a company first</Form.Text>
-                    )}
-                    {selectedCompany && filteredLocations.length === 0 && (
-                        <Form.Text className="text-warning">No locations available for this company</Form.Text>
-                    )}
-                </div>
-            </Col>
 
-            <Col lg={6}>
-                <div className="mb-3">
-                    <label htmlFor="employee_working_location" className="form-label">Working Location</label>
-                    <Controller
-                        name="employee_working_location"
-                        control={control}
-                        render={({ field }) => (
-                            <Form.Select
-                                {...field}
-                                className="form-control"
-                                id="employee_working_location"
-                            >
-                                <option value="">Select Location</option>
-                                {filteredLocations.map(location => (
-                                    <option key={location.id} value={location.id}>
-                                        {location.name} - {location.location_type}
-                                    </option>
-                                ))}
-                            </Form.Select>
-                        )}
-                    />
-                    {!selectedCompany && (
-                        <Form.Text className="text-muted">Please select a company first</Form.Text>
-                    )}
-                </div>
-            </Col>
 
             {/* Date Fields */}
-            <Col lg={4}>
+            <Col lg={6}>
                 <div className="mb-3">
                     <TextFormInput
                         control={control}
@@ -1002,7 +1004,7 @@ const EditEmployee = ({
                     />
                 </div>
             </Col>
-            <Col lg={4}>
+            <Col lg={6}>
                 <div className="mb-3">
                     <TextFormInput
                         control={control}
@@ -1012,7 +1014,7 @@ const EditEmployee = ({
                     />
                 </div>
             </Col>
-            <Col lg={4}>
+            <Col lg={6}>
                 <div className="mb-3">
                     <TextFormInput
                         control={control}

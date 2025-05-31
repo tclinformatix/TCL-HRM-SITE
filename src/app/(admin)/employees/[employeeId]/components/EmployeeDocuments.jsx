@@ -8,16 +8,6 @@ const EmployeeDocuments = ({ employee }) => {
     // Collect all available documents
     const documents = [];
 
-    // Employee Photo
-    if (employee.employee_photo) {
-        documents.push({
-            name: 'Employee Photo',
-            type: 'Profile',
-            icon: 'solar:user-broken',
-            url: employee.employee_photo,
-            color: 'info'
-        });
-    }
 
     // Educational Documents
     if (employee.educational_information) {

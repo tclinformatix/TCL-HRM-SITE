@@ -137,7 +137,7 @@ const EmployeeAddPage = () => {
       {/* Main Content - Only show when not loading and no error */}
       {!isLoading && !error && (
         <Row>
-          <EmployeeAddCard
+          {/* <EmployeeAddCard
             formData={formData}
             photoPreview={photoPreview}
             completedTabs={completedTabs}
@@ -145,8 +145,8 @@ const EmployeeAddPage = () => {
             departments={departments}
             designations={designations}
             locations={locations} // Now properly passed
-          />
-          <Col xl={9} lg={12}>
+          /> */}
+          <Col xl={12} lg={12}>
             <AddEmployee
               setFormData={setFormData}
               setPhotoPreview={setPhotoPreview}
