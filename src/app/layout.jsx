@@ -56,9 +56,8 @@ export default function RootLayout({
     </head>
     <body className={figtree.className}>
       <div id="splash-screen">
-        <Image alt="Logo" width={112} height={24} src={logoDark} style={{
-          height: '6%',
-          width: 'auto'
+        <Image alt="Logo" height={80} src={logoDark} style={{
+
         }} priority />
       </div>
       <NextTopLoader color="#604ae3" showSpinner={false} />
