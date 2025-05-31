@@ -19,6 +19,8 @@ const SignUp = () => {
   const [loading, setLoading] = useState(false);
   const [apiResponse, setApiResponse] = useState(null);
   const [apiError, setApiError] = useState(null);
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
   useEffect(() => {
     document.body.classList.add('authentication-bg');
@@ -63,6 +65,14 @@ const SignUp = () => {
       password_confirm: ''
     }
   });
+
+  const togglePasswordVisibility = () => {
+    setShowPassword(!showPassword);
+  };
+
+  const toggleConfirmPasswordVisibility = () => {
+    setShowConfirmPassword(!showConfirmPassword);
+  };
 
   const onSubmit = async (data) => {
     setLoading(true);
@@ -225,27 +235,57 @@ const SignUp = () => {
                     </div>
 
                     <div className="mb-3">
-                      <TextFormInput
-                        control={control}
-                        name="password"
-                        type="password"
-                        placeholder="Enter your password"
-                        className="bg-light bg-opacity-50 border-light py-2"
-                        label="Password"
-                        disabled={loading}
-                      />
+                      <div className="position-relative">
+                        <TextFormInput
+                          control={control}
+                          name="password"
+                          type={showPassword ? "text" : "password"}
+                          placeholder="Enter your password"
+                          className="bg-light bg-opacity-50 border-light py-2 pe-5"
+                          label="Password"
+                          disabled={loading}
+                        />
+                        <button
+                          type="button"
+                          className="btn btn-link position-absolute top-50 end-0 translate-middle-y me-2 p-0 border-0 bg-transparent"
+                          onClick={togglePasswordVisibility}
+                          disabled={loading}
+                          style={{ marginTop: '12px', zIndex: 10 }}
+                        >
+                          <IconifyIcon
+                            icon={showPassword ? "solar:eye-closed-line-duotone" : "solar:eye-line-duotone"}
+                            className="text-muted"
+                            style={{ fontSize: '16px' }}
+                          />
+                        </button>
+                      </div>
                     </div>
 
                     <div className="mb-3">
-                      <TextFormInput
-                        control={control}
-                        name="password_confirm"
-                        type="password"
-                        placeholder="Confirm your password"
-                        className="bg-light bg-opacity-50 border-light py-2"
-                        label="Confirm Password"
-                        disabled={loading}
-                      />
+                      <div className="position-relative">
+                        <TextFormInput
+                          control={control}
+                          name="password_confirm"
+                          type={showConfirmPassword ? "text" : "password"}
+                          placeholder="Confirm your password"
+                          className="bg-light bg-opacity-50 border-light py-2 pe-5"
+                          label="Confirm Password"
+                          disabled={loading}
+                        />
+                        <button
+                          type="button"
+                          className="btn btn-link position-absolute top-50 end-0 translate-middle-y me-2 p-0 border-0 bg-transparent"
+                          onClick={toggleConfirmPasswordVisibility}
+                          disabled={loading}
+                          style={{ marginTop: '12px', zIndex: 10 }}
+                        >
+                          <IconifyIcon
+                            icon={showConfirmPassword ? "solar:eye-closed-line-duotone" : "solar:eye-line-duotone"}
+                            className="text-muted"
+                            style={{ fontSize: '16px' }}
+                          />
+                        </button>
+                      </div>
                     </div>
 
                     <div className="mb-3">

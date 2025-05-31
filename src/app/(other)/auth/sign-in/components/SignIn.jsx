@@ -6,7 +6,7 @@ import TextFormInput from '@/components/from/TextFormInput';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import Image from 'next/image';
 import Link from 'next/link';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Button, Card, CardBody, Col, Container, Row, Spinner } from 'react-bootstrap';
 import useSignIn from './useSignIn';
@@ -14,6 +14,7 @@ import { authUtils } from '@/utils/api';
 
 const SignIn = () => {
   const router = useRouter();
+  const [showPassword, setShowPassword] = useState(false);
 
   useEffect(() => {
     document.body.classList.add('authentication-bg');
@@ -35,6 +36,10 @@ const SignIn = () => {
     control,
     errors
   } = useSignIn();
+
+  const togglePasswordVisibility = () => {
+    setShowPassword(!showPassword);
+  };
 
   return (
     <div className="account-pages pt-2 pt-sm-5 pb-4 pb-sm-5">
@@ -71,21 +76,46 @@ const SignIn = () => {
                     </div>
 
                     <div className="mb-3">
-                      <Link
-                        href="/auth/reset-password"
-                        className="float-end text-muted text-unline-dashed ms-1"
-                      >
-                        Reset password
-                      </Link>
-                      <TextFormInput
-                        control={control}
-                        name="password"
-                        type="password"
-                        placeholder="Enter your password"
-                        className="bg-light bg-opacity-50 border-light py-2"
-                        label="Password"
-                        disabled={loading}
-                      />
+                      <div className="d-flex justify-content-between align-items-center mb-2">
+                        <label className="form-label fw-medium text-dark">Password</label>
+                        <Link
+                          href="/auth/reset-password"
+                          className="text-muted text-decoration-none fs-13"
+                          style={{
+                            borderBottom: '1px dashed currentColor',
+                            lineHeight: '1',
+                            zIndex: 20,
+                            position: 'relative'
+                          }}
+                        >
+                          Reset password?
+                        </Link>
+                      </div>
+                      <div className="position-relative">
+                        <TextFormInput
+                          control={control}
+                          name="password"
+                          type={showPassword ? "text" : "password"}
+                          placeholder="Enter your password"
+                          className="bg-light bg-opacity-50 border-light py-2 pe-5"
+                          label=""
+                          disabled={loading}
+                        />
+                        <button
+                          type="button"
+                          className="btn btn-link position-absolute top-50 end-0 translate-middle-y me-2 p-0 border-0 bg-transparent"
+                          onClick={togglePasswordVisibility}
+                          disabled={loading}
+                          style={{ zIndex: 10 }}
+                          aria-label={showPassword ? "Hide password" : "Show password"}
+                        >
+                          <IconifyIcon
+                            icon={showPassword ? "solar:eye-closed-line-duotone" : "solar:eye-line-duotone"}
+                            className="text-muted"
+                            style={{ fontSize: '16px' }}
+                          />
+                        </button>
+                      </div>
                     </div>
 
                     <div className="mb-1 text-center d-grid">

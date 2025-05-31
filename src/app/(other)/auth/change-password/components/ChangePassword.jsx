@@ -13,6 +13,9 @@ const ChangePassword = () => {
     const [loading, setLoading] = useState(false);
     const [apiResponse, setApiResponse] = useState(null);
     const [apiError, setApiError] = useState(null);
+    const [showCurrentPassword, setShowCurrentPassword] = useState(false);
+    const [showNewPassword, setShowNewPassword] = useState(false);
+    const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
     const changePasswordSchema = yup.object({
         current_password: yup
@@ -43,6 +46,18 @@ const ChangePassword = () => {
             new_password_confirm: ''
         }
     });
+
+    const toggleCurrentPasswordVisibility = () => {
+        setShowCurrentPassword(!showCurrentPassword);
+    };
+
+    const toggleNewPasswordVisibility = () => {
+        setShowNewPassword(!showNewPassword);
+    };
+
+    const toggleConfirmPasswordVisibility = () => {
+        setShowConfirmPassword(!showConfirmPassword);
+    };
 
     const onSubmit = async (data) => {
         setLoading(true);
@@ -159,42 +174,90 @@ const ChangePassword = () => {
 
                             <form onSubmit={handleSubmit(onSubmit)}>
                                 <div className="mb-3">
-                                    <TextFormInput
-                                        control={control}
-                                        name="current_password"
-                                        type="password"
-                                        placeholder="Enter current password"
-                                        className="form-control"
-                                        label="Current Password"
-                                        disabled={loading}
-                                    />
+                                    <div className="position-relative">
+                                        <TextFormInput
+                                            control={control}
+                                            name="current_password"
+                                            type={showCurrentPassword ? "text" : "password"}
+                                            placeholder="Enter current password"
+                                            className="form-control pe-5"
+                                            label="Current Password"
+                                            disabled={loading}
+                                        />
+                                        <button
+                                            type="button"
+                                            className="btn btn-link position-absolute top-50 end-0 translate-middle-y me-2 p-0 border-0 bg-transparent"
+                                            onClick={toggleCurrentPasswordVisibility}
+                                            disabled={loading}
+                                            style={{ zIndex: 10 }}
+                                            aria-label={showCurrentPassword ? "Hide password" : "Show password"}
+                                        >
+                                            <IconifyIcon
+                                                icon={showCurrentPassword ? "solar:eye-closed-line-duotone" : "solar:eye-line-duotone"}
+                                                className="text-muted"
+                                                style={{ fontSize: '16px' }}
+                                            />
+                                        </button>
+                                    </div>
                                 </div>
 
                                 <div className="mb-3">
-                                    <TextFormInput
-                                        control={control}
-                                        name="new_password"
-                                        type="password"
-                                        placeholder="Enter new password"
-                                        className="form-control"
-                                        label="New Password"
-                                        disabled={loading}
-                                    />
+                                    <div className="position-relative">
+                                        <TextFormInput
+                                            control={control}
+                                            name="new_password"
+                                            type={showNewPassword ? "text" : "password"}
+                                            placeholder="Enter new password"
+                                            className="form-control pe-5"
+                                            label="New Password"
+                                            disabled={loading}
+                                        />
+                                        <button
+                                            type="button"
+                                            className="btn btn-link position-absolute top-50 end-0 translate-middle-y me-2 p-0 border-0 bg-transparent"
+                                            onClick={toggleNewPasswordVisibility}
+                                            disabled={loading}
+                                            style={{ zIndex: 10 }}
+                                            aria-label={showNewPassword ? "Hide password" : "Show password"}
+                                        >
+                                            <IconifyIcon
+                                                icon={showNewPassword ? "solar:eye-closed-line-duotone" : "solar:eye-line-duotone"}
+                                                className="text-muted"
+                                                style={{ fontSize: '16px' }}
+                                            />
+                                        </button>
+                                    </div>
                                     <small className="text-muted">
                                         Password must be at least 8 characters long.
                                     </small>
                                 </div>
 
                                 <div className="mb-4">
-                                    <TextFormInput
-                                        control={control}
-                                        name="new_password_confirm"
-                                        type="password"
-                                        placeholder="Confirm new password"
-                                        className="form-control"
-                                        label="Confirm New Password"
-                                        disabled={loading}
-                                    />
+                                    <div className="position-relative">
+                                        <TextFormInput
+                                            control={control}
+                                            name="new_password_confirm"
+                                            type={showConfirmPassword ? "text" : "password"}
+                                            placeholder="Confirm new password"
+                                            className="form-control pe-5"
+                                            label="Confirm New Password"
+                                            disabled={loading}
+                                        />
+                                        <button
+                                            type="button"
+                                            className="btn btn-link position-absolute top-50 end-0 translate-middle-y me-2 p-0 border-0 bg-transparent"
+                                            onClick={toggleConfirmPasswordVisibility}
+                                            disabled={loading}
+                                            style={{ zIndex: 10 }}
+                                            aria-label={showConfirmPassword ? "Hide password" : "Show password"}
+                                        >
+                                            <IconifyIcon
+                                                icon={showConfirmPassword ? "solar:eye-closed-line-duotone" : "solar:eye-line-duotone"}
+                                                className="text-muted"
+                                                style={{ fontSize: '16px' }}
+                                            />
+                                        </button>
+                                    </div>
                                 </div>
 
                                 <div className="d-flex justify-content-end gap-2">

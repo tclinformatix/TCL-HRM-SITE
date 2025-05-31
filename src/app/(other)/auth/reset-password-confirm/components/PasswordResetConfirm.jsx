@@ -20,6 +20,8 @@ const PasswordResetConfirm = () => {
     const [apiResponse, setApiResponse] = useState(null);
     const [apiError, setApiError] = useState(null);
     const [userId, setUserId] = useState(null);
+    const [showNewPassword, setShowNewPassword] = useState(false);
+    const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
     useEffect(() => {
         document.body.classList.add('authentication-bg');
@@ -74,6 +76,14 @@ const PasswordResetConfirm = () => {
             confirm_password: ''
         }
     });
+
+    const toggleNewPasswordVisibility = () => {
+        setShowNewPassword(!showNewPassword);
+    };
+
+    const toggleConfirmPasswordVisibility = () => {
+        setShowConfirmPassword(!showConfirmPassword);
+    };
 
     const onSubmit = async (data) => {
         if (!userId) {
@@ -227,27 +237,59 @@ const PasswordResetConfirm = () => {
                                         </div>
 
                                         <div className="mb-3">
-                                            <TextFormInput
-                                                control={control}
-                                                name="new_password"
-                                                type="password"
-                                                placeholder="Enter new password"
-                                                className="bg-light bg-opacity-50 border-light py-2"
-                                                label="New Password"
-                                                disabled={loading}
-                                            />
+                                            <div className="position-relative">
+                                                <TextFormInput
+                                                    control={control}
+                                                    name="new_password"
+                                                    type={showNewPassword ? "text" : "password"}
+                                                    placeholder="Enter new password"
+                                                    className="bg-light bg-opacity-50 border-light py-2 pe-5"
+                                                    label="New Password"
+                                                    disabled={loading}
+                                                />
+                                                <button
+                                                    type="button"
+                                                    className="btn btn-link position-absolute top-50 end-0 translate-middle-y me-2 p-0 border-0 bg-transparent"
+                                                    onClick={toggleNewPasswordVisibility}
+                                                    disabled={loading}
+                                                    style={{ marginTop: '12px', zIndex: 10 }}
+                                                    aria-label={showNewPassword ? "Hide password" : "Show password"}
+                                                >
+                                                    <IconifyIcon
+                                                        icon={showNewPassword ? "solar:eye-closed-line-duotone" : "solar:eye-line-duotone"}
+                                                        className="text-muted"
+                                                        style={{ fontSize: '16px' }}
+                                                    />
+                                                </button>
+                                            </div>
                                         </div>
 
                                         <div className="mb-3">
-                                            <TextFormInput
-                                                control={control}
-                                                name="confirm_password"
-                                                type="password"
-                                                placeholder="Confirm new password"
-                                                className="bg-light bg-opacity-50 border-light py-2"
-                                                label="Confirm Password"
-                                                disabled={loading}
-                                            />
+                                            <div className="position-relative">
+                                                <TextFormInput
+                                                    control={control}
+                                                    name="confirm_password"
+                                                    type={showConfirmPassword ? "text" : "password"}
+                                                    placeholder="Confirm new password"
+                                                    className="bg-light bg-opacity-50 border-light py-2 pe-5"
+                                                    label="Confirm Password"
+                                                    disabled={loading}
+                                                />
+                                                <button
+                                                    type="button"
+                                                    className="btn btn-link position-absolute top-50 end-0 translate-middle-y me-2 p-0 border-0 bg-transparent"
+                                                    onClick={toggleConfirmPasswordVisibility}
+                                                    disabled={loading}
+                                                    style={{ marginTop: '12px', zIndex: 10 }}
+                                                    aria-label={showConfirmPassword ? "Hide password" : "Show password"}
+                                                >
+                                                    <IconifyIcon
+                                                        icon={showConfirmPassword ? "solar:eye-closed-line-duotone" : "solar:eye-line-duotone"}
+                                                        className="text-muted"
+                                                        style={{ fontSize: '16px' }}
+                                                    />
+                                                </button>
+                                            </div>
                                         </div>
 
                                         <div className="mb-3 text-center d-grid">
@@ -276,7 +318,11 @@ const PasswordResetConfirm = () => {
                             Remember your password?{' '}
                             <Link
                                 href="/auth/sign-in"
-                                className="text-reset text-unline-dashed fw-bold ms-1"
+                                className="text-reset fw-bold ms-1"
+                                style={{
+                                    borderBottom: '1px dashed currentColor',
+                                    textDecoration: 'none'
+                                }}
                             >
                                 Sign In
                             </Link>
