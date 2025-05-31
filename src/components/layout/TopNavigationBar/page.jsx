@@ -39,7 +39,7 @@ const page = () => {
             </div>
             <div className="d-flex align-items-center gap-1">
               <ThemeModeToggle />
-              <MaximizeScreen />
+              {/* <MaximizeScreen /> */}
               <Notifications />
               <SettingsLink />
               <ProfileDropdown />
