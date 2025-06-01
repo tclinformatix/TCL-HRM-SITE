@@ -246,6 +246,9 @@ const HolidayManagementPage = () => {
             if (!formData.date) {
                 errors.date = 'Date is required';
             }
+            if (!formData.end_date) {
+                errors.end_date = 'End Date is required';
+            }
         }
 
         // End date validation
@@ -977,7 +980,7 @@ const HolidayManagementPage = () => {
                                 </Col>
                                 <Col md={6}>
                                     <Form.Group className="mb-3">
-                                        <Form.Label>End Date (Optional)</Form.Label>
+                                        <Form.Label>End Date <span className="text-danger">*</span></Form.Label>
                                         <Form.Control
                                             type="date"
                                             name="end_date"
@@ -1181,7 +1184,7 @@ const HolidayManagementPage = () => {
                                 </Col>
                                 <Col md={6}>
                                     <Form.Group className="mb-3">
-                                        <Form.Label>End Date (Optional)</Form.Label>
+                                        <Form.Label>End Date <span className="text-danger">*</span></Form.Label>
                                         <Form.Control
                                             type="date"
                                             name="end_date"
@@ -1332,7 +1335,7 @@ const HolidayManagementPage = () => {
                             {selectedHoliday.description && (
                                 <div className="mb-3">
                                     <label className="form-label fw-semibold">Description</label>
-                                    <p className="text-muted mb-0">{selectedHoliday.description}</p>
+                                    <p className="text-muted mb-0" style={{ whiteSpace: 'pre-wrap' }}>{selectedHoliday.description}</p>
                                 </div>
                             )}
                         </div>

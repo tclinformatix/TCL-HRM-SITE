@@ -323,6 +323,9 @@ const AddEmployee = ({ setFormData, setPhotoPreview, setCompletedTabs, companies
     // Medical history is optional
     completed.medical = true;
 
+    // Police case is optional
+    completed.police_case = true;
+
     // Bank Info validation
     const bankRequired = ['bank_name', 'branch_name', 'account_number', 'account_type'];
     const bankErrors = bankRequired.filter(field => !formData[field] || formData[field] === '');
@@ -504,20 +507,35 @@ const AddEmployee = ({ setFormData, setPhotoPreview, setCompletedTabs, companies
     window.location.href = '/employees/list';
   };
 
+  const formatDate = (dateString) => {
+    if (!dateString || dateString === '' || dateString === 'Invalid Date') return null;
+
+    // Handle different date formats
+    let dateValue = dateString;
+
+    // If it's already in YYYY-MM-DD format, return as-is
+    if (typeof dateString === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(dateString)) {
+      return dateString;
+    }
+
+    // If it's a Date object or other format, format it properly
+    const date = new Date(dateString);
+    if (isNaN(date.getTime())) return null;
+
+    // Use local date methods to avoid timezone conversion
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, '0');
+
+    return `${year}-${month}-${day}`;
+  };
+
   // Form submission
   const onSubmit = async (data) => {
     try {
       setLoading(true);
       setError('');
       setSuccess('');
-
-      // Format dates properly for API
-      const formatDate = (dateString) => {
-        if (!dateString || dateString === '' || dateString === 'Invalid Date') return null;
-        const date = new Date(dateString);
-        if (isNaN(date.getTime())) return null; // Check if date is valid
-        return date.toISOString().split('T')[0]; // Returns YYYY-MM-DD format
-      };
 
       // Step 1: Create basic employee information with photo
       const basicData = {
@@ -1627,9 +1645,21 @@ const AddEmployee = ({ setFormData, setPhotoPreview, setCompletedTabs, companies
           />
         </div>
       </Col>
+    </Row>
+  );
 
+  const renderPoliceCaseInformation = () => (
+    <Row>
       <Col lg={12}>
-        <h5 className="mb-3 mt-4">Police Case Information</h5>
+        <div className="mb-3">
+          <Alert variant="warning">
+            <IconifyIcon icon="solar:shield-broken" className="me-2" />
+            Police case information is confidential and optional. This information is required for security clearance purposes.
+          </Alert>
+        </div>
+      </Col>
+      <Col lg={12}>
+        <h5 className="mb-3">Police Case Information</h5>
       </Col>
       <Col lg={6}>
         <div className="mb-3">
@@ -1654,7 +1684,7 @@ const AddEmployee = ({ setFormData, setPhotoPreview, setCompletedTabs, companies
             control={control}
             name="police_case_description"
             label="Police Case Description (if any)"
-            rows={3}
+            rows={4}
             placeholder="Describe any police case history or leave blank if none"
           />
         </div>
@@ -1759,7 +1789,8 @@ const AddEmployee = ({ setFormData, setPhotoPreview, setCompletedTabs, companies
     { key: 'education', label: 'Education', icon: 'solar:book-broken', content: renderEducationalInformation },
     { key: 'work_experience', label: 'Experience', icon: 'solar:case-broken', content: renderWorkExperience },
     { key: 'nationality', label: 'Nationality', icon: 'solar:flag-broken', content: renderNationalityInformation },
-    { key: 'medical', label: 'Medical & Legal', icon: 'solar:medical-kit-broken', content: renderMedicalHistory },
+    { key: 'medical', label: 'Medical History', icon: 'solar:medical-kit-broken', content: renderMedicalHistory },
+    { key: 'police_case', label: 'Police Case', icon: 'solar:shield-broken', content: renderPoliceCaseInformation },
     { key: 'bank', label: 'Bank Info', icon: 'solar:card-broken', content: renderBankInformation }
   ];
 

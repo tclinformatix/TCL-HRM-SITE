@@ -433,7 +433,7 @@ const EmployeeInformationTabs = ({ employee }) => {
                                     <span
                                         key={condition.key}
                                         className={`badge fs-12 px-2 py-1 ${employee.medical_history[condition.key] ?
-                                                'bg-warning text-dark' : 'bg-success text-white'
+                                            'bg-warning text-dark' : 'bg-success text-white'
                                             }`}
                                     >
                                         {condition.label}: {employee.medical_history[condition.key] ? 'Yes' : 'No'}
@@ -458,6 +458,40 @@ const EmployeeInformationTabs = ({ employee }) => {
         </>
     );
 
+    const renderPoliceCaseInfo = () => (
+        <>
+            {employee.police_case_information ? (
+                <Row>
+                    <Col md={6}>
+                        <div className="mb-3">
+                            <label className="form-label fw-semibold">Police Case History</label>
+                            <p className="mb-0">
+                                <span className={`badge fs-12 px-2 py-1 ${employee.police_case_information.police_case_history ?
+                                    'bg-warning text-dark' : 'bg-success text-white'
+                                    }`}>
+                                    {employee.police_case_information.police_case_history ? 'Yes' : 'No'}
+                                </span>
+                            </p>
+                        </div>
+                    </Col>
+                    <Col md={12}>
+                        <div className="mb-3">
+                            <label className="form-label fw-semibold">Case Description</label>
+                            <p className="mb-0">
+                                {employee.police_case_information.police_case_description || 'No description provided'}
+                            </p>
+                        </div>
+                    </Col>
+                </Row>
+            ) : (
+                <Alert variant="info">
+                    <IconifyIcon icon="solar:info-circle-broken" className="me-2" />
+                    Police case information has not been provided for this employee.
+                </Alert>
+            )}
+        </>
+    );
+
     const tabs = [
         { key: 'personal', label: 'Personal Info', icon: 'solar:user-broken', content: renderPersonalInfo, available: !!employee.personal_information },
         { key: 'contact', label: 'Contact Info', icon: 'solar:phone-broken', content: renderContactInfo, available: !!employee.contact_information },
@@ -465,7 +499,8 @@ const EmployeeInformationTabs = ({ employee }) => {
         { key: 'experience', label: 'Experience', icon: 'solar:case-broken', content: renderWorkExperience, available: !!employee.work_experience },
         { key: 'nationality', label: 'Nationality', icon: 'solar:flag-broken', content: renderNationalityInfo, available: !!employee.nationality_information },
         { key: 'bank', label: 'Bank Info', icon: 'solar:card-broken', content: renderBankInfo, available: !!employee.bank_information },
-        { key: 'medical', label: 'Medical', icon: 'solar:medical-kit-broken', content: renderMedicalInfo, available: !!employee.medical_history }
+        { key: 'medical', label: 'Medical History', icon: 'solar:medical-kit-broken', content: renderMedicalInfo, available: !!employee.medical_history },
+        { key: 'police_case', label: 'Police Case', icon: 'solar:shield-broken', content: renderPoliceCaseInfo, available: !!employee.police_case_information }
     ];
 
     return (

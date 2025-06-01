@@ -68,7 +68,7 @@ const EmployeeEditCard = ({ formData, photoPreview, completedTabs, originalEmplo
 
     // Calculate completion percentage
     const getCompletionPercentage = () => {
-        const totalTabs = 8; // Updated to 8 tabs: basic, personal, contact, education, work_experience, nationality, medical, bank
+        const totalTabs = 9; // Updated to 9 tabs: basic, personal, contact, education, work_experience, nationality, medical, police_case, bank
         const completedCount = Object.values(completedTabs || {}).filter(Boolean).length;
         return Math.round((completedCount / totalTabs) * 100);
     };
@@ -113,6 +113,9 @@ const EmployeeEditCard = ({ formData, photoPreview, completedTabs, originalEmplo
             case 'medical':
                 return !!(combinedData.asthma_history || combinedData.diabetes_history || combinedData.allergy_history ||
                     combinedData.medical_history?.asthma_history);
+            case 'police_case':
+                return !!(combinedData.police_case_history || combinedData.police_case_description ||
+                    combinedData.police_case_information?.police_case_history);
             case 'bank':
                 return !!(combinedData.bank_name || combinedData.account_number ||
                     combinedData.bank_information?.bank_name);
@@ -143,7 +146,7 @@ const EmployeeEditCard = ({ formData, photoPreview, completedTabs, originalEmplo
     // Count uploaded files
     const getDocumentCount = () => {
         let count = 0;
-        if (photoPreview || originalEmployee?.employee_photo) count++;
+        // if (photoPreview || originalEmployee?.employee_photo) count++;
 
         // Count existing documents from original employee
         if (originalEmployee?.educational_information) {
@@ -292,6 +295,12 @@ const EmployeeEditCard = ({ formData, photoPreview, completedTabs, originalEmplo
                                 <span className="text-muted fs-14">Medical & Legal</span>
                                 <span className={`badge fs-11 ${getTabStatus('medical').class}`}>
                                     {getTabStatus('medical').label}
+                                </span>
+                            </div>
+                            <div className="d-flex justify-content-between align-items-center mb-2">
+                                <span className="text-muted fs-14">Police Case Information</span>
+                                <span className={`badge fs-11 ${getTabStatus('police_case').class}`}>
+                                    {getTabStatus('police_case').label}
                                 </span>
                             </div>
                             <div className="d-flex justify-content-between align-items-center mb-2">
