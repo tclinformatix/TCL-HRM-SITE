@@ -900,7 +900,7 @@ const AddEmployee = ({ setFormData, setPhotoPreview, setCompletedTabs, companies
           )}
 
           <Form.Text className="text-muted">
-            Employee ID will be automatically generated when you select company and location
+            System generated Employee ID based on company settings and ID availability!
           </Form.Text>
         </div>
       </Col>
