@@ -318,7 +318,7 @@ const EmployeeDetailsPage = () => {
                             </h5>
 
                             <div className="d-flex justify-content-between align-items-center mb-3">
-                                <span>Profile Completion</span>
+                                <span>Total Profile Completion</span>
                                 <span className="badge bg-primary">{completionStats.completionPercentage}%</span>
                             </div>
 

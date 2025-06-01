@@ -546,9 +546,25 @@ const EditEmployee = ({
             // Format dates properly for API
             const formatDate = (dateString) => {
                 if (!dateString || dateString === '' || dateString === 'Invalid Date') return null;
+                
+                // Handle different date formats
+                let dateValue = dateString;
+                
+                // If it's already in YYYY-MM-DD format, return as-is
+                if (typeof dateString === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(dateString)) {
+                    return dateString;
+                }
+                
+                // If it's a Date object or other format, format it properly
                 const date = new Date(dateString);
                 if (isNaN(date.getTime())) return null;
-                return date.toISOString().split('T')[0];
+                
+                // Use local date methods to avoid timezone conversion
+                const year = date.getFullYear();
+                const month = String(date.getMonth() + 1).padStart(2, '0');
+                const day = String(date.getDate()).padStart(2, '0');
+                
+                return `${year}-${month}-${day}`;
             };
 
             // Step 1: Update basic employee information with photo (always update)
@@ -743,9 +759,9 @@ const EditEmployee = ({
             setSuccess('Employee updated successfully!');
 
             // Use window.location.href for clean navigation
-            setTimeout(() => {
-                window.location.href = `/employees/${employeeId}`;
-            }, 2000);
+            // setTimeout(() => {
+            //     window.location.href = `/employees/${employeeId}/edit`;
+            // }, 2000);
 
         } catch (error) {
             console.error('Error updating employee:', error);
