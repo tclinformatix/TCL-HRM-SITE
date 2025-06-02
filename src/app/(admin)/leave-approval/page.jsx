@@ -1,4 +1,4 @@
-// leave-signatory/page.jsx
+// leave-approval/page.jsx
 'use client';
 
 import { useState, useEffect } from 'react';
@@ -35,16 +35,17 @@ try {
             'solar:people-broken': 'bi bi-people',
             'solar:refresh-broken': 'bi bi-arrow-clockwise',
             'solar:danger-circle-broken': 'bi bi-exclamation-triangle',
+            'solar:check-circle-broken': 'bi bi-check-circle',
         };
         const bootstrapIcon = iconMap[icon] || 'bi bi-circle';
         return <i className={`${bootstrapIcon} ${className}`}></i>;
     };
 }
 
-// Import the LeaveSignatory component
+// Import the Leave Approval component
 import LeaveApprovalComponent from './components/LeaveApproval';
 
-const LeaveSignatoryPage = () => {
+const LeaveApprovalPage = () => {
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
     const [isAuthenticated, setIsAuthenticated] = useState(false);
@@ -78,7 +79,7 @@ const LeaveSignatoryPage = () => {
     if (loading) {
         return (
             <>
-                <PageTitle subName="Leave Management" title="Leave Signatory Management" />
+                <PageTitle subName="Leave Management" title="Leave Approval Management" />
                 <Row>
                     <Col xl={12}>
                         <Card>
@@ -87,7 +88,7 @@ const LeaveSignatoryPage = () => {
                                     <div className="spinner-border text-primary" role="status">
                                         <span className="visually-hidden">Loading...</span>
                                     </div>
-                                    <span className="ms-2">Loading Approval management...</span>
+                                    <span className="ms-2">Loading approval management...</span>
                                 </div>
                             </CardBody>
                         </Card>
@@ -101,7 +102,7 @@ const LeaveSignatoryPage = () => {
     if (error) {
         return (
             <>
-                <PageTitle subName="Leave Approval" title="Leave Approval" />
+                <PageTitle subName="Leave Management" title="Leave Approval Management" />
                 <Row>
                     <Col xl={12}>
                         <Card>
@@ -125,7 +126,7 @@ const LeaveSignatoryPage = () => {
     if (!isAuthenticated) {
         return (
             <>
-                <PageTitle subName="Leave Management" title="Leave Signatory Management" />
+                <PageTitle subName="Leave Management" title="Leave Approval Management" />
                 <Row>
                     <Col xl={12}>
                         <Alert variant="warning" className="text-center">
@@ -141,17 +142,17 @@ const LeaveSignatoryPage = () => {
     // Main content
     return (
         <div className="container-fluid">
-            <PageTitle subName="Leave Management" title="Leave Signatory Management" />
+            <PageTitle subName="Leave Management" title="Leave Approval Management" />
             
             {/* Info Alert */}
             <Row>
                 <Col xl={12}>
                     <Alert variant="info" className="d-flex align-items-start">
-                        <IconifyIcon icon="solar:people-broken" className="me-2 mt-1" />
+                        <IconifyIcon icon="solar:check-circle-broken" className="me-2 mt-1" />
                         <div>
-                            <strong>Leave Approval Levels:</strong> Set up the hierarchical structure for leave request approvals. 
-                                    A higher layer number indicates a higher level of authority in the approval chain. 
-                                    You can assign multiple layers to each leave policy to manage complex approval workflows efficiently.
+                            <strong>Leave Approval System:</strong> Review and manage leave requests from employees. 
+                            You can approve or reject leave applications based on your approval authority level. 
+                            Use the filters to find specific requests and track approval status efficiently.
                         </div>
                     </Alert>
                 </Col>
@@ -159,11 +160,11 @@ const LeaveSignatoryPage = () => {
             
             <Row>
                 <Col xl={12}>
-                    <LeaveSignatoryComponent />
+                    <LeaveApprovalComponent />
                 </Col>
             </Row>
         </div>
     );
 };
 
-export default LeaveApprovalComponent;
+export default LeaveApprovalPage;

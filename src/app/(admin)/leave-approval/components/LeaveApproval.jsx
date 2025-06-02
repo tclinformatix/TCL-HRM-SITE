@@ -1,4 +1,5 @@
 // leave-approval/components/LeaveApprovalComponent.jsx
+// leave-approval/components/LeaveApprovalComponent.jsx
 'use client';
 
 import { Button, Card, Col, Row, Form, Modal, InputGroup, Alert, Badge, Table, Tabs, Tab } from 'react-bootstrap';
@@ -11,10 +12,12 @@ const LeaveApprovalComponent = () => {
     const [API_TOKEN, setApiToken] = useState('');
     const [approvals, setApprovals] = useState([]);
     const [pendingApprovals, setPendingApprovals] = useState([]);
+    const [employees, setEmployees] = useState([]);
     const [loading, setLoading] = useState(true);
     const [activeTab, setActiveTab] = useState('all');
     const [searchTerm, setSearchTerm] = useState('');
     const [statusFilter, setStatusFilter] = useState('');
+    const [employeeFilter, setEmployeeFilter] = useState('');
     const [currentPage, setCurrentPage] = useState(1);
     const [itemsPerPage] = useState(10);
 
@@ -53,6 +56,7 @@ const LeaveApprovalComponent = () => {
         if (API_TOKEN) {
             fetchApprovals();
             fetchPendingApprovals();
+            fetchEmployees();
         } else {
             setLoading(false);
         }
@@ -114,6 +118,41 @@ const LeaveApprovalComponent = () => {
         }
     };
 
+    const fetchEmployees = async () => {
+        try {
+            const response = await fetch(`${API_BASE_URL}/api/employee/employees/fetch-all/`, {
+                method: 'GET',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${API_TOKEN}`,
+                },
+            });
+
+            if (response.ok) {
+                const data = await response.json();
+                let employees = [];
+                if (Array.isArray(data)) {
+                    employees = data;
+                } else if (data.results && Array.isArray(data.results)) {
+                    employees = data.results;
+                } else if (data.data && Array.isArray(data.data)) {
+                    employees = data.data;
+                } else if (data.employees && Array.isArray(data.employees)) {
+                    employees = data.employees;
+                } else if (data.employee_list && Array.isArray(data.employee_list)) {
+                    employees = data.employee_list;
+                }
+                setEmployees(employees);
+            } else {
+                console.error('Failed to fetch employees:', response.status);
+                setEmployees([]);
+            }
+        } catch (error) {
+            console.error('Error fetching employees:', error);
+            setEmployees([]);
+        }
+    };
+
     const approveRequest = async (approvalId, comments) => {
         const response = await fetch(`${API_BASE_URL}/api/service_leave_management/approvals/${approvalId}/approve/`, {
             method: 'POST',
@@ -138,8 +177,6 @@ const LeaveApprovalComponent = () => {
         return response.json();
     };
     
-
-
     const rejectRequest = async (approvalId, comments) => {
         const response = await fetch(`${API_BASE_URL}/api/service_leave_management/approvals/${approvalId}/reject/`, {
             method: 'POST',
@@ -210,7 +247,6 @@ const LeaveApprovalComponent = () => {
         setShowRejectModal(true);
     };
     
-
     const handleViewClick = (approval) => {
         setSelectedApproval(approval);
         setShowViewModal(true);
@@ -262,6 +298,7 @@ const LeaveApprovalComponent = () => {
         return currentData.filter(approval => {
             const employeeFirstName = safeGet(approval, 'leave_request.employee.employee_first_name', '').toLowerCase();
             const employeeLastName = safeGet(approval, 'leave_request.employee.employee_last_name', '').toLowerCase();
+            const employeeId = safeGet(approval, 'leave_request.employee.employee_id', '').toLowerCase();
             const leaveType = safeGet(approval, 'leave_request.leave_policy.leave_type', '').toLowerCase();
             const comments = safeGet(approval, 'comments', '').toLowerCase();
             
@@ -272,10 +309,14 @@ const LeaveApprovalComponent = () => {
                 comments.includes(searchTerm.toLowerCase());
 
             const matchesStatus = statusFilter === '' || approval.status === statusFilter;
+            
+            const matchesEmployee = employeeFilter === '' || 
+                employeeId === employeeFilter ||
+                `${employeeFirstName} ${employeeLastName}`.toLowerCase().includes(employeeFilter.toLowerCase());
 
-            return matchesSearch && matchesStatus;
+            return matchesSearch && matchesStatus && matchesEmployee;
         });
-    }, [approvals, pendingApprovals, activeTab, searchTerm, statusFilter]);
+    }, [approvals, pendingApprovals, activeTab, searchTerm, statusFilter, employeeFilter]);
 
     // Pagination
     const totalPages = Math.ceil(filteredApprovals.length / itemsPerPage);
@@ -286,12 +327,13 @@ const LeaveApprovalComponent = () => {
     // Reset to first page when filters change
     useEffect(() => {
         setCurrentPage(1);
-    }, [searchTerm, statusFilter, activeTab]);
+    }, [searchTerm, statusFilter, activeTab, employeeFilter]);
 
     // Clear all filters
     const clearFilters = () => {
         setSearchTerm('');
         setStatusFilter('');
+        setEmployeeFilter('');
         setCurrentPage(1);
     };
 
@@ -359,6 +401,7 @@ const LeaveApprovalComponent = () => {
                                 onClick={() => {
                                     fetchApprovals();
                                     fetchPendingApprovals();
+                                    fetchEmployees();
                                 }}
                                 disabled={loading}
                             >
@@ -386,7 +429,7 @@ const LeaveApprovalComponent = () => {
 
                     {/* Search and Filters */}
                     <Row className="g-3">
-                        <Col md={6}>
+                        <Col md={4}>
                             <InputGroup>
                                 <InputGroup.Text>
                                     <i className="bi bi-search"></i>
@@ -411,25 +454,45 @@ const LeaveApprovalComponent = () => {
                             </Form.Select>
                         </Col>
                         <Col md={3}>
+                            <Form.Select
+                                value={employeeFilter}
+                                onChange={(e) => setEmployeeFilter(e.target.value)}
+                            >
+                                <option value="">All Employees</option>
+                                {employees.map((employee) => (
+                                    <option 
+                                        key={employee.employee_id || employee.id} 
+                                        value={employee.employee_id || employee.id}
+                                    >
+                                        {employee.employee_first_name} {employee.employee_last_name}
+                                        {employee.employee_id && ` (${employee.employee_id})`}
+                                    </option>
+                                ))}
+                            </Form.Select>
+                        </Col>
+                        <Col md={2}>
                             <Button
                                 variant="outline-secondary"
                                 className="w-100"
                                 onClick={clearFilters}
-                                disabled={!searchTerm && !statusFilter}
+                                disabled={!searchTerm && !statusFilter && !employeeFilter}
                             >
                                 <i className="bi bi-arrow-clockwise me-1"></i>
-                                Clear Filters
+                                Clear
                             </Button>
                         </Col>
                     </Row>
 
                     {/* Filter Summary */}
-                    {(searchTerm || statusFilter) && (
+                    {(searchTerm || statusFilter || employeeFilter) && (
                         <div className="mt-3">
                             <small className="text-muted">
                                 Showing {filteredApprovals.length} of {getCurrentData().length} approvals
                                 {searchTerm && <span className="ms-1">• Search: "{searchTerm}"</span>}
                                 {statusFilter && <span className="ms-1">• Status: {statusFilter}</span>}
+                                {employeeFilter && <span className="ms-1">• Employee: {
+                                    employees.find(emp => (emp.employee_id || emp.id) === employeeFilter)?.employee_first_name || 'Unknown'
+                                }</span>}
                             </small>
                         </div>
                     )}
@@ -463,6 +526,7 @@ const LeaveApprovalComponent = () => {
                                     onClick={() => {
                                         fetchApprovals();
                                         fetchPendingApprovals();
+                                        fetchEmployees();
                                     }}
                                 >
                                     <i className="bi bi-arrow-clockwise me-1"></i>
@@ -488,7 +552,6 @@ const LeaveApprovalComponent = () => {
                                 </thead>
                                 <tbody>
                                     {currentApprovals.map((approval, idx) => {
-                                        // Extract values using correct Django model field names
                                         const employeeFirstName = safeGet(approval, 'leave_request.employee.employee_first_name', '');
                                         const employeeLastName = safeGet(approval, 'leave_request.employee.employee_last_name', '');
                                         const employeeId = safeGet(approval, 'leave_request.employee.employee_id', '');
@@ -560,7 +623,6 @@ const LeaveApprovalComponent = () => {
                                                             <i className="bi bi-eye"></i>
                                                         </Button>
                                                     
-                                        
                                                         {status === 'Pending' && (
                                                             <>
                                                                 <Button
@@ -721,6 +783,7 @@ const LeaveApprovalComponent = () => {
             </Modal>
 
             {/* Reject Modal */}
+           {/* Reject Modal */}
             <Modal show={showRejectModal} onHide={() => setShowRejectModal(false)} centered>
                 <Modal.Header closeButton>
                     <Modal.Title className="text-danger">
@@ -795,7 +858,7 @@ const LeaveApprovalComponent = () => {
                 <Modal.Header closeButton>
                     <Modal.Title>
                         <i className="bi bi-eye me-2"></i>
-                        Leave Approval Details
+                        Leave Request Details
                     </Modal.Title>
                 </Modal.Header>
                 <Modal.Body style={{ maxHeight: '70vh', overflowY: 'auto' }}>
@@ -862,7 +925,7 @@ const LeaveApprovalComponent = () => {
                             </Row>
 
                             <div className="mb-3">
-                                <label className="form-label fw-semibold">Status</label>
+                                <label className="form-label fw-semibold">Approval Status</label>
                                 <p className="mb-0">
                                     <Badge bg={getStatusBadge(selectedApproval.status)} className="fs-6">
                                         {selectedApproval.status}
@@ -881,7 +944,7 @@ const LeaveApprovalComponent = () => {
 
                             {selectedApproval.comments && (
                                 <div className="mb-3">
-                                    <label className="form-label fw-semibold">Comments</label>
+                                    <label className="form-label fw-semibold">Approval Comments</label>
                                     <div className="bg-light p-3 rounded">
                                         <p className="text-muted mb-0">{selectedApproval.comments}</p>
                                     </div>
@@ -891,13 +954,13 @@ const LeaveApprovalComponent = () => {
                             <Row>
                                 <Col md={6}>
                                     <div className="mb-3">
-                                        <label className="form-label fw-semibold">Created At</label>
+                                        <label className="form-label fw-semibold">Request Submitted</label>
                                         <p className="text-muted mb-0">{formatDate(selectedApproval.created_at)}</p>
                                     </div>
                                 </Col>
                                 <Col md={6}>
                                     <div className="mb-3">
-                                        <label className="form-label fw-semibold">Last Updated</label>
+                                        <label className="form-label fw-semibold">Last Action</label>
                                         <p className="text-muted mb-0">{formatDate(selectedApproval.updated_at)}</p>
                                     </div>
                                 </Col>
