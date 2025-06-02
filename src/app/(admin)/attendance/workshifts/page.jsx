@@ -323,8 +323,19 @@ const WorkShiftsManagementPage = () => {
             errors.grace_period_minutes = 'Grace period must be between 0 and 120 minutes';
         }
 
+        // Company validation (already mandatory)
         if (!formData.company || formData.company.length === 0) {
             errors.company = 'At least one company must be selected';
+        }
+
+        // NEW: Department validation (now mandatory)
+        if (!formData.department || formData.department.length === 0) {
+            errors.department = 'At least one department must be selected';
+        }
+
+        // NEW: Location validation (now mandatory)
+        if (!formData.location || formData.location.length === 0) {
+            errors.location = 'At least one location must be selected';
         }
 
         setFormErrors(errors);
@@ -1024,7 +1035,7 @@ const WorkShiftsManagementPage = () => {
                         <Tab eventKey="assignment" title="Company Assignment">
                             <div className="mb-3">
                                 <Form.Label>Select Companies <span className="text-danger">*</span></Form.Label>
-                                <p className="text-muted mb-3">Choose which companies this shift applies to</p>
+                                <p className="text-muted mb-3">Choose companies, departments, and locations for this shift (all required)</p>
                             </div>
 
                             <Row>
@@ -1072,6 +1083,7 @@ const WorkShiftsManagementPage = () => {
                                     <Alert variant="warning" className="mb-3">
                                         <IconifyIcon icon="solar:danger-triangle-broken" className="me-2" />
                                         Please select at least one company first to see available departments and locations.
+                                        All three fields (Company, Department, Location) are required.
                                     </Alert>
                                 )}
                             </div>
@@ -1082,13 +1094,14 @@ const WorkShiftsManagementPage = () => {
                                     <div className="mb-4">
                                         <Form.Label className="fw-semibold mb-3">
                                             <IconifyIcon icon="solar:buildings-2-broken" className="me-2" />
-                                            Departments (Optional)
+                                            Departments <span className="text-danger">*</span>
                                         </Form.Label>
 
                                         {filteredDepartments.length === 0 ? (
                                             <div className="text-center py-4 border rounded bg-light">
                                                 <IconifyIcon icon="solar:buildings-2-broken" className="fs-48 text-muted mb-2" />
-                                                <p className="text-muted mb-0">No departments available for selected companies</p>
+                                                <p className="text-muted mb-2">No departments available for selected companies</p>
+                                                <small className="text-danger">At least one department is required</small>
                                             </div>
                                         ) : (
                                             <Row>
@@ -1144,19 +1157,25 @@ const WorkShiftsManagementPage = () => {
                                                 ))}
                                             </Row>
                                         )}
+                                        {formErrors.department && (
+                                            <div className="text-danger fs-13 mt-2">{formErrors.department}</div>
+                                        )}
                                     </div>
+
+
 
                                     {/* Locations Section */}
                                     <div className="mb-3">
                                         <Form.Label className="fw-semibold mb-3">
                                             <IconifyIcon icon="solar:map-point-broken" className="me-2" />
-                                            Locations (Optional)
+                                            Locations <span className="text-danger">*</span>
                                         </Form.Label>
 
                                         {filteredLocations.length === 0 ? (
                                             <div className="text-center py-4 border rounded bg-light">
                                                 <IconifyIcon icon="solar:map-point-broken" className="fs-48 text-muted mb-2" />
-                                                <p className="text-muted mb-0">No locations available for selected companies</p>
+                                                <p className="text-muted mb-2">No locations available for selected companies</p>
+                                                <small className="text-danger">At least one location is required</small>
                                             </div>
                                         ) : (
                                             <Row>
@@ -1212,7 +1231,11 @@ const WorkShiftsManagementPage = () => {
                                                 ))}
                                             </Row>
                                         )}
+                                        {formErrors.location && (
+                                            <div className="text-danger fs-13 mt-2">{formErrors.location}</div>
+                                        )}
                                     </div>
+
 
                                     {/* Selection Summary */}
                                     {(formData.department?.length > 0 || formData.location?.length > 0) && (
@@ -1412,7 +1435,7 @@ const WorkShiftsManagementPage = () => {
                         <Tab eventKey="assignment" title="Company Assignment">
                             <div className="mb-3">
                                 <Form.Label>Select Companies <span className="text-danger">*</span></Form.Label>
-                                <p className="text-muted mb-3">Choose which companies this shift applies to</p>
+                                <p className="text-muted mb-3">Choose companies, departments, and locations for this shift (all required)</p>
                             </div>
 
                             <Row>
@@ -1460,6 +1483,7 @@ const WorkShiftsManagementPage = () => {
                                     <Alert variant="warning" className="mb-3">
                                         <IconifyIcon icon="solar:danger-triangle-broken" className="me-2" />
                                         Please select at least one company first to see available departments and locations.
+                                        All three fields (Company, Department, Location) are required.
                                     </Alert>
                                 )}
                             </div>
@@ -1470,13 +1494,14 @@ const WorkShiftsManagementPage = () => {
                                     <div className="mb-4">
                                         <Form.Label className="fw-semibold mb-3">
                                             <IconifyIcon icon="solar:buildings-2-broken" className="me-2" />
-                                            Departments (Optional)
+                                            Departments <span className="text-danger">*</span>
                                         </Form.Label>
 
                                         {filteredDepartments.length === 0 ? (
                                             <div className="text-center py-4 border rounded bg-light">
                                                 <IconifyIcon icon="solar:buildings-2-broken" className="fs-48 text-muted mb-2" />
-                                                <p className="text-muted mb-0">No departments available for selected companies</p>
+                                                <p className="text-muted mb-2">No departments available for selected companies</p>
+                                                <small className="text-danger">At least one department is required</small>
                                             </div>
                                         ) : (
                                             <Row>
@@ -1532,19 +1557,24 @@ const WorkShiftsManagementPage = () => {
                                                 ))}
                                             </Row>
                                         )}
+                                        {formErrors.department && (
+                                            <div className="text-danger fs-13 mt-2">{formErrors.department}</div>
+                                        )}
                                     </div>
+
 
                                     {/* Locations Section */}
                                     <div className="mb-3">
                                         <Form.Label className="fw-semibold mb-3">
                                             <IconifyIcon icon="solar:map-point-broken" className="me-2" />
-                                            Locations (Optional)
+                                            Locations <span className="text-danger">*</span>
                                         </Form.Label>
 
                                         {filteredLocations.length === 0 ? (
                                             <div className="text-center py-4 border rounded bg-light">
                                                 <IconifyIcon icon="solar:map-point-broken" className="fs-48 text-muted mb-2" />
-                                                <p className="text-muted mb-0">No locations available for selected companies</p>
+                                                <p className="text-muted mb-2">No locations available for selected companies</p>
+                                                <small className="text-danger">At least one location is required</small>
                                             </div>
                                         ) : (
                                             <Row>
@@ -1600,7 +1630,11 @@ const WorkShiftsManagementPage = () => {
                                                 ))}
                                             </Row>
                                         )}
+                                        {formErrors.location && (
+                                            <div className="text-danger fs-13 mt-2">{formErrors.location}</div>
+                                        )}
                                     </div>
+
 
                                     {/* Selection Summary */}
                                     {(formData.department?.length > 0 || formData.location?.length > 0) && (
