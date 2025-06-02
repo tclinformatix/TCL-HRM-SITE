@@ -782,7 +782,6 @@ const LeaveApprovalComponent = () => {
                 </Modal.Footer>
             </Modal>
 
-            {/* Reject Modal */}
            {/* Reject Modal */}
             <Modal show={showRejectModal} onHide={() => setShowRejectModal(false)} centered>
                 <Modal.Header closeButton>
