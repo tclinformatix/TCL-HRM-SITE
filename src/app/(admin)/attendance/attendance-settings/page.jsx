@@ -64,6 +64,11 @@ const AttendanceSettingsPage = () => {
         fetchCompanies();
     }, []);
 
+    const getCompanyName = (companyId) => {
+        const company = companies.find(comp => comp.id === companyId);
+        return company ? company.name : 'Unknown Company';
+    };
+
     // API Functions
     const fetchSettings = async () => {
         try {
@@ -78,7 +83,12 @@ const AttendanceSettingsPage = () => {
 
             if (response.ok) {
                 const data = await response.json();
-                setSettings(Array.isArray(data) ? data : []);
+                // Map the settings to include company names
+                const settingsWithCompanyNames = Array.isArray(data) ? data.map(setting => ({
+                    ...setting,
+                    company_name: getCompanyName(setting.company)
+                })) : [];
+                setSettings(settingsWithCompanyNames);
             } else {
                 throw new Error('Failed to fetch attendance settings');
             }
@@ -353,7 +363,10 @@ const AttendanceSettingsPage = () => {
 
     // Filter and search
     const filteredSettings = useMemo(() => {
-        return settings.filter(setting => {
+        return settings.map(setting => ({
+            ...setting,
+            company_name: getCompanyName(setting.company)
+        })).filter(setting => {
             const matchesSearch = searchTerm === '' ||
                 setting.company_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
                 setting.tracking_methods?.some(method => method.toLowerCase().includes(searchTerm.toLowerCase()));
@@ -366,13 +379,15 @@ const AttendanceSettingsPage = () => {
 
             return matchesSearch && matchesCompany && matchesStatus;
         });
-    }, [settings, searchTerm, companyFilter, statusFilter]);
+    }, [settings, companies, searchTerm, companyFilter, statusFilter]);
 
     // Pagination
     const totalPages = Math.ceil(filteredSettings.length / itemsPerPage);
     const startIndex = (currentPage - 1) * itemsPerPage;
     const endIndex = startIndex + itemsPerPage;
     const currentSettings = filteredSettings.slice(startIndex, endIndex);
+    console.log('Filtered Settings:', filteredSettings);
+    console.log('Current Settings:', currentSettings);
 
     // Reset to first page when filters change
     useEffect(() => {
@@ -389,9 +404,9 @@ const AttendanceSettingsPage = () => {
 
     // Get unique values for filters
     const filterOptions = useMemo(() => {
-        const companyNames = [...new Set(settings.map(setting => setting.company_name).filter(Boolean))];
+        const companyNames = [...new Set(settings.map(setting => getCompanyName(setting.company)).filter(Boolean))];
         return { companyNames };
-    }, [settings]);
+    }, [settings, companies]);
 
     if (loading) {
         return (
