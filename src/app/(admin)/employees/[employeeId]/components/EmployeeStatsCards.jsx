@@ -163,6 +163,8 @@ const EmployeeStatsCards = ({ employee }) => {
             totalFields += 4; // Bank required fields count
         }
 
+        // Work experience, medical history, and police case are optional - not counted in completion percentage
+
         return Math.round((completedFields / totalFields) * 100);
     };
 

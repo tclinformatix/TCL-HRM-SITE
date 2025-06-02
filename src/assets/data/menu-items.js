@@ -93,6 +93,31 @@ export const MENU_ITEMS = [{
     parentKey: 'employees'
   }]
 }, {
+  key: 'attendance',
+  label: 'Attendance',
+  icon: 'ri:survey-line',
+  children: [{
+    key: 'attendance-settings',
+    label: 'Attendance Settings',
+    url: '/attendance/attendance-settings',
+    parentKey: 'attendance'
+  }, {
+    key: 'workshifts',
+    label: 'Workshifts',
+    url: '/attendance/workshifts',
+    parentKey: 'attendance'
+  }, {
+    key: 'record-attendance',
+    label: 'Record Attendance',
+    url: '/attendance/record-attendance',
+    parentKey: 'attendance'
+  }, {
+    key: 'attendance-regularization-request',
+    label: 'Record Attendance',
+    url: '/attendance/attendance-regularization-request',
+    parentKey: 'attendance'
+  }]
+}, {
   key: 'property',
   label: 'Property',
   icon: 'ri:community-line',

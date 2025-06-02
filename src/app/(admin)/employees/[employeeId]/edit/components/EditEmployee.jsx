@@ -320,6 +320,9 @@ const EditEmployee = ({
         // Medical history is optional
         completed.medical = true;
 
+        // Police case is optional
+        completed.police_case = true;
+
         // Bank Info validation
         const bankRequired = ['bank_name', 'branch_name', 'account_number', 'account_type'];
         const bankErrors = bankRequired.filter(field => !formData[field] || formData[field] === '');
@@ -354,11 +357,11 @@ const EditEmployee = ({
                 employee_first_name: originalEmployee.employee_first_name || '',
                 employee_middle_name: originalEmployee.employee_middle_name || '',
                 employee_last_name: originalEmployee.employee_last_name || '',
-                employee_company: originalEmployee.employee_company || '',
-                employee_department: originalEmployee.employee_department || '',
-                employee_designation: originalEmployee.employee_designation || '',
-                employee_appointment_location: originalEmployee.employee_appointment_location || '',
-                employee_working_location: originalEmployee.employee_working_location || '',
+                employee_company: originalEmployee.employee_company ? originalEmployee.employee_company.toString() : '',
+                employee_department: originalEmployee.employee_department ? originalEmployee.employee_department.toString() : '',
+                employee_designation: originalEmployee.employee_designation ? originalEmployee.employee_designation.toString() : '',
+                employee_appointment_location: originalEmployee.employee_appointment_location ? originalEmployee.employee_appointment_location.toString() : '',
+                employee_working_location: originalEmployee.employee_working_location ? originalEmployee.employee_working_location.toString() : '',
                 employee_status: originalEmployee.employee_status || 'Active',
                 employee_hiring_date: originalEmployee.employee_hiring_date || '',
                 employee_joining_date: originalEmployee.employee_joining_date || '',
@@ -421,13 +424,49 @@ const EditEmployee = ({
             };
 
             reset(formData);
+
+            // Set initial filtered data after form reset
+            setTimeout(() => {
+                // Filter and set locations based on company
+                if (formData.employee_company && locations.length > 0) {
+                    const filtered = locations.filter(location =>
+                        location.company && location.company.toString() === formData.employee_company
+                    );
+                    setFilteredLocations(filtered);
+                }
+
+                // Filter and set departments based on company
+                if (formData.employee_company && departments.length > 0) {
+                    const filtered = departments.filter(department =>
+                        department.company && department.company.toString() === formData.employee_company
+                    );
+                    setFilteredDepartments(filtered);
+                }
+
+                // Filter and set designations based on company and department
+                if (formData.employee_company && designations.length > 0) {
+                    let filtered = designations.filter(designation =>
+                        designation.company && designation.company.toString() === formData.employee_company
+                    );
+
+                    if (formData.employee_department) {
+                        filtered = filtered.filter(designation =>
+                            designation.department && designation.department.toString() === formData.employee_department
+                        );
+                    }
+                    setFilteredDesignations(filtered);
+                }
+            }, 100);
         }
-    }, [originalEmployee, reset]);
+    }, [originalEmployee, reset, locations, departments, designations]);
 
     // Company selection handler - filters locations and departments
     useEffect(() => {
+        // Only process if we have actual data and it's not the initial load
+        if (!selectedCompany || !originalEmployee) return;
+
         // Filter locations based on selected company
-        if (selectedCompany && locations.length > 0) {
+        if (locations.length > 0) {
             const filtered = locations.filter(location =>
                 location.company && location.company.toString() === selectedCompany.toString()
             );
@@ -437,7 +476,7 @@ const EditEmployee = ({
         }
 
         // Filter departments based on selected company
-        if (selectedCompany && departments.length > 0) {
+        if (departments.length > 0) {
             const filtered = departments.filter(department =>
                 department.company && department.company.toString() === selectedCompany.toString()
             );
@@ -446,8 +485,9 @@ const EditEmployee = ({
             setFilteredDepartments([]);
         }
 
-        // Only reset dependent fields if company actually changed (not during initial load)
-        if (selectedCompany && originalEmployee?.employee_company && selectedCompany !== originalEmployee.employee_company.toString()) {
+        // Only reset dependent fields if company actually changed from original
+        const originalCompany = originalEmployee.employee_company ? originalEmployee.employee_company.toString() : '';
+        if (selectedCompany !== originalCompany && originalEmployee.employee_company) {
             setValue('employee_appointment_location', '');
             setValue('employee_working_location', '');
             setValue('employee_department', '');
@@ -457,8 +497,10 @@ const EditEmployee = ({
 
     // Department selection handler - filters designations
     useEffect(() => {
+        if (!selectedCompany || !originalEmployee) return;
+
         // Filter designations based on company and department
-        if (selectedCompany && designations.length > 0) {
+        if (designations.length > 0) {
             let filtered = designations.filter(designation =>
                 designation.company && designation.company.toString() === selectedCompany.toString()
             );
@@ -475,8 +517,9 @@ const EditEmployee = ({
             setFilteredDesignations([]);
         }
 
-        // Reset designation when department changes (but not during initial load)
-        if (selectedDepartment && originalEmployee?.employee_department && selectedDepartment !== originalEmployee.employee_department.toString()) {
+        // Only reset designation if department actually changed from original
+        const originalDepartment = originalEmployee.employee_department ? originalEmployee.employee_department.toString() : '';
+        if (selectedDepartment !== originalDepartment && originalEmployee.employee_department) {
             setValue('employee_designation', '');
         }
     }, [selectedCompany, selectedDepartment, designations, setValue, originalEmployee]);
@@ -534,6 +577,23 @@ const EditEmployee = ({
         }));
     }, []);
 
+    const handleViewFile = (fileUrl, fileName) => {
+        if (fileUrl) {
+            window.open(fileUrl, '_blank');
+        }
+    };
+
+    // Helper function to get file name from URL
+    const getFileNameFromUrl = (url) => {
+        try {
+            const urlObj = new URL(url);
+            const pathname = urlObj.pathname;
+            return pathname.split('/').pop();
+        } catch {
+            return 'document';
+        }
+    };
+
     // Modified form submission with smart create/update logic
     const onSubmit = async (data) => {
         try {
@@ -546,24 +606,24 @@ const EditEmployee = ({
             // Format dates properly for API
             const formatDate = (dateString) => {
                 if (!dateString || dateString === '' || dateString === 'Invalid Date') return null;
-                
+
                 // Handle different date formats
                 let dateValue = dateString;
-                
+
                 // If it's already in YYYY-MM-DD format, return as-is
                 if (typeof dateString === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(dateString)) {
                     return dateString;
                 }
-                
+
                 // If it's a Date object or other format, format it properly
                 const date = new Date(dateString);
                 if (isNaN(date.getTime())) return null;
-                
+
                 // Use local date methods to avoid timezone conversion
                 const year = date.getFullYear();
                 const month = String(date.getMonth() + 1).padStart(2, '0');
                 const day = String(date.getDate()).padStart(2, '0');
-                
+
                 return `${year}-${month}-${day}`;
             };
 
@@ -759,9 +819,9 @@ const EditEmployee = ({
             setSuccess('Employee updated successfully!');
 
             // Use window.location.href for clean navigation
-            // setTimeout(() => {
-            //     window.location.href = `/employees/${employeeId}/edit`;
-            // }, 2000);
+            setTimeout(() => {
+                window.location.href = `/employees/${employeeId}`;
+            }, 2000);
 
         } catch (error) {
             console.error('Error updating employee:', error);
@@ -1326,6 +1386,8 @@ const EditEmployee = ({
                     </small>
                 </Alert>
             </Col>
+
+            {/* SSC Certificate */}
             <Col lg={6}>
                 <div className="mb-3">
                     <label className="form-label">SSC Certificate</label>
@@ -1336,10 +1398,24 @@ const EditEmployee = ({
                     />
                     <Form.Text className="text-muted">PDF, DOC, or Image files (Max 10MB)</Form.Text>
                     {originalEmployee?.educational_information?.employee_ssc_certificate && (
-                        <Form.Text className="text-success d-block">Current: SSC Certificate available</Form.Text>
+                        <div className="mt-2 d-flex align-items-center gap-2">
+                            <Form.Text className="text-success d-block">
+                                Current: {getFileNameFromUrl(originalEmployee.educational_information.employee_ssc_certificate)}
+                            </Form.Text>
+                            <Button
+                                variant="outline-primary"
+                                size="sm"
+                                onClick={() => handleViewFile(originalEmployee.educational_information.employee_ssc_certificate, 'SSC Certificate')}
+                            >
+                                <IconifyIcon icon="solar:eye-broken" className="me-1" />
+                                View
+                            </Button>
+                        </div>
                     )}
                 </div>
             </Col>
+
+            {/* HSC Certificate */}
             <Col lg={6}>
                 <div className="mb-3">
                     <label className="form-label">HSC Certificate</label>
@@ -1350,10 +1426,24 @@ const EditEmployee = ({
                     />
                     <Form.Text className="text-muted">PDF, DOC, or Image files (Max 10MB)</Form.Text>
                     {originalEmployee?.educational_information?.employee_hsc_certificate && (
-                        <Form.Text className="text-success d-block">Current: HSC Certificate available</Form.Text>
+                        <div className="mt-2 d-flex align-items-center gap-2">
+                            <Form.Text className="text-success d-block">
+                                Current: {getFileNameFromUrl(originalEmployee.educational_information.employee_hsc_certificate)}
+                            </Form.Text>
+                            <Button
+                                variant="outline-primary"
+                                size="sm"
+                                onClick={() => handleViewFile(originalEmployee.educational_information.employee_hsc_certificate, 'HSC Certificate')}
+                            >
+                                <IconifyIcon icon="solar:eye-broken" className="me-1" />
+                                View
+                            </Button>
+                        </div>
                     )}
                 </div>
             </Col>
+
+            {/* Diploma Certificate */}
             <Col lg={6}>
                 <div className="mb-3">
                     <label className="form-label">Diploma Certificate</label>
@@ -1364,10 +1454,24 @@ const EditEmployee = ({
                     />
                     <Form.Text className="text-muted">PDF, DOC, or Image files (Max 10MB)</Form.Text>
                     {originalEmployee?.educational_information?.employee_diploma_certificate && (
-                        <Form.Text className="text-success d-block">Current: Diploma Certificate available</Form.Text>
+                        <div className="mt-2 d-flex align-items-center gap-2">
+                            <Form.Text className="text-success d-block">
+                                Current: {getFileNameFromUrl(originalEmployee.educational_information.employee_diploma_certificate)}
+                            </Form.Text>
+                            <Button
+                                variant="outline-primary"
+                                size="sm"
+                                onClick={() => handleViewFile(originalEmployee.educational_information.employee_diploma_certificate, 'Diploma Certificate')}
+                            >
+                                <IconifyIcon icon="solar:eye-broken" className="me-1" />
+                                View
+                            </Button>
+                        </div>
                     )}
                 </div>
             </Col>
+
+            {/* Bachelor Certificate */}
             <Col lg={6}>
                 <div className="mb-3">
                     <label className="form-label">Bachelor Certificate</label>
@@ -1378,10 +1482,24 @@ const EditEmployee = ({
                     />
                     <Form.Text className="text-muted">PDF, DOC, or Image files (Max 10MB)</Form.Text>
                     {originalEmployee?.educational_information?.employee_bachelor_certificate && (
-                        <Form.Text className="text-success d-block">Current: Bachelor Certificate available</Form.Text>
+                        <div className="mt-2 d-flex align-items-center gap-2">
+                            <Form.Text className="text-success d-block">
+                                Current: {getFileNameFromUrl(originalEmployee.educational_information.employee_bachelor_certificate)}
+                            </Form.Text>
+                            <Button
+                                variant="outline-primary"
+                                size="sm"
+                                onClick={() => handleViewFile(originalEmployee.educational_information.employee_bachelor_certificate, 'Bachelor Certificate')}
+                            >
+                                <IconifyIcon icon="solar:eye-broken" className="me-1" />
+                                View
+                            </Button>
+                        </div>
                     )}
                 </div>
             </Col>
+
+            {/* Master Certificate */}
             <Col lg={6}>
                 <div className="mb-3">
                     <label className="form-label">Master Certificate</label>
@@ -1392,10 +1510,24 @@ const EditEmployee = ({
                     />
                     <Form.Text className="text-muted">PDF, DOC, or Image files (Max 10MB)</Form.Text>
                     {originalEmployee?.educational_information?.employee_master_certificate && (
-                        <Form.Text className="text-success d-block">Current: Master Certificate available</Form.Text>
+                        <div className="mt-2 d-flex align-items-center gap-2">
+                            <Form.Text className="text-success d-block">
+                                Current: {getFileNameFromUrl(originalEmployee.educational_information.employee_master_certificate)}
+                            </Form.Text>
+                            <Button
+                                variant="outline-primary"
+                                size="sm"
+                                onClick={() => handleViewFile(originalEmployee.educational_information.employee_master_certificate, 'Master Certificate')}
+                            >
+                                <IconifyIcon icon="solar:eye-broken" className="me-1" />
+                                View
+                            </Button>
+                        </div>
                     )}
                 </div>
             </Col>
+
+            {/* PhD Certificate */}
             <Col lg={6}>
                 <div className="mb-3">
                     <label className="form-label">PhD Certificate</label>
@@ -1406,7 +1538,19 @@ const EditEmployee = ({
                     />
                     <Form.Text className="text-muted">PDF, DOC, or Image files (Max 10MB)</Form.Text>
                     {originalEmployee?.educational_information?.employee_phd_certificate && (
-                        <Form.Text className="text-success d-block">Current: PhD Certificate available</Form.Text>
+                        <div className="mt-2 d-flex align-items-center gap-2">
+                            <Form.Text className="text-success d-block">
+                                Current: {getFileNameFromUrl(originalEmployee.educational_information.employee_phd_certificate)}
+                            </Form.Text>
+                            <Button
+                                variant="outline-primary"
+                                size="sm"
+                                onClick={() => handleViewFile(originalEmployee.educational_information.employee_phd_certificate, 'PhD Certificate')}
+                            >
+                                <IconifyIcon icon="solar:eye-broken" className="me-1" />
+                                View
+                            </Button>
+                        </div>
                     )}
                 </div>
             </Col>
@@ -1473,7 +1617,19 @@ const EditEmployee = ({
                     />
                     <Form.Text className="text-muted">PDF, DOC, or Image files (Max 10MB)</Form.Text>
                     {originalEmployee?.work_experience?.employee_previous_organization_experience_certificate && (
-                        <Form.Text className="text-success d-block">Current: Experience Certificate available</Form.Text>
+                        <div className="mt-2 d-flex align-items-center gap-2">
+                            <Form.Text className="text-success d-block">
+                                Current: {getFileNameFromUrl(originalEmployee.work_experience.employee_previous_organization_experience_certificate)}
+                            </Form.Text>
+                            <Button
+                                variant="outline-primary"
+                                size="sm"
+                                onClick={() => handleViewFile(originalEmployee.work_experience.employee_previous_organization_experience_certificate, 'Experience Certificate')}
+                            >
+                                <IconifyIcon icon="solar:eye-broken" className="me-1" />
+                                View
+                            </Button>
+                        </div>
                     )}
                 </div>
             </Col>
@@ -1549,6 +1705,8 @@ const EditEmployee = ({
                     </small>
                 </Alert>
             </Col>
+
+            {/* National ID */}
             <Col lg={6}>
                 <div className="mb-3">
                     <label className="form-label">National ID Scanned Copy</label>
@@ -1559,10 +1717,24 @@ const EditEmployee = ({
                     />
                     <Form.Text className="text-muted">PDF or Image files (Max 10MB)</Form.Text>
                     {originalEmployee?.nationality_information?.employee_national_id_scanned_copy && (
-                        <Form.Text className="text-success d-block">Current: National ID Copy available</Form.Text>
+                        <div className="mt-2 d-flex align-items-center gap-2">
+                            <Form.Text className="text-success d-block">
+                                Current: {getFileNameFromUrl(originalEmployee.nationality_information.employee_national_id_scanned_copy)}
+                            </Form.Text>
+                            <Button
+                                variant="outline-primary"
+                                size="sm"
+                                onClick={() => handleViewFile(originalEmployee.nationality_information.employee_national_id_scanned_copy, 'National ID Copy')}
+                            >
+                                <IconifyIcon icon="solar:eye-broken" className="me-1" />
+                                View
+                            </Button>
+                        </div>
                     )}
                 </div>
             </Col>
+
+            {/* Passport */}
             <Col lg={6}>
                 <div className="mb-3">
                     <label className="form-label">Passport Scanned Copy</label>
@@ -1573,10 +1745,24 @@ const EditEmployee = ({
                     />
                     <Form.Text className="text-muted">PDF or Image files (Max 10MB)</Form.Text>
                     {originalEmployee?.nationality_information?.employee_passport_scanned_copy && (
-                        <Form.Text className="text-success d-block">Current: Passport Copy available</Form.Text>
+                        <div className="mt-2 d-flex align-items-center gap-2">
+                            <Form.Text className="text-success d-block">
+                                Current: {getFileNameFromUrl(originalEmployee.nationality_information.employee_passport_scanned_copy)}
+                            </Form.Text>
+                            <Button
+                                variant="outline-primary"
+                                size="sm"
+                                onClick={() => handleViewFile(originalEmployee.nationality_information.employee_passport_scanned_copy, 'Passport Copy')}
+                            >
+                                <IconifyIcon icon="solar:eye-broken" className="me-1" />
+                                View
+                            </Button>
+                        </div>
                     )}
                 </div>
             </Col>
+
+            {/* Other Documents */}
             <Col lg={12}>
                 <div className="mb-3">
                     <label className="form-label">Other Nationality Document</label>
@@ -1587,7 +1773,19 @@ const EditEmployee = ({
                     />
                     <Form.Text className="text-muted">Any other nationality-related document (Max 10MB)</Form.Text>
                     {originalEmployee?.nationality_information?.employee_other_nationality_document && (
-                        <Form.Text className="text-success d-block">Current: Other Document available</Form.Text>
+                        <div className="mt-2 d-flex align-items-center gap-2">
+                            <Form.Text className="text-success d-block">
+                                Current: {getFileNameFromUrl(originalEmployee.nationality_information.employee_other_nationality_document)}
+                            </Form.Text>
+                            <Button
+                                variant="outline-primary"
+                                size="sm"
+                                onClick={() => handleViewFile(originalEmployee.nationality_information.employee_other_nationality_document, 'Other Document')}
+                            >
+                                <IconifyIcon icon="solar:eye-broken" className="me-1" />
+                                View
+                            </Button>
+                        </div>
                     )}
                 </div>
             </Col>
@@ -1720,9 +1918,21 @@ const EditEmployee = ({
                     />
                 </div>
             </Col>
+        </Row>
+    );
 
+    const renderPoliceCaseInformation = () => (
+        <Row>
             <Col lg={12}>
-                <h5 className="mb-3 mt-4">Police Case Information</h5>
+                <div className="mb-3">
+                    <Alert variant="warning">
+                        <IconifyIcon icon="solar:shield-broken" className="me-2" />
+                        Police case information is confidential and optional. This information is required for security clearance purposes.
+                    </Alert>
+                </div>
+            </Col>
+            <Col lg={12}>
+                <h5 className="mb-3">Police Case Information</h5>
             </Col>
             <Col lg={6}>
                 <div className="mb-3">
@@ -1747,7 +1957,7 @@ const EditEmployee = ({
                         control={control}
                         name="police_case_description"
                         label="Police Case Description (if any)"
-                        rows={3}
+                        rows={4}
                         placeholder="Describe any police case history or leave blank if none"
                     />
                 </div>
@@ -1852,7 +2062,8 @@ const EditEmployee = ({
         { key: 'education', label: 'Education', icon: 'solar:book-broken', content: renderEducationalInformation },
         { key: 'work_experience', label: 'Experience', icon: 'solar:case-broken', content: renderWorkExperience },
         { key: 'nationality', label: 'Nationality', icon: 'solar:flag-broken', content: renderNationalityInformation },
-        { key: 'medical', label: 'Medical & Legal', icon: 'solar:medical-kit-broken', content: renderMedicalHistory },
+        { key: 'medical', label: 'Medical History', icon: 'solar:medical-kit-broken', content: renderMedicalHistory },
+        { key: 'police_case', label: 'Police Case', icon: 'solar:shield-broken', content: renderPoliceCaseInformation },
         { key: 'bank', label: 'Bank Info', icon: 'solar:card-broken', content: renderBankInformation }
     ];
 

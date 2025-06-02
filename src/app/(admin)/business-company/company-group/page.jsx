@@ -32,9 +32,15 @@ const CompanyGroupManagementPage = () => {
         founded_date: '',
         headquarters_country: '',
         headquarters_city: '',
-        logo: null
+        logo: null,
+        big_logo: null,
+        small_logo: null,
+        favicon: null
     });
     const [logoPreview, setLogoPreview] = useState('');
+    const [bigLogoPreview, setBigLogoPreview] = useState('');
+    const [smallLogoPreview, setSmallLogoPreview] = useState('');
+    const [faviconPreview, setFaviconPreview] = useState('');
     const [formErrors, setFormErrors] = useState({});
     const [submitLoading, setSubmitLoading] = useState(false);
     const [alert, setAlert] = useState({ show: false, message: '', type: '' });
@@ -90,7 +96,9 @@ const CompanyGroupManagementPage = () => {
             if (response.ok) {
                 const data = await response.json();
                 setCompanyGroups(data);
-                fetchCompanies(data[0].id); // Fetch companies for the first group
+                if (data.length > 0) {
+                    fetchCompanies(data[0].id); // Fetch companies for the first group
+                }
             } else {
                 throw new Error('Failed to fetch company groups');
             }
@@ -108,9 +116,9 @@ const CompanyGroupManagementPage = () => {
         // Append all form fields
         Object.keys(companyGroupData).forEach(key => {
             if (companyGroupData[key] !== null && companyGroupData[key] !== '') {
-                if (key === 'logo' && companyGroupData[key] instanceof File) {
+                if (['logo', 'big_logo', 'small_logo', 'favicon'].includes(key) && companyGroupData[key] instanceof File) {
                     formData.append(key, companyGroupData[key]);
-                } else if (key !== 'logo') {
+                } else if (!['logo', 'big_logo', 'small_logo', 'favicon'].includes(key)) {
                     formData.append(key, companyGroupData[key]);
                 }
             }
@@ -138,9 +146,9 @@ const CompanyGroupManagementPage = () => {
         // Append all form fields
         Object.keys(companyGroupData).forEach(key => {
             if (companyGroupData[key] !== null && companyGroupData[key] !== '') {
-                if (key === 'logo' && companyGroupData[key] instanceof File) {
+                if (['logo', 'big_logo', 'small_logo', 'favicon'].includes(key) && companyGroupData[key] instanceof File) {
                     formData.append(key, companyGroupData[key]);
-                } else if (key !== 'logo') {
+                } else if (!['logo', 'big_logo', 'small_logo', 'favicon'].includes(key)) {
                     formData.append(key, companyGroupData[key]);
                 }
             }
@@ -190,9 +198,15 @@ const CompanyGroupManagementPage = () => {
             founded_date: '',
             headquarters_country: '',
             headquarters_city: '',
-            logo: null
+            logo: null,
+            big_logo: null,
+            small_logo: null,
+            favicon: null
         });
         setLogoPreview('');
+        setBigLogoPreview('');
+        setSmallLogoPreview('');
+        setFaviconPreview('');
         setFormErrors({});
         setSelectedCompanyGroup(null);
     };
@@ -240,9 +254,15 @@ const CompanyGroupManagementPage = () => {
             founded_date: companyGroup.founded_date || '',
             headquarters_country: companyGroup.headquarters_country || '',
             headquarters_city: companyGroup.headquarters_city || '',
-            logo: null
+            logo: null,
+            big_logo: null,
+            small_logo: null,
+            favicon: null
         });
         setLogoPreview(companyGroup.logo || '');
+        setBigLogoPreview(companyGroup.big_logo || '');
+        setSmallLogoPreview(companyGroup.small_logo || '');
+        setFaviconPreview(companyGroup.favicon || '');
         setFormErrors({});
         setShowEditModal(true);
     };
@@ -302,6 +322,99 @@ const CompanyGroupManagementPage = () => {
                 setFormErrors(prev => ({
                     ...prev,
                     logo: ''
+                }));
+            }
+        }
+    };
+
+    const handleBigLogoChange = (e) => {
+        const file = e.target.files[0];
+        if (file) {
+            if (file.size > 5 * 1024 * 1024) {
+                setFormErrors(prev => ({
+                    ...prev,
+                    big_logo: 'Big logo file size must be less than 5MB'
+                }));
+                return;
+            }
+
+            setFormData(prev => ({
+                ...prev,
+                big_logo: file
+            }));
+
+            const reader = new FileReader();
+            reader.onloadend = () => {
+                setBigLogoPreview(reader.result);
+            };
+            reader.readAsDataURL(file);
+
+            if (formErrors.big_logo) {
+                setFormErrors(prev => ({
+                    ...prev,
+                    big_logo: ''
+                }));
+            }
+        }
+    };
+
+    const handleSmallLogoChange = (e) => {
+        const file = e.target.files[0];
+        if (file) {
+            if (file.size > 5 * 1024 * 1024) {
+                setFormErrors(prev => ({
+                    ...prev,
+                    small_logo: 'Small logo file size must be less than 5MB'
+                }));
+                return;
+            }
+
+            setFormData(prev => ({
+                ...prev,
+                small_logo: file
+            }));
+
+            const reader = new FileReader();
+            reader.onloadend = () => {
+                setSmallLogoPreview(reader.result);
+            };
+            reader.readAsDataURL(file);
+
+            if (formErrors.small_logo) {
+                setFormErrors(prev => ({
+                    ...prev,
+                    small_logo: ''
+                }));
+            }
+        }
+    };
+
+    const handleFaviconChange = (e) => {
+        const file = e.target.files[0];
+        if (file) {
+            if (file.size > 5 * 1024 * 1024) {
+                setFormErrors(prev => ({
+                    ...prev,
+                    favicon: 'Favicon file size must be less than 5MB'
+                }));
+                return;
+            }
+
+            setFormData(prev => ({
+                ...prev,
+                favicon: file
+            }));
+
+            const reader = new FileReader();
+            reader.onloadend = () => {
+                setFaviconPreview(reader.result);
+            };
+            reader.readAsDataURL(file);
+
+            if (formErrors.favicon) {
+                setFormErrors(prev => ({
+                    ...prev,
+                    favicon: ''
                 }));
             }
         }
@@ -796,6 +909,10 @@ const CompanyGroupManagementPage = () => {
                                     />
                                 </Form.Group>
                             </Col>
+                        </Row>
+
+                        {/* Logo Upload Section */}
+                        <Row>
                             <Col md={6}>
                                 <Form.Group className="mb-3">
                                     <Form.Label>Logo</Form.Label>
@@ -813,23 +930,130 @@ const CompanyGroupManagementPage = () => {
                                     </Form.Text>
                                 </Form.Group>
                             </Col>
+                            <Col md={6}>
+                                <Form.Group className="mb-3">
+                                    <Form.Label>Big Logo</Form.Label>
+                                    <Form.Control
+                                        type="file"
+                                        accept="image/*"
+                                        onChange={handleBigLogoChange}
+                                        isInvalid={!!formErrors.big_logo}
+                                    />
+                                    <Form.Control.Feedback type="invalid">
+                                        {formErrors.big_logo}
+                                    </Form.Control.Feedback>
+                                    <Form.Text className="text-muted">
+                                        Upload big logo (Max 5MB)
+                                    </Form.Text>
+                                </Form.Group>
+                            </Col>
                         </Row>
 
-                        {logoPreview && (
+                        <Row>
+                            <Col md={6}>
+                                <Form.Group className="mb-3">
+                                    <Form.Label>Small Logo</Form.Label>
+                                    <Form.Control
+                                        type="file"
+                                        accept="image/*"
+                                        onChange={handleSmallLogoChange}
+                                        isInvalid={!!formErrors.small_logo}
+                                    />
+                                    <Form.Control.Feedback type="invalid">
+                                        {formErrors.small_logo}
+                                    </Form.Control.Feedback>
+                                    <Form.Text className="text-muted">
+                                        Upload small logo (Max 5MB)
+                                    </Form.Text>
+                                </Form.Group>
+                            </Col>
+                            <Col md={6}>
+                                <Form.Group className="mb-3">
+                                    <Form.Label>Favicon</Form.Label>
+                                    <Form.Control
+                                        type="file"
+                                        accept=".ico"
+                                        onChange={handleFaviconChange}
+                                        isInvalid={!!formErrors.favicon}
+                                    />
+                                    <Form.Control.Feedback type="invalid">
+                                        {formErrors.favicon}
+                                    </Form.Control.Feedback>
+                                    <Form.Text className="text-muted">
+                                        Upload favicon (Max 5MB)
+                                    </Form.Text>
+                                </Form.Group>
+                            </Col>
+                        </Row>
+
+                        {/* Logo Previews */}
+                        {(logoPreview || bigLogoPreview || smallLogoPreview || faviconPreview) && (
                             <Row>
                                 <Col md={12}>
                                     <div className="mb-3">
-                                        <Form.Label>Logo Preview</Form.Label>
-                                        <div className="d-flex justify-content-center">
-                                            <Image
-                                                src={logoPreview}
-                                                alt="Logo preview"
-                                                width={100}
-                                                height={100}
-                                                className="rounded border"
-                                                style={{ objectFit: 'contain' }}
-                                            />
-                                        </div>
+                                        <Form.Label>Logo Previews</Form.Label>
+                                        <Row>
+                                            {logoPreview && (
+                                                <Col md={3}>
+                                                    <div className="text-center">
+                                                        <p className="mb-1"><small>Logo</small></p>
+                                                        <Image
+                                                            src={logoPreview}
+                                                            alt="Logo preview"
+                                                            width={80}
+                                                            height={80}
+                                                            className="rounded border"
+                                                            style={{ objectFit: 'contain' }}
+                                                        />
+                                                    </div>
+                                                </Col>
+                                            )}
+                                            {bigLogoPreview && (
+                                                <Col md={3}>
+                                                    <div className="text-center">
+                                                        <p className="mb-1"><small>Big Logo</small></p>
+                                                        <Image
+                                                            src={bigLogoPreview}
+                                                            alt="Big logo preview"
+                                                            width={80}
+                                                            height={80}
+                                                            className="rounded border"
+                                                            style={{ objectFit: 'contain' }}
+                                                        />
+                                                    </div>
+                                                </Col>
+                                            )}
+                                            {smallLogoPreview && (
+                                                <Col md={3}>
+                                                    <div className="text-center">
+                                                        <p className="mb-1"><small>Small Logo</small></p>
+                                                        <Image
+                                                            src={smallLogoPreview}
+                                                            alt="Small logo preview"
+                                                            width={80}
+                                                            height={80}
+                                                            className="rounded border"
+                                                            style={{ objectFit: 'contain' }}
+                                                        />
+                                                    </div>
+                                                </Col>
+                                            )}
+                                            {faviconPreview && (
+                                                <Col md={3}>
+                                                    <div className="text-center">
+                                                        <p className="mb-1"><small>Favicon</small></p>
+                                                        <Image
+                                                            src={faviconPreview}
+                                                            alt="Favicon preview"
+                                                            width={80}
+                                                            height={80}
+                                                            className="rounded border"
+                                                            style={{ objectFit: 'contain' }}
+                                                        />
+                                                    </div>
+                                                </Col>
+                                            )}
+                                        </Row>
                                     </div>
                                 </Col>
                             </Row>
@@ -967,6 +1191,10 @@ const CompanyGroupManagementPage = () => {
                                     />
                                 </Form.Group>
                             </Col>
+                        </Row>
+
+                        {/* Logo Upload Section */}
+                        <Row>
                             <Col md={6}>
                                 <Form.Group className="mb-3">
                                     <Form.Label>Logo</Form.Label>
@@ -984,23 +1212,130 @@ const CompanyGroupManagementPage = () => {
                                     </Form.Text>
                                 </Form.Group>
                             </Col>
+                            <Col md={6}>
+                                <Form.Group className="mb-3">
+                                    <Form.Label>Big Logo</Form.Label>
+                                    <Form.Control
+                                        type="file"
+                                        accept="image/*"
+                                        onChange={handleBigLogoChange}
+                                        isInvalid={!!formErrors.big_logo}
+                                    />
+                                    <Form.Control.Feedback type="invalid">
+                                        {formErrors.big_logo}
+                                    </Form.Control.Feedback>
+                                    <Form.Text className="text-muted">
+                                        Upload new big logo to replace existing (Max 5MB)
+                                    </Form.Text>
+                                </Form.Group>
+                            </Col>
                         </Row>
 
-                        {logoPreview && (
+                        <Row>
+                            <Col md={6}>
+                                <Form.Group className="mb-3">
+                                    <Form.Label>Small Logo</Form.Label>
+                                    <Form.Control
+                                        type="file"
+                                        accept="image/*"
+                                        onChange={handleSmallLogoChange}
+                                        isInvalid={!!formErrors.small_logo}
+                                    />
+                                    <Form.Control.Feedback type="invalid">
+                                        {formErrors.small_logo}
+                                    </Form.Control.Feedback>
+                                    <Form.Text className="text-muted">
+                                        Upload new small logo to replace existing (Max 5MB)
+                                    </Form.Text>
+                                </Form.Group>
+                            </Col>
+                            <Col md={6}>
+                                <Form.Group className="mb-3">
+                                    <Form.Label>Favicon</Form.Label>
+                                    <Form.Control
+                                        type="file"
+                                        accept=".ico"
+                                        onChange={handleFaviconChange}
+                                        isInvalid={!!formErrors.favicon}
+                                    />
+                                    <Form.Control.Feedback type="invalid">
+                                        {formErrors.favicon}
+                                    </Form.Control.Feedback>
+                                    <Form.Text className="text-muted">
+                                        Upload new favicon to replace existing (Max 5MB)
+                                    </Form.Text>
+                                </Form.Group>
+                            </Col>
+                        </Row>
+
+                        {/* Logo Previews */}
+                        {(logoPreview || bigLogoPreview || smallLogoPreview || faviconPreview) && (
                             <Row>
                                 <Col md={12}>
                                     <div className="mb-3">
-                                        <Form.Label>Logo Preview</Form.Label>
-                                        <div className="d-flex justify-content-center">
-                                            <Image
-                                                src={logoPreview}
-                                                alt="Logo preview"
-                                                width={100}
-                                                height={100}
-                                                className="rounded border"
-                                                style={{ objectFit: 'contain' }}
-                                            />
-                                        </div>
+                                        <Form.Label>Logo Previews</Form.Label>
+                                        <Row>
+                                            {logoPreview && (
+                                                <Col md={3}>
+                                                    <div className="text-center">
+                                                        <p className="mb-1"><small>Logo</small></p>
+                                                        <Image
+                                                            src={logoPreview}
+                                                            alt="Logo preview"
+                                                            width={80}
+                                                            height={80}
+                                                            className="rounded border"
+                                                            style={{ objectFit: 'contain' }}
+                                                        />
+                                                    </div>
+                                                </Col>
+                                            )}
+                                            {bigLogoPreview && (
+                                                <Col md={3}>
+                                                    <div className="text-center">
+                                                        <p className="mb-1"><small>Big Logo</small></p>
+                                                        <Image
+                                                            src={bigLogoPreview}
+                                                            alt="Big logo preview"
+                                                            width={80}
+                                                            height={80}
+                                                            className="rounded border"
+                                                            style={{ objectFit: 'contain' }}
+                                                        />
+                                                    </div>
+                                                </Col>
+                                            )}
+                                            {smallLogoPreview && (
+                                                <Col md={3}>
+                                                    <div className="text-center">
+                                                        <p className="mb-1"><small>Small Logo</small></p>
+                                                        <Image
+                                                            src={smallLogoPreview}
+                                                            alt="Small logo preview"
+                                                            width={80}
+                                                            height={80}
+                                                            className="rounded border"
+                                                            style={{ objectFit: 'contain' }}
+                                                        />
+                                                    </div>
+                                                </Col>
+                                            )}
+                                            {faviconPreview && (
+                                                <Col md={3}>
+                                                    <div className="text-center">
+                                                        <p className="mb-1"><small>Favicon</small></p>
+                                                        <Image
+                                                            src={faviconPreview}
+                                                            alt="Favicon preview"
+                                                            width={80}
+                                                            height={80}
+                                                            className="rounded border"
+                                                            style={{ objectFit: 'contain' }}
+                                                        />
+                                                    </div>
+                                                </Col>
+                                            )}
+                                        </Row>
                                     </div>
                                 </Col>
                             </Row>
@@ -1056,16 +1391,70 @@ const CompanyGroupManagementPage = () => {
                 <Modal.Body>
                     {selectedCompanyGroup && (
                         <div>
-                            {selectedCompanyGroup.logo && (
+                            {(selectedCompanyGroup.logo || selectedCompanyGroup.big_logo || selectedCompanyGroup.small_logo || selectedCompanyGroup.favicon) && (
                                 <div className="text-center mb-4">
-                                    <Image
-                                        src={selectedCompanyGroup.logo}
-                                        alt="Company group logo"
-                                        width={120}
-                                        height={120}
-                                        className="rounded border"
-                                        style={{ objectFit: 'contain' }}
-                                    />
+                                    <Row>
+                                        {selectedCompanyGroup.logo && (
+                                            <Col md={3}>
+                                                <div className="text-center">
+                                                    <p className="mb-1"><small>Logo</small></p>
+                                                    <Image
+                                                        src={selectedCompanyGroup.logo}
+                                                        alt="Company group logo"
+                                                        width={80}
+                                                        height={80}
+                                                        className="rounded border"
+                                                        style={{ objectFit: 'contain' }}
+                                                    />
+                                                </div>
+                                            </Col>
+                                        )}
+                                        {selectedCompanyGroup.big_logo && (
+                                            <Col md={3}>
+                                                <div className="text-center">
+                                                    <p className="mb-1"><small>Big Logo</small></p>
+                                                    <Image
+                                                        src={selectedCompanyGroup.big_logo}
+                                                        alt="Company group big logo"
+                                                        width={80}
+                                                        height={80}
+                                                        className="rounded border"
+                                                        style={{ objectFit: 'contain' }}
+                                                    />
+                                                </div>
+                                            </Col>
+                                        )}
+                                        {selectedCompanyGroup.small_logo && (
+                                            <Col md={3}>
+                                                <div className="text-center">
+                                                    <p className="mb-1"><small>Small Logo</small></p>
+                                                    <Image
+                                                        src={selectedCompanyGroup.small_logo}
+                                                        alt="Company group small logo"
+                                                        width={80}
+                                                        height={80}
+                                                        className="rounded border"
+                                                        style={{ objectFit: 'contain' }}
+                                                    />
+                                                </div>
+                                            </Col>
+                                        )}
+                                        {selectedCompanyGroup.favicon && (
+                                            <Col md={3}>
+                                                <div className="text-center">
+                                                    <p className="mb-1"><small>Favicon</small></p>
+                                                    <Image
+                                                        src={selectedCompanyGroup.favicon}
+                                                        alt="Company group favicon"
+                                                        width={80}
+                                                        height={80}
+                                                        className="rounded border"
+                                                        style={{ objectFit: 'contain' }}
+                                                    />
+                                                </div>
+                                            </Col>
+                                        )}
+                                    </Row>
                                 </div>
                             )}
 
