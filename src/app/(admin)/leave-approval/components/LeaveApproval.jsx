@@ -75,7 +75,7 @@ const LeaveApprovalComponent = () => {
                 const approvalList = Array.isArray(data) ? data : (data.results || data.data || []);
                 setApprovals(approvalList);
             } else {
-                console.error('Failed to fetch leave approvals:', response.status, response.statusText);
+                console.error('Failed to fetch leave approvals:', response.status);
                 setApprovals([]);
                 if (response.status !== 401) {
                     showAlert('Failed to fetch leave approvals', 'danger');
@@ -132,11 +132,13 @@ const LeaveApprovalComponent = () => {
             } catch {
                 errorData = { error: errorText };
             }
-            throw new Error(errorData.error || errorData.detail || `Failed to approve request (${response.status}): ${errorText}`);
+            throw new Error(errorData.error || errorData.detail || `Failed to approve request (${response.status})`);
         }
 
         return response.json();
     };
+    
+
 
     const rejectRequest = async (approvalId, comments) => {
         const response = await fetch(`${API_BASE_URL}/api/service_leave_management/approvals/${approvalId}/reject/`, {
@@ -156,7 +158,7 @@ const LeaveApprovalComponent = () => {
             } catch {
                 errorData = { error: errorText };
             }
-            throw new Error(errorData.error || errorData.detail || `Failed to reject request (${response.status}): ${errorText}`);
+            throw new Error(errorData.error || errorData.detail || `Failed to reject request (${response.status})`);
         }
 
         return response.json();
@@ -183,6 +185,16 @@ const LeaveApprovalComponent = () => {
         return Object.keys(errors).length === 0;
     };
 
+    // Helper function to safely get nested values
+    const safeGet = (obj, path, defaultValue = 'N/A') => {
+        try {
+            const value = path.split('.').reduce((current, key) => current?.[key], obj);
+            return value !== null && value !== undefined ? value : defaultValue;
+        } catch {
+            return defaultValue;
+        }
+    };
+
     // Modal Handlers
     const handleApproveClick = (approval) => {
         setSelectedApproval(approval);
@@ -197,6 +209,7 @@ const LeaveApprovalComponent = () => {
         setFormErrors({});
         setShowRejectModal(true);
     };
+    
 
     const handleViewClick = (approval) => {
         setSelectedApproval(approval);
@@ -247,11 +260,16 @@ const LeaveApprovalComponent = () => {
     const filteredApprovals = useMemo(() => {
         const currentData = getCurrentData();
         return currentData.filter(approval => {
+            const employeeFirstName = safeGet(approval, 'leave_request.employee.employee_first_name', '').toLowerCase();
+            const employeeLastName = safeGet(approval, 'leave_request.employee.employee_last_name', '').toLowerCase();
+            const leaveType = safeGet(approval, 'leave_request.leave_policy.leave_type', '').toLowerCase();
+            const comments = safeGet(approval, 'comments', '').toLowerCase();
+            
             const matchesSearch = searchTerm === '' ||
-                approval.leave_request?.employee?.first_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                approval.leave_request?.employee?.last_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                approval.leave_request?.leave_policy?.leave_type?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                approval.comments?.toLowerCase().includes(searchTerm.toLowerCase());
+                employeeFirstName.includes(searchTerm.toLowerCase()) ||
+                employeeLastName.includes(searchTerm.toLowerCase()) ||
+                leaveType.includes(searchTerm.toLowerCase()) ||
+                comments.includes(searchTerm.toLowerCase());
 
             const matchesStatus = statusFilter === '' || approval.status === statusFilter;
 
@@ -294,11 +312,15 @@ const LeaveApprovalComponent = () => {
     // Format date
     const formatDate = (dateString) => {
         if (!dateString) return 'N/A';
-        return new Date(dateString).toLocaleDateString('en-US', {
-            day: '2-digit',
-            month: 'short',
-            year: 'numeric'
-        });
+        try {
+            return new Date(dateString).toLocaleDateString('en-US', {
+                day: '2-digit',
+                month: 'short',
+                year: 'numeric'
+            });
+        } catch {
+            return 'Invalid Date';
+        }
     };
 
     // Loading state
@@ -330,7 +352,19 @@ const LeaveApprovalComponent = () => {
                 <Card.Header className="border-bottom">
                     <div className="d-flex justify-content-between align-items-center mb-3">
                         <h4 className="mb-0">Leave Approval Management</h4>
-                        <div className="d-flex gap-2">
+                        <div className="d-flex gap-2 align-items-center">
+                            <Button
+                                variant="outline-primary"
+                                size="sm"
+                                onClick={() => {
+                                    fetchApprovals();
+                                    fetchPendingApprovals();
+                                }}
+                                disabled={loading}
+                            >
+                                <i className="bi bi-arrow-clockwise me-1"></i>
+                                Refresh
+                            </Button>
                             <Badge bg="info">
                                 Total: {approvals.length}
                             </Badge>
@@ -417,12 +451,24 @@ const LeaveApprovalComponent = () => {
                                     "No leave approvals found in the system"
                                 )}
                             </p>
-                            {API_TOKEN && filteredApprovals.length === 0 && getCurrentData().length > 0 && (
-                                <Button variant="outline-primary" onClick={clearFilters}>
+                            <div className="d-flex gap-2 justify-content-center">
+                                {API_TOKEN && filteredApprovals.length === 0 && getCurrentData().length > 0 && (
+                                    <Button variant="outline-primary" onClick={clearFilters}>
+                                        <i className="bi bi-arrow-clockwise me-1"></i>
+                                        Clear Filters
+                                    </Button>
+                                )}
+                                <Button 
+                                    variant="primary" 
+                                    onClick={() => {
+                                        fetchApprovals();
+                                        fetchPendingApprovals();
+                                    }}
+                                >
                                     <i className="bi bi-arrow-clockwise me-1"></i>
-                                    Clear Filters
+                                    Retry Loading
                                 </Button>
-                            )}
+                            </div>
                         </div>
                     ) : (
                         <div className="table-responsive">
@@ -441,86 +487,105 @@ const LeaveApprovalComponent = () => {
                                     </tr>
                                 </thead>
                                 <tbody>
-                                    {currentApprovals.map((approval, idx) => (
-                                        <tr key={approval.id}>
-                                            <td>{startIndex + idx + 1}</td>
-                                            <td>
-                                                <div>
-                                                    <span className="text-dark fw-medium">
-                                                        {approval.leave_request?.employee?.first_name} {approval.leave_request?.employee?.last_name}
+                                    {currentApprovals.map((approval, idx) => {
+                                        // Extract values using correct Django model field names
+                                        const employeeFirstName = safeGet(approval, 'leave_request.employee.employee_first_name', '');
+                                        const employeeLastName = safeGet(approval, 'leave_request.employee.employee_last_name', '');
+                                        const employeeId = safeGet(approval, 'leave_request.employee.employee_id', '');
+                                        const leaveType = safeGet(approval, 'leave_request.leave_policy.leave_type', 'N/A');
+                                        const leaveDays = safeGet(approval, 'leave_request.leave_days', 0);
+                                        const startDate = safeGet(approval, 'leave_request.leave_start_date', null);
+                                        const endDate = safeGet(approval, 'leave_request.leave_end_date', null);
+                                        const signatoryLayer = safeGet(approval, 'signatory.signatory_layer', 'N/A');
+                                        const status = approval?.status || 'Unknown';
+                                        const updatedAt = approval?.updated_at || null;
+
+                                        return (
+                                            <tr key={approval.id || idx}>
+                                                <td>{startIndex + idx + 1}</td>
+                                                <td>
+                                                    <div>
+                                                        <span className="text-dark fw-medium">
+                                                            {employeeFirstName || employeeLastName ? 
+                                                                `${employeeFirstName} ${employeeLastName}`.trim() : 
+                                                                'N/A'
+                                                            }
+                                                        </span>
+                                                        {employeeId && (
+                                                            <div className="small text-muted">
+                                                                ID: {employeeId}
+                                                            </div>
+                                                        )}
+                                                    </div>
+                                                </td>
+                                                <td>
+                                                    <span className="text-dark">
+                                                        {leaveType}
                                                     </span>
-                                                    {approval.leave_request?.employee?.employee_id && (
-                                                        <div className="small text-muted">
-                                                            ID: {approval.leave_request.employee.employee_id}
-                                                        </div>
-                                                    )}
-                                                </div>
-                                            </td>
-                                            <td>
-                                                <span className="text-dark">
-                                                    {approval.leave_request?.leave_policy?.leave_type || 'N/A'}
-                                                </span>
-                                            </td>
-                                            <td>
-                                                <span className="text-dark fw-medium">
-                                                    {approval.leave_request?.leave_days || 0} days
-                                                </span>
-                                            </td>
-                                            <td>
-                                                <div className="small">
-                                                    <div>{formatDate(approval.leave_request?.start_date)}</div>
-                                                    <div className="text-muted">to {formatDate(approval.leave_request?.end_date)}</div>
-                                                </div>
-                                            </td>
-                                            <td>
-                                                <Badge bg="primary">
-                                                    Layer {approval.signatory?.signatory_layer || 'N/A'}
-                                                </Badge>
-                                            </td>
-                                            <td>
-                                                <Badge bg={getStatusBadge(approval.status)}>
-                                                    {approval.status}
-                                                </Badge>
-                                            </td>
-                                            <td>
-                                                <small className="text-muted">
-                                                    {formatDate(approval.updated_at)}
-                                                </small>
-                                            </td>
-                                            <td>
-                                                <div className="d-flex gap-1">
-                                                    <Button
-                                                        variant="light"
-                                                        size="sm"
-                                                        title="View Details"
-                                                        onClick={() => handleViewClick(approval)}
-                                                    >
-                                                        <i className="bi bi-eye"></i>
-                                                    </Button>
-                                                    {approval.status === 'Pending' && (
-                                                        <>
-                                                            <Button
-                                                                variant="success"
-                                                                size="sm"
-                                                                title="Approve"
-                                                                onClick={() => handleApproveClick(approval)}
-                                                            >
-                                                                <i className="bi bi-check-circle"></i>
-                                                            </Button>
-                                                            <Button
-                                                                variant="danger"
-                                                                size="sm"
-                                                                title="Reject"
-                                                                onClick={() => handleRejectClick(approval)}
-                                                            >
-                                                                <i className="bi bi-x-circle"></i>
-                                                            </Button>
-                                                        </>
-                                                    )}
-                                                </div>
-                                            </td>
-                                        </tr>
-                                    ))}
+                                                </td>
+                                                <td>
+                                                    <span className="text-dark fw-medium">
+                                                        {leaveDays} days
+                                                    </span>
+                                                </td>
+                                                <td>
+                                                    <div className="small">
+                                                        <div>{formatDate(startDate)}</div>
+                                                        <div className="text-muted">to {formatDate(endDate)}</div>
+                                                    </div>
+                                                </td>
+                                                <td>
+                                                    <Badge bg="primary">
+                                                        Layer {signatoryLayer}
+                                                    </Badge>
+                                                </td>
+                                                <td>
+                                                    <Badge bg={getStatusBadge(status)}>
+                                                        {status}
+                                                    </Badge>
+                                                </td>
+                                                <td>
+                                                    <small className="text-muted">
+                                                        {formatDate(updatedAt)}
+                                                    </small>
+                                                </td>
+                                                <td>
+                                                    <div className="d-flex gap-1">
+                                                        <Button
+                                                            variant="light"
+                                                            size="sm"
+                                                            title="View Details"
+                                                            onClick={() => handleViewClick(approval)}
+                                                        >
+                                                            <i className="bi bi-eye"></i>
+                                                        </Button>
+                                                    
+                                        
+                                                        {status === 'Pending' && (
+                                                            <>
+                                                                <Button
+                                                                    variant="success"
+                                                                    size="sm"
+                                                                    title="Approve"
+                                                                    onClick={() => handleApproveClick(approval)}
+                                                                >
+                                                                    <i className="bi bi-check-circle"></i>
+                                                                </Button>
+                                                                <Button
+                                                                    variant="danger"
+                                                                    size="sm"
+                                                                    title="Reject"
+                                                                    onClick={() => handleRejectClick(approval)}
+                                                                >
+                                                                    <i className="bi bi-x-circle"></i>
+                                                                </Button>
+                                                            </>
+                                                        )}
+                                                    </div>
+                                                </td>
+                                            </tr>
+                                        );
+                                    })}
                                 </tbody>
                             </Table>
                         </div>
@@ -607,10 +672,10 @@ const LeaveApprovalComponent = () => {
                                     </div>
                                     <div>
                                         <h6 className="mb-1">
-                                            {selectedApproval.leave_request?.employee?.first_name} {selectedApproval.leave_request?.employee?.last_name}
+                                            {safeGet(selectedApproval, 'leave_request.employee.employee_first_name', '')} {safeGet(selectedApproval, 'leave_request.employee.employee_last_name', '')}
                                         </h6>
                                         <p className="text-muted mb-0">
-                                            {selectedApproval.leave_request?.leave_policy?.leave_type} • {selectedApproval.leave_request?.leave_days} days
+                                            {safeGet(selectedApproval, 'leave_request.leave_policy.leave_type', 'N/A')} • {safeGet(selectedApproval, 'leave_request.leave_days', 0)} days
                                         </p>
                                     </div>
                                 </div>
@@ -673,10 +738,10 @@ const LeaveApprovalComponent = () => {
                                     </div>
                                     <div>
                                         <h6 className="mb-1">
-                                            {selectedApproval.leave_request?.employee?.first_name} {selectedApproval.leave_request?.employee?.last_name}
+                                            {safeGet(selectedApproval, 'leave_request.employee.employee_first_name', '')} {safeGet(selectedApproval, 'leave_request.employee.employee_last_name', '')}
                                         </h6>
                                         <p className="text-muted mb-0">
-                                            {selectedApproval.leave_request?.leave_policy?.leave_type} • {selectedApproval.leave_request?.leave_days} days
+                                            {safeGet(selectedApproval, 'leave_request.leave_policy.leave_type', 'N/A')} • {safeGet(selectedApproval, 'leave_request.leave_days', 0)} days
                                         </p>
                                     </div>
                                 </div>
@@ -747,9 +812,9 @@ const LeaveApprovalComponent = () => {
                                     <div className="mb-3">
                                         <label className="form-label fw-semibold">Employee</label>
                                         <p className="text-muted mb-0">
-                                            {selectedApproval.leave_request?.employee?.first_name} {selectedApproval.leave_request?.employee?.last_name}
-                                            {selectedApproval.leave_request?.employee?.employee_id && 
-                                                ` (${selectedApproval.leave_request.employee.employee_id})`
+                                            {safeGet(selectedApproval, 'leave_request.employee.employee_first_name', '')} {safeGet(selectedApproval, 'leave_request.employee.employee_last_name', '')}
+                                            {safeGet(selectedApproval, 'leave_request.employee.employee_id', '') && 
+                                                ` (${safeGet(selectedApproval, 'leave_request.employee.employee_id', '')})`
                                             }
                                         </p>
                                     </div>
@@ -758,7 +823,7 @@ const LeaveApprovalComponent = () => {
                                     <div className="mb-3">
                                         <label className="form-label fw-semibold">Leave Type</label>
                                         <p className="text-muted mb-0">
-                                            {selectedApproval.leave_request?.leave_policy?.leave_type || 'N/A'}
+                                            {safeGet(selectedApproval, 'leave_request.leave_policy.leave_type', 'N/A')}
                                         </p>
                                     </div>
                                 </Col>
@@ -768,14 +833,14 @@ const LeaveApprovalComponent = () => {
                                 <Col md={6}>
                                     <div className="mb-3">
                                         <label className="form-label fw-semibold">Leave Days</label>
-                                        <p className="text-muted mb-0">{selectedApproval.leave_request?.leave_days || 0} days</p>
+                                        <p className="text-muted mb-0">{safeGet(selectedApproval, 'leave_request.leave_days', 0)} days</p>
                                     </div>
                                 </Col>
                                 <Col md={6}>
                                     <div className="mb-3">
                                         <label className="form-label fw-semibold">Approval Layer</label>
                                         <p className="mb-0">
-                                            <Badge bg="primary">Layer {selectedApproval.signatory?.signatory_layer || 'N/A'}</Badge>
+                                            <Badge bg="primary">Layer {safeGet(selectedApproval, 'signatory.signatory_layer', 'N/A')}</Badge>
                                         </p>
                                     </div>
                                 </Col>
@@ -785,13 +850,13 @@ const LeaveApprovalComponent = () => {
                                 <Col md={6}>
                                     <div className="mb-3">
                                         <label className="form-label fw-semibold">Start Date</label>
-                                        <p className="text-muted mb-0">{formatDate(selectedApproval.leave_request?.start_date)}</p>
+                                        <p className="text-muted mb-0">{formatDate(safeGet(selectedApproval, 'leave_request.leave_start_date', null))}</p>
                                     </div>
                                 </Col>
                                 <Col md={6}>
                                     <div className="mb-3">
                                         <label className="form-label fw-semibold">End Date</label>
-                                        <p className="text-muted mb-0">{formatDate(selectedApproval.leave_request?.end_date)}</p>
+                                        <p className="text-muted mb-0">{formatDate(safeGet(selectedApproval, 'leave_request.leave_end_date', null))}</p>
                                     </div>
                                 </Col>
                             </Row>
@@ -805,11 +870,11 @@ const LeaveApprovalComponent = () => {
                                 </p>
                             </div>
 
-                            {selectedApproval.leave_request?.reason && (
+                            {safeGet(selectedApproval, 'leave_request.leave_reason', '') && (
                                 <div className="mb-3">
                                     <label className="form-label fw-semibold">Leave Reason</label>
                                     <div className="bg-light p-3 rounded">
-                                        <p className="text-muted mb-0">{selectedApproval.leave_request.reason}</p>
+                                        <p className="text-muted mb-0">{safeGet(selectedApproval, 'leave_request.leave_reason', '')}</p>
                                     </div>
                                 </div>
                             )}
