@@ -309,19 +309,36 @@ const AttendanceRecordPage = () => {
         setSelectedRecord(null);
     };
 
-    const formatTime = (timeString) => {
-        if (!timeString || timeString === '--:--:--') return '--:--';
+    const formatTime = (datetimeString) => {
+        if (!datetimeString || datetimeString === '--:--:--') return '--:--';
         try {
-            const date = new Date(`2000-01-01T${timeString}`);
+            const date = new Date(datetimeString);
+            return date.toLocaleString('en-US', {
+                month: 'short',
+                day: 'numeric',
+                hour: '2-digit',
+                minute: '2-digit',
+                hour12: true
+            });
+        } catch {
+            return datetimeString;
+        }
+    };
+
+    const formatTimeOnly = (datetimeString) => {
+        if (!datetimeString || datetimeString === '--:--:--') return '--:--';
+        try {
+            const date = new Date(datetimeString);
             return date.toLocaleTimeString('en-US', {
                 hour: '2-digit',
                 minute: '2-digit',
                 hour12: true
             });
         } catch {
-            return timeString;
+            return datetimeString;
         }
     };
+
 
     const getStatusColor = (status) => {
         const colors = {
@@ -370,7 +387,7 @@ const AttendanceRecordPage = () => {
     };
 
     const handleEmployeeReport = (employeeId) => {
-        const currentMonth = new Date().toISOString().slice(0, 7); // YYYY-MM format
+        const currentMonth = selectedDate.slice(0, 7); // YYYY-MM format
         fetchEmployeeMonthlyReport(employeeId, currentMonth);
         setShowEmployeeReportModal(true);
     };
@@ -678,13 +695,27 @@ const AttendanceRecordPage = () => {
                                                     <td>
                                                         <div className="d-flex align-items-center">
                                                             <IconifyIcon icon="solar:login-2-broken" className="text-success me-1" />
-                                                            {formatTime(record.check_in_time)}
+                                                            <div>
+                                                                <div className="fw-medium">{formatTime(record.check_in_time)}</div>
+                                                                {record.check_in_time && (
+                                                                    <small className="text-muted">
+                                                                        {new Date(record.check_in_time).toLocaleDateString('en-US')}
+                                                                    </small>
+                                                                )}
+                                                            </div>
                                                         </div>
                                                     </td>
                                                     <td>
                                                         <div className="d-flex align-items-center">
                                                             <IconifyIcon icon="solar:logout-2-broken" className="text-danger me-1" />
-                                                            {formatTime(record.check_out_time)}
+                                                            <div>
+                                                                <div className="fw-medium">{formatTime(record.check_out_time)}</div>
+                                                                {record.check_out_time && (
+                                                                    <small className="text-muted">
+                                                                        {new Date(record.check_out_time).toLocaleDateString('en-US')}
+                                                                    </small>
+                                                                )}
+                                                            </div>
                                                         </div>
                                                     </td>
                                                     <td>
