@@ -117,7 +117,7 @@ export const MENU_ITEMS = [{
     parentKey: 'attendance'
   }, {
     key: 'record-attendance',
-    label: 'Record Attendance',
+    label: 'Attendance Records',
     url: '/attendance/record-attendance',
     parentKey: 'attendance'
   }, {
