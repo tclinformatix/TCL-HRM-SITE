@@ -52,11 +52,6 @@ export const MENU_ITEMS = [{
     url: '/business-company/company-department-type',
     parentKey: 'business-company'
   }, {
-    key: 'company-department',
-    label: 'Company Department',
-    url: '/business-company/company-department',
-    parentKey: 'business-company'
-  }, {
     key: 'designation',
     label: 'Designation',
     url: '/business-company/designation',
@@ -77,7 +72,21 @@ export const MENU_ITEMS = [{
     url: '/business-company/holiday',
     parentKey: 'business-company'
   }]
-}, {
+}, 
+{
+  key: 'departments-and-designations',
+  label: 'Department & Designations',
+  icon: 'ri:briefcase-2-line',
+  children: [
+    {
+      key: 'manage-department',
+      label: 'Manage Department',
+      url: '/business-company/company-department',
+      parentKey: 'departments-and-designations'
+    },
+  ]
+},
+{
   key: 'employees',
   label: 'Employees',
   icon: 'ri:team-line',
