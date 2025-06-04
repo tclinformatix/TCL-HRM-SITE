@@ -2,44 +2,70 @@
 
 import PageTitle from '@/components/PageTitle';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
+import { getAllEmployees } from '@/helpers/employeeData';
+import Link from 'next/link';
 import {
     Button, Card, CardBody, CardFooter, CardHeader, CardTitle, Col, Row, Form,
     Modal, InputGroup, Alert, Badge, Tab, Tabs, Dropdown, ProgressBar,
     Table, Spinner, OverlayTrigger, Tooltip
 } from 'react-bootstrap';
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
+import dynamic from 'next/dynamic';
+
+// Dynamic import for ApexCharts to avoid SSR issues
+const Chart = dynamic(() => import('react-apexcharts'), { ssr: false });
 
 const AttendanceRecordPage = () => {
     const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || 'http://127.0.0.1:8000';
     const API_TOKEN = localStorage.getItem('access_token') || '';
 
-    // State Management
-    const [attendanceRecords, setAttendanceRecords] = useState([]);
+    // Cache refs for API data
+    const employeeDataCache = useRef(null);
+    const companiesCache = useRef(null);
+    const locationsCache = useRef({});
+    const departmentsCache = useRef({});
+    const abortControllerRef = useRef(null);
+
+    // Loading states - more granular
+    const [loadingStates, setLoadingStates] = useState({
+        initial: true,
+        employees: false,
+        companies: false,
+        attendance: false,
+        locations: false,
+        departments: false,
+        sync: false,
+        report: false,
+        export: false
+    });
+
+    // Data states
+    const [rawAttendanceRecords, setRawAttendanceRecords] = useState([]);
+    const [employeeData, setEmployeeData] = useState([]);
     const [companies, setCompanies] = useState([]);
     const [departments, setDepartments] = useState([]);
-    const [employees, setEmployees] = useState([]);
-    const [loading, setLoading] = useState(true);
-    const [syncLoading, setSyncLoading] = useState(false);
-    const [actionLoading, setActionLoading] = useState(false);
+    const [locations, setLocations] = useState([]);
 
     // Filter States
     const [selectedDate, setSelectedDate] = useState(new Date().toISOString().split('T')[0]);
     const [selectedCompany, setSelectedCompany] = useState('');
     const [selectedDepartment, setSelectedDepartment] = useState('');
-    const [selectedEmployee, setSelectedEmployee] = useState('');
+    const [selectedLocation, setSelectedLocation] = useState('');
     const [selectedStatus, setSelectedStatus] = useState('');
     const [searchTerm, setSearchTerm] = useState('');
 
     // View States
-    const [currentView, setCurrentView] = useState('daily'); // daily, weekly, monthly
     const [currentPage, setCurrentPage] = useState(1);
-    const [itemsPerPage] = useState(15);
+    const [itemsPerPage] = useState(20); // Increased for better performance
 
     // Modal States
     const [showSyncModal, setShowSyncModal] = useState(false);
     const [showStatusModal, setShowStatusModal] = useState(false);
-    const [showReportModal, setShowReportModal] = useState(false);
     const [showEmployeeReportModal, setShowEmployeeReportModal] = useState(false);
+    const [showCompanyExportModal, setShowCompanyExportModal] = useState(false);
+    const [showCompanyReportModal, setShowCompanyReportModal] = useState(false);
+    const [showNotesModal, setShowNotesModal] = useState(false);
+    const [showExportModal, setShowExportModal] = useState(false);
 
     // Form States
     const [selectedRecord, setSelectedRecord] = useState(null);
@@ -48,7 +74,8 @@ const AttendanceRecordPage = () => {
         notes: ''
     });
     const [reportData, setReportData] = useState(null);
-    const [reportLoading, setReportLoading] = useState(false);
+    const [companyReportData, setCompanyReportData] = useState(null);
+    const [selectedNotes, setSelectedNotes] = useState('');
 
     // Alert State
     const [alert, setAlert] = useState({ show: false, message: '', type: '' });
@@ -58,101 +85,212 @@ const AttendanceRecordPage = () => {
         total_records: 0,
         status_breakdown: {},
         department_breakdown: {},
+        location_breakdown: {},
         is_holiday: false,
         holiday_info: null
     });
 
-    useEffect(() => {
-        fetchInitialData();
+    // Optimized loading state setter
+    const updateLoadingState = useCallback((key, value) => {
+        setLoadingStates(prev => ({ ...prev, [key]: value }));
     }, []);
 
-    useEffect(() => {
-        if (selectedCompany && selectedDate) {
-            fetchAttendanceRecords();
-        }
-    }, [selectedDate, selectedCompany, selectedDepartment, selectedEmployee, selectedStatus]);
+    // Optimized alert function
+    const showAlert = useCallback((message, type) => {
+        setAlert({ show: true, message, type });
+        setTimeout(() => setAlert({ show: false, message: '', type: '' }), 4000);
+    }, []);
 
-    // API Functions
-    const fetchInitialData = async () => {
+    // Abort previous requests
+    const abortPreviousRequest = useCallback(() => {
+        if (abortControllerRef.current) {
+            abortControllerRef.current.abort();
+        }
+        abortControllerRef.current = new AbortController();
+        return abortControllerRef.current;
+    }, []);
+
+    // Optimized employee data fetching with caching
+    const fetchEmployeeData = useCallback(async () => {
+        if (employeeDataCache.current) {
+            setEmployeeData(employeeDataCache.current);
+            return employeeDataCache.current;
+        }
+
         try {
-            await Promise.all([
-                fetchCompanies(),
-                fetchDepartments(),
-                fetchEmployees()
-            ]);
+            updateLoadingState('employees', true);
+            const employees = await getAllEmployees();
+            employeeDataCache.current = employees;
+            setEmployeeData(employees);
+            return employees;
         } catch (error) {
-            console.error('Error fetching initial data:', error);
-            showAlert('Failed to load initial data', 'danger');
+            console.error('Error fetching employee data:', error);
+            showAlert('Failed to load employee data', 'danger');
+            return [];
+        } finally {
+            updateLoadingState('employees', false);
         }
-    };
+    }, [updateLoadingState, showAlert]);
 
-    const fetchCompanies = async () => {
+    // Optimized companies fetching with caching
+    const fetchCompanies = useCallback(async () => {
+        if (companiesCache.current) {
+            setCompanies(companiesCache.current);
+            return companiesCache.current;
+        }
+
         try {
+            updateLoadingState('companies', true);
+            const controller = abortPreviousRequest();
+
             const response = await fetch(`${API_BASE_URL}/api/business_company/company/fetch-all/`, {
                 headers: {
                     'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
                 },
+                signal: controller.signal
             });
+
             if (response.ok) {
                 const data = await response.json();
+                companiesCache.current = data;
                 setCompanies(data);
+
+                // Auto-select first company if none selected
                 if (data.length > 0 && !selectedCompany) {
                     setSelectedCompany(data[0].id.toString());
                 }
+                return data;
+            }
+            throw new Error('Failed to fetch companies');
+        } catch (error) {
+            if (error.name !== 'AbortError') {
+                console.error('Error fetching companies:', error);
+                showAlert('Failed to load companies', 'danger');
+            }
+            return [];
+        } finally {
+            updateLoadingState('companies', false);
+        }
+    }, [API_BASE_URL, API_TOKEN, selectedCompany, updateLoadingState, showAlert, abortPreviousRequest]);
+
+    // Optimized locations fetching with caching
+    const fetchLocationsByCompany = useCallback(async (companyId) => {
+        const cacheKey = companyId.toString();
+        if (locationsCache.current[cacheKey]) {
+            setLocations(locationsCache.current[cacheKey]);
+            return;
+        }
+
+        try {
+            updateLoadingState('locations', true);
+            const controller = abortPreviousRequest();
+
+            const response = await fetch(`${API_BASE_URL}/api/business_company/company-location/fetch-all/`, {
+                headers: {
+                    'Authorization': `Bearer ${API_TOKEN}`,
+                    'Content-Type': 'application/json',
+                },
+                signal: controller.signal
+            });
+
+            if (response.ok) {
+                const data = await response.json();
+                const companyLocations = data.filter(location =>
+                    location.company.toString() === companyId.toString()
+                );
+
+                locationsCache.current[cacheKey] = companyLocations;
+                setLocations(companyLocations);
             }
         } catch (error) {
-            console.error('Error fetching companies:', error);
+            if (error.name !== 'AbortError') {
+                console.error('Error fetching locations:', error);
+                setLocations([]);
+            }
+        } finally {
+            updateLoadingState('locations', false);
         }
-    };
+    }, [API_BASE_URL, API_TOKEN, updateLoadingState, abortPreviousRequest]);
 
-    const fetchDepartments = async () => {
+    // Optimized departments fetching with caching
+    const fetchDepartmentsByCompany = useCallback(async (companyId) => {
+        const cacheKey = companyId.toString();
+        if (departmentsCache.current[cacheKey]) {
+            setDepartments(departmentsCache.current[cacheKey]);
+            return;
+        }
+
         try {
+            updateLoadingState('departments', true);
+            const controller = abortPreviousRequest();
+
             const response = await fetch(`${API_BASE_URL}/api/business_company/company-department/fetch-all/`, {
                 headers: {
                     'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
                 },
+                signal: controller.signal
             });
+
             if (response.ok) {
                 const data = await response.json();
-                setDepartments(data);
+                const companyDepartments = data.filter(dept =>
+                    dept.company.toString() === companyId.toString()
+                );
+
+                departmentsCache.current[cacheKey] = companyDepartments;
+                setDepartments(companyDepartments);
             }
         } catch (error) {
-            console.error('Error fetching departments:', error);
+            if (error.name !== 'AbortError') {
+                console.error('Error fetching departments:', error);
+                setDepartments([]);
+            }
+        } finally {
+            updateLoadingState('departments', false);
         }
-    };
+    }, [API_BASE_URL, API_TOKEN, updateLoadingState, abortPreviousRequest]);
 
-    const fetchEmployees = async () => {
+    // Optimized initial data fetching
+    const fetchInitialData = useCallback(async () => {
         try {
-            const response = await fetch(`${API_BASE_URL}/api/employee/employees/fetch-all/`, {
-                headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
-                    'Content-Type': 'application/json',
-                },
-            });
-            if (response.ok) {
-                const data = await response.json();
-                setEmployees(data);
+            updateLoadingState('initial', true);
+
+            // Fetch companies and employees in parallel
+            const [companiesData, employeesData] = await Promise.all([
+                fetchCompanies(),
+                fetchEmployeeData()
+            ]);
+
+            // If we have a company selected and employee data, fetch locations and departments
+            if (companiesData.length > 0 && employeesData.length > 0) {
+                const firstCompanyId = selectedCompany || companiesData[0].id.toString();
+                await Promise.all([
+                    fetchLocationsByCompany(firstCompanyId),
+                    fetchDepartmentsByCompany(firstCompanyId)
+                ]);
             }
         } catch (error) {
-            console.error('Error fetching employees:', error);
+            console.error('Error fetching initial data:', error);
+            showAlert('Failed to load initial data', 'danger');
+        } finally {
+            updateLoadingState('initial', false);
         }
-    };
+    }, [selectedCompany, fetchCompanies, fetchEmployeeData, fetchLocationsByCompany, fetchDepartmentsByCompany, updateLoadingState, showAlert]);
 
-    const fetchAttendanceRecords = async () => {
-        if (!selectedCompany || !selectedDate) return;
+    // Optimized attendance records fetching with debouncing
+    const fetchAttendanceRecords = useCallback(async (companyId, date, employees) => {
+        if (!companyId || !date || !employees?.length) return;
 
         try {
-            setLoading(true);
+            updateLoadingState('attendance', true);
+            const controller = abortPreviousRequest();
+
             const params = new URLSearchParams({
-                date: selectedDate,
-                company_id: selectedCompany,
+                date: date,
+                company_id: companyId,
             });
-
-            if (selectedEmployee) params.append('employee_id', selectedEmployee);
-            if (selectedDepartment) params.append('department_id', selectedDepartment);
-            if (selectedStatus) params.append('status', selectedStatus);
 
             const response = await fetch(
                 `${API_BASE_URL}/api/service_attendance/attendance-records/list-by-date/?${params}`,
@@ -161,40 +299,199 @@ const AttendanceRecordPage = () => {
                         'Authorization': `Bearer ${API_TOKEN}`,
                         'Content-Type': 'application/json',
                     },
+                    signal: controller.signal
                 }
             );
 
             if (response.ok) {
                 const data = await response.json();
-                setAttendanceRecords(data.attendance_records || []);
+
+                // Optimized employee data mapping
+                const employeeMap = new Map(employees.map(emp => [emp.employee_id, emp]));
+
+                const enhancedRecords = (data.attendance_records || []).map(record => {
+                    const employee = employeeMap.get(record.employee);
+
+                    return {
+                        ...record,
+                        employee_info: employee || {},
+                        employee_name: employee?.employee_full_name || record.employee_name || 'Unknown Employee',
+                        employee_department: employee?.employee_department_name || 'Not Assigned',
+                        employee_company: employee?.employee_company_name || 'Not Assigned',
+                        employee_location: employee?.employee_working_location_name || 'Not Assigned',
+                        employee_designation: employee?.employee_designation_name || 'Not Assigned'
+                    };
+                });
+
+                setRawAttendanceRecords(enhancedRecords);
                 setSummaryData({
-                    total_records: data.summary?.total_records || 0,
+                    total_records: enhancedRecords.length,
                     status_breakdown: data.summary?.status_breakdown || {},
                     department_breakdown: data.summary?.department_breakdown || {},
+                    location_breakdown: data.summary?.location_breakdown || {},
                     is_holiday: data.is_holiday || false,
                     holiday_info: data.holiday_info || null,
                     weekday: data.weekday || '',
                     company: data.company || null
                 });
-            } else {
-                throw new Error('Failed to fetch attendance records');
             }
         } catch (error) {
-            console.error('Error fetching attendance records:', error);
-            showAlert('Failed to fetch attendance records', 'danger');
+            if (error.name !== 'AbortError') {
+                console.error('Error fetching attendance records:', error);
+                showAlert('Failed to fetch attendance records', 'danger');
+            }
         } finally {
-            setLoading(false);
+            updateLoadingState('attendance', false);
         }
-    };
+    }, [API_BASE_URL, API_TOKEN, updateLoadingState, showAlert, abortPreviousRequest]);
 
-    const syncFromBiotime = async () => {
+    // Debounced attendance fetching
+    const debouncedFetchAttendance = useMemo(() => {
+        let timeoutId;
+        return (companyId, date, employees) => {
+            clearTimeout(timeoutId);
+            timeoutId = setTimeout(() => {
+                fetchAttendanceRecords(companyId, date, employees);
+            }, 300); // 300ms debounce
+        };
+    }, [fetchAttendanceRecords]);
+
+    // Initial data loading
+    useEffect(() => {
+        fetchInitialData();
+
+        // Cleanup function
+        return () => {
+            if (abortControllerRef.current) {
+                abortControllerRef.current.abort();
+            }
+        };
+    }, []);
+
+    // Company change handler
+    useEffect(() => {
+        if (selectedCompany && !loadingStates.initial) {
+            // Reset dependent filters
+            setSelectedLocation('');
+            setSelectedDepartment('');
+
+            // Fetch company-specific data in parallel
+            Promise.all([
+                fetchLocationsByCompany(selectedCompany),
+                fetchDepartmentsByCompany(selectedCompany)
+            ]);
+        }
+    }, [selectedCompany, loadingStates.initial, fetchLocationsByCompany, fetchDepartmentsByCompany]);
+
+    // Attendance data fetching with debouncing
+    useEffect(() => {
+        if (selectedCompany && selectedDate && employeeData.length > 0 && !loadingStates.initial) {
+            debouncedFetchAttendance(selectedCompany, selectedDate, employeeData);
+        }
+    }, [selectedCompany, selectedDate, employeeData, loadingStates.initial, debouncedFetchAttendance]);
+
+    // Optimized client-side filtering with memoization
+    const filteredAndSearchedRecords = useMemo(() => {
+        if (!rawAttendanceRecords.length) return [];
+
+        let filtered = rawAttendanceRecords;
+
+        // Filter by company
+        if (selectedCompany && companies.length > 0) {
+            const selectedCompanyObj = companies.find(c => c?.id?.toString() === selectedCompany);
+            if (selectedCompanyObj?.name) {
+                filtered = filtered.filter(record =>
+                    record.employee_info?.employee_company_name === selectedCompanyObj.name
+                );
+            }
+        }
+
+        // Filter by department
+        if (selectedDepartment && departments.length > 0) {
+            const selectedDepartmentObj = departments.find(d => d?.id?.toString() === selectedDepartment);
+            if (selectedDepartmentObj?.name) {
+                filtered = filtered.filter(record =>
+                    record.employee_info?.employee_department_name === selectedDepartmentObj.name
+                );
+            }
+        }
+
+        // Filter by location
+        if (selectedLocation && locations.length > 0) {
+            const selectedLocationObj = locations.find(l => l?.id?.toString() === selectedLocation);
+            if (selectedLocationObj?.name) {
+                filtered = filtered.filter(record =>
+                    record.employee_info?.employee_working_location_name === selectedLocationObj.name
+                );
+            }
+        }
+
+        // Filter by status
+        if (selectedStatus) {
+            filtered = filtered.filter(record => record.status === selectedStatus);
+        }
+
+        // Filter by search term
+        if (searchTerm.trim()) {
+            const searchLower = searchTerm.toLowerCase().trim();
+            filtered = filtered.filter(record =>
+                record.employee_name?.toLowerCase().includes(searchLower) ||
+                record.employee?.toString().includes(searchTerm.trim())
+            );
+        }
+
+        return filtered;
+    }, [
+        rawAttendanceRecords,
+        selectedCompany,
+        selectedDepartment,
+        selectedLocation,
+        selectedStatus,
+        searchTerm,
+        companies,
+        departments,
+        locations
+    ]);
+
+    // Pagination calculations
+    const paginationData = useMemo(() => {
+        const totalPages = Math.ceil(filteredAndSearchedRecords.length / itemsPerPage);
+        const startIndex = (currentPage - 1) * itemsPerPage;
+        const endIndex = startIndex + itemsPerPage;
+        const currentRecords = filteredAndSearchedRecords.slice(startIndex, endIndex);
+
+        return { totalPages, startIndex, endIndex, currentRecords };
+    }, [filteredAndSearchedRecords, currentPage, itemsPerPage]);
+
+    // Optimized attendance statistics
+    const attendanceStats = useMemo(() => {
+        if (!filteredAndSearchedRecords.length) {
+            return { totalAttendance: 0, presentCount: 0, lateCount: 0, attendancePercentage: 0 };
+        }
+
+        const totalRecords = filteredAndSearchedRecords.length;
+        const presentCount = filteredAndSearchedRecords.filter(r => r?.status === 'present').length;
+        const lateCount = filteredAndSearchedRecords.filter(r => r?.status === 'late').length;
+        const totalAttendance = presentCount + lateCount;
+        const attendancePercentage = ((totalAttendance / totalRecords) * 100).toFixed(1);
+
+        return { totalAttendance, presentCount, lateCount, attendancePercentage };
+    }, [filteredAndSearchedRecords]);
+
+    // Reset pagination when filters change
+    useEffect(() => {
+        setCurrentPage(1);
+    }, [filteredAndSearchedRecords.length]);
+
+    // Optimized sync function
+    const syncFromBiotime = useCallback(async () => {
         if (!selectedCompany || !selectedDate) {
             showAlert('Please select company and date', 'warning');
             return;
         }
 
         try {
-            setSyncLoading(true);
+            updateLoadingState('sync', true);
             const response = await fetch(
                 `${API_BASE_URL}/api/service_attendance/attendance-records/sync-biotime/`,
                 {
@@ -217,7 +514,8 @@ const AttendanceRecordPage = () => {
                         `Sync completed! Processed: ${data.processed_count}, Errors: ${data.error_count}`,
                         'success'
                     );
-                    await fetchAttendanceRecords(); // Refresh the data
+                    // Refresh attendance data
+                    fetchAttendanceRecords(selectedCompany, selectedDate, employeeData);
                 } else {
                     showAlert(`Sync failed: ${data.error}`, 'danger');
                 }
@@ -228,19 +526,20 @@ const AttendanceRecordPage = () => {
             console.error('Error syncing from biotime:', error);
             showAlert('Failed to sync from biotime', 'danger');
         } finally {
-            setSyncLoading(false);
+            updateLoadingState('sync', false);
             setShowSyncModal(false);
         }
-    };
+    }, [selectedCompany, selectedDate, API_BASE_URL, API_TOKEN, updateLoadingState, showAlert, fetchAttendanceRecords, employeeData]);
 
-    const updateAttendanceStatus = async () => {
+    // Other optimized functions (keeping the original logic but adding performance improvements)
+    const updateAttendanceStatus = useCallback(async () => {
         if (!selectedRecord || !statusFormData.status) {
             showAlert('Please select status', 'warning');
             return;
         }
 
         try {
-            setActionLoading(true);
+            updateLoadingState('export', true);
             const response = await fetch(
                 `${API_BASE_URL}/api/service_attendance/attendance-records/${selectedRecord.id}/update-status/`,
                 {
@@ -255,7 +554,7 @@ const AttendanceRecordPage = () => {
 
             if (response.ok) {
                 showAlert('Status updated successfully', 'success');
-                await fetchAttendanceRecords(); // Refresh the data
+                fetchAttendanceRecords(selectedCompany, selectedDate, employeeData);
                 setShowStatusModal(false);
                 resetStatusForm();
             } else if (response.status === 423) {
@@ -267,49 +566,17 @@ const AttendanceRecordPage = () => {
             console.error('Error updating status:', error);
             showAlert('Failed to update status', 'danger');
         } finally {
-            setActionLoading(false);
+            updateLoadingState('export', false);
         }
-    };
+    }, [selectedRecord, statusFormData, API_BASE_URL, API_TOKEN, updateLoadingState, showAlert, fetchAttendanceRecords, selectedCompany, selectedDate, employeeData]);
 
-    const fetchEmployeeMonthlyReport = async (employeeId, month) => {
-        try {
-            setReportLoading(true);
-            const response = await fetch(
-                `${API_BASE_URL}/api/service_attendance/attendance-records/employee-monthly-report/?employee_id=${employeeId}&month=${month}`,
-                {
-                    headers: {
-                        'Authorization': `Bearer ${API_TOKEN}`,
-                        'Content-Type': 'application/json',
-                    },
-                }
-            );
-
-            if (response.ok) {
-                const data = await response.json();
-                setReportData(data);
-            } else {
-                throw new Error('Failed to fetch report');
-            }
-        } catch (error) {
-            console.error('Error fetching monthly report:', error);
-            showAlert('Failed to fetch monthly report', 'danger');
-        } finally {
-            setReportLoading(false);
-        }
-    };
-
-    // Helper Functions
-    const showAlert = (message, type) => {
-        setAlert({ show: true, message, type });
-        setTimeout(() => setAlert({ show: false, message: '', type: '' }), 5000);
-    };
-
-    const resetStatusForm = () => {
+    // Utility functions
+    const resetStatusForm = useCallback(() => {
         setStatusFormData({ status: '', notes: '' });
         setSelectedRecord(null);
-    };
+    }, []);
 
-    const formatTime = (datetimeString) => {
+    const formatTime = useCallback((datetimeString) => {
         if (!datetimeString || datetimeString === '--:--:--') return '--:--';
         try {
             const date = new Date(datetimeString);
@@ -323,85 +590,49 @@ const AttendanceRecordPage = () => {
         } catch {
             return datetimeString;
         }
-    };
+    }, []);
 
-    const formatTimeOnly = (datetimeString) => {
-        if (!datetimeString || datetimeString === '--:--:--') return '--:--';
-        try {
-            const date = new Date(datetimeString);
-            return date.toLocaleTimeString('en-US', {
-                hour: '2-digit',
-                minute: '2-digit',
-                hour12: true
-            });
-        } catch {
-            return datetimeString;
-        }
-    };
-
-
-    const getStatusColor = (status) => {
+    const getStatusColor = useCallback((status) => {
+        if (!status) return 'light';
         const colors = {
             'present': 'success',
             'absent': 'danger',
             'late': 'warning',
             'half day': 'info',
-            'on leave': 'secondary'
+            'on leave': 'secondary',
+            'holiday': 'primary',
+            'weekend': 'dark',
+            'no_record': 'light'
         };
-        return colors[status] || 'light';
-    };
+        return colors[status.toLowerCase()] || 'light';
+    }, []);
 
-    const calculateAttendancePercentage = () => {
-        const totalRecords = attendanceRecords.length;
-        if (totalRecords === 0) return 0;
-
-        const presentCount = attendanceRecords.filter(
-            record => record.status === 'present' || record.status === 'late'
-        ).length;
-
-        return ((presentCount / totalRecords) * 100).toFixed(1);
-    };
-
-    // Filter and Pagination Logic
-    const filteredRecords = useMemo(() => {
-        return attendanceRecords.filter(record => {
-            const matchesSearch = searchTerm === '' ||
-                record.employee_name.toLowerCase().includes(searchTerm.toLowerCase());
-            return matchesSearch;
-        });
-    }, [attendanceRecords, searchTerm]);
-
-    const totalPages = Math.ceil(filteredRecords.length / itemsPerPage);
-    const startIndex = (currentPage - 1) * itemsPerPage;
-    const endIndex = startIndex + itemsPerPage;
-    const currentRecords = filteredRecords.slice(startIndex, endIndex);
-
-    // Modal Handlers
-    const handleStatusUpdate = (record) => {
+    // Event handlers
+    const handleStatusUpdate = useCallback((record) => {
         setSelectedRecord(record);
         setStatusFormData({
             status: record.status,
             notes: ''
         });
         setShowStatusModal(true);
-    };
+    }, []);
 
-    const handleEmployeeReport = (employeeId) => {
-        const currentMonth = selectedDate.slice(0, 7); // YYYY-MM format
-        fetchEmployeeMonthlyReport(employeeId, currentMonth);
-        setShowEmployeeReportModal(true);
-    };
+    const handleNotesView = useCallback((notes) => {
+        setSelectedNotes(notes || 'No notes available');
+        setShowNotesModal(true);
+    }, []);
 
-    // Status choices for the dropdown
-    const statusChoices = [
+    // Status choices
+    const statusChoices = useMemo(() => [
         { value: 'present', label: 'Present' },
         { value: 'absent', label: 'Absent' },
         { value: 'late', label: 'Late' },
         { value: 'half day', label: 'Half Day' },
         { value: 'on leave', label: 'On Leave' }
-    ];
+    ], []);
 
-    if (loading && !selectedCompany) {
+    // Show loading screen for initial load
+    if (loadingStates.initial) {
         return (
             <>
                 <PageTitle subName="Attendance Management" title="Attendance Records" />
@@ -410,7 +641,24 @@ const AttendanceRecordPage = () => {
                         <Card>
                             <CardBody className="text-center py-5">
                                 <Spinner animation="border" variant="primary" />
-                                <p className="mt-2">Loading attendance records...</p>
+                                <p className="mt-3">Loading system data...</p>
+                                <div className="d-flex justify-content-center gap-3 mt-3">
+                                    <Badge bg={loadingStates.companies ? 'primary' : 'success'}>
+                                        Companies {loadingStates.companies ? '...' : '✓'}
+                                    </Badge>
+                                    <Badge bg={loadingStates.employees ? 'primary' : 'success'}>
+                                        Employees {loadingStates.employees ? '...' : '✓'}
+                                    </Badge>
+                                    <Badge bg={loadingStates.locations ? 'primary' : 'success'}>
+                                        Locations {loadingStates.locations ? '...' : '✓'}
+                                    </Badge>
+                                    <Badge bg={loadingStates.departments ? 'primary' : 'success'}>
+                                        Departments {loadingStates.departments ? '...' : '✓'}
+                                    </Badge>
+                                </div>
+                                <small className="text-muted d-block mt-2">
+                                    Please wait while we load your data...
+                                </small>
                             </CardBody>
                         </Card>
                     </Col>
@@ -452,6 +700,22 @@ const AttendanceRecordPage = () => {
                     </Card>
                 </Col>
                 <Col xl={3} md={6}>
+                    <Card className="bg-info bg-opacity-10 border-info">
+                        <CardBody>
+                            <div className="d-flex align-items-center">
+                                <div className="avatar-sm bg-info rounded-circle d-flex align-items-center justify-content-center me-3">
+                                    <IconifyIcon icon="solar:clock-circle-broken" className="text-white fs-18" />
+                                </div>
+                                <div>
+                                    <h4 className="mb-0">{attendanceStats.totalAttendance}</h4>
+                                    <p className="text-muted mb-0">Total Attendance</p>
+                                    <small className="text-success fw-bold">({attendanceStats.attendancePercentage}% rate)</small>
+                                </div>
+                            </div>
+                        </CardBody>
+                    </Card>
+                </Col>
+                <Col xl={3} md={6}>
                     <Card className="bg-success bg-opacity-10 border-success">
                         <CardBody>
                             <div className="d-flex align-items-center">
@@ -459,7 +723,7 @@ const AttendanceRecordPage = () => {
                                     <IconifyIcon icon="solar:check-circle-broken" className="text-white fs-18" />
                                 </div>
                                 <div>
-                                    <h4 className="mb-0">{summaryData.status_breakdown?.present?.count || 0}</h4>
+                                    <h4 className="mb-0">{attendanceStats.presentCount}</h4>
                                     <p className="text-muted mb-0">Present</p>
                                 </div>
                             </div>
@@ -467,30 +731,15 @@ const AttendanceRecordPage = () => {
                     </Card>
                 </Col>
                 <Col xl={3} md={6}>
-                    <Card className="bg-danger bg-opacity-10 border-danger">
+                    <Card className="bg-warning bg-opacity-10 border-warning">
                         <CardBody>
                             <div className="d-flex align-items-center">
-                                <div className="avatar-sm bg-danger rounded-circle d-flex align-items-center justify-content-center me-3">
-                                    <IconifyIcon icon="solar:close-circle-broken" className="text-white fs-18" />
+                                <div className="avatar-sm bg-warning rounded-circle d-flex align-items-center justify-content-center me-3">
+                                    <IconifyIcon icon="solar:clock-broken" className="text-white fs-18" />
                                 </div>
                                 <div>
-                                    <h4 className="mb-0">{summaryData.status_breakdown?.absent?.count || 0}</h4>
-                                    <p className="text-muted mb-0">Absent</p>
-                                </div>
-                            </div>
-                        </CardBody>
-                    </Card>
-                </Col>
-                <Col xl={3} md={6}>
-                    <Card className="bg-info bg-opacity-10 border-info">
-                        <CardBody>
-                            <div className="d-flex align-items-center">
-                                <div className="avatar-sm bg-info rounded-circle d-flex align-items-center justify-content-center me-3">
-                                    <IconifyIcon icon="solar:chart-2-broken" className="text-white fs-18" />
-                                </div>
-                                <div>
-                                    <h4 className="mb-0">{calculateAttendancePercentage()}%</h4>
-                                    <p className="text-muted mb-0">Attendance Rate</p>
+                                    <h4 className="mb-0">{attendanceStats.lateCount}</h4>
+                                    <p className="text-muted mb-0">Late</p>
                                 </div>
                             </div>
                         </CardBody>
@@ -506,6 +755,9 @@ const AttendanceRecordPage = () => {
                             <div className="d-flex justify-content-between align-items-center mb-3">
                                 <CardTitle as={'h4'} className="mb-0">
                                     Attendance Records
+                                    {loadingStates.attendance && (
+                                        <Spinner animation="border" size="sm" className="ms-2" />
+                                    )}
                                     {summaryData.is_holiday && (
                                         <Badge bg="warning" className="ms-2">
                                             {summaryData.holiday_info?.name || 'Holiday'}
@@ -519,21 +771,35 @@ const AttendanceRecordPage = () => {
                                 </CardTitle>
                                 <div className="d-flex gap-2">
                                     <Button
+                                        variant="outline-success"
+                                        size="sm"
+                                        as={Link}
+                                        href="/attendance/manual-attendance"
+                                    >
+                                        <IconifyIcon icon="solar:user-plus-broken" className="me-1" />
+                                        Manual Attendance
+                                    </Button>
+                                    <Button
                                         variant="outline-info"
                                         size="sm"
                                         onClick={() => setShowSyncModal(true)}
-                                        disabled={!selectedCompany || !selectedDate}
+                                        disabled={!selectedCompany || !selectedDate || !employeeData.length || loadingStates.sync}
                                     >
-                                        <IconifyIcon icon="solar:refresh-broken" className="me-1" />
+                                        {loadingStates.sync ? (
+                                            <Spinner animation="border" size="sm" className="me-1" />
+                                        ) : (
+                                            <IconifyIcon icon="solar:refresh-broken" className="me-1" />
+                                        )}
                                         Sync BioTime
                                     </Button>
                                     <Button
-                                        variant="outline-primary"
+                                        variant="outline-secondary"
                                         size="sm"
-                                        onClick={() => window.print()}
+                                        onClick={() => setShowExportModal(true)}
+                                        disabled={!selectedCompany || !selectedDate || !employeeData.length || !filteredAndSearchedRecords.length}
                                     >
-                                        <IconifyIcon icon="solar:printer-broken" className="me-1" />
-                                        Print
+                                        <IconifyIcon icon="solar:document-text-broken" className="me-1" />
+                                        Export
                                     </Button>
                                 </div>
                             </div>
@@ -548,15 +814,20 @@ const AttendanceRecordPage = () => {
                                             value={selectedDate}
                                             onChange={(e) => setSelectedDate(e.target.value)}
                                             max={new Date().toISOString().split('T')[0]}
+                                            disabled={loadingStates.attendance}
                                         />
                                     </Form.Group>
                                 </Col>
                                 <Col md={2}>
                                     <Form.Group>
-                                        <Form.Label className="small">Company</Form.Label>
+                                        <Form.Label className="small">
+                                            Company <span className="text-danger">*</span>
+                                            {loadingStates.companies && <Spinner animation="border" size="sm" className="ms-1" />}
+                                        </Form.Label>
                                         <Form.Select
                                             value={selectedCompany}
                                             onChange={(e) => setSelectedCompany(e.target.value)}
+                                            disabled={loadingStates.companies}
                                         >
                                             <option value="">Select Company</option>
                                             {companies.map(company => (
@@ -569,15 +840,19 @@ const AttendanceRecordPage = () => {
                                 </Col>
                                 <Col md={2}>
                                     <Form.Group>
-                                        <Form.Label className="small">Department</Form.Label>
+                                        <Form.Label className="small">
+                                            Location
+                                            {loadingStates.locations && <Spinner animation="border" size="sm" className="ms-1" />}
+                                        </Form.Label>
                                         <Form.Select
-                                            value={selectedDepartment}
-                                            onChange={(e) => setSelectedDepartment(e.target.value)}
+                                            value={selectedLocation}
+                                            onChange={(e) => setSelectedLocation(e.target.value)}
+                                            disabled={!selectedCompany || loadingStates.locations}
                                         >
-                                            <option value="">All Departments</option>
-                                            {departments.map(dept => (
-                                                <option key={dept.id} value={dept.id}>
-                                                    {dept.name}
+                                            <option value="">All Locations</option>
+                                            {locations.map(location => (
+                                                <option key={location.id} value={location.id}>
+                                                    {location.name} - {location.address_line1}
                                                 </option>
                                             ))}
                                         </Form.Select>
@@ -585,15 +860,19 @@ const AttendanceRecordPage = () => {
                                 </Col>
                                 <Col md={2}>
                                     <Form.Group>
-                                        <Form.Label className="small">Employee</Form.Label>
+                                        <Form.Label className="small">
+                                            Department
+                                            {loadingStates.departments && <Spinner animation="border" size="sm" className="ms-1" />}
+                                        </Form.Label>
                                         <Form.Select
-                                            value={selectedEmployee}
-                                            onChange={(e) => setSelectedEmployee(e.target.value)}
+                                            value={selectedDepartment}
+                                            onChange={(e) => setSelectedDepartment(e.target.value)}
+                                            disabled={!selectedCompany || loadingStates.departments}
                                         >
-                                            <option value="">All Employees</option>
-                                            {employees.map(emp => (
-                                                <option key={emp.employee_id} value={emp.employee_id}>
-                                                    {emp.employee_first_name} {emp.employee_last_name}
+                                            <option value="">All Departments</option>
+                                            {departments.map(dept => (
+                                                <option key={dept.id} value={dept.id}>
+                                                    {dept.name}
                                                 </option>
                                             ))}
                                         </Form.Select>
@@ -624,7 +903,7 @@ const AttendanceRecordPage = () => {
                                             </InputGroup.Text>
                                             <Form.Control
                                                 type="text"
-                                                placeholder="Search employee..."
+                                                placeholder="Name or ID..."
                                                 value={searchTerm}
                                                 onChange={(e) => setSearchTerm(e.target.value)}
                                             />
@@ -632,20 +911,43 @@ const AttendanceRecordPage = () => {
                                     </Form.Group>
                                 </Col>
                             </Row>
+
+                            {/* Filter Summary */}
+                            {selectedCompany && (
+                                <div className="mt-3">
+                                    <small className="text-muted">
+                                        <strong>Active Filters:</strong> Company: {companies.find(c => c?.id?.toString() === selectedCompany)?.name || 'Unknown'}
+                                        {selectedLocation && <span> • Location: {locations.find(l => l?.id?.toString() === selectedLocation)?.name || 'Unknown'}</span>}
+                                        {selectedDepartment && <span> • Department: {departments.find(d => d?.id?.toString() === selectedDepartment)?.name || 'Unknown'}</span>}
+                                        {selectedStatus && <span> • Status: {statusChoices.find(s => s?.value === selectedStatus)?.label || selectedStatus}</span>}
+                                        {searchTerm && <span> • Search: "{searchTerm}"</span>}
+                                        <span> • Showing {filteredAndSearchedRecords.length} record{filteredAndSearchedRecords.length !== 1 ? 's' : ''}</span>
+                                    </small>
+                                </div>
+                            )}
                         </CardHeader>
 
                         <CardBody className="p-0">
-                            {loading ? (
+                            {!selectedCompany ? (
+                                <div className="text-center py-5">
+                                    <IconifyIcon icon="solar:buildings-broken" className="fs-48 text-primary mb-3" />
+                                    <h5 className="text-primary">Select Company to Begin</h5>
+                                    <p className="text-muted mb-3">
+                                        Please select a company from the filter above to view attendance records.
+                                    </p>
+                                </div>
+                            ) : loadingStates.attendance ? (
                                 <div className="text-center py-5">
                                     <Spinner animation="border" variant="primary" />
                                     <p className="mt-2">Loading attendance records...</p>
+                                    <small className="text-muted">This may take a moment for large datasets</small>
                                 </div>
-                            ) : currentRecords.length === 0 ? (
+                            ) : !paginationData.currentRecords.length ? (
                                 <div className="text-center py-5">
                                     <IconifyIcon icon="solar:document-broken" className="fs-48 text-muted mb-3" />
                                     <h5 className="text-muted">No Attendance Records Found</h5>
                                     <p className="text-muted mb-3">
-                                        {filteredRecords.length === 0 && attendanceRecords.length > 0
+                                        {filteredAndSearchedRecords.length === 0 && rawAttendanceRecords.length > 0
                                             ? "Try adjusting your search criteria"
                                             : "No records found for the selected date and filters"
                                         }
@@ -667,19 +969,19 @@ const AttendanceRecordPage = () => {
                                             <tr>
                                                 <th style={{ width: '50px' }}>#</th>
                                                 <th>Employee</th>
+                                                <th>Department & Location</th>
                                                 <th>Check In</th>
                                                 <th>Check Out</th>
                                                 <th>Work Hours</th>
-                                                <th>Overtime</th>
                                                 <th>Status</th>
-                                                <th>Location</th>
+                                                <th>Notes</th>
                                                 <th>Actions</th>
                                             </tr>
                                         </thead>
                                         <tbody>
-                                            {currentRecords.map((record, idx) => (
-                                                <tr key={record.id}>
-                                                    <td>{startIndex + idx + 1}</td>
+                                            {paginationData.currentRecords.map((record, idx) => (
+                                                <tr key={record.id || idx}>
+                                                    <td>{paginationData.startIndex + idx + 1}</td>
                                                     <td>
                                                         <div className="d-flex align-items-center">
                                                             <div className="avatar-sm bg-light rounded-circle d-flex align-items-center justify-content-center me-2">
@@ -693,29 +995,25 @@ const AttendanceRecordPage = () => {
                                                         </div>
                                                     </td>
                                                     <td>
+                                                        <div>
+                                                            <div className="fw-medium text-primary">
+                                                                {record.employee_department}
+                                                            </div>
+                                                            <small className="text-muted">
+                                                                {record.employee_location}
+                                                            </small>
+                                                        </div>
+                                                    </td>
+                                                    <td>
                                                         <div className="d-flex align-items-center">
                                                             <IconifyIcon icon="solar:login-2-broken" className="text-success me-1" />
-                                                            <div>
-                                                                <div className="fw-medium">{formatTime(record.check_in_time)}</div>
-                                                                {record.check_in_time && (
-                                                                    <small className="text-muted">
-                                                                        {new Date(record.check_in_time).toLocaleDateString('en-US')}
-                                                                    </small>
-                                                                )}
-                                                            </div>
+                                                            <span className="fw-medium">{formatTime(record.check_in_time)}</span>
                                                         </div>
                                                     </td>
                                                     <td>
                                                         <div className="d-flex align-items-center">
                                                             <IconifyIcon icon="solar:logout-2-broken" className="text-danger me-1" />
-                                                            <div>
-                                                                <div className="fw-medium">{formatTime(record.check_out_time)}</div>
-                                                                {record.check_out_time && (
-                                                                    <small className="text-muted">
-                                                                        {new Date(record.check_out_time).toLocaleDateString('en-US')}
-                                                                    </small>
-                                                                )}
-                                                            </div>
+                                                            <span className="fw-medium">{formatTime(record.check_out_time)}</span>
                                                         </div>
                                                     </td>
                                                     <td>
@@ -724,13 +1022,8 @@ const AttendanceRecordPage = () => {
                                                         </Badge>
                                                     </td>
                                                     <td>
-                                                        <Badge bg="warning" className="fs-12">
-                                                            {record.overtime_hours ? `${parseFloat(record.overtime_hours).toFixed(1)}h` : '--'}
-                                                        </Badge>
-                                                    </td>
-                                                    <td>
                                                         <Badge bg={getStatusColor(record.status)} className="fs-12">
-                                                            {record.status}
+                                                            {record.status || 'No Status'}
                                                         </Badge>
                                                         {record.is_locked && (
                                                             <IconifyIcon
@@ -741,39 +1034,45 @@ const AttendanceRecordPage = () => {
                                                         )}
                                                     </td>
                                                     <td>
-                                                        <small className="text-muted">
-                                                            In: {record.check_in_location}<br />
-                                                            Out: {record.check_out_location}
-                                                        </small>
+                                                        <div style={{ maxWidth: '150px' }}>
+                                                            {record.notes ? (
+                                                                <div>
+                                                                    <small className="text-muted">
+                                                                        {record.notes.length > 30
+                                                                            ? `${record.notes.substring(0, 30)}...`
+                                                                            : record.notes
+                                                                        }
+                                                                    </small>
+                                                                    {record.notes.length > 30 && (
+                                                                        <Button
+                                                                            variant="link"
+                                                                            size="sm"
+                                                                            className="p-0 ms-1 text-decoration-none"
+                                                                            onClick={() => handleNotesView(record.notes)}
+                                                                        >
+                                                                            <small>View More</small>
+                                                                        </Button>
+                                                                    )}
+                                                                </div>
+                                                            ) : (
+                                                                <small className="text-muted">No notes</small>
+                                                            )}
+                                                        </div>
                                                     </td>
                                                     <td>
-                                                        <div className="d-flex gap-1">
-                                                            <OverlayTrigger
-                                                                placement="top"
-                                                                overlay={<Tooltip>Update Status</Tooltip>}
+                                                        <OverlayTrigger
+                                                            placement="top"
+                                                            overlay={<Tooltip>Update Status</Tooltip>}
+                                                        >
+                                                            <Button
+                                                                variant="soft-primary"
+                                                                size="sm"
+                                                                onClick={() => handleStatusUpdate(record)}
+                                                                disabled={record.is_locked || loadingStates.export}
                                                             >
-                                                                <Button
-                                                                    variant="soft-primary"
-                                                                    size="sm"
-                                                                    onClick={() => handleStatusUpdate(record)}
-                                                                    disabled={record.is_locked}
-                                                                >
-                                                                    <IconifyIcon icon="solar:pen-2-broken" className="fs-16" />
-                                                                </Button>
-                                                            </OverlayTrigger>
-                                                            <OverlayTrigger
-                                                                placement="top"
-                                                                overlay={<Tooltip>Employee Report</Tooltip>}
-                                                            >
-                                                                <Button
-                                                                    variant="soft-info"
-                                                                    size="sm"
-                                                                    onClick={() => handleEmployeeReport(record.employee)}
-                                                                >
-                                                                    <IconifyIcon icon="solar:document-text-broken" className="fs-16" />
-                                                                </Button>
-                                                            </OverlayTrigger>
-                                                        </div>
+                                                                <IconifyIcon icon="solar:pen-2-broken" className="fs-16" />
+                                                            </Button>
+                                                        </OverlayTrigger>
                                                     </td>
                                                 </tr>
                                             ))}
@@ -784,11 +1083,11 @@ const AttendanceRecordPage = () => {
                         </CardBody>
 
                         {/* Pagination */}
-                        {totalPages > 1 && (
+                        {paginationData.totalPages > 1 && (
                             <CardFooter>
                                 <div className="d-flex justify-content-between align-items-center">
                                     <div className="text-muted">
-                                        Showing {startIndex + 1} to {Math.min(endIndex, filteredRecords.length)} of {filteredRecords.length} records
+                                        Showing {paginationData.startIndex + 1} to {Math.min(paginationData.endIndex, filteredAndSearchedRecords.length)} of {filteredAndSearchedRecords.length} records
                                     </div>
                                     <nav>
                                         <ul className="pagination justify-content-end mb-0">
@@ -803,14 +1102,14 @@ const AttendanceRecordPage = () => {
                                                 </Button>
                                             </li>
 
-                                            {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
+                                            {Array.from({ length: Math.min(5, paginationData.totalPages) }, (_, i) => {
                                                 let pageNum;
-                                                if (totalPages <= 5) {
+                                                if (paginationData.totalPages <= 5) {
                                                     pageNum = i + 1;
                                                 } else if (currentPage <= 3) {
                                                     pageNum = i + 1;
-                                                } else if (currentPage >= totalPages - 2) {
-                                                    pageNum = totalPages - 4 + i;
+                                                } else if (currentPage >= paginationData.totalPages - 2) {
+                                                    pageNum = paginationData.totalPages - 4 + i;
                                                 } else {
                                                     pageNum = currentPage - 2 + i;
                                                 }
@@ -828,12 +1127,12 @@ const AttendanceRecordPage = () => {
                                                 );
                                             })}
 
-                                            <li className={`page-item ${currentPage === totalPages ? 'disabled' : ''}`}>
+                                            <li className={`page-item ${currentPage === paginationData.totalPages ? 'disabled' : ''}`}>
                                                 <Button
                                                     className="page-link"
                                                     variant="link"
                                                     onClick={() => setCurrentPage(currentPage + 1)}
-                                                    disabled={currentPage === totalPages}
+                                                    disabled={currentPage === paginationData.totalPages}
                                                 >
                                                     Next
                                                 </Button>
@@ -846,6 +1145,55 @@ const AttendanceRecordPage = () => {
                     </Card>
                 </Col>
             </Row>
+
+            {/* Export Modal */}
+            <Modal show={showExportModal} onHide={() => setShowExportModal(false)} centered>
+                <Modal.Header closeButton>
+                    <Modal.Title>
+                        <IconifyIcon icon="solar:download-broken" className="me-2" />
+                        Export Attendance Data
+                    </Modal.Title>
+                </Modal.Header>
+                <Modal.Body>
+                    <div className="text-center">
+                        <IconifyIcon icon="solar:file-export-broken" className="fs-48 text-primary mb-3" />
+                        <h5>Choose Export Format</h5>
+                        <p className="text-muted mb-4">
+                            Export {filteredAndSearchedRecords.length} attendance records for {new Date(selectedDate).toLocaleDateString('en-US', {
+                                weekday: 'long',
+                                year: 'numeric',
+                                month: 'long',
+                                day: 'numeric'
+                            })}
+                        </p>
+                        <div className="d-grid gap-3">
+                            <Button
+                                variant="outline-danger"
+                                size="lg"
+                                disabled={loadingStates.export}
+                                className="d-flex align-items-center justify-content-center"
+                            >
+                                <IconifyIcon icon="solar:file-pdf-broken" className="me-2 fs-20" />
+                                {loadingStates.export ? 'Generating PDF...' : 'Export as PDF'}
+                            </Button>
+                            <Button
+                                variant="outline-success"
+                                size="lg"
+                                disabled={loadingStates.export}
+                                className="d-flex align-items-center justify-content-center"
+                            >
+                                <IconifyIcon icon="solar:file-excel-broken" className="me-2 fs-20" />
+                                {loadingStates.export ? 'Generating Excel...' : 'Export as Excel'}
+                            </Button>
+                        </div>
+                    </div>
+                </Modal.Body>
+                <Modal.Footer>
+                    <Button variant="secondary" onClick={() => setShowExportModal(false)}>
+                        Cancel
+                    </Button>
+                </Modal.Footer>
+            </Modal>
 
             {/* Sync BioTime Modal */}
             <Modal show={showSyncModal} onHide={() => setShowSyncModal(false)} centered>
@@ -879,7 +1227,7 @@ const AttendanceRecordPage = () => {
                                     <strong>Company:</strong>
                                 </div>
                                 <div className="col-6">
-                                    {companies.find(c => c.id.toString() === selectedCompany)?.name || 'Unknown'}
+                                    {companies.find(c => c?.id?.toString() === selectedCompany)?.name || 'Unknown Company'}
                                 </div>
                             </div>
                         </div>
@@ -898,9 +1246,9 @@ const AttendanceRecordPage = () => {
                     <Button
                         variant="primary"
                         onClick={syncFromBiotime}
-                        disabled={syncLoading}
+                        disabled={loadingStates.sync}
                     >
-                        {syncLoading ? (
+                        {loadingStates.sync ? (
                             <>
                                 <Spinner animation="border" size="sm" className="me-2" />
                                 Syncing...
@@ -911,6 +1259,30 @@ const AttendanceRecordPage = () => {
                                 Start Sync
                             </>
                         )}
+                    </Button>
+                </Modal.Footer>
+            </Modal>
+
+            {/* Notes Modal */}
+            <Modal show={showNotesModal} onHide={() => setShowNotesModal(false)} centered>
+                <Modal.Header closeButton>
+                    <Modal.Title>
+                        <IconifyIcon icon="solar:notes-broken" className="me-2" />
+                        Attendance Notes
+                    </Modal.Title>
+                </Modal.Header>
+                <Modal.Body>
+                    <div className="p-3">
+                        <div className="border rounded p-3 bg-light">
+                            <pre className="mb-0" style={{ whiteSpace: 'pre-wrap', fontFamily: 'inherit' }}>
+                                {selectedNotes}
+                            </pre>
+                        </div>
+                    </div>
+                </Modal.Body>
+                <Modal.Footer>
+                    <Button variant="secondary" onClick={() => setShowNotesModal(false)}>
+                        Close
                     </Button>
                 </Modal.Footer>
             </Modal>
@@ -1006,9 +1378,9 @@ const AttendanceRecordPage = () => {
                     <Button
                         variant="primary"
                         onClick={updateAttendanceStatus}
-                        disabled={actionLoading || !statusFormData.status}
+                        disabled={loadingStates.export || !statusFormData.status}
                     >
-                        {actionLoading ? (
+                        {loadingStates.export ? (
                             <>
                                 <Spinner animation="border" size="sm" className="me-2" />
                                 Updating...
@@ -1020,134 +1392,6 @@ const AttendanceRecordPage = () => {
                             </>
                         )}
                     </Button>
-                </Modal.Footer>
-            </Modal>
-
-            {/* Employee Report Modal */}
-            <Modal show={showEmployeeReportModal} onHide={() => setShowEmployeeReportModal(false)} size="xl" centered>
-                <Modal.Header closeButton>
-                    <Modal.Title>
-                        <IconifyIcon icon="solar:document-text-broken" className="me-2" />
-                        Employee Monthly Report
-                    </Modal.Title>
-                </Modal.Header>
-                <Modal.Body style={{ maxHeight: '70vh', overflowY: 'auto' }}>
-                    {reportLoading ? (
-                        <div className="text-center py-5">
-                            <Spinner animation="border" variant="primary" />
-                            <p className="mt-2">Loading report...</p>
-                        </div>
-                    ) : reportData ? (
-                        <div>
-                            {/* Employee Info */}
-                            <div className="mb-4">
-                                <div className="row">
-                                    <div className="col-md-6">
-                                        <h5>{reportData.employee_info.full_name}</h5>
-                                        <p className="text-muted mb-1">ID: {reportData.employee_info.employee_id}</p>
-                                        <p className="text-muted mb-1">Department: {reportData.employee_info.department}</p>
-                                        <p className="text-muted">Company: {reportData.employee_info.company}</p>
-                                    </div>
-                                    <div className="col-md-6">
-                                        <div className="bg-light rounded p-3">
-                                            <h6>Report Period</h6>
-                                            <p className="mb-1">Month: {reportData.report_period.month}</p>
-                                            <p className="mb-1">Working Days: {reportData.report_period.working_days}</p>
-                                            <p className="mb-0">Attendance: {reportData.summary.attendance_percentage}</p>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-
-                            {/* Summary Stats */}
-                            <div className="row mb-4">
-                                <div className="col-md-3">
-                                    <div className="text-center p-3 bg-success bg-opacity-10 rounded">
-                                        <h4 className="text-success mb-1">{reportData.summary.present_days}</h4>
-                                        <small className="text-muted">Present Days</small>
-                                    </div>
-                                </div>
-                                <div className="col-md-3">
-                                    <div className="text-center p-3 bg-danger bg-opacity-10 rounded">
-                                        <h4 className="text-danger mb-1">{reportData.summary.absent_days}</h4>
-                                        <small className="text-muted">Absent Days</small>
-                                    </div>
-                                </div>
-                                <div className="col-md-3">
-                                    <div className="text-center p-3 bg-warning bg-opacity-10 rounded">
-                                        <h4 className="text-warning mb-1">{reportData.summary.late_days}</h4>
-                                        <small className="text-muted">Late Days</small>
-                                    </div>
-                                </div>
-                                <div className="col-md-3">
-                                    <div className="text-center p-3 bg-info bg-opacity-10 rounded">
-                                        <h4 className="text-info mb-1">{reportData.time_summary.total_worked_hours}h</h4>
-                                        <small className="text-muted">Total Hours</small>
-                                    </div>
-                                </div>
-                            </div>
-
-                            {/* Detailed Records Table */}
-                            <div className="table-responsive">
-                                <Table size="sm" striped>
-                                    <thead>
-                                        <tr>
-                                            <th>Date</th>
-                                            <th>Day</th>
-                                            <th>Check In</th>
-                                            <th>Check Out</th>
-                                            <th>Hours</th>
-                                            <th>Status</th>
-                                            <th>Notes</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        {reportData.detailed_attendance.map((record, idx) => (
-                                            <tr key={idx} className={record.is_non_working_day ? 'table-secondary' : ''}>
-                                                <td>{record.date}</td>
-                                                <td>{record.weekday}</td>
-                                                <td>{record.clock_in}</td>
-                                                <td>{record.clock_out}</td>
-                                                <td>{record.total_worked_hours}h</td>
-                                                <td>
-                                                    <Badge bg={getStatusColor(record.status)} className="fs-11">
-                                                        {record.status}
-                                                    </Badge>
-                                                </td>
-                                                <td>
-                                                    <small className="text-muted">
-                                                        {record.notes.length > 30
-                                                            ? `${record.notes.substring(0, 30)}...`
-                                                            : record.notes
-                                                        }
-                                                    </small>
-                                                </td>
-                                            </tr>
-                                        ))}
-                                    </tbody>
-                                </Table>
-                            </div>
-                        </div>
-                    ) : (
-                        <div className="text-center py-5">
-                            <IconifyIcon icon="solar:document-broken" className="fs-48 text-muted mb-3" />
-                            <h5 className="text-muted">No Report Data</h5>
-                        </div>
-                    )}
-                </Modal.Body>
-                <Modal.Footer>
-                    <Button variant="secondary" onClick={() => {
-                        setShowEmployeeReportModal(false);
-                        setReportData(null);
-                    }}>
-                        Close
-                    </Button>
-                    {reportData && (
-                        <Button variant="primary" onClick={() => window.print()}>
-                            <IconifyIcon icon="solar:printer-broken" className="me-1" />
-                            Print Report
-                        </Button>
-                    )}
                 </Modal.Footer>
             </Modal>
         </>
