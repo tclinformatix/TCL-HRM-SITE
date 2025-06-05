@@ -426,6 +426,23 @@ const AttendanceRegularizationPage = () => {
         }
     };
 
+    const format12Time = (timeString) => {
+        if (!timeString) return '--';
+        try {
+            // Create a date object with today's date and the provided time
+            const today = new Date().toISOString().split('T')[0]; // Get today's date in YYYY-MM-DD format
+            const dateTime = new Date(`${today}T${timeString}`);
+
+            return dateTime.toLocaleTimeString('en-US', {
+                hour: 'numeric',
+                minute: '2-digit',
+                hour12: true
+            });
+        } catch {
+            return timeString;
+        }
+    };
+
     const formatTime = (timeString) => {
         if (!timeString) return '--:--';
         try {
@@ -965,15 +982,15 @@ const AttendanceRegularizationPage = () => {
                                                                 <div className="text-muted">
                                                                     <small>
                                                                         <IconifyIcon icon="solar:login-2-broken" className="me-1" />
-                                                                        {request.attendance_record?.check_in_time ?
-                                                                            formatDateTime(request.attendance_record.check_in_time) : '--'
+                                                                        {request?.check_in_time ?
+                                                                            format12Time(request.check_in_time) : '--'
                                                                         }
                                                                     </small>
                                                                     <br />
                                                                     <small>
                                                                         <IconifyIcon icon="solar:logout-2-broken" className="me-1" />
-                                                                        {request.attendance_record?.check_out_time ?
-                                                                            formatDateTime(request.attendance_record.check_out_time) : '--'
+                                                                        {request?.check_out_time ?
+                                                                            format12Time(request.check_out_time) : '--'
                                                                         }
                                                                     </small>
                                                                 </div>
@@ -1019,32 +1036,58 @@ const AttendanceRegularizationPage = () => {
                                                                             </OverlayTrigger>
 
                                                                             {userRole === 'admin' && (
-                                                                                <Dropdown>
-                                                                                    <Dropdown.Toggle
-                                                                                        as={Button}
-                                                                                        variant="soft-success"
-                                                                                        size="sm"
-                                                                                        className="dropdown-toggle-split"
+                                                                                <>
+                                                                                    <OverlayTrigger
+                                                                                        placement="top"
+                                                                                        overlay={<Tooltip>Approve</Tooltip>}
                                                                                     >
-                                                                                        <IconifyIcon icon="solar:check-circle-broken" className="fs-16" />
-                                                                                    </Dropdown.Toggle>
-                                                                                    <Dropdown.Menu>
-                                                                                        <Dropdown.Item
+                                                                                        <Button
+                                                                                            variant="soft-success"
+                                                                                            size="sm"
                                                                                             onClick={() => handleApprovalAction(request, 'approved')}
-                                                                                            className="text-success"
                                                                                         >
-                                                                                            <IconifyIcon icon="solar:check-circle-broken" className="me-2" />
-                                                                                            Approve
-                                                                                        </Dropdown.Item>
-                                                                                        <Dropdown.Item
+                                                                                            <IconifyIcon icon="solar:check-circle-broken" className="fs-16" />
+                                                                                        </Button>
+                                                                                    </OverlayTrigger>
+                                                                                    <OverlayTrigger
+                                                                                        placement="top"
+                                                                                        overlay={<Tooltip>Reject</Tooltip>}
+                                                                                    >
+                                                                                        <Button
+                                                                                            variant="soft-danger"
+                                                                                            size="sm"
                                                                                             onClick={() => handleApprovalAction(request, 'rejected')}
-                                                                                            className="text-danger"
                                                                                         >
-                                                                                            <IconifyIcon icon="solar:close-circle-broken" className="me-2" />
-                                                                                            Reject
-                                                                                        </Dropdown.Item>
-                                                                                    </Dropdown.Menu>
-                                                                                </Dropdown>
+                                                                                            <IconifyIcon icon="solar:close-circle-broken" className="fs-16" />
+                                                                                        </Button>
+                                                                                    </OverlayTrigger>
+                                                                                </>
+                                                                                // <Dropdown>
+                                                                                //     <Dropdown.Toggle
+                                                                                //         as={Button}
+                                                                                //         variant="soft-success"
+                                                                                //         size="sm"
+                                                                                //         className="dropdown-toggle-split"
+                                                                                //     >
+                                                                                //         <IconifyIcon icon="solar:check-circle-broken" className="fs-16" />
+                                                                                //     </Dropdown.Toggle>
+                                                                                //     <Dropdown.Menu>
+                                                                                //         <Dropdown.Item
+                                                                                //             onClick={() => handleApprovalAction(request, 'approved')}
+                                                                                //             className="text-success"
+                                                                                //         >
+                                                                                //             <IconifyIcon icon="solar:check-circle-broken" className="me-2" />
+                                                                                //             Approve
+                                                                                //         </Dropdown.Item>
+                                                                                //         <Dropdown.Item
+                                                                                //             onClick={() => handleApprovalAction(request, 'rejected')}
+                                                                                //             className="text-danger"
+                                                                                //         >
+                                                                                //             <IconifyIcon icon="solar:close-circle-broken" className="me-2" />
+                                                                                //             Reject
+                                                                                //         </Dropdown.Item>
+                                                                                //     </Dropdown.Menu>
+                                                                                // </Dropdown>
                                                                             )}
                                                                         </>
                                                                     )}

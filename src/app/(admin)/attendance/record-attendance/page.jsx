@@ -1705,7 +1705,7 @@ const AttendanceRecordPage = () => {
                                 <div>
                                     <h4 className="mb-0">{attendanceStats.totalAttendance}</h4>
                                     <p className="text-muted mb-0">Total Attendance</p>
-                                    <small className="text-success fw-bold">({attendanceStats.attendancePercentage}% rate)</small>
+                                    {/* <small className="text-success fw-bold">({attendanceStats.attendancePercentage}% rate)</small> */}
                                 </div>
                             </div>
                         </CardBody>
@@ -1731,7 +1731,7 @@ const AttendanceRecordPage = () => {
                         <CardBody>
                             <div className="d-flex align-items-center">
                                 <div className="avatar-sm bg-warning rounded-circle d-flex align-items-center justify-content-center me-3">
-                                    <IconifyIcon icon="solar:clock-broken" className="text-white fs-18" />
+                                    <IconifyIcon icon="solar:clock-circle-broken" className="text-white fs-18" />
                                 </div>
                                 <div>
                                     <h4 className="mb-0">{attendanceStats.lateCount}</h4>
@@ -1770,7 +1770,7 @@ const AttendanceRecordPage = () => {
                                         variant="outline-success"
                                         size="sm"
                                         as={Link}
-                                        href="/attendance/manual"
+                                        href="/attendance/manual-attendance"
                                     >
                                         <IconifyIcon icon="solar:user-plus-broken" className="me-1" />
                                         Manual Attendance
@@ -2021,6 +2021,7 @@ const AttendanceRecordPage = () => {
                                                 <th>Check In</th>
                                                 <th>Check Out</th>
                                                 <th>Work Hours</th>
+                                                <th>Overtime Hours</th>
                                                 <th>Status</th>
                                                 <th>Notes</th>
                                                 <th>Actions</th>
@@ -2073,6 +2074,11 @@ const AttendanceRecordPage = () => {
                                                     <td>
                                                         <Badge bg="info" className="fs-12">
                                                             {record.workhours ? `${parseFloat(record.workhours).toFixed(1)}h` : '--'}
+                                                        </Badge>
+                                                    </td>
+                                                    <td>
+                                                        <Badge bg="warning" className="fs-12">
+                                                            {record.overtime_hours ? `${parseFloat(record.overtime_hours).toFixed(1)}h` : '--'}
                                                         </Badge>
                                                     </td>
                                                     <td>
