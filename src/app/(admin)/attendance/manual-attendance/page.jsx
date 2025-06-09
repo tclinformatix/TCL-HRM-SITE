@@ -5,9 +5,9 @@ import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import Link from 'next/link';
 import {
     Button, Card, CardBody, CardFooter, CardHeader, CardTitle, Col, Row, Form,
-    Modal, InputGroup, Alert, Badge, Table, Spinner, OverlayTrigger, Tooltip
+    InputGroup, Alert, Badge, Table, Spinner
 } from 'react-bootstrap';
-import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
+import { useState, useEffect, useMemo, useCallback } from 'react';
 
 const ManualAttendancePage = () => {
     const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || 'http://127.0.0.1:8000';
@@ -33,35 +33,16 @@ const ManualAttendancePage = () => {
 
     // Attendance Data
     const [attendanceData, setAttendanceData] = useState([]);
-    const [selectAll, setSelectAll] = useState(false);
 
-    // Pagination
-    const [currentPage, setCurrentPage] = useState(1);
-    const [itemsPerPage] = useState(15);
-
-    // Modal States
-    const [showBulkModal, setShowBulkModal] = useState(false);
+    // Change Tracking States
+    const [hasChanges, setHasChanges] = useState(false);
+    const [originalData, setOriginalData] = useState([]);
 
     // Alert State
     const [alert, setAlert] = useState({ show: false, message: '', type: '' });
 
-    // Auto-refresh states
-    const [autoRefreshEnabled, setAutoRefreshEnabled] = useState(true);
-    const [autoRefreshing, setAutoRefreshing] = useState(false);
-    const [lastUpdated, setLastUpdated] = useState(null);
-    const [refreshCountdown, setRefreshCountdown] = useState(30);
-    const refreshIntervalRef = useRef(null);
-    const countdownIntervalRef = useRef(null);
-
-    // Bulk Action State
-    const [bulkAction, setBulkAction] = useState({
-        status: 'absent',
-        check_in_time: '',
-        check_out_time: '',
-        notes: '',
-        check_in_location: '',
-        check_out_location: ''
-    });
+    // Status cycle for click-to-change
+    const statusCycle = ['absent', 'present', 'late', 'half day'];
 
     // Check if selected date is today
     const isToday = selectedDate === new Date().toISOString().split('T')[0];
@@ -82,67 +63,6 @@ const ManualAttendancePage = () => {
 
         return timeString;
     };
-
-    // Auto-refresh helper functions
-    const formatCountdownTime = (seconds) => {
-        const mins = Math.floor(seconds / 60);
-        const secs = seconds % 60;
-        return `${mins}:${secs.toString().padStart(2, '0')}`;
-    };
-
-    const startAutoRefresh = useCallback(() => {
-        if (!autoRefreshEnabled) return;
-
-        // Clear existing intervals
-        if (refreshIntervalRef.current) {
-            clearInterval(refreshIntervalRef.current);
-        }
-        if (countdownIntervalRef.current) {
-            clearInterval(countdownIntervalRef.current);
-        }
-
-        // Reset countdown
-        setRefreshCountdown(30);
-
-        // Start countdown timer
-        countdownIntervalRef.current = setInterval(() => {
-            setRefreshCountdown(prev => {
-                if (prev <= 1) {
-                    return 30; // Reset for next cycle
-                }
-                return prev - 1;
-            });
-        }, 1000);
-
-        // Start refresh interval (30 seconds)
-        refreshIntervalRef.current = setInterval(() => {
-            if (selectedCompany && selectedLocation && selectedDate && !submitting && !employeesLoading) {
-                setAutoRefreshing(true);
-                fetchEmployeesWithAttendance().finally(() => {
-                    setAutoRefreshing(false);
-                });
-            }
-        }, 30000);
-    }, [autoRefreshEnabled, selectedCompany, selectedLocation, selectedDate, submitting, employeesLoading]);
-
-    const stopAutoRefresh = useCallback(() => {
-        if (refreshIntervalRef.current) {
-            clearInterval(refreshIntervalRef.current);
-            refreshIntervalRef.current = null;
-        }
-        if (countdownIntervalRef.current) {
-            clearInterval(countdownIntervalRef.current);
-            countdownIntervalRef.current = null;
-        }
-        setAutoRefreshing(false);
-    }, []);
-
-    const resetRefreshTimer = useCallback(() => {
-        if (autoRefreshEnabled) {
-            stopAutoRefresh();
-            startAutoRefresh();
-        }
-    }, [autoRefreshEnabled, stopAutoRefresh, startAutoRefresh]);
 
     // API Functions
     const fetchInitialData = async () => {
@@ -217,16 +137,6 @@ const ManualAttendancePage = () => {
             console.error('Error fetching locations:', error);
             setLocations([]);
         }
-    };
-
-    const fetchDepartmentsByCompany = async (companyId) => {
-        // This is kept for backward compatibility but we use all departments for filtering
-        return departments.filter(dept => dept && dept.company && dept.company.toString() === companyId);
-    };
-
-    const fetchLocationsByCompany = async (companyId) => {
-        // This is kept for backward compatibility but we use all locations for filtering
-        return locations.filter(location => location && location.company && location.company.toString() === companyId);
     };
 
     // Fetch employees and their attendance data using list_employees endpoint
@@ -320,7 +230,6 @@ const ManualAttendancePage = () => {
                         location_id: locationId,
                         designation: employee.designation?.title || 'Not Assigned',
                         company: data.company?.name || 'Not Assigned',
-                        selected: false,
                         status: status,
                         check_in_time: checkInTime,
                         check_out_time: checkOutTime,
@@ -334,19 +243,18 @@ const ManualAttendancePage = () => {
                 });
 
                 setAttendanceData(attendanceData);
-                setLastUpdated(new Date());
+                setOriginalData(JSON.parse(JSON.stringify(attendanceData))); // Deep copy for original data
+                setHasChanges(false); // Reset changes flag
             } else {
                 throw new Error('Failed to fetch employees and attendance data');
             }
         } catch (error) {
             console.error('Error fetching employees with attendance:', error);
-            if (!autoRefreshing) { // Don't show error alerts during auto-refresh
-                showAlert('Failed to fetch employees and attendance data', 'danger');
-            }
+            showAlert('Failed to fetch employees and attendance data', 'danger');
         } finally {
             setEmployeesLoading(false);
         }
-    }, [selectedCompany, selectedLocation, selectedDate, selectedDepartment, departments, autoRefreshing, API_BASE_URL, API_TOKEN]);
+    }, [selectedCompany, selectedLocation, selectedDate, selectedDepartment, departments, API_BASE_URL, API_TOKEN]);
 
     const createManualAttendance = async () => {
         if (!selectedCompany || !selectedLocation || !selectedDate) {
@@ -354,9 +262,9 @@ const ManualAttendancePage = () => {
             return;
         }
 
-        const selectedEmployees = filteredAttendanceData.filter(emp => emp.selected);
-        if (selectedEmployees.length === 0) {
-            showAlert('Please select at least one employee', 'warning');
+        const recordsToUpdate = allFilteredRecords;
+        if (recordsToUpdate.length === 0) {
+            showAlert('No records to process', 'warning');
             return;
         }
 
@@ -364,8 +272,8 @@ const ManualAttendancePage = () => {
             setSubmitting(true);
 
             // Separate employees into those with existing records and those without
-            const newRecords = selectedEmployees.filter(emp => !emp.existing_record);
-            const existingRecords = selectedEmployees.filter(emp => emp.existing_record);
+            const newRecords = recordsToUpdate.filter(emp => !emp.existing_record);
+            const existingRecords = recordsToUpdate.filter(emp => emp.existing_record);
 
             let successCount = 0;
             let errorCount = 0;
@@ -470,8 +378,6 @@ const ManualAttendancePage = () => {
             }
 
             // Show results
-            const totalAttempted = selectedEmployees.length;
-
             if (successCount > 0) {
                 const actionText = newRecords.length > 0 && existingRecords.length > 0
                     ? 'processed'
@@ -484,11 +390,8 @@ const ManualAttendancePage = () => {
                     errorCount > 0 ? 'warning' : 'success'
                 );
 
-                // Reset selections and refresh data
-                setAttendanceData(prev => prev.map(emp => ({ ...emp, selected: false })));
-                setSelectAll(false);
-
-                // Refresh the data to show updates
+                // Reset changes and refresh data
+                setHasChanges(false);
                 fetchEmployeesWithAttendance();
 
                 if (allErrors.length > 0) {
@@ -509,6 +412,65 @@ const ManualAttendancePage = () => {
         }
     };
 
+    // Handle cancel changes
+    const handleCancel = useCallback(() => {
+        setAttendanceData(JSON.parse(JSON.stringify(originalData))); // Reset to original data
+        setHasChanges(false);
+    }, [originalData]);
+
+    // Handle status cycle click
+    const handleStatusCycle = useCallback((employeeId) => {
+        setAttendanceData(prev => {
+            const updated = prev.map(emp => {
+                if (emp.employee_id === employeeId) {
+                    const currentIndex = statusCycle.indexOf(emp.status);
+                    const nextIndex = (currentIndex + 1) % statusCycle.length;
+                    const newStatus = statusCycle[nextIndex];
+
+                    return { ...emp, status: newStatus };
+                }
+                return emp;
+            });
+
+            // Track changes
+            setHasChanges(true);
+            return updated;
+        });
+    }, [statusCycle]);
+
+    // Handle other attendance field updates
+    const handleAttendanceUpdate = (employeeId, field, value) => {
+        setAttendanceData(prev => {
+            const updated = prev.map(emp => {
+                if (emp.employee_id === employeeId) {
+                    const updatedEmp = { ...emp, [field]: value };
+
+                    // Calculate overtime when work hours are updated
+                    if (field === 'check_in_time' || field === 'check_out_time') {
+                        if (updatedEmp.check_in_time && updatedEmp.check_out_time) {
+                            const checkIn = new Date(`2000-01-01T${updatedEmp.check_in_time}`);
+                            const checkOut = new Date(`2000-01-01T${updatedEmp.check_out_time}`);
+                            const diffMs = checkOut - checkIn;
+                            const diffHours = diffMs / (1000 * 60 * 60);
+
+                            if (diffHours > 0) {
+                                updatedEmp.workhours = diffHours;
+                                updatedEmp.overtime_hours = Math.max(0, diffHours - 8);
+                            }
+                        }
+                    }
+
+                    return updatedEmp;
+                }
+                return emp;
+            });
+
+            // Track changes
+            setHasChanges(true);
+            return updated;
+        });
+    };
+
     // Helper Functions
     const showAlert = useCallback((message, type) => {
         setAlert({ show: true, message, type });
@@ -523,10 +485,10 @@ const ManualAttendancePage = () => {
     // Company change handler
     useEffect(() => {
         if (selectedCompany) {
-            fetchLocationsByCompany(selectedCompany);
-            fetchDepartmentsByCompany(selectedCompany);
             setSelectedDepartment('');
             setAttendanceData([]);
+            setOriginalData([]);
+            setHasChanges(false);
 
             // Auto-select first location when company changes
             const companyLocations = locations.filter(location =>
@@ -542,6 +504,8 @@ const ManualAttendancePage = () => {
             setSelectedLocation('');
             setSelectedDepartment('');
             setAttendanceData([]);
+            setOriginalData([]);
+            setHasChanges(false);
         }
     }, [selectedCompany, locations]);
 
@@ -550,50 +514,25 @@ const ManualAttendancePage = () => {
         if (selectedLocation) {
             // Clear attendance data when location changes to prevent showing wrong data
             setAttendanceData([]);
+            setOriginalData([]);
+            setHasChanges(false);
         }
     }, [selectedLocation]);
 
     // Load employees and attendance data when all required filters are selected
     useEffect(() => {
-        if (selectedCompany && selectedLocation && selectedDate) {
+        if (selectedCompany && selectedLocation && selectedDate && !hasChanges) {
             fetchEmployeesWithAttendance();
-            // Reset auto-refresh timer when filters change
-            resetRefreshTimer();
-        } else {
+        } else if (!selectedCompany || !selectedLocation || !selectedDate) {
             // Clear data when required filters are not selected
             setAttendanceData([]);
-            stopAutoRefresh();
+            setOriginalData([]);
+            setHasChanges(false);
         }
-    }, [selectedCompany, selectedLocation, selectedDepartment, selectedDate]);
+    }, [selectedCompany, selectedLocation, selectedDepartment, selectedDate, hasChanges, fetchEmployeesWithAttendance]);
 
-    // Start auto-refresh when component mounts and data is loaded
-    useEffect(() => {
-        if (!loading && selectedCompany && selectedLocation && selectedDate) {
-            startAutoRefresh();
-        }
-
-        // Cleanup on unmount
-        return () => {
-            stopAutoRefresh();
-        };
-    }, [loading, selectedCompany, selectedLocation, selectedDate, startAutoRefresh, stopAutoRefresh]);
-
-    // Pause auto-refresh during user actions
-    useEffect(() => {
-        if (submitting || employeesLoading) {
-            stopAutoRefresh();
-        } else if (autoRefreshEnabled && selectedCompany && selectedLocation && selectedDate) {
-            startAutoRefresh();
-        }
-    }, [submitting, employeesLoading, autoRefreshEnabled, selectedCompany, selectedLocation, selectedDate, startAutoRefresh, stopAutoRefresh]);
-
-    // Reset pagination when search or filters change
-    useEffect(() => {
-        setCurrentPage(1);
-    }, [searchTerm, selectedDepartment]);
-
-    // Filter and search employees
-    const filteredAttendanceData = useMemo(() => {
+    // Filter and search employees - NO PAGINATION
+    const allFilteredRecords = useMemo(() => {
         let filtered = attendanceData;
 
         // Filter by department (employees are already filtered by location in backend)
@@ -615,115 +554,19 @@ const ManualAttendancePage = () => {
         return filtered;
     }, [attendanceData, selectedDepartment, searchTerm]);
 
-    // Pagination calculations
-    const paginationData = useMemo(() => {
-        const totalPages = Math.ceil(filteredAttendanceData.length / itemsPerPage);
-        const startIndex = (currentPage - 1) * itemsPerPage;
-        const endIndex = startIndex + itemsPerPage;
-        const currentRecords = filteredAttendanceData.slice(startIndex, endIndex);
-
-        return { totalPages, startIndex, endIndex, currentRecords };
-    }, [filteredAttendanceData, currentPage, itemsPerPage]);
-
-    const handleSelectAll = (checked) => {
-        setSelectAll(checked);
-        setAttendanceData(prev => prev.map(emp => ({ ...emp, selected: checked })));
-    };
-
-    const handleEmployeeSelect = (employeeId, checked) => {
-        setAttendanceData(prev =>
-            prev.map(emp =>
-                emp.employee_id === employeeId ? { ...emp, selected: checked } : emp
-            )
-        );
-
-        // Update select all state
-        const updatedData = attendanceData.map(emp =>
-            emp.employee_id === employeeId ? { ...emp, selected: checked } : emp
-        );
-        setSelectAll(updatedData.every(emp => emp.selected));
-    };
-
-    const handleAttendanceUpdate = (employeeId, field, value) => {
-        setAttendanceData(prev =>
-            prev.map(emp => {
-                if (emp.employee_id === employeeId) {
-                    const updated = { ...emp, [field]: value };
-
-                    // Calculate overtime when work hours are updated
-                    if (field === 'check_in_time' || field === 'check_out_time') {
-                        if (updated.check_in_time && updated.check_out_time) {
-                            const checkIn = new Date(`2000-01-01T${updated.check_in_time}`);
-                            const checkOut = new Date(`2000-01-01T${updated.check_out_time}`);
-                            const diffMs = checkOut - checkIn;
-                            const diffHours = diffMs / (1000 * 60 * 60);
-
-                            if (diffHours > 0) {
-                                updated.workhours = diffHours;
-                                updated.overtime_hours = Math.max(0, diffHours - 8);
-                            }
-                        }
-                    }
-
-                    return updated;
-                }
-                return emp;
-            })
-        );
-    };
-
-    const handleBulkApply = () => {
-        const selectedEmployees = attendanceData.filter(emp => emp.selected);
-        if (selectedEmployees.length === 0) {
-            showAlert('No employees selected for bulk action', 'warning');
-            return;
-        }
-
-        setAttendanceData(prev =>
-            prev.map(emp =>
-                emp.selected ? {
-                    ...emp,
-                    status: bulkAction.status,
-                    check_in_time: bulkAction.check_in_time,
-                    check_out_time: bulkAction.check_out_time,
-                    notes: bulkAction.notes,
-                    check_in_location: bulkAction.check_in_location,
-                    check_out_location: bulkAction.check_out_location
-                } : emp
-            )
-        );
-
-        // Reset bulk action form
-        setBulkAction({
-            status: 'absent',
-            check_in_time: '',
-            check_out_time: '',
-            notes: '',
-            check_in_location: '',
-            check_out_location: ''
-        });
-
-        setShowBulkModal(false);
-        showAlert(`Bulk changes applied to ${selectedEmployees.length} employee${selectedEmployees.length !== 1 ? 's' : ''}`, 'success');
-    };
-
-    const statusChoices = [
-        { value: 'present', label: 'Present', color: 'success' },
-        { value: 'absent', label: 'Absent', color: 'danger' },
-        { value: 'late', label: 'Late', color: 'warning' },
-        { value: 'half day', label: 'Half Day', color: 'info' },
-        { value: 'on leave', label: 'On Leave', color: 'secondary' }
-    ];
-
     const getStatusColor = (status) => {
-        const statusObj = statusChoices.find(s => s.value === status);
-        return statusObj ? statusObj.color : 'light';
+        const statusColors = {
+            'present': 'success',
+            'absent': 'danger',
+            'late': 'warning',
+            'half day': 'info'
+        };
+        return statusColors[status] || 'secondary';
     };
 
     // Get current operation mode
     const hasAnyExistingRecords = attendanceData.some(emp => emp.existing_record);
     const operationMode = hasAnyExistingRecords ? 'update' : 'create';
-    const selectedEmployeesCount = filteredAttendanceData.filter(emp => emp.selected).length;
 
     if (loading) {
         return (
@@ -771,13 +614,14 @@ const ManualAttendancePage = () => {
                             <div className="d-flex justify-content-between align-items-center mb-3">
                                 <CardTitle as={'h4'} className="mb-0">
                                     Manual Attendance Management
-                                    {selectedEmployeesCount > 0 && (
-                                        <Badge bg="primary" className="ms-2">
-                                            {selectedEmployeesCount} Selected
+                                    {hasChanges && (
+                                        <Badge bg="warning" className="ms-2">
+                                            <IconifyIcon icon="solar:pen-2-broken" className="me-1" />
+                                            Changes Pending
                                         </Badge>
                                     )}
                                     {hasAnyExistingRecords && (
-                                        <Badge bg="warning" className="ms-2">
+                                        <Badge bg="info" className="ms-2">
                                             Update Mode
                                         </Badge>
                                     )}
@@ -792,72 +636,6 @@ const ManualAttendancePage = () => {
                                         <IconifyIcon icon="solar:arrow-left-broken" className="me-1" />
                                         Back to Records
                                     </Button>
-
-                                    {/* Auto-refresh toggle */}
-                                    {/* <Button
-                                        variant={autoRefreshEnabled ? "outline-success" : "outline-secondary"}
-                                        size="sm"
-                                        onClick={() => setAutoRefreshEnabled(!autoRefreshEnabled)}
-                                        title={autoRefreshEnabled ? "Disable auto-refresh" : "Enable auto-refresh"}
-                                    >
-                                        <IconifyIcon
-                                            icon={autoRefreshEnabled ? "solar:refresh-broken" : "solar:pause-broken"}
-                                            className="me-1"
-                                        />
-                                        Auto-refresh
-                                    </Button> */}
-
-                                    {/* Manual refresh button */}
-                                    {selectedCompany && selectedLocation && selectedDate && (
-                                        <Button
-                                            variant="outline-primary"
-                                            size="sm"
-                                            onClick={() => {
-                                                fetchEmployeesWithAttendance();
-                                                resetRefreshTimer();
-                                            }}
-                                            disabled={employeesLoading || submitting}
-                                            title="Refresh now"
-                                        >
-                                            {employeesLoading ? (
-                                                <Spinner animation="border" size="sm" />
-                                            ) : (
-                                                <IconifyIcon icon="solar:refresh-broken" />
-                                            )} Refresh now
-                                        </Button>
-                                    )}
-
-                                    {selectedEmployeesCount > 1 && (
-                                        <Button
-                                            variant="outline-info"
-                                            size="sm"
-                                            onClick={() => setShowBulkModal(true)}
-                                            disabled={submitting}
-                                        >
-                                            <IconifyIcon icon="solar:layers-broken" className="me-1" />
-                                            Bulk Actions
-                                        </Button>
-                                    )}
-                                    {selectedEmployeesCount > 0 && (
-                                        <Button
-                                            variant="primary"
-                                            size="sm"
-                                            onClick={createManualAttendance}
-                                            disabled={submitting}
-                                        >
-                                            {submitting ? (
-                                                <>
-                                                    <Spinner animation="border" size="sm" className="me-1" />
-                                                    {operationMode === 'create' ? 'Creating...' : 'Updating...'}
-                                                </>
-                                            ) : (
-                                                <>
-                                                    <IconifyIcon icon="solar:check-circle-broken" className="me-1" />
-                                                    {operationMode === 'create' ? 'Create Attendance' : 'Update Attendance'}
-                                                </>
-                                            )}
-                                        </Button>
-                                    )}
                                 </div>
                             </div>
 
@@ -871,9 +649,10 @@ const ManualAttendancePage = () => {
                                             value={selectedDate}
                                             onChange={(e) => setSelectedDate(e.target.value)}
                                             max={new Date().toISOString().split('T')[0]}
+                                            disabled={hasChanges}
                                         />
                                         {hasAnyExistingRecords && (
-                                            <small className="text-warning">
+                                            <small className="text-info">
                                                 <IconifyIcon icon="solar:pen-2-broken" className="me-1" />
                                                 Update mode: Modifying existing records
                                             </small>
@@ -886,6 +665,7 @@ const ManualAttendancePage = () => {
                                         <Form.Select
                                             value={selectedCompany}
                                             onChange={(e) => setSelectedCompany(e.target.value)}
+                                            disabled={hasChanges}
                                         >
                                             <option value="">Select Company</option>
                                             {companies.map(company => (
@@ -902,7 +682,7 @@ const ManualAttendancePage = () => {
                                         <Form.Select
                                             value={selectedLocation}
                                             onChange={(e) => setSelectedLocation(e.target.value)}
-                                            disabled={!selectedCompany}
+                                            disabled={!selectedCompany || hasChanges}
                                         >
                                             <option value="">
                                                 {selectedCompany ? 'Select Location' : 'Select Company First'}
@@ -915,7 +695,7 @@ const ManualAttendancePage = () => {
                                                     </option>
                                                 ))}
                                         </Form.Select>
-                                        {selectedCompany && !selectedLocation && (
+                                        {selectedCompany && !selectedLocation && !hasChanges && (
                                             <small className="text-primary">
                                                 <IconifyIcon icon="solar:arrow-up-broken" className="me-1" />
                                                 Please select a location to continue
@@ -929,7 +709,7 @@ const ManualAttendancePage = () => {
                                         <Form.Select
                                             value={selectedDepartment}
                                             onChange={(e) => setSelectedDepartment(e.target.value)}
-                                            disabled={!selectedCompany}
+                                            disabled={!selectedCompany || hasChanges}
                                         >
                                             <option value="">All Departments</option>
                                             {departments
@@ -954,6 +734,7 @@ const ManualAttendancePage = () => {
                                                 placeholder="Search by name or employee ID..."
                                                 value={searchTerm}
                                                 onChange={(e) => setSearchTerm(e.target.value)}
+                                            // disabled={hasChanges}
                                             />
                                         </InputGroup>
                                     </Form.Group>
@@ -963,47 +744,25 @@ const ManualAttendancePage = () => {
                             {/* Filter Summary */}
                             {selectedCompany && selectedLocation && (
                                 <div className="mt-3">
-                                    <div className="d-flex justify-content-between align-items-center">
-                                        <small className="text-muted">
-                                            <strong>Selected:</strong> Company: {companies.find(c => c.id.toString() === selectedCompany)?.name || 'Unknown'}
-                                            {' • Location: '}{locations.find(l => l.id.toString() === selectedLocation)?.name || 'Unknown'}
-                                            {selectedDepartment && (
-                                                <span> • Department Filter: {departments.find(d => d.id.toString() === selectedDepartment)?.name || 'Unknown'}</span>
-                                            )}
-                                            {searchTerm && <span> • Search: "{searchTerm}"</span>}
-                                            <span> • Showing {filteredAttendanceData.length} employee{filteredAttendanceData.length !== 1 ? 's' : ''}</span>
-                                            {lastUpdated && (
-                                                <span> • Last updated: {lastUpdated.toLocaleTimeString('en-US', { hour12: true, hour: '2-digit', minute: '2-digit' })}</span>
-                                            )}
-                                        </small>
-
-                                        {/* Auto-refresh status */}
-                                        <div className="d-flex align-items-center gap-2">
-                                            {autoRefreshEnabled && selectedCompany && selectedLocation && selectedDate && (
-                                                <>
-                                                    {autoRefreshing && (
-                                                        <small className="text-primary d-flex align-items-center">
-                                                            <Spinner animation="border" size="sm" className="me-2" style={{ width: '12px', height: '12px' }} />
-                                                            Auto-refreshing...
-                                                        </small>
-                                                    )}
-                                                    {!autoRefreshing && (
-                                                        <small className="text-success d-flex align-items-center">
-                                                            <IconifyIcon icon="solar:clock-circle-broken" className="me-1" />
-                                                            Next refresh: {formatCountdownTime(refreshCountdown)}
-                                                        </small>
-                                                    )}
-                                                </>
-                                            )}
-
-                                            {!autoRefreshEnabled && (
-                                                <small className="text-muted">
-                                                    <IconifyIcon icon="solar:pause-broken" className="me-1" />
-                                                    Auto-refresh disabled
+                                    <small className="text-muted">
+                                        <strong>Selected:</strong> Company: {companies.find(c => c.id.toString() === selectedCompany)?.name || 'Unknown'}
+                                        {' • Location: '}{locations.find(l => l.id.toString() === selectedLocation)?.name || 'Unknown'}
+                                        {selectedDepartment && (
+                                            <span> • Department Filter: {departments.find(d => d.id.toString() === selectedDepartment)?.name || 'Unknown'}</span>
+                                        )}
+                                        {searchTerm && <span> • Search: "{searchTerm}"</span>}
+                                        <span> • Showing {allFilteredRecords.length} employee{allFilteredRecords.length !== 1 ? 's' : ''}</span>
+                                    </small>
+                                    {hasChanges && (
+                                        <div className="mt-2">
+                                            <Alert variant="warning" className="py-2 mb-0">
+                                                <small>
+                                                    <IconifyIcon icon="solar:danger-broken" className="me-1" />
+                                                    You have unsaved changes. Filters are disabled until you save or cancel your changes.
                                                 </small>
-                                            )}
+                                            </Alert>
                                         </div>
-                                    </div>
+                                    )}
                                 </div>
                             )}
 
@@ -1017,13 +776,10 @@ const ManualAttendancePage = () => {
                                         </h6>
                                         <small className="text-muted">
                                             1. Use department filter and search to find specific employees<br />
-                                            2. Select employees by checking the boxes<br />
-                                            3. Edit attendance details directly in the table or use bulk actions<br />
+                                            2. Click on status buttons to cycle through: absent → present → late → half day → absent<br />
+                                            3. Edit attendance details directly in the table fields<br />
                                             4. Review all entries before clicking "{operationMode === 'create' ? 'Create' : 'Update'} Attendance"<br />
-                                            {operationMode === 'create' ?
-                                                '5. Default status is "Absent" - update as needed' :
-                                                '5. You are modifying existing attendance records'
-                                            }
+                                            5. Use "Cancel Changes" to reset all modifications
                                         </small>
                                     </div>
                                 </div>
@@ -1050,17 +806,9 @@ const ManualAttendancePage = () => {
                             ) : employeesLoading ? (
                                 <div className="text-center py-5">
                                     <Spinner animation="border" variant="primary" />
-                                    <p className="mt-2">
-                                        {autoRefreshing ? 'Auto-refreshing data...' : 'Loading employees and attendance data...'}
-                                    </p>
-                                    {autoRefreshing && (
-                                        <small className="text-muted">
-                                            <IconifyIcon icon="solar:refresh-broken" className="me-1" />
-                                            Scheduled refresh in progress
-                                        </small>
-                                    )}
+                                    <p className="mt-2">Loading employees and attendance data...</p>
                                 </div>
-                            ) : filteredAttendanceData.length === 0 ? (
+                            ) : allFilteredRecords.length === 0 ? (
                                 <div className="text-center py-5">
                                     <IconifyIcon icon="solar:users-group-broken" className="fs-48 text-muted mb-3" />
                                     <h5 className="text-muted">
@@ -1081,13 +829,6 @@ const ManualAttendancePage = () => {
                                     <Table className="align-middle text-nowrap table-hover mb-0">
                                         <thead className="bg-light-subtle">
                                             <tr>
-                                                <th style={{ width: '40px' }}>
-                                                    <Form.Check
-                                                        type="checkbox"
-                                                        checked={selectAll}
-                                                        onChange={(e) => handleSelectAll(e.target.checked)}
-                                                    />
-                                                </th>
                                                 <th style={{ width: '50px' }}>#</th>
                                                 <th>Employee</th>
                                                 <th>Department & Location</th>
@@ -1102,16 +843,9 @@ const ManualAttendancePage = () => {
                                             </tr>
                                         </thead>
                                         <tbody>
-                                            {paginationData.currentRecords.map((employee, idx) => (
+                                            {allFilteredRecords.map((employee, idx) => (
                                                 <tr key={employee.employee_id}>
-                                                    <td>
-                                                        <Form.Check
-                                                            type="checkbox"
-                                                            checked={employee.selected}
-                                                            onChange={(e) => handleEmployeeSelect(employee.employee_id, e.target.checked)}
-                                                        />
-                                                    </td>
-                                                    <td>{paginationData.startIndex + idx + 1}</td>
+                                                    <td>{idx + 1}</td>
                                                     <td>
                                                         <div className="d-flex align-items-center">
                                                             <div className="avatar-sm bg-light rounded-circle d-flex align-items-center justify-content-center me-2">
@@ -1133,17 +867,17 @@ const ManualAttendancePage = () => {
                                                         </div>
                                                     </td>
                                                     <td>
-                                                        <Form.Select
+                                                        {/* Click-to-cycle Status Button */}
+                                                        <Button
+                                                            variant={`outline-${getStatusColor(employee.status)}`}
                                                             size="sm"
-                                                            value={employee.status}
-                                                            onChange={(e) => handleAttendanceUpdate(employee.employee_id, 'status', e.target.value)}
+                                                            onClick={() => handleStatusCycle(employee.employee_id)}
+                                                            disabled={submitting}
+                                                            style={{ minWidth: '90px' }}
+                                                            title="Click to cycle status"
                                                         >
-                                                            {statusChoices.map(status => (
-                                                                <option key={status.value} value={status.value}>
-                                                                    {status.label}
-                                                                </option>
-                                                            ))}
-                                                        </Form.Select>
+                                                            {employee.status}
+                                                        </Button>
                                                     </td>
                                                     <td>
                                                         <Form.Control
@@ -1151,6 +885,7 @@ const ManualAttendancePage = () => {
                                                             size="sm"
                                                             value={employee.check_in_time}
                                                             onChange={(e) => handleAttendanceUpdate(employee.employee_id, 'check_in_time', e.target.value)}
+                                                            disabled={submitting}
                                                         />
                                                     </td>
                                                     <td>
@@ -1159,6 +894,7 @@ const ManualAttendancePage = () => {
                                                             size="sm"
                                                             value={employee.check_out_time}
                                                             onChange={(e) => handleAttendanceUpdate(employee.employee_id, 'check_out_time', e.target.value)}
+                                                            disabled={submitting}
                                                         />
                                                     </td>
                                                     <td>
@@ -1168,6 +904,7 @@ const ManualAttendancePage = () => {
                                                             placeholder="Location..."
                                                             value={employee.check_in_location}
                                                             onChange={(e) => handleAttendanceUpdate(employee.employee_id, 'check_in_location', e.target.value)}
+                                                            disabled={submitting}
                                                         />
                                                     </td>
                                                     <td>
@@ -1177,6 +914,7 @@ const ManualAttendancePage = () => {
                                                             placeholder="Location..."
                                                             value={employee.check_out_location}
                                                             onChange={(e) => handleAttendanceUpdate(employee.employee_id, 'check_out_location', e.target.value)}
+                                                            disabled={submitting}
                                                         />
                                                     </td>
                                                     <td>
@@ -1196,6 +934,7 @@ const ManualAttendancePage = () => {
                                                             placeholder="Notes..."
                                                             value={employee.notes}
                                                             onChange={(e) => handleAttendanceUpdate(employee.employee_id, 'notes', e.target.value)}
+                                                            disabled={submitting}
                                                         />
                                                     </td>
                                                 </tr>
@@ -1206,213 +945,52 @@ const ManualAttendancePage = () => {
                             )}
                         </CardBody>
 
-                        {/* Pagination */}
-                        {paginationData.totalPages > 1 && (
-                            <CardFooter>
-                                <div className="d-flex justify-content-between align-items-center">
-                                    <div className="text-muted">
-                                        Showing {paginationData.startIndex + 1} to {Math.min(paginationData.endIndex, filteredAttendanceData.length)} of {filteredAttendanceData.length} employees
-                                    </div>
-                                    <nav>
-                                        <ul className="pagination justify-content-end mb-0">
-                                            <li className={`page-item ${currentPage === 1 ? 'disabled' : ''}`}>
-                                                <Button
-                                                    className="page-link"
-                                                    variant="link"
-                                                    onClick={() => setCurrentPage(currentPage - 1)}
-                                                    disabled={currentPage === 1}
-                                                >
-                                                    Previous
-                                                </Button>
-                                            </li>
-
-                                            {Array.from({ length: Math.min(5, paginationData.totalPages) }, (_, i) => {
-                                                let pageNum;
-                                                if (paginationData.totalPages <= 5) {
-                                                    pageNum = i + 1;
-                                                } else if (currentPage <= 3) {
-                                                    pageNum = i + 1;
-                                                } else if (currentPage >= paginationData.totalPages - 2) {
-                                                    pageNum = paginationData.totalPages - 4 + i;
-                                                } else {
-                                                    pageNum = currentPage - 2 + i;
-                                                }
-
-                                                return (
-                                                    <li key={pageNum} className={`page-item ${currentPage === pageNum ? 'active' : ''}`}>
-                                                        <Button
-                                                            className="page-link"
-                                                            variant="link"
-                                                            onClick={() => setCurrentPage(pageNum)}
-                                                        >
-                                                            {pageNum}
-                                                        </Button>
-                                                    </li>
-                                                );
-                                            })}
-
-                                            <li className={`page-item ${currentPage === paginationData.totalPages ? 'disabled' : ''}`}>
-                                                <Button
-                                                    className="page-link"
-                                                    variant="link"
-                                                    onClick={() => setCurrentPage(currentPage + 1)}
-                                                    disabled={currentPage === paginationData.totalPages}
-                                                >
-                                                    Next
-                                                </Button>
-                                            </li>
-                                        </ul>
-                                    </nav>
+                        {/* Always Show Update/Cancel Buttons */}
+                        <CardFooter>
+                            <div className="d-flex justify-content-between align-items-center">
+                                <div className="text-muted">
+                                    Showing {allFilteredRecords.length} employee{allFilteredRecords.length !== 1 ? 's' : ''}
+                                    {hasChanges && (
+                                        <Badge bg="warning" className="ms-2">
+                                            <IconifyIcon icon="solar:pen-2-broken" className="me-1" />
+                                            Changes Pending
+                                        </Badge>
+                                    )}
                                 </div>
-                            </CardFooter>
-                        )}
+                                <div className="d-flex gap-2">
+                                    {hasChanges && (
+                                        <Button
+                                            variant="outline-secondary"
+                                            onClick={handleCancel}
+                                            disabled={submitting}
+                                        >
+                                            <IconifyIcon icon="solar:close-circle-broken" className="me-1" />
+                                            Cancel Changes
+                                        </Button>
+                                    )}
+                                    <Button
+                                        variant="primary"
+                                        onClick={createManualAttendance}
+                                        disabled={submitting || allFilteredRecords.length === 0}
+                                    >
+                                        {submitting ? (
+                                            <>
+                                                <Spinner animation="border" size="sm" className="me-1" />
+                                                {operationMode === 'create' ? 'Creating...' : 'Updating...'}
+                                            </>
+                                        ) : (
+                                            <>
+                                                <IconifyIcon icon="solar:check-circle-broken" className="me-1" />
+                                                {operationMode === 'create' ? 'Create Attendance' : 'Update Attendance'}
+                                            </>
+                                        )}
+                                    </Button>
+                                </div>
+                            </div>
+                        </CardFooter>
                     </Card>
                 </Col>
             </Row>
-
-            {/* Bulk Actions Modal */}
-            <Modal
-                show={showBulkModal}
-                onHide={() => !submitting && setShowBulkModal(false)}
-                centered
-                backdrop={submitting ? 'static' : true}
-                keyboard={!submitting}
-            >
-                <Modal.Header closeButton={!submitting}>
-                    <Modal.Title>
-                        <IconifyIcon icon="solar:layers-broken" className="me-2" />
-                        Bulk Actions
-                        {submitting && (
-                            <Badge bg="primary" className="ms-2">
-                                Processing...
-                            </Badge>
-                        )}
-                    </Modal.Title>
-                </Modal.Header>
-                <Modal.Body>
-                    <p className="mb-3">
-                        Apply the following changes to <strong>{selectedEmployeesCount} selected employees</strong>:
-                    </p>
-
-                    <Alert variant="info" className="mb-3">
-                        <small>
-                            <IconifyIcon icon="solar:info-circle-broken" className="me-1" />
-                            These changes will be saved to the database immediately. New attendance records will be created and existing records will be updated.
-                        </small>
-                    </Alert>
-
-                    <Form>
-                        <Row>
-                            <Col md={6}>
-                                <Form.Group className="mb-3">
-                                    <Form.Label>Status</Form.Label>
-                                    <Form.Select
-                                        value={bulkAction.status}
-                                        onChange={(e) => setBulkAction(prev => ({ ...prev, status: e.target.value }))}
-                                        disabled={submitting}
-                                    >
-                                        {statusChoices.map(status => (
-                                            <option key={status.value} value={status.value}>
-                                                {status.label}
-                                            </option>
-                                        ))}
-                                    </Form.Select>
-                                </Form.Group>
-                            </Col>
-                            <Col md={6}>
-                                <Form.Group className="mb-3">
-                                    <Form.Label>Notes</Form.Label>
-                                    <Form.Control
-                                        type="text"
-                                        placeholder="Bulk attendance notes..."
-                                        value={bulkAction.notes}
-                                        onChange={(e) => setBulkAction(prev => ({ ...prev, notes: e.target.value }))}
-                                        disabled={submitting}
-                                    />
-                                </Form.Group>
-                            </Col>
-                        </Row>
-
-                        <Row>
-                            <Col md={6}>
-                                <Form.Group className="mb-3">
-                                    <Form.Label>Check In Time</Form.Label>
-                                    <Form.Control
-                                        type="time"
-                                        value={bulkAction.check_in_time}
-                                        onChange={(e) => setBulkAction(prev => ({ ...prev, check_in_time: e.target.value }))}
-                                        disabled={submitting}
-                                    />
-                                </Form.Group>
-                            </Col>
-                            <Col md={6}>
-                                <Form.Group className="mb-3">
-                                    <Form.Label>Check Out Time</Form.Label>
-                                    <Form.Control
-                                        type="time"
-                                        value={bulkAction.check_out_time}
-                                        onChange={(e) => setBulkAction(prev => ({ ...prev, check_out_time: e.target.value }))}
-                                        disabled={submitting}
-                                    />
-                                </Form.Group>
-                            </Col>
-                        </Row>
-
-                        <Row>
-                            <Col md={6}>
-                                <Form.Group className="mb-3">
-                                    <Form.Label>Check In Location</Form.Label>
-                                    <Form.Control
-                                        type="text"
-                                        placeholder="Check in location..."
-                                        value={bulkAction.check_in_location}
-                                        onChange={(e) => setBulkAction(prev => ({ ...prev, check_in_location: e.target.value }))}
-                                        disabled={submitting}
-                                    />
-                                </Form.Group>
-                            </Col>
-                            <Col md={6}>
-                                <Form.Group className="mb-3">
-                                    <Form.Label>Check Out Location</Form.Label>
-                                    <Form.Control
-                                        type="text"
-                                        placeholder="Check out location..."
-                                        value={bulkAction.check_out_location}
-                                        onChange={(e) => setBulkAction(prev => ({ ...prev, check_out_location: e.target.value }))}
-                                        disabled={submitting}
-                                    />
-                                </Form.Group>
-                            </Col>
-                        </Row>
-                    </Form>
-                </Modal.Body>
-                <Modal.Footer>
-                    <Button
-                        variant="secondary"
-                        onClick={() => setShowBulkModal(false)}
-                        disabled={submitting}
-                    >
-                        Cancel
-                    </Button>
-                    <Button
-                        variant="primary"
-                        onClick={handleBulkApply}
-                        disabled={submitting || selectedEmployeesCount === 0}
-                    >
-                        {submitting ? (
-                            <>
-                                <Spinner animation="border" size="sm" className="me-1" />
-                                Processing...
-                            </>
-                        ) : (
-                            <>
-                                <IconifyIcon icon="solar:check-circle-broken" className="me-1" />
-                                Apply to {selectedEmployeesCount} Employees
-                            </>
-                        )}
-                    </Button>
-                </Modal.Footer>
-            </Modal>
         </>
     );
 };

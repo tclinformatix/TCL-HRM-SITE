@@ -6,13 +6,13 @@ import { getAllEmployees } from '@/helpers/employeeData';
 import Link from 'next/link';
 import {
     Button, Card, CardBody, CardFooter, CardHeader, CardTitle, Col, Row, Form,
-    Modal, InputGroup, Alert, Badge, Tab, Tabs, Dropdown, ProgressBar,
+    Modal, InputGroup, Alert, Badge, Dropdown,
     Table, Spinner, OverlayTrigger, Tooltip
 } from 'react-bootstrap';
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import dynamic from 'next/dynamic';
 
-// Chart.js imports - REPLACED ApexCharts
+// Chart.js imports
 import {
     Chart as ChartJS,
     CategoryScale,
@@ -39,7 +39,7 @@ ChartJS.register(
     PointElement,
 );
 
-// Dynamic import for Chart.js - REPLACED ApexCharts
+// Dynamic import for Chart.js
 const Bar = dynamic(() => import('react-chartjs-2').then((mod) => mod.Bar), { ssr: false });
 const Doughnut = dynamic(() => import('react-chartjs-2').then((mod) => mod.Doughnut), { ssr: false });
 const PolarArea = dynamic(() => import('react-chartjs-2').then((mod) => mod.PolarArea), { ssr: false });
@@ -100,22 +100,16 @@ const AttendanceRecordPage = () => {
 
     // View States
     const [currentPage, setCurrentPage] = useState(1);
-    const [itemsPerPage] = useState(20); // Increased for better performance
+    const [itemsPerPage] = useState(20);
 
     // Modal States
     const [showSyncModal, setShowSyncModal] = useState(false);
-    const [showStatusModal, setShowStatusModal] = useState(false);
     const [showEmployeeReportModal, setShowEmployeeReportModal] = useState(false);
     const [showCompanyExportModal, setShowCompanyExportModal] = useState(false);
     const [showCompanyReportModal, setShowCompanyReportModal] = useState(false);
     const [showNotesModal, setShowNotesModal] = useState(false);
 
     // Form States
-    const [selectedRecord, setSelectedRecord] = useState(null);
-    const [statusFormData, setStatusFormData] = useState({
-        status: '',
-        notes: ''
-    });
     const [reportData, setReportData] = useState(null);
     const [companyReportData, setCompanyReportData] = useState(null);
     const [selectedNotes, setSelectedNotes] = useState('');
@@ -132,6 +126,8 @@ const AttendanceRecordPage = () => {
         is_holiday: false,
         holiday_info: null
     });
+
+
 
     // Optimized loading state setter
     const updateLoadingState = useCallback((key, value) => {
@@ -153,7 +149,7 @@ const AttendanceRecordPage = () => {
         return abortControllerRef.current;
     }, []);
 
-    // CHART.JS SAFE CHART WRAPPER - REPLACED ApexCharts SafeChart
+    // CHART.JS SAFE CHART WRAPPER
     const SafeChart = ({ chartConfig, type, height = 350 }) => {
         const chartRef = useRef(null);
         const [chartReady, setChartReady] = useState(false);
@@ -752,23 +748,56 @@ const AttendanceRecordPage = () => {
         }
     }, [employeeData, updateLoadingState, showAlert]);
 
-    // Company Monthly Report - BULLETPROOF SAFE
+    // UPDATED: Company Monthly Report to Use Current Filters
     const fetchCompanyMonthlyReport = useCallback(async () => {
         try {
-            console.log('=== Company Report Generation ===');
+            console.log('=== Company Report Generation (With Filters) ===');
             updateLoadingState('report', true);
 
-            // Check if we have any records at all
-            if (!filteredAndSearchedRecords || !Array.isArray(filteredAndSearchedRecords) || filteredAndSearchedRecords.length === 0) {
-                console.log('No filtered records available');
-                // Create a minimal report with zero values
+            // Use FILTERED records instead of all records
+            const recordsForReport = filteredAndSearchedRecords;
+
+            if (!recordsForReport || !Array.isArray(recordsForReport) || recordsForReport.length === 0) {
+                console.log('No filtered records available for report');
+
+                // Get filter names for display
+                let companyName = 'Unknown Company';
+                let locationName = 'All Locations';
+                let departmentName = 'All Departments';
+
+                // Safe lookups
+                try {
+                    if (companies && selectedCompany) {
+                        const company = companies.find(c => c?.id?.toString() === selectedCompany);
+                        if (company?.name) companyName = company.name;
+                    }
+                    if (locations && selectedLocation) {
+                        const location = locations.find(l => l?.id?.toString() === selectedLocation);
+                        if (location?.name) locationName = location.name;
+                    }
+                    if (departments && selectedDepartment) {
+                        const department = departments.find(d => d?.id?.toString() === selectedDepartment);
+                        if (department?.name) departmentName = department.name;
+                    }
+                } catch (e) {
+                    console.warn('Error getting filter names:', e);
+                }
+
+                // Create a report showing current filters even with no data
                 const fallbackReport = {
                     company_info: {
-                        name: 'No Data Available',
-                        location: 'All Locations',
-                        department: 'All Departments',
+                        name: companyName,
+                        location: locationName,
+                        department: departmentName,
                         month: new Date(selectedDate || new Date()).toLocaleDateString('en-US', { month: 'long', year: 'numeric' }),
-                        report_date: selectedDate || new Date().toISOString().split('T')[0]
+                        report_date: selectedDate || new Date().toISOString().split('T')[0],
+                        filters_applied: {
+                            company: selectedCompany ? companyName : 'All Companies',
+                            location: selectedLocation ? locationName : 'All Locations',
+                            department: selectedDepartment ? departmentName : 'All Departments',
+                            status: selectedStatus || 'All Status',
+                            search: searchTerm || 'No Search'
+                        }
                     },
                     summary: {
                         total_employees: 0,
@@ -786,166 +815,87 @@ const AttendanceRecordPage = () => {
                     }
                 };
 
-                console.log('Using fallback report:', fallbackReport);
                 setCompanyReportData(fallbackReport);
                 return;
             }
 
-            // Get selected items safely - NO toString() calls that can fail
+            // Get CURRENT filter names (not just selected company)
             let companyName = 'Unknown Company';
-            let locationName = 'All Locations';
-            let departmentName = 'All Departments';
+            let locationName = selectedLocation ? 'Unknown Location' : 'All Locations';
+            let departmentName = selectedDepartment ? 'Unknown Department' : 'All Departments';
 
-            // Safe company name lookup
             try {
-                if (companies && Array.isArray(companies) && selectedCompany && selectedCompany !== '') {
-                    console.log('Looking for company with ID:', selectedCompany);
-                    const selectedCompanyObj = companies.find(c => {
-                        try {
-                            if (!c || c.id === undefined || c.id === null) return false;
-                            const companyId = String(c.id);
-                            const selectedId = String(selectedCompany);
-                            return companyId === selectedId;
-                        } catch (e) {
-                            console.warn('Error comparing company IDs:', e);
-                            return false;
-                        }
-                    });
-                    if (selectedCompanyObj && selectedCompanyObj.name) {
-                        companyName = selectedCompanyObj.name;
-                        console.log('Found company name:', companyName);
-                    }
+                if (companies && selectedCompany) {
+                    const company = companies.find(c => c?.id?.toString() === selectedCompany);
+                    if (company?.name) companyName = company.name;
+                }
+                if (locations && selectedLocation) {
+                    const location = locations.find(l => l?.id?.toString() === selectedLocation);
+                    if (location?.name) locationName = location.name;
+                }
+                if (departments && selectedDepartment) {
+                    const department = departments.find(d => d?.id?.toString() === selectedDepartment);
+                    if (department?.name) departmentName = department.name;
                 }
             } catch (e) {
-                console.warn('Error getting company name:', e);
+                console.warn('Error getting filter names:', e);
             }
 
-            // Safe location name lookup
-            try {
-                if (locations && Array.isArray(locations) && selectedLocation && selectedLocation !== '') {
-                    console.log('Looking for location with ID:', selectedLocation);
-                    const selectedLocationObj = locations.find(l => {
-                        try {
-                            if (!l || l.id === undefined || l.id === null) return false;
-                            const locationId = String(l.id);
-                            const selectedId = String(selectedLocation);
-                            return locationId === selectedId;
-                        } catch (e) {
-                            console.warn('Error comparing location IDs:', e);
-                            return false;
-                        }
-                    });
-                    if (selectedLocationObj && selectedLocationObj.name) {
-                        locationName = selectedLocationObj.name;
-                        console.log('Found location name:', locationName);
-                    }
-                }
-            } catch (e) {
-                console.warn('Error getting location name:', e);
-            }
-
-            // Safe department name lookup
-            try {
-                if (departments && Array.isArray(departments) && selectedDepartment && selectedDepartment !== '') {
-                    console.log('Looking for department with ID:', selectedDepartment);
-                    const selectedDepartmentObj = departments.find(d => {
-                        try {
-                            if (!d || d.id === undefined || d.id === null) return false;
-                            const deptId = String(d.id);
-                            const selectedId = String(selectedDepartment);
-                            return deptId === selectedId;
-                        } catch (e) {
-                            console.warn('Error comparing department IDs:', e);
-                            return false;
-                        }
-                    });
-                    if (selectedDepartmentObj && selectedDepartmentObj.name) {
-                        departmentName = selectedDepartmentObj.name;
-                        console.log('Found department name:', departmentName);
-                    }
-                }
-            } catch (e) {
-                console.warn('Error getting department name:', e);
-            }
-
-            // Calculate statistics safely
+            // Calculate statistics from FILTERED records
             let presentCount = 0, absentCount = 0, lateCount = 0, onLeaveCount = 0, halfDayCount = 0;
             let totalHours = 0, totalOvertime = 0;
 
-            console.log('Processing', filteredAndSearchedRecords.length, 'records...');
-            filteredAndSearchedRecords.forEach((record, index) => {
+            console.log('Processing', recordsForReport.length, 'FILTERED records...');
+            recordsForReport.forEach((record, index) => {
                 try {
-                    if (!record) {
-                        console.warn(`Record ${index} is null/undefined`);
-                        return;
-                    }
+                    if (!record) return;
 
-                    // Count by status
                     const status = record.status || '';
                     switch (status.toLowerCase()) {
-                        case 'present':
-                            presentCount++;
-                            break;
-                        case 'absent':
-                            absentCount++;
-                            break;
-                        case 'late':
-                            lateCount++;
-                            break;
-                        case 'on leave':
-                            onLeaveCount++;
-                            break;
-                        case 'half day':
-                            halfDayCount++;
-                            break;
+                        case 'present': presentCount++; break;
+                        case 'absent': absentCount++; break;
+                        case 'late': lateCount++; break;
+                        case 'on leave': onLeaveCount++; break;
+                        case 'half day': halfDayCount++; break;
                     }
 
-                    // Calculate hours
                     if (record.workhours != null) {
                         const hours = parseFloat(record.workhours);
-                        if (!isNaN(hours)) {
-                            totalHours += hours;
-                        }
+                        if (!isNaN(hours)) totalHours += hours;
                     }
 
                     if (record.overtime_hours != null) {
                         const overtime = parseFloat(record.overtime_hours);
-                        if (!isNaN(overtime)) {
-                            totalOvertime += overtime;
-                        }
+                        if (!isNaN(overtime)) totalOvertime += overtime;
                     }
                 } catch (e) {
                     console.warn(`Error processing record ${index}:`, e);
                 }
             });
 
-            const totalEmployees = filteredAndSearchedRecords.length;
+            const totalEmployees = recordsForReport.length;
             const totalAttendance = presentCount + lateCount;
             const attendancePercentage = totalEmployees > 0 ?
                 ((totalAttendance / totalEmployees) * 100).toFixed(1) : '0.0';
             const averageHours = totalEmployees > 0 ?
                 (totalHours / totalEmployees).toFixed(1) : '0.0';
 
-            console.log('Statistics calculated:', {
-                totalEmployees,
-                presentCount,
-                absentCount,
-                lateCount,
-                onLeaveCount,
-                halfDayCount,
-                totalHours,
-                totalOvertime,
-                attendancePercentage
-            });
-
-            // Create the report
+            // Create the report with CURRENT FILTER context
             const companyStats = {
                 company_info: {
                     name: companyName,
                     location: locationName,
                     department: departmentName,
                     month: new Date(selectedDate || new Date()).toLocaleDateString('en-US', { month: 'long', year: 'numeric' }),
-                    report_date: selectedDate || new Date().toISOString().split('T')[0]
+                    report_date: selectedDate || new Date().toISOString().split('T')[0],
+                    // Add filter context
+                    filters_applied: {
+                        company: selectedCompany ? companyName : 'All Companies',
+                        location: selectedLocation ? locationName : 'All Locations',
+                        department: selectedDepartment ? departmentName : 'All Departments',
+                        status: selectedStatus || 'All Status',
+                        search: searchTerm || 'No Search'
+                    }
                 },
                 summary: {
                     total_employees: totalEmployees,
@@ -963,88 +913,17 @@ const AttendanceRecordPage = () => {
                 }
             };
 
-            console.log('Company Report Data Generated Successfully:', companyStats);
-            console.log('===================================');
+            console.log('Filtered Company Report Generated:', companyStats);
             setCompanyReportData(companyStats);
         } catch (error) {
-            console.error('ERROR in company report generation:', error);
+            console.error('ERROR in filtered company report generation:', error);
             showAlert('Failed to fetch company report: ' + error.message, 'danger');
-
-            // Set fallback data even on error
-            const errorFallback = {
-                company_info: {
-                    name: 'Error Loading Data',
-                    location: 'Unknown',
-                    department: 'Unknown',
-                    month: 'Unknown',
-                    report_date: selectedDate || new Date().toISOString().split('T')[0]
-                },
-                summary: {
-                    total_employees: 0,
-                    present_count: 0,
-                    absent_count: 0,
-                    late_count: 0,
-                    on_leave_count: 0,
-                    half_day_count: 0,
-                    attendance_percentage: '0.0'
-                },
-                hourly_summary: {
-                    total_hours: '0.0',
-                    average_hours: '0.0',
-                    total_overtime: '0.0'
-                }
-            };
-            setCompanyReportData(errorFallback);
         } finally {
             updateLoadingState('report', false);
         }
-    }, [filteredAndSearchedRecords, companies, selectedCompany, locations, selectedLocation, departments, selectedDepartment, selectedDate, updateLoadingState, showAlert]);
+    }, [filteredAndSearchedRecords, companies, selectedCompany, locations, selectedLocation, departments, selectedDepartment, selectedDate, selectedStatus, searchTerm, updateLoadingState, showAlert]);
 
-    // Export functions
-    const exportAttendanceData = useCallback(async (format) => {
-        try {
-            updateLoadingState('export', true);
-            const params = new URLSearchParams({
-                date: selectedDate,
-                company_id: selectedCompany,
-                format: format
-            });
-
-            if (selectedLocation) params.append('location_id', selectedLocation);
-            if (selectedDepartment) params.append('department_id', selectedDepartment);
-            if (selectedStatus) params.append('status', selectedStatus);
-
-            const response = await fetch(
-                `${API_BASE_URL}/api/service_attendance/attendance-records/export/?${params}`,
-                {
-                    headers: {
-                        'Authorization': `Bearer ${API_TOKEN}`,
-                    },
-                }
-            );
-
-            if (response.ok) {
-                const blob = await response.blob();
-                const url = window.URL.createObjectURL(blob);
-                const a = document.createElement('a');
-                a.style.display = 'none';
-                a.href = url;
-                a.download = `attendance_${selectedDate}.${format}`;
-                document.body.appendChild(a);
-                a.click();
-                window.URL.revokeObjectURL(url);
-                showAlert(`${format.toUpperCase()} exported successfully`, 'success');
-            } else {
-                throw new Error('Export failed');
-            }
-        } catch (error) {
-            console.error('Error exporting data:', error);
-            showAlert('Failed to export data', 'danger');
-        } finally {
-            updateLoadingState('export', false);
-        }
-    }, [selectedDate, selectedCompany, selectedLocation, selectedDepartment, selectedStatus, API_BASE_URL, API_TOKEN, updateLoadingState, showAlert]);
-
+    // UPDATED: Export functions to include all filter parameters
     const exportCompanyReport = useCallback(async () => {
         try {
             updateLoadingState('export', true);
@@ -1053,24 +932,13 @@ const AttendanceRecordPage = () => {
                 company_id: selectedCompany,
             });
 
+            // Include ALL current filter parameters
             if (selectedLocation) params.append('location_id', selectedLocation);
             if (selectedDepartment) params.append('department_id', selectedDepartment);
+            if (selectedStatus) params.append('status', selectedStatus);
+            if (searchTerm.trim()) params.append('search', searchTerm.trim());
 
-            // Use window.open like employee report
-            const exportUrl = `${API_BASE_URL}/api/service_attendance/attendance-records/company-monthly-excel/?${params}`;
-
-            // Add authorization header by creating a temporary link with token
-            const link = document.createElement('a');
-            link.href = exportUrl;
-            link.target = '_blank';
-
-            // For APIs that require authorization, we need to handle it differently
-            // Option 1: If your API supports token in URL params (not recommended for security)
-            // params.append('token', API_TOKEN);
-            // link.href = `${API_BASE_URL}/api/service_attendance/attendance-records/company-monthly-excel/?${params}`;
-
-            // Option 2: Use fetch to download with proper headers (recommended)
-            const response = await fetch(exportUrl, {
+            const response = await fetch(`${API_BASE_URL}/api/service_attendance/attendance-records/company-monthly-excel/?${params}`, {
                 headers: {
                     'Authorization': `Bearer ${API_TOKEN}`,
                 },
@@ -1082,68 +950,37 @@ const AttendanceRecordPage = () => {
                 const a = document.createElement('a');
                 a.style.display = 'none';
                 a.href = url;
-                a.download = `company_monthly_report_${selectedDate}.xlsx`;
+
+                // Include filter info in filename
+                let filename = `company_report_${selectedDate}`;
+                if (selectedLocation) {
+                    const locationName = locations.find(l => l?.id?.toString() === selectedLocation)?.name || 'location';
+                    filename += `_${locationName.replace(/[^a-zA-Z0-9]/g, '_')}`;
+                }
+                if (selectedDepartment) {
+                    const deptName = departments.find(d => d?.id?.toString() === selectedDepartment)?.name || 'dept';
+                    filename += `_${deptName.replace(/[^a-zA-Z0-9]/g, '_')}`;
+                }
+                filename += '.xlsx';
+
+                a.download = filename;
                 document.body.appendChild(a);
                 a.click();
                 window.URL.revokeObjectURL(url);
-                showAlert('Company monthly report exported successfully', 'success');
+                showAlert('Filtered company report exported successfully', 'success');
             } else {
                 throw new Error('Export failed');
             }
         } catch (error) {
-            console.error('Error exporting company report:', error);
+            console.error('Error exporting filtered company report:', error);
             showAlert('Failed to export company report', 'danger');
         } finally {
             updateLoadingState('export', false);
             setShowCompanyExportModal(false);
         }
-    }, [selectedDate, selectedCompany, selectedLocation, selectedDepartment, API_BASE_URL, API_TOKEN, updateLoadingState, showAlert]);
-
-    // Other optimized functions (keeping the original logic but adding performance improvements)
-    const updateAttendanceStatus = useCallback(async () => {
-        if (!selectedRecord || !statusFormData.status) {
-            showAlert('Please select status', 'warning');
-            return;
-        }
-
-        try {
-            updateLoadingState('export', true);
-            const response = await fetch(
-                `${API_BASE_URL}/api/service_attendance/attendance-records/${selectedRecord.id}/update-status/`,
-                {
-                    method: 'PATCH',
-                    headers: {
-                        'Authorization': `Bearer ${API_TOKEN}`,
-                        'Content-Type': 'application/json',
-                    },
-                    body: JSON.stringify(statusFormData)
-                }
-            );
-
-            if (response.ok) {
-                showAlert('Status updated successfully', 'success');
-                fetchAttendanceRecords(selectedCompany, selectedDate, employeeData);
-                setShowStatusModal(false);
-                resetStatusForm();
-            } else if (response.status === 423) {
-                showAlert('Cannot update status. Attendance record is locked.', 'warning');
-            } else {
-                throw new Error('Failed to update status');
-            }
-        } catch (error) {
-            console.error('Error updating status:', error);
-            showAlert('Failed to update status', 'danger');
-        } finally {
-            updateLoadingState('export', false);
-        }
-    }, [selectedRecord, statusFormData, API_BASE_URL, API_TOKEN, updateLoadingState, showAlert, fetchAttendanceRecords, selectedCompany, selectedDate, employeeData]);
+    }, [selectedDate, selectedCompany, selectedLocation, selectedDepartment, selectedStatus, searchTerm, locations, departments, API_BASE_URL, API_TOKEN, updateLoadingState, showAlert]);
 
     // Utility functions
-    const resetStatusForm = useCallback(() => {
-        setStatusFormData({ status: '', notes: '' });
-        setSelectedRecord(null);
-    }, []);
-
     const formatTime = useCallback((datetimeString) => {
         if (!datetimeString || datetimeString === '--:--:--') return '--:--';
         try {
@@ -1176,15 +1013,6 @@ const AttendanceRecordPage = () => {
     }, []);
 
     // Event handlers
-    const handleStatusUpdate = useCallback((record) => {
-        setSelectedRecord(record);
-        setStatusFormData({
-            status: record.status,
-            notes: ''
-        });
-        setShowStatusModal(true);
-    }, []);
-
     const handleEmployeeReport = useCallback((employeeId) => {
         const currentMonth = selectedDate.slice(0, 7);
         fetchEmployeeMonthlyReport(employeeId, currentMonth);
@@ -1239,23 +1067,19 @@ const AttendanceRecordPage = () => {
         { value: 'on leave', label: 'On Leave' }
     ], []);
 
-    // CHART.JS DOUGHNUT CHART - Attendance Distribution - REPLACED ApexCharts
+    // ENHANCED CHART.JS CONFIGURATIONS
+
+    // Better Attendance Distribution Chart
     const getAttendanceDistributionChart = useCallback((data) => {
         try {
-            console.log('Generating attendance distribution chart with data:', data);
-
             const summaryData = (data && typeof data === 'object' && data.summary) ? data.summary : {};
 
-            // Sanitize all values with 2 decimal precision
             const presentCount = sanitizeChartValue(summaryData.present_count);
             const lateCount = sanitizeChartValue(summaryData.late_count);
             const absentCount = sanitizeChartValue(summaryData.absent_count);
             const halfDayCount = sanitizeChartValue(summaryData.half_day_count);
             const onLeaveCount = sanitizeChartValue(summaryData.on_leave_count);
 
-            console.log('Sanitized values:', { presentCount, lateCount, absentCount, halfDayCount, onLeaveCount });
-
-            // Check if we have any data to show
             const totalCount = presentCount + lateCount + absentCount + halfDayCount + onLeaveCount;
             if (totalCount === 0) {
                 return {
@@ -1265,7 +1089,7 @@ const AttendanceRecordPage = () => {
                             data: [1],
                             backgroundColor: ['#e9ecef'],
                             borderColor: ['#dee2e6'],
-                            borderWidth: 1
+                            borderWidth: 2
                         }]
                     },
                     options: {
@@ -1281,7 +1105,6 @@ const AttendanceRecordPage = () => {
                 };
             }
 
-            // Valid data - only include non-zero values
             const chartData = [];
             const labels = [];
             const colors = [];
@@ -1318,8 +1141,6 @@ const AttendanceRecordPage = () => {
                 borderColors.push('#5a6268');
             }
 
-            console.log('Final chart data:', { chartData, labels, colors });
-
             return {
                 data: {
                     labels: labels,
@@ -1327,8 +1148,9 @@ const AttendanceRecordPage = () => {
                         data: chartData,
                         backgroundColor: colors,
                         borderColor: borderColors,
-                        borderWidth: 2,
-                        hoverOffset: 4
+                        borderWidth: 3,
+                        hoverOffset: 8,
+                        hoverBorderWidth: 4
                     }]
                 },
                 options: {
@@ -1336,29 +1158,57 @@ const AttendanceRecordPage = () => {
                         legend: {
                             position: 'bottom',
                             labels: {
-                                padding: 20,
+                                padding: 25,
                                 usePointStyle: true,
                                 font: {
-                                    size: 12
+                                    size: 13,
+                                    weight: 'bold'
+                                },
+                                generateLabels: function (chart) {
+                                    const data = chart.data;
+                                    return data.labels.map((label, i) => {
+                                        const value = data.datasets[0].data[i];
+                                        const total = data.datasets[0].data.reduce((a, b) => a + b, 0);
+                                        const percentage = ((value / total) * 100);
+                                        return {
+                                            text: `${label}: ${value} (${percentage.toFixed(1)}%)`,
+                                            fillStyle: data.datasets[0].backgroundColor[i],
+                                            strokeStyle: data.datasets[0].borderColor[i],
+                                            lineWidth: 2,
+                                            hidden: false,
+                                            index: i
+                                        };
+                                    });
                                 }
                             }
                         },
                         tooltip: {
+                            backgroundColor: 'rgba(0,0,0,0.8)',
+                            titleColor: '#fff',
+                            bodyColor: '#fff',
+                            borderColor: '#fff',
+                            borderWidth: 1,
                             callbacks: {
                                 label: function (context) {
                                     const label = context.label || '';
                                     const value = context.parsed;
                                     const total = context.dataset.data.reduce((a, b) => a + b, 0);
                                     const percentage = ((value / total) * 100);
-                                    return `${label}: ${value.toFixed(0)} employee${value !== 1 ? 's' : ''} (${percentage.toFixed(2)}%)`;
+                                    return `${label}: ${value.toFixed(0)} employee${value !== 1 ? 's' : ''} (${percentage.toFixed(1)}%)`;
                                 }
                             }
                         }
                     },
-                    cutout: '60%',
+                    cutout: '65%',
                     animation: {
                         animateScale: true,
-                        animateRotate: true
+                        animateRotate: true,
+                        duration: 1200
+                    },
+                    elements: {
+                        arc: {
+                            borderJoinStyle: 'round'
+                        }
                     }
                 }
             };
@@ -1369,21 +1219,16 @@ const AttendanceRecordPage = () => {
                     labels: ['Error'],
                     datasets: [{
                         data: [1],
-                        backgroundColor: ['#dc3545'],
-                        borderColor: ['#c82333'],
-                        borderWidth: 1
+                        backgroundColor: ['#dc3545']
                     }]
                 },
                 options: {
-                    plugins: {
-                        legend: { display: false }
-                    }
+                    plugins: { legend: { display: false } }
                 }
             };
         }
     }, []);
 
-    // CHART.JS BAR CHART - Employee Attendance - REPLACED ApexCharts
     const getEmployeeAttendanceChart = useCallback((data) => {
         try {
             console.log('Generating employee attendance chart with data:', data);
@@ -1487,7 +1332,7 @@ const AttendanceRecordPage = () => {
         }
     }, []);
 
-    // CHART.JS POLAR AREA CHART - Productivity Metrics - REPLACED ApexCharts
+    // Enhanced Productivity Chart
     const getProductivityChart = useCallback((data) => {
         try {
             console.log('Generating productivity chart with data:', data);
@@ -1705,7 +1550,6 @@ const AttendanceRecordPage = () => {
                                 <div>
                                     <h4 className="mb-0">{attendanceStats.totalAttendance}</h4>
                                     <p className="text-muted mb-0">Total Attendance</p>
-                                    {/* <small className="text-success fw-bold">({attendanceStats.attendancePercentage}% rate)</small> */}
                                 </div>
                             </div>
                         </CardBody>
@@ -1801,7 +1645,18 @@ const AttendanceRecordPage = () => {
                                         )}
                                         Company Report
                                     </Button>
-
+                                    <Dropdown>
+                                        <Dropdown.Toggle variant="outline-secondary" size="sm" disabled={!selectedCompany || !selectedDate}>
+                                            <IconifyIcon icon="solar:download-broken" className="me-1" />
+                                            Export Company Report
+                                        </Dropdown.Toggle>
+                                        <Dropdown.Menu>
+                                            <Dropdown.Item onClick={() => exportCompanyReport()}>
+                                                <IconifyIcon icon="solar:file-excel-broken" className="me-2" />
+                                                Export Monthly Report (Excel)
+                                            </Dropdown.Item>
+                                        </Dropdown.Menu>
+                                    </Dropdown>
                                 </div>
                             </div>
 
@@ -2054,7 +1909,6 @@ const AttendanceRecordPage = () => {
                                                         </div>
                                                     </td>
                                                     <td>
-                                                        {/* <IconifyIcon icon="solar:login-2-broken" className="text-success me-1" /> */}
                                                         <div className='d-flex flex-column'>
                                                             <span className="fw-medium">{formatTime(record.check_in_time)}</span>
                                                             <span className="fw-small">Location: {record.check_in_location}</span>
@@ -2062,14 +1916,11 @@ const AttendanceRecordPage = () => {
                                                         </div>
                                                     </td>
                                                     <td>
-                                                        {/* <div className="d-flex align-items-center"> */}
-                                                        {/* <IconifyIcon icon="solar:logout-2-broken" className="text-danger me-1" /> */}
                                                         <div className='d-flex flex-column'>
                                                             <span className="fw-medium">{formatTime(record.check_out_time)}</span>
                                                             <span className="fw-small">Location: {record.check_out_location}</span>
                                                             <span className="fw-small">Method: {record.check_out_method}</span>
                                                         </div>
-                                                        {/* </div> */}
                                                     </td>
                                                     <td>
                                                         <Badge bg="info" className="fs-12">
@@ -2120,34 +1971,19 @@ const AttendanceRecordPage = () => {
                                                         </div>
                                                     </td>
                                                     <td>
-                                                        <div className="d-flex gap-1">
-                                                            <OverlayTrigger
-                                                                placement="top"
-                                                                overlay={<Tooltip>Update Status</Tooltip>}
+                                                        <OverlayTrigger
+                                                            placement="top"
+                                                            overlay={<Tooltip>Employee Report</Tooltip>}
+                                                        >
+                                                            <Button
+                                                                variant="soft-info"
+                                                                size="sm"
+                                                                onClick={() => handleEmployeeReport(record.employee)}
+                                                                disabled={loadingStates.report}
                                                             >
-                                                                <Button
-                                                                    variant="soft-primary"
-                                                                    size="sm"
-                                                                    onClick={() => handleStatusUpdate(record)}
-                                                                    disabled={record.is_locked || loadingStates.export}
-                                                                >
-                                                                    <IconifyIcon icon="solar:pen-2-broken" className="fs-16" />
-                                                                </Button>
-                                                            </OverlayTrigger>
-                                                            <OverlayTrigger
-                                                                placement="top"
-                                                                overlay={<Tooltip>Employee Report</Tooltip>}
-                                                            >
-                                                                <Button
-                                                                    variant="soft-info"
-                                                                    size="sm"
-                                                                    onClick={() => handleEmployeeReport(record.employee)}
-                                                                    disabled={loadingStates.report}
-                                                                >
-                                                                    <IconifyIcon icon="solar:document-text-broken" className="fs-16" />
-                                                                </Button>
-                                                            </OverlayTrigger>
-                                                        </div>
+                                                                <IconifyIcon icon="solar:document-text-broken" className="fs-16" />
+                                                            </Button>
+                                                        </OverlayTrigger>
                                                     </td>
                                                 </tr>
                                             ))}
@@ -2221,7 +2057,7 @@ const AttendanceRecordPage = () => {
                 </Col>
             </Row>
 
-            {/* Company Report Modal */}
+            {/* UPDATED: Company Report Modal with Filter Information */}
             <Modal show={showCompanyReportModal} onHide={() => setShowCompanyReportModal(false)} size="xl" centered>
                 <Modal.Header closeButton>
                     <Modal.Title>
@@ -2237,7 +2073,7 @@ const AttendanceRecordPage = () => {
                         </div>
                     ) : companyReportData ? (
                         <div>
-                            {/* Company Info */}
+                            {/* UPDATED: Company Info with Filter Context */}
                             <div className="mb-4">
                                 <div className="row">
                                     <div className="col-md-6">
@@ -2248,11 +2084,23 @@ const AttendanceRecordPage = () => {
                                     </div>
                                     <div className="col-md-6">
                                         <div className="bg-light rounded p-3">
-                                            <h6>Overall Statistics</h6>
+                                            <h6>Report Filters Applied</h6>
+                                            {companyReportData.company_info.filters_applied && (
+                                                <>
+                                                    <p className="mb-1">Company: {companyReportData.company_info.filters_applied.company}</p>
+                                                    <p className="mb-1">Location: {companyReportData.company_info.filters_applied.location}</p>
+                                                    <p className="mb-1">Department: {companyReportData.company_info.filters_applied.department}</p>
+                                                    {companyReportData.company_info.filters_applied.status !== 'All Status' && (
+                                                        <p className="mb-1">Status: {companyReportData.company_info.filters_applied.status}</p>
+                                                    )}
+                                                    {companyReportData.company_info.filters_applied.search !== 'No Search' && (
+                                                        <p className="mb-1">Search: {companyReportData.company_info.filters_applied.search}</p>
+                                                    )}
+                                                </>
+                                            )}
+                                            <hr className="my-2" />
                                             <p className="mb-1">Total Employees: {companyReportData.summary.total_employees}</p>
-                                            <p className="mb-1">Total Attendance: {companyReportData.summary.present_count + companyReportData.summary.late_count}</p>
                                             <p className="mb-1">Attendance Rate: {companyReportData.summary.attendance_percentage}%</p>
-                                            <p className="mb-0">Total Work Hours: {companyReportData.hourly_summary.total_hours}h</p>
                                         </div>
                                     </div>
                                 </div>
@@ -2298,7 +2146,7 @@ const AttendanceRecordPage = () => {
                                 </div>
                             </div>
 
-                            {/* Charts Section - Chart.js REPLACED ApexCharts */}
+                            {/* Enhanced Charts Section */}
                             <div className="row mb-4">
                                 <div className="col-md-6">
                                     <Card>
@@ -2330,7 +2178,7 @@ const AttendanceRecordPage = () => {
                                 </div>
                             </div>
 
-                            {/* Hourly Summary */}
+                            {/* Work Hours Summary */}
                             <div className="row">
                                 <div className="col-12">
                                     <Card>
@@ -2471,7 +2319,7 @@ const AttendanceRecordPage = () => {
                                 </div>
                             </div>
 
-                            {/* Charts Section - Chart.js REPLACED ApexCharts */}
+                            {/* Enhanced Charts Section */}
                             <div className="row mb-4">
                                 <div className="col-md-12">
                                     <Card>
@@ -2732,114 +2580,6 @@ const AttendanceRecordPage = () => {
                 <Modal.Footer>
                     <Button variant="secondary" onClick={() => setShowNotesModal(false)}>
                         Close
-                    </Button>
-                </Modal.Footer>
-            </Modal>
-
-            {/* Update Status Modal */}
-            <Modal show={showStatusModal} onHide={() => setShowStatusModal(false)} centered>
-                <Modal.Header closeButton>
-                    <Modal.Title>
-                        <IconifyIcon icon="solar:pen-2-broken" className="me-2" />
-                        Update Attendance Status
-                    </Modal.Title>
-                </Modal.Header>
-                <Modal.Body>
-                    {selectedRecord && (
-                        <div>
-                            <div className="mb-3">
-                                <h6>Employee Information</h6>
-                                <div className="bg-light rounded p-3">
-                                    <div className="row">
-                                        <div className="col-6">
-                                            <strong>Name:</strong>
-                                        </div>
-                                        <div className="col-6">
-                                            {selectedRecord.employee_name}
-                                        </div>
-                                        <div className="col-6">
-                                            <strong>Employee ID:</strong>
-                                        </div>
-                                        <div className="col-6">
-                                            {selectedRecord.employee}
-                                        </div>
-                                        <div className="col-6">
-                                            <strong>Date:</strong>
-                                        </div>
-                                        <div className="col-6">
-                                            {selectedDate}
-                                        </div>
-                                        <div className="col-6">
-                                            <strong>Current Status:</strong>
-                                        </div>
-                                        <div className="col-6">
-                                            <Badge bg={getStatusColor(selectedRecord.status)}>
-                                                {selectedRecord.status}
-                                            </Badge>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <Form>
-                                <Form.Group className="mb-3">
-                                    <Form.Label>New Status</Form.Label>
-                                    <Form.Select
-                                        value={statusFormData.status}
-                                        onChange={(e) => setStatusFormData(prev => ({
-                                            ...prev,
-                                            status: e.target.value
-                                        }))}
-                                    >
-                                        <option value="">Select Status</option>
-                                        {statusChoices.map(status => (
-                                            <option key={status.value} value={status.value}>
-                                                {status.label}
-                                            </option>
-                                        ))}
-                                    </Form.Select>
-                                </Form.Group>
-
-                                <Form.Group className="mb-3">
-                                    <Form.Label>Notes (Optional)</Form.Label>
-                                    <Form.Control
-                                        as="textarea"
-                                        rows={3}
-                                        placeholder="Add notes for this status update..."
-                                        value={statusFormData.notes}
-                                        onChange={(e) => setStatusFormData(prev => ({
-                                            ...prev,
-                                            notes: e.target.value
-                                        }))}
-                                    />
-                                </Form.Group>
-                            </Form>
-                        </div>
-                    )}
-                </Modal.Body>
-                <Modal.Footer>
-                    <Button variant="secondary" onClick={() => {
-                        setShowStatusModal(false);
-                        resetStatusForm();
-                    }}>
-                        Cancel
-                    </Button>
-                    <Button
-                        variant="primary"
-                        onClick={updateAttendanceStatus}
-                        disabled={loadingStates.export || !statusFormData.status}
-                    >
-                        {loadingStates.export ? (
-                            <>
-                                <Spinner animation="border" size="sm" className="me-2" />
-                                Updating...
-                            </>
-                        ) : (
-                            <>
-                                <IconifyIcon icon="solar:check-circle-broken" className="me-1" />
-                                Update Status
-                            </>
-                        )}
                     </Button>
                 </Modal.Footer>
             </Modal>
