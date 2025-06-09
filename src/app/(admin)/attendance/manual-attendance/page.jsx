@@ -5,7 +5,7 @@ import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import Link from 'next/link';
 import {
     Button, Card, CardBody, CardFooter, CardHeader, CardTitle, Col, Row, Form,
-    InputGroup, Alert, Badge, Table, Spinner
+    InputGroup, Alert, Badge, Table, Spinner, Modal
 } from 'react-bootstrap';
 import { useState, useEffect, useMemo, useCallback } from 'react';
 
@@ -41,8 +41,15 @@ const ManualAttendancePage = () => {
     // Alert State
     const [alert, setAlert] = useState({ show: false, message: '', type: '' });
 
-    // Status cycle for click-to-change
-    const statusCycle = ['absent', 'present', 'late', 'half day'];
+    // Notes Modal States
+    const [showNotesModal, setShowNotesModal] = useState(false);
+    const [selectedNotes, setSelectedNotes] = useState('');
+    const [showEditNotesModal, setShowEditNotesModal] = useState(false);
+    const [editingNotes, setEditingNotes] = useState('');
+    const [editingEmployeeId, setEditingEmployeeId] = useState(null);
+
+    // UPDATED: Status cycle to include "on leave"
+    const statusCycle = ['absent', 'present', 'late', 'half day', 'on leave'];
 
     // Check if selected date is today
     const isToday = selectedDate === new Date().toISOString().split('T')[0];
@@ -418,7 +425,7 @@ const ManualAttendancePage = () => {
         setHasChanges(false);
     }, [originalData]);
 
-    // Handle status cycle click
+    // UPDATED: Handle status cycle click with new status order
     const handleStatusCycle = useCallback((employeeId) => {
         setAttendanceData(prev => {
             const updated = prev.map(emp => {
@@ -470,6 +477,36 @@ const ManualAttendancePage = () => {
             return updated;
         });
     };
+
+    // NEW: Handle notes view modal (matching attendance records UI)
+    const handleNotesView = useCallback((notes) => {
+        setSelectedNotes(notes || 'No notes available');
+        setShowNotesModal(true);
+    }, []);
+
+    // NEW: Handle notes edit modal
+    const handleNotesEdit = useCallback((employeeId, currentNotes) => {
+        setEditingEmployeeId(employeeId);
+        setEditingNotes(currentNotes || '');
+        setShowEditNotesModal(true);
+    }, []);
+
+    // NEW: Handle notes save
+    const handleNotesSave = useCallback(() => {
+        if (editingEmployeeId) {
+            handleAttendanceUpdate(editingEmployeeId, 'notes', editingNotes);
+        }
+        setShowEditNotesModal(false);
+        setEditingEmployeeId(null);
+        setEditingNotes('');
+    }, [editingEmployeeId, editingNotes, handleAttendanceUpdate]);
+
+    // NEW: Handle notes cancel
+    const handleNotesCancel = useCallback(() => {
+        setShowEditNotesModal(false);
+        setEditingEmployeeId(null);
+        setEditingNotes('');
+    }, []);
 
     // Helper Functions
     const showAlert = useCallback((message, type) => {
@@ -531,7 +568,7 @@ const ManualAttendancePage = () => {
         }
     }, [selectedCompany, selectedLocation, selectedDepartment, selectedDate, hasChanges, fetchEmployeesWithAttendance]);
 
-    // Filter and search employees - NO PAGINATION
+    // UPDATED: Filter and search employees - NO PAGINATION
     const allFilteredRecords = useMemo(() => {
         let filtered = attendanceData;
 
@@ -559,7 +596,8 @@ const ManualAttendancePage = () => {
             'present': 'success',
             'absent': 'danger',
             'late': 'warning',
-            'half day': 'info'
+            'half day': 'info',
+            'on leave': 'secondary'
         };
         return statusColors[status] || 'secondary';
     };
@@ -606,10 +644,10 @@ const ManualAttendancePage = () => {
                 </Row>
             )}
 
-            {/* Main Content */}
+            {/* UPDATED: Main Content with sticky footer */}
             <Row>
                 <Col xl={12}>
-                    <Card>
+                    <Card style={{ position: 'relative', minHeight: '70vh' }}>
                         <CardHeader className="border-bottom">
                             <div className="d-flex justify-content-between align-items-center mb-3">
                                 <CardTitle as={'h4'} className="mb-0">
@@ -734,7 +772,6 @@ const ManualAttendancePage = () => {
                                                 placeholder="Search by name or employee ID..."
                                                 value={searchTerm}
                                                 onChange={(e) => setSearchTerm(e.target.value)}
-                                            // disabled={hasChanges}
                                             />
                                         </InputGroup>
                                     </Form.Group>
@@ -776,7 +813,7 @@ const ManualAttendancePage = () => {
                                         </h6>
                                         <small className="text-muted">
                                             1. Use department filter and search to find specific employees<br />
-                                            2. Click on status buttons to cycle through: absent → present → late → half day → absent<br />
+                                            2. Click on status buttons to cycle through: absent → present → late → half day → on leave → absent<br />
                                             3. Edit attendance details directly in the table fields<br />
                                             4. Review all entries before clicking "{operationMode === 'create' ? 'Create' : 'Update'} Attendance"<br />
                                             5. Use "Cancel Changes" to reset all modifications
@@ -786,7 +823,7 @@ const ManualAttendancePage = () => {
                             )}
                         </CardHeader>
 
-                        <CardBody className="p-0">
+                        <CardBody className="p-0" style={{ paddingBottom: '100px' }}>
                             {!selectedCompany || !selectedLocation ? (
                                 <div className="text-center py-5">
                                     <IconifyIcon icon="solar:buildings-broken" className="fs-48 text-primary mb-3" />
@@ -928,14 +965,59 @@ const ManualAttendancePage = () => {
                                                         </Badge>
                                                     </td>
                                                     <td>
-                                                        <Form.Control
-                                                            type="text"
-                                                            size="sm"
-                                                            placeholder="Notes..."
-                                                            value={employee.notes}
-                                                            onChange={(e) => handleAttendanceUpdate(employee.employee_id, 'notes', e.target.value)}
-                                                            disabled={submitting}
-                                                        />
+                                                        {/* UPDATED: Notes column with proper modal integration */}
+                                                        <div>
+                                                            {employee.notes ? (
+                                                                <div>
+                                                                    <small className="text-muted">
+                                                                        {employee.notes.length > 15
+                                                                            ? `${employee.notes.substring(0, 15)}...`
+                                                                            : employee.notes
+                                                                        }
+                                                                    </small>
+                                                                    {employee.notes.length > 15 && (
+                                                                        <Button
+                                                                            variant="link"
+                                                                            size="sm"
+                                                                            className="p-0 ms-1 text-decoration-none"
+                                                                            onClick={() => handleNotesView(employee.notes)}
+                                                                        >
+                                                                            <small>View More</small>
+                                                                        </Button>
+                                                                    )}
+                                                                    <br />
+                                                                    <Button
+                                                                        variant="link"
+                                                                        size="sm"
+                                                                        className="p-0 text-decoration-none"
+                                                                        onClick={() => handleNotesEdit(employee.employee_id, employee.notes)}
+                                                                        disabled={submitting}
+                                                                    >
+                                                                        <small>
+                                                                            <IconifyIcon icon="solar:pen-2-broken" className="me-1" />
+                                                                            Edit
+                                                                        </small>
+                                                                    </Button>
+                                                                </div>
+                                                            ) : (
+                                                                <div>
+                                                                    <small className="text-muted">No notes</small>
+                                                                    <br />
+                                                                    <Button
+                                                                        variant="link"
+                                                                        size="sm"
+                                                                        className="p-0 text-decoration-none"
+                                                                        onClick={() => handleNotesEdit(employee.employee_id, '')}
+                                                                        disabled={submitting}
+                                                                    >
+                                                                        <small>
+                                                                            <IconifyIcon icon="solar:plus-broken" className="me-1" />
+                                                                            Add Notes
+                                                                        </small>
+                                                                    </Button>
+                                                                </div>
+                                                            )}
+                                                        </div>
                                                     </td>
                                                 </tr>
                                             ))}
@@ -945,8 +1027,17 @@ const ManualAttendancePage = () => {
                             )}
                         </CardBody>
 
-                        {/* Always Show Update/Cancel Buttons */}
-                        <CardFooter>
+                        {/* UPDATED: Sticky Bottom Footer */}
+                        <CardFooter
+                            style={{
+                                position: 'sticky',
+                                bottom: '0',
+                                backgroundColor: '#fff',
+                                borderTop: '1px solid #dee2e6',
+                                zIndex: 1000,
+                                boxShadow: '0 -2px 10px rgba(0,0,0,0.1)'
+                            }}
+                        >
                             <div className="d-flex justify-content-between align-items-center">
                                 <div className="text-muted">
                                     Showing {allFilteredRecords.length} employee{allFilteredRecords.length !== 1 ? 's' : ''}
@@ -991,6 +1082,76 @@ const ManualAttendancePage = () => {
                     </Card>
                 </Col>
             </Row>
+
+            {/* UPDATED: Notes Modal (matching attendance records) */}
+            <Modal show={showNotesModal} onHide={() => setShowNotesModal(false)} centered>
+                <Modal.Header closeButton>
+                    <Modal.Title>
+                        <IconifyIcon icon="solar:notes-broken" className="me-2" />
+                        Attendance Notes
+                    </Modal.Title>
+                </Modal.Header>
+                <Modal.Body>
+                    <div className="p-3">
+                        <div className="border rounded p-3 bg-light">
+                            <pre className="mb-0" style={{ whiteSpace: 'pre-wrap', fontFamily: 'inherit' }}>
+                                {selectedNotes}
+                            </pre>
+                        </div>
+                    </div>
+                </Modal.Body>
+                <Modal.Footer>
+                    <Button variant="secondary" onClick={() => setShowNotesModal(false)}>
+                        Close
+                    </Button>
+                </Modal.Footer>
+            </Modal>
+
+            {/* NEW: Edit Notes Modal */}
+            <Modal show={showEditNotesModal} onHide={handleNotesCancel} centered>
+                <Modal.Header closeButton>
+                    <Modal.Title>
+                        <IconifyIcon icon="solar:pen-2-broken" className="me-2" />
+                        {editingNotes ? 'Edit Notes' : 'Add Notes'}
+                    </Modal.Title>
+                </Modal.Header>
+                <Modal.Body>
+                    <div className="p-3">
+                        <Form.Group>
+                            <Form.Label>Notes</Form.Label>
+                            <Form.Control
+                                as="textarea"
+                                rows={6}
+                                value={editingNotes}
+                                onChange={(e) => setEditingNotes(e.target.value)}
+                                placeholder="Enter attendance notes here..."
+                                disabled={submitting}
+                            />
+                            <Form.Text className="text-muted">
+                                Add any relevant information about this employee's attendance.
+                            </Form.Text>
+                        </Form.Group>
+                    </div>
+                </Modal.Body>
+                <Modal.Footer>
+                    <Button variant="secondary" onClick={handleNotesCancel} disabled={submitting}>
+                        Cancel
+                    </Button>
+                    <Button variant="primary" onClick={handleNotesSave} disabled={submitting}>
+                        {submitting ? (
+                            <>
+                                <Spinner animation="border" size="sm" className="me-1" />
+                                Saving...
+                            </>
+                        ) : (
+                            <>
+                                <IconifyIcon icon="solar:check-circle-broken" className="me-1" />
+                                Save Notes
+                            </>
+                        )}
+                    </Button>
+                </Modal.Footer>
+            </Modal>
         </>
     );
 };

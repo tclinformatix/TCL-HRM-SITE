@@ -98,10 +98,6 @@ const AttendanceRecordPage = () => {
     const [selectedStatus, setSelectedStatus] = useState('');
     const [searchTerm, setSearchTerm] = useState('');
 
-    // View States
-    const [currentPage, setCurrentPage] = useState(1);
-    const [itemsPerPage] = useState(20);
-
     // Modal States
     const [showSyncModal, setShowSyncModal] = useState(false);
     const [showEmployeeReportModal, setShowEmployeeReportModal] = useState(false);
@@ -126,8 +122,6 @@ const AttendanceRecordPage = () => {
         is_holiday: false,
         holiday_info: null
     });
-
-
 
     // Optimized loading state setter
     const updateLoadingState = useCallback((key, value) => {
@@ -511,7 +505,7 @@ const AttendanceRecordPage = () => {
         }
     }, [selectedCompany, selectedDate, employeeData.length, loadingStates.initial, loadingStates.employees, fetchAttendanceRecords]);
 
-    // Optimized client-side filtering with memoization
+    // UPDATED: Client-side filtering with memoization - NO PAGINATION
     const filteredAndSearchedRecords = useMemo(() => {
         if (!rawAttendanceRecords.length) return [];
 
@@ -576,16 +570,6 @@ const AttendanceRecordPage = () => {
         locations
     ]);
 
-    // Pagination calculations
-    const paginationData = useMemo(() => {
-        const totalPages = Math.ceil(filteredAndSearchedRecords.length / itemsPerPage);
-        const startIndex = (currentPage - 1) * itemsPerPage;
-        const endIndex = startIndex + itemsPerPage;
-        const currentRecords = filteredAndSearchedRecords.slice(startIndex, endIndex);
-
-        return { totalPages, startIndex, endIndex, currentRecords };
-    }, [filteredAndSearchedRecords, currentPage, itemsPerPage]);
-
     // Optimized attendance statistics
     const attendanceStats = useMemo(() => {
         if (!filteredAndSearchedRecords.length) {
@@ -600,11 +584,6 @@ const AttendanceRecordPage = () => {
 
         return { totalAttendance, presentCount, lateCount, attendancePercentage };
     }, [filteredAndSearchedRecords]);
-
-    // Reset pagination when filters change
-    useEffect(() => {
-        setCurrentPage(1);
-    }, [filteredAndSearchedRecords.length]);
 
     // Optimized sync function
     const syncFromBiotime = useCallback(async () => {
@@ -923,7 +902,7 @@ const AttendanceRecordPage = () => {
         }
     }, [filteredAndSearchedRecords, companies, selectedCompany, locations, selectedLocation, departments, selectedDepartment, selectedDate, selectedStatus, searchTerm, updateLoadingState, showAlert]);
 
-    // UPDATED: Export functions to include all filter parameters
+    // UPDATED: Export functions to include all filter parameters with help text support
     const exportCompanyReport = useCallback(async () => {
         try {
             updateLoadingState('export', true);
@@ -1058,7 +1037,7 @@ const AttendanceRecordPage = () => {
         setShowNotesModal(true);
     }, []);
 
-    // Status choices
+    // UPDATED: Status choices to include "on leave"
     const statusChoices = useMemo(() => [
         { value: 'present', label: 'Present' },
         { value: 'absent', label: 'Absent' },
@@ -1643,20 +1622,33 @@ const AttendanceRecordPage = () => {
                                         ) : (
                                             <IconifyIcon icon="solar:chart-2-broken" className="me-1" />
                                         )}
-                                        Company Report
+                                        Company Statistics
                                     </Button>
-                                    <Dropdown>
+                                    <Button
+                                        variant="outline-primary"
+                                        size="sm"
+                                        onClick={() => setShowCompanyExportModal(true)}
+                                        disabled={!selectedCompany || !selectedDate || !employeeData.length || loadingStates.report}
+                                    >
+                                        {loadingStates.report ? (
+                                            <Spinner animation="border" size="sm" className="me-1" />
+                                        ) : (
+                                            <IconifyIcon icon="solar:download-broken" className="me-1" />
+                                        )}
+                                        Export Company Monthly Report
+                                    </Button>
+                                    {/* <Dropdown>
                                         <Dropdown.Toggle variant="outline-secondary" size="sm" disabled={!selectedCompany || !selectedDate}>
                                             <IconifyIcon icon="solar:download-broken" className="me-1" />
                                             Export Company Report
                                         </Dropdown.Toggle>
                                         <Dropdown.Menu>
-                                            <Dropdown.Item onClick={() => exportCompanyReport()}>
+                                            <Dropdown.Item onClick={() => setShowCompanyExportModal(true)}>
                                                 <IconifyIcon icon="solar:file-excel-broken" className="me-2" />
                                                 Export Monthly Report (Excel)
                                             </Dropdown.Item>
                                         </Dropdown.Menu>
-                                    </Dropdown>
+                                    </Dropdown> */}
                                 </div>
                             </div>
 
@@ -1845,7 +1837,7 @@ const AttendanceRecordPage = () => {
                                     <p className="mt-2">Loading attendance records...</p>
                                     <small className="text-muted">This may take a moment for large datasets</small>
                                 </div>
-                            ) : !paginationData.currentRecords.length ? (
+                            ) : !filteredAndSearchedRecords.length ? (
                                 <div className="text-center py-5">
                                     <IconifyIcon icon="solar:document-broken" className="fs-48 text-muted mb-3" />
                                     <h5 className="text-muted">No Attendance Records Found</h5>
@@ -1883,9 +1875,10 @@ const AttendanceRecordPage = () => {
                                             </tr>
                                         </thead>
                                         <tbody>
-                                            {paginationData.currentRecords.map((record, idx) => (
+                                            {/* UPDATED: Show all filtered records without pagination */}
+                                            {filteredAndSearchedRecords.map((record, idx) => (
                                                 <tr key={record.id || idx}>
-                                                    <td>{paginationData.startIndex + idx + 1}</td>
+                                                    <td>{idx + 1}</td>
                                                     <td>
                                                         <div className="d-flex align-items-center">
                                                             <div className="avatar-sm bg-light rounded-circle d-flex align-items-center justify-content-center me-2">
@@ -1993,63 +1986,14 @@ const AttendanceRecordPage = () => {
                             )}
                         </CardBody>
 
-                        {/* Pagination */}
-                        {paginationData.totalPages > 1 && (
+                        {/* UPDATED: Remove pagination, just show total count */}
+                        {filteredAndSearchedRecords.length > 0 && (
                             <CardFooter>
                                 <div className="d-flex justify-content-between align-items-center">
                                     <div className="text-muted">
-                                        Showing {paginationData.startIndex + 1} to {Math.min(paginationData.endIndex, filteredAndSearchedRecords.length)} of {filteredAndSearchedRecords.length} records
+                                        Showing all {filteredAndSearchedRecords.length} record{filteredAndSearchedRecords.length !== 1 ? 's' : ''}
                                     </div>
-                                    <nav>
-                                        <ul className="pagination justify-content-end mb-0">
-                                            <li className={`page-item ${currentPage === 1 ? 'disabled' : ''}`}>
-                                                <Button
-                                                    className="page-link"
-                                                    variant="link"
-                                                    onClick={() => setCurrentPage(currentPage - 1)}
-                                                    disabled={currentPage === 1}
-                                                >
-                                                    Previous
-                                                </Button>
-                                            </li>
 
-                                            {Array.from({ length: Math.min(5, paginationData.totalPages) }, (_, i) => {
-                                                let pageNum;
-                                                if (paginationData.totalPages <= 5) {
-                                                    pageNum = i + 1;
-                                                } else if (currentPage <= 3) {
-                                                    pageNum = i + 1;
-                                                } else if (currentPage >= paginationData.totalPages - 2) {
-                                                    pageNum = paginationData.totalPages - 4 + i;
-                                                } else {
-                                                    pageNum = currentPage - 2 + i;
-                                                }
-
-                                                return (
-                                                    <li key={pageNum} className={`page-item ${currentPage === pageNum ? 'active' : ''}`}>
-                                                        <Button
-                                                            className="page-link"
-                                                            variant="link"
-                                                            onClick={() => setCurrentPage(pageNum)}
-                                                        >
-                                                            {pageNum}
-                                                        </Button>
-                                                    </li>
-                                                );
-                                            })}
-
-                                            <li className={`page-item ${currentPage === paginationData.totalPages ? 'disabled' : ''}`}>
-                                                <Button
-                                                    className="page-link"
-                                                    variant="link"
-                                                    onClick={() => setCurrentPage(currentPage + 1)}
-                                                    disabled={currentPage === paginationData.totalPages}
-                                                >
-                                                    Next
-                                                </Button>
-                                            </li>
-                                        </ul>
-                                    </nav>
                                 </div>
                             </CardFooter>
                         )}
@@ -2231,25 +2175,6 @@ const AttendanceRecordPage = () => {
                     }}>
                         Close
                     </Button>
-                    {companyReportData && (
-                        <Button
-                            variant="primary"
-                            onClick={exportCompanyReport}
-                            disabled={loadingStates.export}
-                        >
-                            {loadingStates.export ? (
-                                <>
-                                    <Spinner animation="border" size="sm" className="me-2" />
-                                    Exporting...
-                                </>
-                            ) : (
-                                <>
-                                    <IconifyIcon icon="solar:file-excel-broken" className="me-1" />
-                                    Export Excel Report
-                                </>
-                            )}
-                        </Button>
-                    )}
                 </Modal.Footer>
             </Modal>
 
@@ -2446,7 +2371,7 @@ const AttendanceRecordPage = () => {
                 </Modal.Footer>
             </Modal>
 
-            {/* Company Export Modal */}
+            {/* UPDATED: Company Export Modal with Help Text */}
             <Modal show={showCompanyExportModal} onHide={() => setShowCompanyExportModal(false)} centered>
                 <Modal.Header closeButton>
                     <Modal.Title>
@@ -2461,18 +2386,49 @@ const AttendanceRecordPage = () => {
                         <p className="text-muted mb-4">
                             Export monthly attendance report for <strong>{companies.find(c => c && c.id && c.id.toString() === selectedCompany)?.name || 'Selected Company'}</strong>
                         </p>
+
+                        {/* UPDATED: Enhanced Help Text with Current Filters */}
                         <div className="bg-light rounded p-3 mb-3">
                             <div className="row text-start">
                                 <div className="col-6"><strong>Company:</strong></div>
                                 <div className="col-6">{companies.find(c => c && c.id && c.id.toString() === selectedCompany)?.name || 'Unknown'}</div>
-                                <div className="col-6"><strong>Month:</strong></div>
-                                <div className="col-6">{new Date(selectedDate).toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}</div>
+                                <div className="col-6"><strong>Date:</strong></div>
+                                <div className="col-6">{new Date(selectedDate).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}</div>
                                 <div className="col-6"><strong>Location:</strong></div>
                                 <div className="col-6">{selectedLocation ? (locations.find(l => l && l.id && l.id.toString() === selectedLocation)?.name || 'Unknown') : 'All Locations'}</div>
                                 <div className="col-6"><strong>Department:</strong></div>
                                 <div className="col-6">{selectedDepartment ? (departments.find(d => d && d.id && d.id.toString() === selectedDepartment)?.name || 'Unknown') : 'All Departments'}</div>
+                                {selectedStatus && (
+                                    <>
+                                        <div className="col-6"><strong>Status Filter:</strong></div>
+                                        <div className="col-6">{statusChoices.find(s => s.value === selectedStatus)?.label || selectedStatus}</div>
+                                    </>
+                                )}
+                                {searchTerm && (
+                                    <>
+                                        <div className="col-6"><strong>Search Filter:</strong></div>
+                                        <div className="col-6">"{searchTerm}"</div>
+                                    </>
+                                )}
                             </div>
                         </div>
+
+                        {/* UPDATED: Help text explaining filter-based export */}
+                        <Alert variant="info" className="text-start">
+                            <div className="d-flex">
+                                <IconifyIcon icon="solar:info-circle-broken" className="me-2 mt-1 flex-shrink-0" />
+                                <div>
+                                    <strong>Filter-Based Export:</strong><br />
+                                    <small>
+                                        The exported report will include <strong>only the employees and records that match your current filter settings</strong> shown above.
+                                        If you want to export data for different filters, please adjust the filters on the main page before exporting.
+                                        <br /><br />
+                                        Currently showing: <strong>{filteredAndSearchedRecords.length} employee record{filteredAndSearchedRecords.length !== 1 ? 's' : ''}</strong> based on your filters.
+                                    </small>
+                                </div>
+                            </div>
+                        </Alert>
+
                         <Button
                             variant="success"
                             size="lg"
@@ -2481,15 +2437,10 @@ const AttendanceRecordPage = () => {
                             className="d-flex align-items-center justify-content-center w-100"
                         >
                             <IconifyIcon icon="solar:file-excel-broken" className="me-2 fs-20" />
-                            {loadingStates.export ? 'Generating Report...' : 'Export Company Monthly Report'}
+                            {loadingStates.export ? 'Generating Filtered Report...' : 'Export Filtered Company Report'}
                         </Button>
                     </div>
                 </Modal.Body>
-                <Modal.Footer>
-                    <Button variant="secondary" onClick={() => setShowCompanyExportModal(false)}>
-                        Cancel
-                    </Button>
-                </Modal.Footer>
             </Modal>
 
             {/* Sync BioTime Modal */}
