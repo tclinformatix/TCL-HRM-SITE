@@ -8,7 +8,11 @@ import { useState, useEffect, useMemo } from 'react';
 const WorkShiftsManagementPage = () => {
     const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || 'http://127.0.0.1:8000';
     const API_TOKEN = localStorage.getItem('access_token') || '';
-
+    const [tabValidationState, setTabValidationState] = useState({
+        basic: false,
+        assignment: false,
+        departments: false
+    });
     const [workshifts, setWorkshifts] = useState([]);
     const [companies, setCompanies] = useState([]);
     const [departments, setDepartments] = useState([]);
@@ -94,6 +98,38 @@ const WorkShiftsManagementPage = () => {
             }));
         }
     }, [formData.company, departments, locations]);
+
+    const validateTab = (tabKey, currentFormData = formData) => {
+        switch (tabKey) {
+            case 'basic':
+                return !!(
+                    currentFormData.name?.trim() &&
+                    currentFormData.start_time &&
+                    currentFormData.end_time &&
+                    currentFormData.break_duration_minutes >= 0 &&
+                    currentFormData.grace_period_minutes >= 0 &&
+                    currentFormData.grace_period_minutes <= 120 &&
+                    (!currentFormData.is_night_shift ? currentFormData.start_time < currentFormData.end_time : true)
+                );
+            case 'assignment':
+                return !!(currentFormData.company && currentFormData.company.length > 0);
+            case 'departments':
+                return !!(
+                    currentFormData.department && currentFormData.department.length > 0 &&
+                    currentFormData.location && currentFormData.location.length > 0
+                );
+            default:
+                return false;
+        }
+    };
+
+    const updateTabValidationState = (currentFormData = formData) => {
+        setTabValidationState({
+            basic: validateTab('basic', currentFormData),
+            assignment: validateTab('assignment', currentFormData),
+            departments: validateTab('departments', currentFormData)
+        });
+    };
 
     // API Functions
     const fetchWorkshifts = async () => {
@@ -281,6 +317,12 @@ const WorkShiftsManagementPage = () => {
         setSelectedWorkshift(null);
         setFilteredDepartments([]);
         setFilteredLocations([]);
+        // Reset tab validation state
+        setTabValidationState({
+            basic: false,
+            assignment: false,
+            departments: false
+        });
     };
 
     const resetTimeSettingsForm = () => {
@@ -350,7 +392,7 @@ const WorkShiftsManagementPage = () => {
 
     const handleEditClick = (workshift) => {
         setSelectedWorkshift(workshift);
-        setFormData({
+        const newFormData = {
             company: workshift.company || [],
             department: workshift.department || [],
             location: workshift.location || [],
@@ -361,9 +403,57 @@ const WorkShiftsManagementPage = () => {
             flexible_hours: workshift.flexible_hours || false,
             grace_period_minutes: workshift.grace_period_minutes || 15,
             is_night_shift: workshift.is_night_shift || false
-        });
+        };
+        setFormData(newFormData);
         setFormErrors({});
+
+        // Update tab validation state for edit
+        updateTabValidationState(newFormData);
         setShowEditModal(true);
+    };
+    const TabHeader = ({ eventKey, children, isValid, hasError }) => (
+        <div className="d-flex align-items-center">
+            {children}
+            {isValid ? (
+                <span className="ms-2 text-success">
+                    <IconifyIcon icon="solar:check-circle-bold" className="fs-16" />
+                </span>
+            ) : hasError ? (
+                <span className="ms-2 text-danger">
+                    <IconifyIcon icon="solar:close-circle-bold" className="fs-16" />
+                </span>
+            ) : (
+                <span className="ms-2 text-warning">
+                    <IconifyIcon icon="solar:clock-circle-broken" className="fs-16" />
+                </span>
+            )}
+        </div>
+    );
+
+    const getCompanyNames = (companyIds) => {
+        if (!companyIds || !Array.isArray(companyIds)) return [];
+        return companyIds.map(id => {
+            const company = companies.find(c => c.id === id);
+            return company ? company.name : `Company ${id}`;
+        }).filter(Boolean);
+    };
+
+    // 10. Function to get department names for display
+    const getDepartmentNames = (departmentIds) => {
+        if (!departmentIds || !Array.isArray(departmentIds)) return [];
+        return departmentIds.map(id => {
+            const dept = departments.find(d => d.id === id);
+            return dept ? dept.name : `Department ${id}`;
+        }).filter(Boolean);
+    };
+
+    // 11. Function to get location names for display
+    const getLocationNames = (locationIds) => {
+        if (!locationIds || !Array.isArray(locationIds)) return [];
+        return locationIds.map(id => {
+            const loc = locations.find(l => l.id === id);
+            return loc ? loc.name : `Location ${id}`;
+        }).filter(Boolean);
     };
 
     const handleViewClick = (workshift) => {
@@ -392,10 +482,11 @@ const WorkShiftsManagementPage = () => {
     // Form Handlers
     const handleInputChange = (e) => {
         const { name, value, type, checked } = e.target;
-        setFormData(prev => ({
-            ...prev,
+        const newFormData = {
+            ...formData,
             [name]: type === 'checkbox' ? checked : (type === 'number' ? parseInt(value) || 0 : value)
-        }));
+        };
+        setFormData(newFormData);
 
         // Clear error when user starts typing
         if (formErrors[name]) {
@@ -404,6 +495,9 @@ const WorkShiftsManagementPage = () => {
                 [name]: ''
             }));
         }
+
+        // Update tab validation state
+        updateTabValidationState(newFormData);
     };
 
     const handleTimeSettingsChange = (e) => {
@@ -415,17 +509,16 @@ const WorkShiftsManagementPage = () => {
     };
 
     const handleMultiSelectChange = (field, value) => {
-        setFormData(prev => {
-            const currentValues = prev[field] || [];
-            const newValues = currentValues.includes(value)
-                ? currentValues.filter(item => item !== value)
-                : [...currentValues, value];
+        const newFormData = {
+            ...formData,
+            [field]: formData[field]?.includes(value)
+                ? formData[field].filter(item => item !== value)
+                : [...(formData[field] || []), value]
+        };
+        setFormData(newFormData);
 
-            return {
-                ...prev,
-                [field]: newValues
-            };
-        });
+        // Update tab validation state
+        updateTabValidationState(newFormData);
     };
 
     const handleAddSubmit = async () => {
@@ -450,6 +543,8 @@ const WorkShiftsManagementPage = () => {
 
         setSubmitLoading(true);
         try {
+            console.log('Updating workshift with data:', formData);
+            console.log('Selected workshift ID:', selectedWorkshift.id);
             await updateWorkshift(selectedWorkshift.id, formData);
             setShowEditModal(false);
             resetForm();
@@ -576,6 +671,44 @@ const WorkShiftsManagementPage = () => {
         )];
         return { companyNames };
     }, [workshifts]);
+
+    const CompletionSummary = () => {
+        const completedTabs = Object.values(tabValidationState).filter(Boolean).length;
+        const totalTabs = Object.keys(tabValidationState).length;
+        const isComplete = completedTabs === totalTabs;
+
+        return (
+            <div className={`p-3 rounded mb-3 ${isComplete ? 'bg-success bg-opacity-10 border border-success' : 'bg-warning bg-opacity-10 border border-warning'}`}>
+                <div className="d-flex align-items-center justify-content-between">
+                    <div>
+                        <h6 className={`mb-1 ${isComplete ? 'text-success' : 'text-warning'}`}>
+                            <IconifyIcon icon={isComplete ? "solar:check-circle-bold" : "solar:info-circle-broken"} className="me-2" />
+                            Form Completion Status
+                        </h6>
+                        <small className="text-muted">
+                            {completedTabs} of {totalTabs} sections completed
+                        </small>
+                    </div>
+                    <div className="text-end">
+                        <div className={`badge ${isComplete ? 'bg-success' : 'bg-warning'} fs-12`}>
+                            {Math.round((completedTabs / totalTabs) * 100)}%
+                        </div>
+                    </div>
+                </div>
+
+                {!isComplete && (
+                    <div className="mt-2">
+                        <small className="text-muted">Required sections:</small>
+                        <ul className="list-unstyled mb-0 mt-1">
+                            {!tabValidationState.basic && <li className="text-danger fs-12">• Basic Information incomplete</li>}
+                            {!tabValidationState.assignment && <li className="text-danger fs-12">• Company Assignment required</li>}
+                            {!tabValidationState.departments && <li className="text-danger fs-12">• Departments & Locations required</li>}
+                        </ul>
+                    </div>
+                )}
+            </div>
+        );
+    };
 
     if (loading) {
         return (
@@ -754,11 +887,14 @@ const WorkShiftsManagementPage = () => {
                                                     </td>
                                                     <td>
                                                         <div className="d-flex flex-wrap gap-1">
-                                                            {workshift.company_names?.map((company, index) => (
+                                                            {getCompanyNames(workshift.company)?.map((company, index) => (
                                                                 <Badge key={index} bg="secondary" className="fs-11">
                                                                     {company}
                                                                 </Badge>
                                                             ))}
+                                                            {(!workshift.company || workshift.company.length === 0) && (
+                                                                <span className="text-muted fs-13">No companies assigned</span>
+                                                            )}
                                                         </div>
                                                     </td>
                                                     <td>
@@ -1279,6 +1415,7 @@ const WorkShiftsManagementPage = () => {
                             )}
                         </Tab>
                     </Tabs>
+                    <CompletionSummary />
                 </Modal.Body>
                 <Modal.Footer>
                     <Button variant="secondary" onClick={() => setShowAddModal(false)}>
@@ -1317,7 +1454,15 @@ const WorkShiftsManagementPage = () => {
                 <Modal.Body style={{ maxHeight: '70vh', overflowY: 'auto' }}>
                     {/* Same tabs as Add modal with identical structure */}
                     <Tabs defaultActiveKey="basic" className="mb-3">
-                        <Tab eventKey="basic" title="Basic Information">
+                        <Tab eventKey="basic" title={
+                            <TabHeader
+                                eventKey="basic"
+                                isValid={tabValidationState.basic}
+                                hasError={!!(formErrors.name || formErrors.start_time || formErrors.end_time || formErrors.break_duration_minutes || formErrors.grace_period_minutes)}
+                            >
+                                Basic Information
+                            </TabHeader>
+                        }>
                             <Form>
                                 <Row>
                                     <Col md={12}>
@@ -1432,7 +1577,15 @@ const WorkShiftsManagementPage = () => {
                             </Form>
                         </Tab>
 
-                        <Tab eventKey="assignment" title="Company Assignment">
+                        <Tab eventKey="assignment" title={
+                            <TabHeader
+                                eventKey="assignment"
+                                isValid={tabValidationState.assignment}
+                                hasError={!!formErrors.company}
+                            >
+                                Company Assignment
+                            </TabHeader>
+                        }>
                             <div className="mb-3">
                                 <Form.Label>Select Companies <span className="text-danger">*</span></Form.Label>
                                 <p className="text-muted mb-3">Choose companies, departments, and locations for this shift (all required)</p>
@@ -1472,7 +1625,15 @@ const WorkShiftsManagementPage = () => {
                             )}
                         </Tab>
 
-                        <Tab eventKey="departments" title="Departments & Locations">
+                        <Tab eventKey="departments" title={
+                            <TabHeader
+                                eventKey="departments"
+                                isValid={tabValidationState.departments}
+                                hasError={!!(formErrors.department || formErrors.location)}
+                            >
+                                Departments & Locations
+                            </TabHeader>
+                        }>
                             <div className="mb-4">
                                 <div className="d-flex align-items-center mb-3">
                                     <IconifyIcon icon="solar:info-circle-broken" className="text-info me-2" />
@@ -1678,6 +1839,7 @@ const WorkShiftsManagementPage = () => {
                             )}
                         </Tab>
                     </Tabs>
+                    <CompletionSummary />
                 </Modal.Body>
                 <Modal.Footer>
                     <Button variant="secondary" onClick={() => setShowEditModal(false)}>
@@ -1930,7 +2092,7 @@ const WorkShiftsManagementPage = () => {
                             <div className="mb-3">
                                 <label className="form-label fw-semibold">Assigned Companies</label>
                                 <div className="d-flex flex-wrap gap-2">
-                                    {selectedWorkshift.company_names?.map((company, index) => (
+                                    {getCompanyNames(selectedWorkshift.company)?.map((company, index) => (
                                         <Badge key={index} bg="secondary" className="fs-12">
                                             {company}
                                         </Badge>
@@ -1942,11 +2104,11 @@ const WorkShiftsManagementPage = () => {
                                 <div className="mb-3">
                                     <label className="form-label fw-semibold">Departments</label>
                                     <div className="d-flex flex-wrap gap-2">
-                                        {selectedWorkshift.department_names.map((dept, index) => (
+                                        {getDepartmentNames(selectedWorkshift.department)?.map((dept, index) => (
                                             <Badge key={index} bg="info" className="fs-12">
                                                 {dept}
                                             </Badge>
-                                        ))}
+                                        )) || <span className="text-muted">None assigned</span>}
                                     </div>
                                 </div>
                             )}
@@ -1955,11 +2117,11 @@ const WorkShiftsManagementPage = () => {
                                 <div className="mb-3">
                                     <label className="form-label fw-semibold">Locations</label>
                                     <div className="d-flex flex-wrap gap-2">
-                                        {selectedWorkshift.location_names.map((location, index) => (
+                                        {getLocationNames(selectedWorkshift.location)?.map((location, index) => (
                                             <Badge key={index} bg="warning" className="fs-12">
                                                 {location}
                                             </Badge>
-                                        ))}
+                                        )) || <span className="text-muted">None assigned</span>}
                                     </div>
                                 </div>
                             )}
