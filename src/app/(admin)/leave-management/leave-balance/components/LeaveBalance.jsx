@@ -13,13 +13,17 @@ const LeaveBalanceManagementPage = () => {
     const employeesCache = useRef(null);
     const policiesCache = useRef(null);
     const initialDataFetched = useRef(false);
+    const [companies, setCompanies] = useState([]);
+    const [companySearchTerm, setCompanySearchTerm] = useState('');
+    const [showCompanyDropdown, setShowCompanyDropdown] = useState(false);
 
     // Enhanced loading states
     const [loadingStates, setLoadingStates] = useState({
         initial: true,
         employees: false,
         policies: false,
-        balances: false
+        balances: false,
+        companies: false // Add this line
     });
 
     const [tabValidationState, setTabValidationState] = useState({
@@ -64,6 +68,7 @@ const LeaveBalanceManagementPage = () => {
     });
     const [bulkCarryForwardData, setBulkCarryForwardData] = useState({
         company_id: '',
+        company_name: '',
         year: new Date().getFullYear()
     });
     const [formErrors, setFormErrors] = useState({});
@@ -80,6 +85,47 @@ const LeaveBalanceManagementPage = () => {
         setAlert({ show: true, message, type });
         setTimeout(() => setAlert({ show: false, message: '', type: '' }), 5000);
     }, []);
+
+    const fetchCompanies = useCallback(async () => {
+        try {
+            updateLoadingState('companies', true);
+            console.log('Fetching companies...');
+
+            const response = await fetch(`${API_BASE_URL}/api/business_company/company/fetch-all/`, {
+                headers: {
+                    'Authorization': `Bearer ${API_TOKEN}`,
+                    'Content-Type': 'application/json',
+                },
+            });
+
+            if (response.ok) {
+                const data = await response.json();
+                let companies = [];
+                if (Array.isArray(data)) {
+                    companies = data;
+                } else if (data.results && Array.isArray(data.results)) {
+                    companies = data.results;
+                } else if (data.data && Array.isArray(data.data)) {
+                    companies = data.data;
+                }
+                setCompanies(companies);
+                console.log('Companies fetched:', companies.length, 'companies');
+                return companies;
+            }
+            throw new Error('Failed to fetch companies');
+        } catch (error) {
+            console.error('Error fetching companies:', error);
+            showAlert('Failed to load companies', 'danger');
+            const fallbackData = [];
+            setCompanies(fallbackData);
+            return fallbackData;
+        } finally {
+            updateLoadingState('companies', false);
+        }
+    }, [API_BASE_URL, API_TOKEN, updateLoadingState, showAlert]);
+
+
+
 
     // Helper function to safely get nested values
     const safeGet = useCallback((obj, path, defaultValue = 'N/A') => {
@@ -238,7 +284,8 @@ const LeaveBalanceManagementPage = () => {
             // Fetch basic data first
             await Promise.all([
                 fetchEmployees(),
-                fetchPolicies()
+                fetchPolicies(),
+                fetchCompanies() // Add this line
             ]);
 
             // Then fetch balances
@@ -252,7 +299,7 @@ const LeaveBalanceManagementPage = () => {
         } finally {
             updateLoadingState('initial', false);
         }
-    }, [fetchEmployees, fetchPolicies, fetchBalances, updateLoadingState, showAlert]);
+    }, [fetchEmployees, fetchPolicies, fetchCompanies, fetchBalances, updateLoadingState, showAlert]);
 
     // Initial data loading
     useEffect(() => {
@@ -389,8 +436,11 @@ const LeaveBalanceManagementPage = () => {
     const resetBulkCarryForwardForm = () => {
         setBulkCarryForwardData({
             company_id: '',
+            company_name: '',
             year: new Date().getFullYear()
         });
+        setCompanySearchTerm('');
+        setShowCompanyDropdown(false);
     };
 
     const validateForm = () => {
@@ -413,6 +463,46 @@ const LeaveBalanceManagementPage = () => {
 
         setFormErrors(errors);
         return Object.keys(errors).length === 0;
+    };
+
+    // Add filtered companies for search
+    const filteredCompanies = useMemo(() => {
+        return companies.filter(company => {
+            const companyName = (company.company_name || company.name || '').toLowerCase();
+            const companyId = (company.company_id || company.id || '').toString().toLowerCase();
+            const searchLower = companySearchTerm.toLowerCase();
+            return companyName.includes(searchLower) || companyId.includes(searchLower);
+        });
+    }, [companies, companySearchTerm]);
+
+    // Add company selection handler
+    const handleCompanySelect = (company) => {
+        const companyId = company.company_id || company.id;
+        const companyName = company.company_name || company.name || '';
+
+        setBulkCarryForwardData({
+            ...bulkCarryForwardData,
+            company_id: companyId,
+            company_name: companyName
+        });
+        setCompanySearchTerm(companyName);
+        setShowCompanyDropdown(false);
+
+        // Clear error
+        if (formErrors.company_id) {
+            setFormErrors(prev => ({ ...prev, company_id: '' }));
+        }
+    };
+
+    // Add clear company selection handler
+    const clearCompanySelection = () => {
+        setBulkCarryForwardData({
+            ...bulkCarryForwardData,
+            company_id: '',
+            company_name: ''
+        });
+        setCompanySearchTerm('');
+        setShowCompanyDropdown(false);
     };
 
     // Helper function to get employee name by ID
@@ -783,6 +873,9 @@ const LeaveBalanceManagementPage = () => {
                                     </Badge>
                                     <Badge bg={loadingStates.policies ? 'primary' : 'success'}>
                                         Policies {loadingStates.policies ? '...' : '✓'}
+                                    </Badge>
+                                    <Badge bg={loadingStates.companies ? 'primary' : 'success'}>
+                                        Companies {loadingStates.companies ? '...' : '✓'}
                                     </Badge>
                                     <Badge bg={loadingStates.balances ? 'primary' : 'success'}>
                                         Balances {loadingStates.balances ? '...' : '✓'}
@@ -1866,17 +1959,92 @@ const LeaveBalanceManagementPage = () => {
 
                     <Form>
                         <Form.Group className="mb-3">
-                            <Form.Label>Company ID <span className="text-danger">*</span></Form.Label>
-                            <Form.Control
-                                type="text"
-                                value={bulkCarryForwardData.company_id}
-                                onChange={(e) => setBulkCarryForwardData({ ...bulkCarryForwardData, company_id: e.target.value })}
-                                placeholder="Enter company ID"
-                                isInvalid={!!formErrors.company_id}
-                            />
+                            <Form.Label>Company <span className="text-danger">*</span></Form.Label>
+                            <div className="position-relative">
+                                <InputGroup>
+                                    <Form.Control
+                                        type="text"
+                                        placeholder="Search and select company..."
+                                        value={companySearchTerm}
+                                        onChange={(e) => {
+                                            setCompanySearchTerm(e.target.value);
+                                            setShowCompanyDropdown(true);
+                                            if (!e.target.value) {
+                                                clearCompanySelection();
+                                            }
+                                        }}
+                                        onFocus={() => setShowCompanyDropdown(true)}
+                                        isInvalid={!!formErrors.company_id}
+                                        className="pe-4"
+                                    />
+                                    {bulkCarryForwardData.company_id && (
+                                        <Button
+                                            variant="link"
+                                            size="sm"
+                                            className="position-absolute top-50 end-0 translate-middle-y border-0 p-1 z-3"
+                                            style={{ right: '8px' }}
+                                            onClick={clearCompanySelection}
+                                        >
+                                            <IconifyIcon icon="solar:close-circle-broken" className="fs-14 text-muted" />
+                                        </Button>
+                                    )}
+                                </InputGroup>
+
+                                {/* Company Dropdown */}
+                                {showCompanyDropdown && (
+                                    <>
+                                        <div
+                                            className="position-fixed top-0 start-0 w-100 h-100"
+                                            style={{ zIndex: 1040 }}
+                                            onClick={() => setShowCompanyDropdown(false)}
+                                        />
+                                        <div
+                                            className="position-absolute w-100 bg-white border rounded shadow-lg mt-1"
+                                            style={{ maxHeight: '200px', overflowY: 'auto', zIndex: 1041 }}
+                                        >
+                                            {filteredCompanies.length === 0 ? (
+                                                <div className="p-3 text-muted text-center">
+                                                    <small>No companies found</small>
+                                                </div>
+                                            ) : (
+                                                filteredCompanies.map((company) => (
+                                                    <div
+                                                        key={company.company_id || company.id}
+                                                        className="d-flex align-items-center p-2 border-bottom cursor-pointer hover-bg-light"
+                                                        style={{ cursor: 'pointer' }}
+                                                        onClick={() => handleCompanySelect(company)}
+                                                        onMouseEnter={(e) => e.target.style.backgroundColor = '#f8f9fa'}
+                                                        onMouseLeave={(e) => e.target.style.backgroundColor = 'transparent'}
+                                                    >
+                                                        <div className="avatar-xs bg-success bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center me-2">
+                                                            <IconifyIcon icon="solar:buildings-2-broken" className="text-success fs-12" />
+                                                        </div>
+                                                        <div className="flex-grow-1">
+                                                            <div className="fw-medium fs-13">
+                                                                {company.company_name || company.name || 'Unnamed Company'}
+                                                            </div>
+                                                            {(company.company_id || company.id) && (
+                                                                <div className="text-muted fs-11">
+                                                                    ID: {company.company_id || company.id}
+                                                                </div>
+                                                            )}
+                                                        </div>
+                                                    </div>
+                                                ))
+                                            )}
+                                        </div>
+                                    </>
+                                )}
+                            </div>
                             <Form.Control.Feedback type="invalid">
                                 {formErrors.company_id}
                             </Form.Control.Feedback>
+                            {bulkCarryForwardData.company_id && (
+                                <Form.Text className="text-success">
+                                    <IconifyIcon icon="solar:check-circle-broken" className="me-1" />
+                                    Selected: {bulkCarryForwardData.company_name} (ID: {bulkCarryForwardData.company_id})
+                                </Form.Text>
+                            )}
                         </Form.Group>
                         <Form.Group className="mb-3">
                             <Form.Label>Year <span className="text-danger">*</span></Form.Label>

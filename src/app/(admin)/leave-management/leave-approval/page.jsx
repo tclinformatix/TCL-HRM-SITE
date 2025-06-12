@@ -593,7 +593,7 @@ const LeaveApprovalManagementPage = () => {
 
                             {/* Enhanced Search and Filters */}
                             <Row className="g-3">
-                                <Col md={3}>
+                                <Col md={2}>
                                     <InputGroup>
                                         <InputGroup.Text>
                                             <IconifyIcon icon="solar:magnifer-broken" />
@@ -766,7 +766,7 @@ const LeaveApprovalManagementPage = () => {
                                         )}
                                     </div>
                                 </Col>
-                                <Col md={1}>
+                                <Col md={2}>
                                     <Form.Select
                                         value={layerFilter}
                                         onChange={(e) => setLayerFilter(e.target.value)}

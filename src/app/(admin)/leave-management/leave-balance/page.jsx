@@ -144,7 +144,6 @@ const LeaveBalancePage = () => {
     // Main content
     return (
         <div className="container-fluid">
-            <PageTitle subName="Leave Management" title="Leave Balance Management" />
 
             {/* Enhanced Info Alert */}
             <Row>
