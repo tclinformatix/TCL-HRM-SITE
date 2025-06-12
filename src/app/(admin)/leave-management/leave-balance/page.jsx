@@ -1,4 +1,3 @@
-// leave-signatory/page.jsx
 'use client';
 
 import { useState, useEffect } from 'react';
@@ -32,19 +31,23 @@ try {
     IconifyIcon = ({ icon, className = '' }) => {
         // Map common Iconify icons to Bootstrap icons
         const iconMap = {
-            'solar:people-broken': 'bi bi-people',
+            'solar:calendar-mark-broken': 'bi bi-calendar-check',
             'solar:refresh-broken': 'bi bi-arrow-clockwise',
             'solar:danger-circle-broken': 'bi bi-exclamation-triangle',
+            'solar:check-circle-broken': 'bi bi-check-circle',
+            'solar:info-circle-broken': 'bi bi-info-circle',
+            'solar:arrow-right-broken': 'bi bi-arrow-right',
+            'solar:add-circle-broken': 'bi bi-plus-circle',
         };
         const bootstrapIcon = iconMap[icon] || 'bi bi-circle';
         return <i className={`${bootstrapIcon} ${className}`}></i>;
     };
 }
 
-// Import the LeaveSignatory component
-import LeaveSignatoryComponent from './components/LeaveSignatory';
+// Import the Enhanced Leave Balance component
+import LeaveBalanceManagementPage from './components/LeaveBalance';
 
-const LeaveSignatoryPage = () => {
+const LeaveBalancePage = () => {
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
     const [isAuthenticated, setIsAuthenticated] = useState(false);
@@ -78,7 +81,7 @@ const LeaveSignatoryPage = () => {
     if (loading) {
         return (
             <>
-                <PageTitle subName="Leave Management" title="Leave Signatory Management" />
+                <PageTitle subName="Leave Management" title="Leave Balance Management" />
                 <Row>
                     <Col xl={12}>
                         <Card>
@@ -87,7 +90,7 @@ const LeaveSignatoryPage = () => {
                                     <div className="spinner-border text-primary" role="status">
                                         <span className="visually-hidden">Loading...</span>
                                     </div>
-                                    <span className="ms-2">Loading signatory management...</span>
+                                    <span className="ms-2">Loading balance management...</span>
                                 </div>
                             </CardBody>
                         </Card>
@@ -101,7 +104,7 @@ const LeaveSignatoryPage = () => {
     if (error) {
         return (
             <>
-                <PageTitle subName="Leave Management" title="Leave Signatory Management" />
+                <PageTitle subName="Leave Management" title="Leave Balance Management" />
                 <Row>
                     <Col xl={12}>
                         <Card>
@@ -125,12 +128,12 @@ const LeaveSignatoryPage = () => {
     if (!isAuthenticated) {
         return (
             <>
-                <PageTitle subName="Leave Management" title="Leave Signatory Management" />
+                <PageTitle subName="Leave Management" title="Leave Balance Management" />
                 <Row>
                     <Col xl={12}>
                         <Alert variant="warning" className="text-center">
                             <IconifyIcon icon="solar:danger-circle-broken" className="me-2" />
-                            Please log in to access the leave signatory management system.
+                            Please log in to access the leave balance system.
                         </Alert>
                     </Col>
                 </Row>
@@ -141,29 +144,48 @@ const LeaveSignatoryPage = () => {
     // Main content
     return (
         <div className="container-fluid">
-            <PageTitle subName="Leave Management" title="Leave Signatory Management" />
-            
-            {/* Info Alert */}
+            <PageTitle subName="Leave Management" title="Leave Balance Management" />
+
+            {/* Enhanced Info Alert */}
             <Row>
                 <Col xl={12}>
-                    <Alert variant="info" className="d-flex align-items-start">
-                        <IconifyIcon icon="solar:people-broken" className="me-2 mt-1" />
+                    <Alert variant="info" className="d-flex align-items-start border-0 bg-info bg-opacity-10">
+                        <div className="avatar-sm bg-info bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center me-3 mt-1">
+                            <IconifyIcon icon="solar:info-circle-broken" className="text-info fs-18" />
+                        </div>
                         <div>
-                            <strong>Signatory Layers:</strong> Define approval hierarchy for leave requests. 
-                            Higher layer numbers indicate higher levels of approval authority. 
-                            Each policy can have multiple signatory layers for complex approval workflows.
+                            <h6 className="text-info mb-2">Leave Balance Management System</h6>
+                            <p className="text-info mb-0">
+                                Efficiently manage employee leave balances, track used and available days, and process
+                                year-end carry forwards. Monitor leave allocation across departments and ensure accurate
+                                balance tracking for all leave types and policies.
+                            </p>
+                            <div className="d-flex gap-3 mt-3">
+                                <div className="d-flex align-items-center gap-1">
+                                    <IconifyIcon icon="solar:calendar-mark-broken" className="text-primary fs-16" />
+                                    <small className="text-info">Track balances</small>
+                                </div>
+                                <div className="d-flex align-items-center gap-1">
+                                    <IconifyIcon icon="solar:arrow-right-broken" className="text-success fs-16" />
+                                    <small className="text-info">Carry forward</small>
+                                </div>
+                                <div className="d-flex align-items-center gap-1">
+                                    <IconifyIcon icon="solar:add-circle-broken" className="text-warning fs-16" />
+                                    <small className="text-info">Manage allocations</small>
+                                </div>
+                            </div>
                         </div>
                     </Alert>
                 </Col>
             </Row>
-            
+
             <Row>
                 <Col xl={12}>
-                    <LeaveSignatoryComponent />
+                    <LeaveBalanceManagementPage />
                 </Col>
             </Row>
         </div>
     );
 };
 
-export default LeaveSignatoryPage;
+export default LeaveBalancePage;

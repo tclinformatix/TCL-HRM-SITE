@@ -2285,7 +2285,7 @@ const AttendanceRecordPage = () => {
             </Modal>
 
             {/* Report Selection Modal */}
-            <Modal show={showReportSelectionModal} onHide={() => setShowReportSelectionModal(false)} centered>
+            <Modal show={showReportSelectionModal} onHide={() => setShowReportSelectionModal(false)} size="lg" centered>
                 <Modal.Header closeButton>
                     <Modal.Title>
                         <IconifyIcon icon="solar:chart-2-broken" className="me-2" />
@@ -2303,7 +2303,7 @@ const AttendanceRecordPage = () => {
                     </div>
 
                     <div className="row g-3">
-                        <div className="col-12">
+                        <div className="col-md-4">
                             <Card
                                 className="h-100 cursor-pointer border-2 hover-card"
                                 onClick={() => handleReportTypeSelection('daily')}
@@ -2311,8 +2311,8 @@ const AttendanceRecordPage = () => {
                                 onMouseEnter={(e) => e.currentTarget.classList.add('border-primary')}
                                 onMouseLeave={(e) => e.currentTarget.classList.remove('border-primary')}
                             >
-                                <CardBody className="text-center p-4">
-                                    <IconifyIcon icon="solar:calendar-broken" className="fs-48 text-primary mb-3" />
+                                <CardBody className="text-center p-3">
+                                    <IconifyIcon icon="solar:calendar-broken" className="fs-40 text-primary mb-3" />
                                     <h6 className="mb-2">Daily Report</h6>
                                     <p className="text-muted small mb-0">
                                         View attendance details for {new Date(selectedDate).toLocaleDateString('en-US', {
@@ -2326,7 +2326,7 @@ const AttendanceRecordPage = () => {
                             </Card>
                         </div>
 
-                        <div className="col-12">
+                        <div className="col-md-4">
                             <Card
                                 className="h-100 cursor-pointer border-2 hover-card"
                                 onClick={() => handleReportTypeSelection('weekly')}
@@ -2334,8 +2334,8 @@ const AttendanceRecordPage = () => {
                                 onMouseEnter={(e) => e.currentTarget.classList.add('border-success')}
                                 onMouseLeave={(e) => e.currentTarget.classList.remove('border-success')}
                             >
-                                <CardBody className="text-center p-4">
-                                    <IconifyIcon icon="solar:calendar-linear" className="fs-48 text-success mb-3" />
+                                <CardBody className="text-center p-3">
+                                    <IconifyIcon icon="solar:calendar-linear" className="fs-40 text-success mb-3" />
                                     <h6 className="mb-2">Weekly Report</h6>
                                     <p className="text-muted small mb-0">
                                         View weekly attendance summary for the week containing {new Date(selectedDate).toLocaleDateString('en-US', {
@@ -2347,7 +2347,7 @@ const AttendanceRecordPage = () => {
                             </Card>
                         </div>
 
-                        <div className="col-12">
+                        <div className="col-md-4">
                             <Card
                                 className="h-100 cursor-pointer border-2 hover-card"
                                 onClick={() => handleReportTypeSelection('monthly')}
@@ -2355,8 +2355,8 @@ const AttendanceRecordPage = () => {
                                 onMouseEnter={(e) => e.currentTarget.classList.add('border-warning')}
                                 onMouseLeave={(e) => e.currentTarget.classList.remove('border-warning')}
                             >
-                                <CardBody className="text-center p-4">
-                                    <IconifyIcon icon="solar:document-text-broken" className="fs-48 text-warning mb-3" />
+                                <CardBody className="text-center p-3">
+                                    <IconifyIcon icon="solar:document-text-broken" className="fs-40 text-warning mb-3" />
                                     <h6 className="mb-2">Monthly Report</h6>
                                     <p className="text-muted small mb-0">
                                         View comprehensive monthly report for {new Date(selectedDate).toLocaleDateString('en-US', {

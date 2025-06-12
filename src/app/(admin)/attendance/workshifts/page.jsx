@@ -3,26 +3,49 @@
 import PageTitle from '@/components/PageTitle';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { Button, Card, CardBody, CardFooter, CardHeader, CardTitle, Col, Row, Form, Modal, InputGroup, Alert, Badge, Tab, Tabs } from 'react-bootstrap';
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 
 const WorkShiftsManagementPage = () => {
     const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || 'http://127.0.0.1:8000';
     const API_TOKEN = localStorage.getItem('access_token') || '';
+
+    // Cache refs for API data
+    const companiesCache = useRef(null);
+    const departmentsCache = useRef(null);
+    const locationsCache = useRef(null);
+    const initialDataFetched = useRef(false);
+
+    // Enhanced loading states
+    const [loadingStates, setLoadingStates] = useState({
+        initial: true,
+        companies: false,
+        departments: false,
+        locations: false,
+        workshifts: false
+    });
+
     const [tabValidationState, setTabValidationState] = useState({
         basic: false,
         assignment: false,
         departments: false
     });
+
     const [workshifts, setWorkshifts] = useState([]);
     const [companies, setCompanies] = useState([]);
     const [departments, setDepartments] = useState([]);
     const [locations, setLocations] = useState([]);
-    const [loading, setLoading] = useState(true);
+
     const [searchTerm, setSearchTerm] = useState('');
     const [companyFilter, setCompanyFilter] = useState('');
-    const [typeFilter, setTypeFilter] = useState('');
+    const [departmentFilter, setDepartmentFilter] = useState('');
+    const [locationFilter, setLocationFilter] = useState('');
+    // Removed typeFilter as requested
     const [currentPage, setCurrentPage] = useState(1);
     const [itemsPerPage] = useState(10);
+
+    // Filter state for cascading dropdowns
+    const [filteredFilterDepartments, setFilteredFilterDepartments] = useState([]);
+    const [filteredFilterLocations, setFilteredFilterLocations] = useState([]);
 
     // Modal states
     const [showAddModal, setShowAddModal] = useState(false);
@@ -60,13 +83,237 @@ const WorkShiftsManagementPage = () => {
     const [submitLoading, setSubmitLoading] = useState(false);
     const [alert, setAlert] = useState({ show: false, message: '', type: '' });
 
-    useEffect(() => {
-        fetchWorkshifts();
-        fetchCompanies();
-        fetchDepartments();
-        fetchLocations();
+    // Optimized loading state setter
+    const updateLoadingState = useCallback((key, value) => {
+        setLoadingStates(prev => ({ ...prev, [key]: value }));
     }, []);
 
+    // Optimized alert function
+    const showAlert = useCallback((message, type) => {
+        setAlert({ show: true, message, type });
+        setTimeout(() => setAlert({ show: false, message: '', type: '' }), 5000);
+    }, []);
+
+    // Optimized companies fetching with caching
+    const fetchCompanies = useCallback(async () => {
+        // Prevent duplicate calls
+        if (companiesCache.current) {
+            setCompanies(companiesCache.current);
+            return companiesCache.current;
+        }
+
+        try {
+            updateLoadingState('companies', true);
+            console.log('Fetching companies...');
+
+            const response = await fetch(`${API_BASE_URL}/api/business_company/company/fetch-all/`, {
+                headers: {
+                    'Authorization': `Bearer ${API_TOKEN}`,
+                    'Content-Type': 'application/json',
+                },
+            });
+
+            if (response.ok) {
+                const data = await response.json();
+                companiesCache.current = data;
+                setCompanies(data);
+                console.log('Companies fetched:', data.length, 'companies');
+                return data;
+            }
+            throw new Error('Failed to fetch companies');
+        } catch (error) {
+            console.error('Error fetching companies:', error);
+            showAlert('Failed to load companies', 'danger');
+            // Fallback data
+            const fallbackData = [
+                { id: 1, name: 'TechCorp Ltd' },
+                { id: 2, name: 'InnovateHub Inc' }
+            ];
+            setCompanies(fallbackData);
+            return fallbackData;
+        } finally {
+            updateLoadingState('companies', false);
+        }
+    }, [API_BASE_URL, API_TOKEN, updateLoadingState, showAlert]);
+
+    // Optimized departments fetching with caching
+    const fetchDepartments = useCallback(async () => {
+        // Prevent duplicate calls
+        if (departmentsCache.current) {
+            setDepartments(departmentsCache.current);
+            return departmentsCache.current;
+        }
+
+        try {
+            updateLoadingState('departments', true);
+            console.log('Fetching departments...');
+
+            const response = await fetch(`${API_BASE_URL}/api/business_company/company-department/fetch-all/`, {
+                headers: {
+                    'Authorization': `Bearer ${API_TOKEN}`,
+                    'Content-Type': 'application/json',
+                },
+            });
+
+            if (response.ok) {
+                const data = await response.json();
+                departmentsCache.current = data;
+                setDepartments(data);
+                console.log('Departments fetched:', data.length, 'departments');
+                return data;
+            }
+            throw new Error('Failed to fetch departments');
+        } catch (error) {
+            console.error('Error fetching departments:', error);
+            showAlert('Failed to load departments', 'danger');
+            // Fallback data
+            const fallbackData = [
+                { id: 1, name: 'IT Department', company: 1 },
+                { id: 2, name: 'Operations', company: 1 }
+            ];
+            setDepartments(fallbackData);
+            return fallbackData;
+        } finally {
+            updateLoadingState('departments', false);
+        }
+    }, [API_BASE_URL, API_TOKEN, updateLoadingState, showAlert]);
+
+    // Optimized locations fetching with caching
+    const fetchLocations = useCallback(async () => {
+        // Prevent duplicate calls
+        if (locationsCache.current) {
+            setLocations(locationsCache.current);
+            return locationsCache.current;
+        }
+
+        try {
+            updateLoadingState('locations', true);
+            console.log('Fetching locations...');
+
+            const response = await fetch(`${API_BASE_URL}/api/business_company/company-location/fetch-all/`, {
+                headers: {
+                    'Authorization': `Bearer ${API_TOKEN}`,
+                    'Content-Type': 'application/json',
+                },
+            });
+
+            if (response.ok) {
+                const data = await response.json();
+                locationsCache.current = data;
+                setLocations(data);
+                console.log('Locations fetched:', data.length, 'locations');
+                return data;
+            }
+            throw new Error('Failed to fetch locations');
+        } catch (error) {
+            console.error('Error fetching locations:', error);
+            showAlert('Failed to load locations', 'danger');
+            // Fallback data
+            const fallbackData = [
+                { id: 1, name: 'Head Office', company: 1 },
+                { id: 2, name: 'Branch Office', company: 1 }
+            ];
+            setLocations(fallbackData);
+            return fallbackData;
+        } finally {
+            updateLoadingState('locations', false);
+        }
+    }, [API_BASE_URL, API_TOKEN, updateLoadingState, showAlert]);
+
+    // Optimized workshifts fetching
+    const fetchWorkshifts = useCallback(async () => {
+        try {
+            updateLoadingState('workshifts', true);
+            console.log('Fetching workshifts...');
+
+            const response = await fetch(`${API_BASE_URL}/api/service_attendance/workshifts/get-workshifts/`, {
+                method: 'GET',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${API_TOKEN}`,
+                },
+            });
+
+            if (response.ok) {
+                const data = await response.json();
+                setWorkshifts(Array.isArray(data) ? data : []);
+                console.log('Workshifts fetched:', Array.isArray(data) ? data.length : 0, 'workshifts');
+            } else {
+                throw new Error('Failed to fetch work shifts');
+            }
+        } catch (error) {
+            console.error('Error fetching workshifts:', error);
+            showAlert('Failed to fetch work shifts', 'danger');
+        } finally {
+            updateLoadingState('workshifts', false);
+        }
+    }, [API_BASE_URL, API_TOKEN, updateLoadingState, showAlert]);
+
+    // Unified initial data fetching - ONLY ONCE
+    const fetchInitialData = useCallback(async () => {
+        // Prevent duplicate calls
+        if (initialDataFetched.current) {
+            console.log('Initial data already fetched, skipping...');
+            return;
+        }
+
+        try {
+            console.log('Starting initial data fetch...');
+            updateLoadingState('initial', true);
+            initialDataFetched.current = true;
+
+            // Fetch all basic data in parallel
+            const [companiesData, departmentsData, locationsData] = await Promise.all([
+                fetchCompanies(),
+                fetchDepartments(),
+                fetchLocations()
+            ]);
+
+            console.log('Initial data fetch completed successfully');
+
+            // After basic data is loaded, fetch workshifts
+            await fetchWorkshifts();
+
+        } catch (error) {
+            console.error('Error fetching initial data:', error);
+            showAlert('Failed to load initial data', 'danger');
+            initialDataFetched.current = false; // Reset on error to allow retry
+        } finally {
+            updateLoadingState('initial', false);
+        }
+    }, [fetchCompanies, fetchDepartments, fetchLocations, fetchWorkshifts, updateLoadingState, showAlert]);
+
+    // Initial data loading - ONLY ONCE
+    useEffect(() => {
+        console.log('Component mounted, fetching initial data...');
+        fetchInitialData();
+
+        // Cleanup function
+        return () => {
+            console.log('Component unmounting, cleaning up...');
+        };
+    }, []); // Empty dependency array - runs only once
+
+    // Hierarchical filtering for filter dropdowns
+    useEffect(() => {
+        if (companyFilter) {
+            const companyId = companies.find(c => c.name === companyFilter)?.id;
+            if (companyId) {
+                const filtered_departments = departments.filter(dept => dept.company === companyId);
+                const filtered_locations = locations.filter(loc => loc.company === companyId);
+                setFilteredFilterDepartments(filtered_departments);
+                setFilteredFilterLocations(filtered_locations);
+            }
+        } else {
+            setFilteredFilterDepartments(departments);
+            setFilteredFilterLocations(locations);
+        }
+        // Reset department and location filters when company changes
+        setDepartmentFilter('');
+        setLocationFilter('');
+    }, [companyFilter, departments, locations]);
+
+    // Form filtering logic for modal
     useEffect(() => {
         if (formData.company && formData.company.length > 0) {
             const filtered_departments = departments.filter(dept =>
@@ -132,100 +379,6 @@ const WorkShiftsManagementPage = () => {
     };
 
     // API Functions
-    const fetchWorkshifts = async () => {
-        try {
-            setLoading(true);
-            const response = await fetch(`${API_BASE_URL}/api/service_attendance/workshifts/get-workshifts/`, {
-                method: 'GET',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${API_TOKEN}`,
-                },
-            });
-
-            if (response.ok) {
-                const data = await response.json();
-                setWorkshifts(Array.isArray(data) ? data : []);
-            } else {
-                throw new Error('Failed to fetch work shifts');
-            }
-        } catch (error) {
-            console.error('Error fetching workshifts:', error);
-            showAlert('Failed to fetch work shifts', 'danger');
-        } finally {
-            setLoading(false);
-        }
-    };
-
-    const fetchCompanies = async () => {
-        try {
-            const response = await fetch(`${API_BASE_URL}/api/business_company/company/fetch-all/`, {
-                method: 'GET',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${API_TOKEN}`,
-                },
-            });
-
-            if (response.ok) {
-                const data = await response.json();
-                setCompanies(data);
-            }
-        } catch (error) {
-            console.error('Error fetching companies:', error);
-            setCompanies([
-                { id: 1, name: 'TechCorp Ltd' },
-                { id: 2, name: 'InnovateHub Inc' }
-            ]);
-        }
-    };
-
-    const fetchDepartments = async () => {
-        try {
-            const response = await fetch(`${API_BASE_URL}/api/business_company/company-department/fetch-all/`, {
-                method: 'GET',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${API_TOKEN}`,
-                },
-            });
-
-            if (response.ok) {
-                const data = await response.json();
-                setDepartments(data);
-            }
-        } catch (error) {
-            console.error('Error fetching departments:', error);
-            setDepartments([
-                { id: 1, name: 'IT Department', company: 1 },
-                { id: 2, name: 'Operations', company: 1 }
-            ]);
-        }
-    };
-
-    const fetchLocations = async () => {
-        try {
-            const response = await fetch(`${API_BASE_URL}/api/business_company/company-location/fetch-all/`, {
-                method: 'GET',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${API_TOKEN}`,
-                },
-            });
-
-            if (response.ok) {
-                const data = await response.json();
-                setLocations(data);
-            }
-        } catch (error) {
-            console.error('Error fetching locations:', error);
-            setLocations([
-                { id: 1, name: 'Head Office', company: 1 },
-                { id: 2, name: 'Branch Office', company: 1 }
-            ]);
-        }
-    };
-
     const createWorkshift = async (workshiftData) => {
         const response = await fetch(`${API_BASE_URL}/api/service_attendance/workshifts/create-workshift/`, {
             method: 'POST',
@@ -292,12 +445,6 @@ const WorkShiftsManagementPage = () => {
             const errorData = await response.json();
             throw new Error(errorData.detail || 'Failed to delete work shift');
         }
-    };
-
-    // Helper Functions
-    const showAlert = (message, type) => {
-        setAlert({ show: true, message, type });
-        setTimeout(() => setAlert({ show: false, message: '', type: '' }), 5000);
     };
 
     const resetForm = () => {
@@ -370,12 +517,12 @@ const WorkShiftsManagementPage = () => {
             errors.company = 'At least one company must be selected';
         }
 
-        // NEW: Department validation (now mandatory)
+        // Department validation (now mandatory)
         if (!formData.department || formData.department.length === 0) {
             errors.department = 'At least one department must be selected';
         }
 
-        // NEW: Location validation (now mandatory)
+        // Location validation (now mandatory)
         if (!formData.location || formData.location.length === 0) {
             errors.location = 'At least one location must be selected';
         }
@@ -411,6 +558,7 @@ const WorkShiftsManagementPage = () => {
         updateTabValidationState(newFormData);
         setShowEditModal(true);
     };
+
     const TabHeader = ({ eventKey, children, isValid, hasError }) => (
         <div className="d-flex align-items-center">
             {children}
@@ -430,31 +578,32 @@ const WorkShiftsManagementPage = () => {
         </div>
     );
 
-    const getCompanyNames = (companyIds) => {
+    // Optimized name mapping functions
+    const getCompanyNames = useCallback((companyIds) => {
         if (!companyIds || !Array.isArray(companyIds)) return [];
         return companyIds.map(id => {
             const company = companies.find(c => c.id === id);
             return company ? company.name : `Company ${id}`;
         }).filter(Boolean);
-    };
+    }, [companies]);
 
-    // 10. Function to get department names for display
-    const getDepartmentNames = (departmentIds) => {
+    // Function to get department names for display
+    const getDepartmentNames = useCallback((departmentIds) => {
         if (!departmentIds || !Array.isArray(departmentIds)) return [];
         return departmentIds.map(id => {
             const dept = departments.find(d => d.id === id);
             return dept ? dept.name : `Department ${id}`;
         }).filter(Boolean);
-    };
+    }, [departments]);
 
-    // 11. Function to get location names for display
-    const getLocationNames = (locationIds) => {
+    // Function to get location names for display
+    const getLocationNames = useCallback((locationIds) => {
         if (!locationIds || !Array.isArray(locationIds)) return [];
         return locationIds.map(id => {
             const loc = locations.find(l => l.id === id);
             return loc ? loc.name : `Location ${id}`;
         }).filter(Boolean);
-    };
+    }, [locations]);
 
     const handleViewClick = (workshift) => {
         setSelectedWorkshift(workshift);
@@ -625,25 +774,52 @@ const WorkShiftsManagementPage = () => {
         }
     };
 
-    // Filter and search
+    // Enhanced filtered workshifts with proper ID-based filtering
     const filteredWorkshifts = useMemo(() => {
         return workshifts.filter(workshift => {
-            const matchesSearch = searchTerm === '' ||
-                workshift.name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                workshift.company_names?.some(name => name.toLowerCase().includes(searchTerm.toLowerCase())) ||
-                workshift.department_names?.some(name => name.toLowerCase().includes(searchTerm.toLowerCase()));
+            // Search filter - check name and mapped company/department/location names
+            const matchesSearch = searchTerm === '' || (() => {
+                const searchLower = searchTerm.toLowerCase();
 
-            const matchesCompany = companyFilter === '' ||
-                workshift.company_names?.includes(companyFilter);
+                // Check shift name
+                if (workshift.name?.toLowerCase().includes(searchLower)) return true;
 
-            const matchesType = typeFilter === '' ||
-                (typeFilter === 'night' && workshift.is_night_shift) ||
-                (typeFilter === 'day' && !workshift.is_night_shift) ||
-                (typeFilter === 'flexible' && workshift.flexible_hours);
+                // Check company names
+                const companyNames = getCompanyNames(workshift.company);
+                if (companyNames.some(name => name.toLowerCase().includes(searchLower))) return true;
 
-            return matchesSearch && matchesCompany && matchesType;
+                // Check department names  
+                const departmentNames = getDepartmentNames(workshift.department);
+                if (departmentNames.some(name => name.toLowerCase().includes(searchLower))) return true;
+
+                // Check location names
+                const locationNames = getLocationNames(workshift.location);
+                if (locationNames.some(name => name.toLowerCase().includes(searchLower))) return true;
+
+                return false;
+            })();
+
+            // Company filter - check if selected company ID is in workshift.company array
+            const matchesCompany = companyFilter === '' || (() => {
+                const selectedCompanyObj = companies.find(c => c.name === companyFilter);
+                return selectedCompanyObj && workshift.company?.includes(selectedCompanyObj.id);
+            })();
+
+            // Department filter - check if selected department ID is in workshift.department array
+            const matchesDepartment = departmentFilter === '' || (() => {
+                const selectedDepartmentObj = departments.find(d => d.name === departmentFilter);
+                return selectedDepartmentObj && workshift.department?.includes(selectedDepartmentObj.id);
+            })();
+
+            // Location filter - check if selected location ID is in workshift.location array
+            const matchesLocation = locationFilter === '' || (() => {
+                const selectedLocationObj = locations.find(l => l.name === locationFilter);
+                return selectedLocationObj && workshift.location?.includes(selectedLocationObj.id);
+            })();
+
+            return matchesSearch && matchesCompany && matchesDepartment && matchesLocation;
         });
-    }, [workshifts, searchTerm, companyFilter, typeFilter]);
+    }, [workshifts, searchTerm, companyFilter, departmentFilter, locationFilter, companies, departments, locations, getCompanyNames, getDepartmentNames, getLocationNames]);
 
     // Pagination
     const totalPages = Math.ceil(filteredWorkshifts.length / itemsPerPage);
@@ -654,23 +830,51 @@ const WorkShiftsManagementPage = () => {
     // Reset to first page when filters change
     useEffect(() => {
         setCurrentPage(1);
-    }, [searchTerm, companyFilter, typeFilter]);
+    }, [searchTerm, companyFilter, departmentFilter, locationFilter]);
 
     // Clear all filters
     const clearFilters = () => {
         setSearchTerm('');
         setCompanyFilter('');
-        setTypeFilter('');
+        setDepartmentFilter('');
+        setLocationFilter('');
         setCurrentPage(1);
     };
 
-    // Get unique values for filters
+    // Get unique values for filters from actual workshift data
     const filterOptions = useMemo(() => {
         const companyNames = [...new Set(
-            workshifts.flatMap(ws => ws.company_names || []).filter(Boolean)
+            workshifts.flatMap(ws => {
+                if (!ws.company || !Array.isArray(ws.company)) return [];
+                return ws.company.map(companyId => {
+                    const company = companies.find(c => c.id === companyId);
+                    return company?.name;
+                }).filter(Boolean);
+            })
         )];
-        return { companyNames };
-    }, [workshifts]);
+
+        const departmentNames = [...new Set(
+            workshifts.flatMap(ws => {
+                if (!ws.department || !Array.isArray(ws.department)) return [];
+                return ws.department.map(deptId => {
+                    const dept = departments.find(d => d.id === deptId);
+                    return dept?.name;
+                }).filter(Boolean);
+            })
+        )];
+
+        const locationNames = [...new Set(
+            workshifts.flatMap(ws => {
+                if (!ws.location || !Array.isArray(ws.location)) return [];
+                return ws.location.map(locId => {
+                    const loc = locations.find(l => l.id === locId);
+                    return loc?.name;
+                }).filter(Boolean);
+            })
+        )];
+
+        return { companyNames, departmentNames, locationNames };
+    }, [workshifts, companies, departments, locations]);
 
     const CompletionSummary = () => {
         const completedTabs = Object.values(tabValidationState).filter(Boolean).length;
@@ -710,7 +914,8 @@ const WorkShiftsManagementPage = () => {
         );
     };
 
-    if (loading) {
+    // Show loading screen for initial load
+    if (loadingStates.initial) {
         return (
             <>
                 <PageTitle subName="Attendance Management" title="Work Shifts Management" />
@@ -722,8 +927,25 @@ const WorkShiftsManagementPage = () => {
                                     <div className="spinner-border text-primary" role="status">
                                         <span className="visually-hidden">Loading...</span>
                                     </div>
-                                    <span className="ms-2">Loading work shifts...</span>
+                                    <span className="ms-2">Loading system data...</span>
                                 </div>
+                                <div className="d-flex justify-content-center gap-3 mt-3">
+                                    <Badge bg={loadingStates.companies ? 'primary' : 'success'}>
+                                        Companies {loadingStates.companies ? '...' : '✓'}
+                                    </Badge>
+                                    <Badge bg={loadingStates.departments ? 'primary' : 'success'}>
+                                        Departments {loadingStates.departments ? '...' : '✓'}
+                                    </Badge>
+                                    <Badge bg={loadingStates.locations ? 'primary' : 'success'}>
+                                        Locations {loadingStates.locations ? '...' : '✓'}
+                                    </Badge>
+                                    <Badge bg={loadingStates.workshifts ? 'primary' : 'success'}>
+                                        Work Shifts {loadingStates.workshifts ? '...' : '✓'}
+                                    </Badge>
+                                </div>
+                                <small className="text-muted d-block mt-2">
+                                    Please wait while we load your data...
+                                </small>
                             </CardBody>
                         </Card>
                     </Col>
@@ -759,7 +981,7 @@ const WorkShiftsManagementPage = () => {
                                 </Button>
                             </div>
 
-                            {/* Search and Filters */}
+                            {/* Enhanced Search and Filters */}
                             <Row className="g-3">
                                 <Col md={4}>
                                     <InputGroup>
@@ -774,7 +996,7 @@ const WorkShiftsManagementPage = () => {
                                         />
                                     </InputGroup>
                                 </Col>
-                                <Col md={3}>
+                                <Col md={2}>
                                     <Form.Select
                                         value={companyFilter}
                                         onChange={(e) => setCompanyFilter(e.target.value)}
@@ -785,15 +1007,28 @@ const WorkShiftsManagementPage = () => {
                                         ))}
                                     </Form.Select>
                                 </Col>
-                                <Col md={3}>
+                                <Col md={2}>
                                     <Form.Select
-                                        value={typeFilter}
-                                        onChange={(e) => setTypeFilter(e.target.value)}
+                                        value={departmentFilter}
+                                        onChange={(e) => setDepartmentFilter(e.target.value)}
+                                        disabled={!companyFilter}
                                     >
-                                        <option value="">All Types</option>
-                                        <option value="day">Day Shift</option>
-                                        <option value="night">Night Shift</option>
-                                        <option value="flexible">Flexible Hours</option>
+                                        <option value="">All Departments</option>
+                                        {filteredFilterDepartments.map(dept => (
+                                            <option key={dept.id} value={dept.name}>{dept.name}</option>
+                                        ))}
+                                    </Form.Select>
+                                </Col>
+                                <Col md={2}>
+                                    <Form.Select
+                                        value={locationFilter}
+                                        onChange={(e) => setLocationFilter(e.target.value)}
+                                        disabled={!companyFilter}
+                                    >
+                                        <option value="">All Locations</option>
+                                        {filteredFilterLocations.map(loc => (
+                                            <option key={loc.id} value={loc.name}>{loc.name}</option>
+                                        ))}
                                     </Form.Select>
                                 </Col>
                                 <Col md={2}>
@@ -801,7 +1036,7 @@ const WorkShiftsManagementPage = () => {
                                         variant="outline-secondary"
                                         className="w-100"
                                         onClick={clearFilters}
-                                        disabled={!searchTerm && !companyFilter && !typeFilter}
+                                        disabled={!searchTerm && !companyFilter && !departmentFilter && !locationFilter}
                                     >
                                         <IconifyIcon icon="solar:refresh-broken" className="me-1" />
                                         Clear
@@ -809,14 +1044,15 @@ const WorkShiftsManagementPage = () => {
                                 </Col>
                             </Row>
 
-                            {/* Filter Summary */}
-                            {(searchTerm || companyFilter || typeFilter) && (
+                            {/* Enhanced Filter Summary */}
+                            {(searchTerm || companyFilter || departmentFilter || locationFilter) && (
                                 <div className="mt-3">
                                     <small className="text-muted">
                                         Showing {filteredWorkshifts.length} of {workshifts.length} work shifts
                                         {searchTerm && <span className="ms-1">• Search: "{searchTerm}"</span>}
                                         {companyFilter && <span className="ms-1">• Company: {companyFilter}</span>}
-                                        {typeFilter && <span className="ms-1">• Type: {typeFilter}</span>}
+                                        {departmentFilter && <span className="ms-1">• Department: {departmentFilter}</span>}
+                                        {locationFilter && <span className="ms-1">• Location: {locationFilter}</span>}
                                     </small>
                                 </div>
                             )}
@@ -853,11 +1089,12 @@ const WorkShiftsManagementPage = () => {
                                                 <th style={{ width: '50px' }}>#</th>
                                                 <th>Shift Name</th>
                                                 <th>Company</th>
+                                                <th>Department</th>
+                                                <th>Location</th>
                                                 <th>Time</th>
                                                 <th>Duration</th>
                                                 <th>Break</th>
                                                 <th>Grace Period</th>
-                                                <th>Type</th>
                                                 <th style={{ width: '150px' }}>Actions</th>
                                             </tr>
                                         </thead>
@@ -877,11 +1114,14 @@ const WorkShiftsManagementPage = () => {
                                                                 <span className="text-dark fw-medium fs-15">
                                                                     {workshift.name}
                                                                 </span>
-                                                                {workshift.flexible_hours && (
-                                                                    <div>
+                                                                <div className="d-flex gap-1 mt-1">
+                                                                    {workshift.flexible_hours && (
                                                                         <Badge bg="info" className="fs-11">Flexible</Badge>
-                                                                    </div>
-                                                                )}
+                                                                    )}
+                                                                    {workshift.is_night_shift && (
+                                                                        <Badge bg="dark" className="fs-11">Night</Badge>
+                                                                    )}
+                                                                </div>
                                                             </div>
                                                         </div>
                                                     </td>
@@ -894,6 +1134,30 @@ const WorkShiftsManagementPage = () => {
                                                             ))}
                                                             {(!workshift.company || workshift.company.length === 0) && (
                                                                 <span className="text-muted fs-13">No companies assigned</span>
+                                                            )}
+                                                        </div>
+                                                    </td>
+                                                    <td>
+                                                        <div className="d-flex flex-wrap gap-1">
+                                                            {getDepartmentNames(workshift.department)?.map((department, index) => (
+                                                                <Badge key={index} bg="info" className="fs-11">
+                                                                    {department}
+                                                                </Badge>
+                                                            ))}
+                                                            {(!workshift.department || workshift.department.length === 0) && (
+                                                                <span className="text-muted fs-13">No departments</span>
+                                                            )}
+                                                        </div>
+                                                    </td>
+                                                    <td>
+                                                        <div className="d-flex flex-wrap gap-1">
+                                                            {getLocationNames(workshift.location)?.map((location, index) => (
+                                                                <Badge key={index} bg="success" className="fs-11">
+                                                                    {location}
+                                                                </Badge>
+                                                            ))}
+                                                            {(!workshift.location || workshift.location.length === 0) && (
+                                                                <span className="text-muted fs-13">No locations</span>
                                                             )}
                                                         </div>
                                                     </td>
@@ -1298,8 +1562,6 @@ const WorkShiftsManagementPage = () => {
                                         )}
                                     </div>
 
-
-
                                     {/* Locations Section */}
                                     <div className="mb-3">
                                         <Form.Label className="fw-semibold mb-3">
@@ -1371,7 +1633,6 @@ const WorkShiftsManagementPage = () => {
                                             <div className="text-danger fs-13 mt-2">{formErrors.location}</div>
                                         )}
                                     </div>
-
 
                                     {/* Selection Summary */}
                                     {(formData.department?.length > 0 || formData.location?.length > 0) && (
@@ -1723,7 +1984,6 @@ const WorkShiftsManagementPage = () => {
                                         )}
                                     </div>
 
-
                                     {/* Locations Section */}
                                     <div className="mb-3">
                                         <Form.Label className="fw-semibold mb-3">
@@ -1795,7 +2055,6 @@ const WorkShiftsManagementPage = () => {
                                             <div className="text-danger fs-13 mt-2">{formErrors.location}</div>
                                         )}
                                     </div>
-
 
                                     {/* Selection Summary */}
                                     {(formData.department?.length > 0 || formData.location?.length > 0) && (
@@ -2100,31 +2359,35 @@ const WorkShiftsManagementPage = () => {
                                 </div>
                             </div>
 
-                            {selectedWorkshift.department_names && selectedWorkshift.department_names.length > 0 && (
-                                <div className="mb-3">
-                                    <label className="form-label fw-semibold">Departments</label>
-                                    <div className="d-flex flex-wrap gap-2">
-                                        {getDepartmentNames(selectedWorkshift.department)?.map((dept, index) => (
+                            <div className="mb-3">
+                                <label className="form-label fw-semibold">Departments</label>
+                                <div className="d-flex flex-wrap gap-2">
+                                    {getDepartmentNames(selectedWorkshift.department)?.length > 0 ? (
+                                        getDepartmentNames(selectedWorkshift.department).map((dept, index) => (
                                             <Badge key={index} bg="info" className="fs-12">
                                                 {dept}
                                             </Badge>
-                                        )) || <span className="text-muted">None assigned</span>}
-                                    </div>
+                                        ))
+                                    ) : (
+                                        <span className="text-muted">None assigned</span>
+                                    )}
                                 </div>
-                            )}
+                            </div>
 
-                            {selectedWorkshift.location_names && selectedWorkshift.location_names.length > 0 && (
-                                <div className="mb-3">
-                                    <label className="form-label fw-semibold">Locations</label>
-                                    <div className="d-flex flex-wrap gap-2">
-                                        {getLocationNames(selectedWorkshift.location)?.map((location, index) => (
+                            <div className="mb-3">
+                                <label className="form-label fw-semibold">Locations</label>
+                                <div className="d-flex flex-wrap gap-2">
+                                    {getLocationNames(selectedWorkshift.location)?.length > 0 ? (
+                                        getLocationNames(selectedWorkshift.location).map((location, index) => (
                                             <Badge key={index} bg="warning" className="fs-12">
                                                 {location}
                                             </Badge>
-                                        )) || <span className="text-muted">None assigned</span>}
-                                    </div>
+                                        ))
+                                    ) : (
+                                        <span className="text-muted">None assigned</span>
+                                    )}
                                 </div>
-                            )}
+                            </div>
 
                             <Row>
                                 <Col md={6}>
@@ -2245,23 +2508,23 @@ const WorkShiftsManagementPage = () => {
                     </Button>
                 </Modal.Footer>
             </Modal>
+
             <style jsx>{`
-            .hover-border-primary:hover {
-    border-color: #0d6efd !important;
-}
+                .hover-border-primary:hover {
+                    border-color: #0d6efd !important;
+                }
 
-.hover-border-success:hover {
-    border-color: #198754 !important;
-}
+                .hover-border-success:hover {
+                    border-color: #198754 !important;
+                }
 
-.transition-all {
-    transition: all 0.2s ease;
-}
+                .transition-all {
+                    transition: all 0.2s ease;
+                }
 
-.cursor-pointer {
-    cursor: pointer;
-}
-
+                .cursor-pointer {
+                    cursor: pointer;
+                }
             `}</style>
         </>
     );

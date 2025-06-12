@@ -1,8 +1,7 @@
-// app/admin/business-company/leave/page.jsx
 'use client';
 
 import { useState, useEffect } from 'react';
-import { Card, CardBody, CardHeader, Col, Row, Alert, Button } from 'react-bootstrap';
+import { Card, CardBody, Col, Row, Alert, Button } from 'react-bootstrap';
 
 // Try to import PageTitle, fallback to simple component if not available
 let PageTitle;
@@ -32,26 +31,23 @@ try {
     IconifyIcon = ({ icon, className = '' }) => {
         // Map common Iconify icons to Bootstrap icons
         const iconMap = {
-            'solar:add-circle-broken': 'bi bi-plus-circle',
+            'solar:people-broken': 'bi bi-people',
             'solar:refresh-broken': 'bi bi-arrow-clockwise',
-            'solar:magnifer-broken': 'bi bi-search',
-            'solar:eye-broken': 'bi bi-eye',
-            'solar:pen-2-broken': 'bi bi-pencil',
-            'solar:trash-bin-minimalistic-2-broken': 'bi bi-trash',
-            'solar:check-circle-broken': 'bi bi-check-circle',
             'solar:danger-circle-broken': 'bi bi-exclamation-triangle',
-            'solar:document-broken': 'bi bi-file-text',
-            'solar:document-text-broken': 'bi bi-file-text'
+            'solar:check-circle-broken': 'bi bi-check-circle',
+            'solar:info-circle-broken': 'bi bi-info-circle',
+            'solar:settings-broken': 'bi bi-gear',
+            'solar:shield-user-broken': 'bi bi-shield-check',
         };
         const bootstrapIcon = iconMap[icon] || 'bi bi-circle';
         return <i className={`${bootstrapIcon} ${className}`}></i>;
     };
 }
 
-// Import the LeavePolicyComponent
-import LeavePolicyComponent from './components/LeavePolicyComponent';
+// Import the Enhanced LeaveSignatory component
+import LeaveSignatoryComponent from './components/LeaveSignatory';
 
-const LeavePage = () => {
+const LeaveSignatoryPage = () => {
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
     const [isAuthenticated, setIsAuthenticated] = useState(false);
@@ -85,7 +81,7 @@ const LeavePage = () => {
     if (loading) {
         return (
             <>
-                <PageTitle subName="Leave Management" title="Leave Policy Management" />
+                <PageTitle subName="Leave Management" title="Leave Signatory Management" />
                 <Row>
                     <Col xl={12}>
                         <Card>
@@ -94,7 +90,7 @@ const LeavePage = () => {
                                     <div className="spinner-border text-primary" role="status">
                                         <span className="visually-hidden">Loading...</span>
                                     </div>
-                                    <span className="ms-2">Loading leave policy management...</span>
+                                    <span className="ms-2">Loading signatory management...</span>
                                 </div>
                             </CardBody>
                         </Card>
@@ -108,7 +104,7 @@ const LeavePage = () => {
     if (error) {
         return (
             <>
-                <PageTitle subName="Leave Management" title="Leave Policy Management" />
+                <PageTitle subName="Leave Management" title="Leave Signatory Management" />
                 <Row>
                     <Col xl={12}>
                         <Card>
@@ -132,12 +128,12 @@ const LeavePage = () => {
     if (!isAuthenticated) {
         return (
             <>
-                <PageTitle subName="Leave Management" title="Leave Policy Management" />
+                <PageTitle subName="Leave Management" title="Leave Signatory Management" />
                 <Row>
                     <Col xl={12}>
                         <Alert variant="warning" className="text-center">
                             <IconifyIcon icon="solar:danger-circle-broken" className="me-2" />
-                            Please log in to access the leave policy management system.
+                            Please log in to access the leave signatory management system.
                         </Alert>
                     </Col>
                 </Row>
@@ -148,15 +144,48 @@ const LeavePage = () => {
     // Main content
     return (
         <div className="container-fluid">
-            <PageTitle subName="Leave Management" title="Leave Policy Management" />
-            
+            <PageTitle subName="Leave Management" title="Leave Signatory Management" />
+
+            {/* Enhanced Info Alert */}
             <Row>
                 <Col xl={12}>
-                    <LeavePolicyComponent />
+                    <Alert variant="info" className="d-flex align-items-start border-0 bg-info bg-opacity-10">
+                        <div className="avatar-sm bg-info bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center me-3 mt-1">
+                            <IconifyIcon icon="solar:info-circle-broken" className="text-info fs-18" />
+                        </div>
+                        <div>
+                            <h6 className="text-info mb-2">Leave Signatory Management System</h6>
+                            <p className="text-info mb-0">
+                                Define and manage approval hierarchy for leave requests across your organization.
+                                Create multi-layered approval workflows with specific signatory assignments for
+                                each leave policy, ensuring proper authorization and compliance with company policies.
+                            </p>
+                            <div className="d-flex gap-3 mt-3">
+                                <div className="d-flex align-items-center gap-1">
+                                    <IconifyIcon icon="solar:people-broken" className="text-primary fs-16" />
+                                    <small className="text-info">Manage signatories</small>
+                                </div>
+                                <div className="d-flex align-items-center gap-1">
+                                    <IconifyIcon icon="solar:settings-broken" className="text-success fs-16" />
+                                    <small className="text-info">Configure layers</small>
+                                </div>
+                                <div className="d-flex align-items-center gap-1">
+                                    <IconifyIcon icon="solar:shield-user-broken" className="text-warning fs-16" />
+                                    <small className="text-info">Control approvals</small>
+                                </div>
+                            </div>
+                        </div>
+                    </Alert>
+                </Col>
+            </Row>
+
+            <Row>
+                <Col xl={12}>
+                    <LeaveSignatoryComponent />
                 </Col>
             </Row>
         </div>
     );
 };
 
-export default LeavePage;
+export default LeaveSignatoryPage;

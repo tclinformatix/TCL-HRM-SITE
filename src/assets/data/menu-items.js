@@ -72,7 +72,7 @@ export const MENU_ITEMS = [{
     url: '/business-company/holiday',
     parentKey: 'business-company'
   }]
-}, 
+},
 {
   key: 'departments-and-designations',
   label: 'Department & Designations',
@@ -125,6 +125,31 @@ export const MENU_ITEMS = [{
     label: 'Regularization Request',
     url: '/attendance/attendance-regularization-request',
     parentKey: 'attendance'
+  }]
+}, {
+  key: 'leave-management',
+  label: 'Leave Management',
+  icon: 'ri:calendar-check-line',
+  children: [{
+    key: 'leave-policy',
+    label: 'Leave Policy',
+    url: '/leave-management/leave-policy',
+    parentKey: 'leave-management'
+  }, {
+    key: 'leave-approval',
+    label: 'Leave Approval',
+    url: '/leave-management/leave-approval',
+    parentKey: 'leave-management'
+  }, {
+    key: 'leave-balance',
+    label: 'Leave Balance',
+    url: '/leave-management/leave-balance',
+    parentKey: 'leave-management'
+  }, {
+    key: 'leave-signatory',
+    label: 'Leave Signatory',
+    url: '/leave-management/leave-signatory',
+    parentKey: 'leave-management'
   }]
 }, {
   key: 'property',
