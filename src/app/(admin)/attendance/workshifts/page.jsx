@@ -1770,7 +1770,7 @@ const WorkShiftsManagementPage = () => {
                                                         return (
                                                             <div key={emp.employee.employee_id} className="col-12">
                                                                 <div
-                                                                    className={`employee-card card border-0 shadow-sm cursor-pointer transition-all border-light hover-shadow`}
+                                                                    className={`employee-card border-0 shadow-sm cursor-pointer transition-all border-light hover-shadow`}
                                                                     onClick={() => handleEmployeeSelect(emp.employee.employee_id)}
                                                                     style={{
                                                                         cursor: 'pointer',
@@ -1790,11 +1790,6 @@ const WorkShiftsManagementPage = () => {
                                                                                 />
                                                                             </div>
 
-                                                                            {/* Employee Avatar */}
-                                                                            <div className={`avatar-md rounded-circle d-flex align-items-center justify-content-center fw-bold text-white ${isSelected ? 'bg-primary' : 'bg-secondary'
-                                                                                }`}>
-                                                                                {getInitials(fullName)}
-                                                                            </div>
 
                                                                             {/* Employee Details */}
                                                                             <div className="flex-grow-1">
