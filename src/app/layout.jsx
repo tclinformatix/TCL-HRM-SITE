@@ -5,11 +5,14 @@ import Image from 'next/image';
 import NextTopLoader from 'nextjs-toploader';
 import '@/assets/scss/app.scss';
 import { DEFAULT_PAGE_TITLE } from '@/context/constants';
+import MenuAPIInitializer from '@/components/MenuAPIInitializer';
+
 const figtree = Figtree({
   subsets: ['latin'],
   weight: ['300', '400', '500', '600', '700', '800', '900'],
   display: 'swap'
 });
+
 export const metadata = {
   title: {
     template: '%s | Tanvir Construction Limited HRM System',
@@ -17,6 +20,7 @@ export const metadata = {
   },
   description: 'A fully responsive HRM Dashboard.'
 };
+
 const splashScreenStyles = `
 #splash-screen {
   position: fixed;
@@ -47,23 +51,32 @@ const splashScreenStyles = `
   }
 }
 `;
-export default function RootLayout({
-  children
-}) {
-  return <html lang="en">
-    <head>
-      <style suppressHydrationWarning>{splashScreenStyles}</style>
-    </head>
-    <body className={figtree.className}>
-      <div id="splash-screen">
-        <Image alt="Logo" height={80} src={logoDark} style={{
 
-        }} priority />
-      </div>
-      <NextTopLoader color="#604ae3" showSpinner={false} />
-      <div id="__next_splash">
-        <AppProvidersWrapper>{children}</AppProvidersWrapper>
-      </div>
-    </body>
-  </html>;
+export default function RootLayout({ children }) {
+  return (
+    <html lang="en">
+      <head>
+        <style suppressHydrationWarning>{splashScreenStyles}</style>
+      </head>
+      <body className={figtree.className}>
+        <div id="splash-screen">
+          <Image
+            alt="Logo"
+            height={80}
+            src={logoDark}
+            style={{}}
+            priority
+          />
+        </div>
+        <NextTopLoader color="#604ae3" showSpinner={false} />
+        <div id="__next_splash">
+          <AppProvidersWrapper>
+            {/* Initialize Menu API on app startup */}
+            <MenuAPIInitializer />
+            {children}
+          </AppProvidersWrapper>
+        </div>
+      </body>
+    </html>
+  );
 }

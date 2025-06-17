@@ -1696,15 +1696,6 @@ const AttendanceRecordPage = () => {
                                 </CardTitle>
                                 <div className="d-flex gap-2">
                                     <Button
-                                        variant="outline-success"
-                                        size="sm"
-                                        as={Link}
-                                        href="/attendance/manual-attendance"
-                                    >
-                                        <IconifyIcon icon="solar:user-plus-broken" className="me-1" />
-                                        Manual Attendance
-                                    </Button>
-                                    <Button
                                         variant="outline-info"
                                         size="sm"
                                         onClick={() => setShowSyncModal(true)}

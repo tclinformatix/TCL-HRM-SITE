@@ -664,17 +664,6 @@ const ManualAttendancePage = () => {
                                         </Badge>
                                     )}
                                 </CardTitle>
-                                <div className="d-flex gap-2">
-                                    <Button
-                                        variant="outline-secondary"
-                                        size="sm"
-                                        as={Link}
-                                        href="/attendance/record-attendance"
-                                    >
-                                        <IconifyIcon icon="solar:arrow-left-broken" className="me-1" />
-                                        Back to Records
-                                    </Button>
-                                </div>
                             </div>
 
                             {/* Filters */}
