@@ -1,6 +1,6 @@
 import { MENU_ITEMS } from '@/assets/data/menu-items';
 
-const TEMP_API_URL = 'https://jsonplaceholder.typicode.com/posts';
+const TEMP_API_URL = 'http://127.0.0.1:8000/api/service_permission/feature/bulk-create/';
 
 /**
  * Extract menu structure as parent-children key and label mapping
