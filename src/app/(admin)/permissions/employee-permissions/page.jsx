@@ -1,0 +1,1635 @@
+'use client';
+
+import PageTitle from '@/components/PageTitle';
+import IconifyIcon from '@/components/wrappers/IconifyIcon';
+import {
+    Button, Card, CardBody, CardHeader, CardTitle, Col, Row, Form,
+    Modal, InputGroup, Alert, Badge, Spinner, Accordion,
+    Table, OverlayTrigger, Tooltip, Dropdown
+} from 'react-bootstrap';
+import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
+
+const EmployeePermissionPage = () => {
+    const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || 'http://127.0.0.1:8000';
+    const API_TOKEN = localStorage.getItem('access_token') || '';
+
+    // Cache refs for API data
+    const companiesCache = useRef(null);
+    const departmentsCache = useRef(null);
+    const locationsCache = useRef(null);
+    const employeesCache = useRef(null);
+    const featuresCache = useRef(null);
+    const actionsCache = useRef(null);
+    const permissionsCache = useRef(null);
+    const initialDataFetched = useRef(false);
+
+    // Loading states
+    const [loadingStates, setLoadingStates] = useState({
+        initial: true,
+        companies: false,
+        departments: false,
+        locations: false,
+        employees: false,
+        features: false,
+        actions: false,
+        permissions: false,
+        userPermissions: false,
+        saving: false
+    });
+
+    // Data states
+    const [companies, setCompanies] = useState([]);
+    const [departments, setDepartments] = useState([]);
+    const [locations, setLocations] = useState([]);
+    const [employees, setEmployees] = useState([]);
+    const [features, setFeatures] = useState([]);
+    const [actions, setActions] = useState([]);
+    const [permissions, setPermissions] = useState([]);
+    const [userPermissions, setUserPermissions] = useState([]);
+
+    // Filter states
+    const [selectedCompany, setSelectedCompany] = useState('');
+    const [selectedLocation, setSelectedLocation] = useState('');
+    const [selectedDepartment, setSelectedDepartment] = useState('');
+    const [selectedEmployee, setSelectedEmployee] = useState(null);
+    const [employeeSearchTerm, setEmployeeSearchTerm] = useState('');
+
+    // UI states
+    const [expandedFeatures, setExpandedFeatures] = useState(new Set());
+    const [selectedPermissions, setSelectedPermissions] = useState(new Set());
+    const [alert, setAlert] = useState({ show: false, message: '', type: '' });
+    const [showEmployeeList, setShowEmployeeList] = useState(true);
+
+    // Modal states
+    const [showAssignModal, setShowAssignModal] = useState(false);
+    const [showRemoveModal, setShowRemoveModal] = useState(false);
+    const [showHistoryModal, setShowHistoryModal] = useState(false);
+    const [showBulkAssignModal, setShowBulkAssignModal] = useState(false);
+    const [permissionsToRemove, setPermissionsToRemove] = useState([]);
+
+    // Feature search and filtering
+    const [featureSearchTerm, setFeatureSearchTerm] = useState('');
+    const [permissionFilter, setPermissionFilter] = useState('all'); // all, granted, denied, none
+
+    // Filtered data
+    const [filteredDepartments, setFilteredDepartments] = useState([]);
+    const [filteredLocations, setFilteredLocations] = useState([]);
+    const [filteredEmployees, setFilteredEmployees] = useState([]);
+
+    // Utility functions
+    const updateLoadingState = useCallback((key, value) => {
+        setLoadingStates(prev => ({ ...prev, [key]: value }));
+    }, []);
+
+    const showAlert = useCallback((message, type) => {
+        setAlert({ show: true, message, type });
+        setTimeout(() => setAlert({ show: false, message: '', type: '' }), 5000);
+    }, []);
+
+    // API Functions
+    const fetchCompanies = useCallback(async () => {
+        if (companiesCache.current) {
+            setCompanies(companiesCache.current);
+            return companiesCache.current;
+        }
+
+        try {
+            updateLoadingState('companies', true);
+            const response = await fetch(`${API_BASE_URL}/api/business_company/company/fetch-all/`, {
+                headers: {
+                    'Authorization': `Bearer ${API_TOKEN}`,
+                    'Content-Type': 'application/json',
+                },
+            });
+
+            if (response.ok) {
+                const data = await response.json();
+                companiesCache.current = data;
+                setCompanies(data);
+                return data;
+            }
+            throw new Error('Failed to fetch companies');
+        } catch (error) {
+            console.error('Error fetching companies:', error);
+            showAlert('Failed to load companies', 'danger');
+            return [];
+        } finally {
+            updateLoadingState('companies', false);
+        }
+    }, [API_BASE_URL, API_TOKEN, updateLoadingState, showAlert]);
+
+    const fetchDepartments = useCallback(async () => {
+        if (departmentsCache.current) {
+            setDepartments(departmentsCache.current);
+            return departmentsCache.current;
+        }
+
+        try {
+            updateLoadingState('departments', true);
+            const response = await fetch(`${API_BASE_URL}/api/business_company/company-department/fetch-all/`, {
+                headers: {
+                    'Authorization': `Bearer ${API_TOKEN}`,
+                    'Content-Type': 'application/json',
+                },
+            });
+
+            if (response.ok) {
+                const data = await response.json();
+                departmentsCache.current = data;
+                setDepartments(data);
+                return data;
+            }
+            throw new Error('Failed to fetch departments');
+        } catch (error) {
+            console.error('Error fetching departments:', error);
+            showAlert('Failed to load departments', 'danger');
+            return [];
+        } finally {
+            updateLoadingState('departments', false);
+        }
+    }, [API_BASE_URL, API_TOKEN, updateLoadingState, showAlert]);
+
+    const fetchLocations = useCallback(async () => {
+        if (locationsCache.current) {
+            setLocations(locationsCache.current);
+            return locationsCache.current;
+        }
+
+        try {
+            updateLoadingState('locations', true);
+            const response = await fetch(`${API_BASE_URL}/api/business_company/company-location/fetch-all/`, {
+                headers: {
+                    'Authorization': `Bearer ${API_TOKEN}`,
+                    'Content-Type': 'application/json',
+                },
+            });
+
+            if (response.ok) {
+                const data = await response.json();
+                locationsCache.current = data;
+                setLocations(data);
+                return data;
+            }
+            throw new Error('Failed to fetch locations');
+        } catch (error) {
+            console.error('Error fetching locations:', error);
+            showAlert('Failed to load locations', 'danger');
+            return [];
+        } finally {
+            updateLoadingState('locations', false);
+        }
+    }, [API_BASE_URL, API_TOKEN, updateLoadingState, showAlert]);
+
+    const fetchEmployees = useCallback(async () => {
+        try {
+            updateLoadingState('employees', true);
+            const response = await fetch(`${API_BASE_URL}/api/employee/employees/fetch-all/`, {
+                headers: {
+                    'Authorization': `Bearer ${API_TOKEN}`,
+                    'Content-Type': 'application/json',
+                },
+            });
+
+            if (response.ok) {
+                const data = await response.json();
+                // Updated mapping to match actual API response structure
+                const employeeData = data.map((emp, index) => ({
+                    id: emp.employee_id || index, // Use employee_id as unique identifier
+                    employee_id: emp.employee_id,
+                    full_name: emp.employee_full_name,
+                    email: emp.email || '', // Add email if available in your API
+                    department_id: emp.employee_department,
+                    location_id: emp.employee_working_location, // or employee_appointment_location
+                    company_id: emp.employee_company,
+                    is_active: emp.employee_status === 'Active',
+                    // Additional fields you might want to keep
+                    formatted_name: emp.employee_formatted_name,
+                    company_name: emp.employee_company_name,
+                    department_name: emp.employee_department_name,
+                    designation_name: emp.employee_designation_name,
+                    photo_url: emp.employee_photo_url,
+                    first_name: emp.employee_first_name,
+                    middle_name: emp.employee_middle_name,
+                    last_name: emp.employee_last_name,
+                    status: emp.employee_status,
+                    joining_date: emp.employee_joining_date,
+                    hiring_date: emp.employee_hiring_date,
+                    termination_date: emp.employee_termination_date
+                }));
+                setEmployees(employeeData);
+                return employeeData;
+            }
+            throw new Error('Failed to fetch employees');
+        } catch (error) {
+            console.error('Error fetching employees:', error);
+            showAlert('Failed to load employees', 'danger');
+            // Remove or update mock fallback data to match new structure
+            const mockEmployees = [];
+            setEmployees(mockEmployees);
+            return mockEmployees;
+        } finally {
+            updateLoadingState('employees', false);
+        }
+    }, [API_BASE_URL, API_TOKEN, updateLoadingState, showAlert]);
+
+    const fetchFeatures = useCallback(async () => {
+        if (featuresCache.current) {
+            setFeatures(featuresCache.current);
+            return featuresCache.current;
+        }
+
+        try {
+            updateLoadingState('features', true);
+            const response = await fetch(`${API_BASE_URL}/api/service_permission/feature/fetch-all/`, {
+                headers: {
+                    'Authorization': `Bearer ${API_TOKEN}`,
+                    'Content-Type': 'application/json',
+                },
+            });
+
+            if (response.ok) {
+                const data = await response.json();
+                featuresCache.current = data;
+                setFeatures(data);
+                return data;
+            }
+            throw new Error('Failed to fetch features');
+        } catch (error) {
+            console.error('Error fetching features:', error);
+            showAlert('Failed to load features', 'danger');
+            return [];
+        } finally {
+            updateLoadingState('features', false);
+        }
+    }, [API_BASE_URL, API_TOKEN, updateLoadingState, showAlert]);
+
+    const fetchActions = useCallback(async () => {
+        if (actionsCache.current) {
+            setActions(actionsCache.current);
+            return actionsCache.current;
+        }
+
+        try {
+            updateLoadingState('actions', true);
+            const response = await fetch(`${API_BASE_URL}/api/service_permission/action/fetch-all/`, {
+                headers: {
+                    'Authorization': `Bearer ${API_TOKEN}`,
+                    'Content-Type': 'application/json',
+                },
+            });
+
+            if (response.ok) {
+                const data = await response.json();
+                actionsCache.current = data;
+                setActions(data);
+                return data;
+            }
+            throw new Error('Failed to fetch actions');
+        } catch (error) {
+            console.error('Error fetching actions:', error);
+            showAlert('Failed to load actions', 'danger');
+            return [];
+        } finally {
+            updateLoadingState('actions', false);
+        }
+    }, [API_BASE_URL, API_TOKEN, updateLoadingState, showAlert]);
+
+    const fetchPermissions = useCallback(async () => {
+        if (permissionsCache.current) {
+            setPermissions(permissionsCache.current);
+            return permissionsCache.current;
+        }
+
+        try {
+            updateLoadingState('permissions', true);
+            const response = await fetch(`${API_BASE_URL}/api/service_permission/permission/fetch-all/`, {
+                headers: {
+                    'Authorization': `Bearer ${API_TOKEN}`,
+                    'Content-Type': 'application/json',
+                },
+            });
+
+            if (response.ok) {
+                const data = await response.json();
+                permissionsCache.current = data;
+                setPermissions(data);
+                return data;
+            }
+            throw new Error('Failed to fetch permissions');
+        } catch (error) {
+            console.error('Error fetching permissions:', error);
+            showAlert('Failed to load permissions', 'danger');
+            return [];
+        } finally {
+            updateLoadingState('permissions', false);
+        }
+    }, [API_BASE_URL, API_TOKEN, updateLoadingState, showAlert]);
+
+    const fetchUserPermissions = useCallback(async (userId) => {
+        if (!userId) return;
+
+        try {
+            updateLoadingState('userPermissions', true);
+            const response = await fetch(`${API_BASE_URL}/api/service_permission/permission-check/user-permissions/${userId}/`, {
+                headers: {
+                    'Authorization': `Bearer ${API_TOKEN}`,
+                    'Content-Type': 'application/json',
+                },
+            });
+
+            if (response.ok) {
+                const data = await response.json();
+                setUserPermissions(data.permissions || []);
+            } else {
+                throw new Error('Failed to fetch user permissions');
+            }
+        } catch (error) {
+            console.error('Error fetching user permissions:', error);
+            showAlert('Failed to load user permissions', 'danger');
+            setUserPermissions([]);
+        } finally {
+            updateLoadingState('userPermissions', false);
+        }
+    }, [API_BASE_URL, API_TOKEN, updateLoadingState, showAlert]);
+
+    // Initial data fetching
+    const fetchInitialData = useCallback(async () => {
+        if (initialDataFetched.current) return;
+
+        try {
+            updateLoadingState('initial', true);
+            initialDataFetched.current = true;
+
+            await Promise.all([
+                fetchCompanies(),
+                fetchDepartments(),
+                fetchLocations(),
+                fetchEmployees(),
+                fetchFeatures(),
+                fetchActions(),
+                fetchPermissions()
+            ]);
+        } catch (error) {
+            console.error('Error fetching initial data:', error);
+            showAlert('Failed to load initial data', 'danger');
+            initialDataFetched.current = false;
+        } finally {
+            updateLoadingState('initial', false);
+        }
+    }, [fetchCompanies, fetchDepartments, fetchLocations, fetchEmployees, fetchFeatures, fetchActions, fetchPermissions, updateLoadingState, showAlert]);
+
+    // Effect for initial data loading
+    useEffect(() => {
+        fetchInitialData();
+    }, [fetchInitialData]);
+
+    // Effect for filtering departments and locations based on company
+    useEffect(() => {
+        if (selectedCompany) {
+            const companyDepartments = departments.filter(dept => dept.company.toString() === selectedCompany);
+            const companyLocations = locations.filter(loc => loc.company.toString() === selectedCompany);
+            setFilteredDepartments(companyDepartments);
+            setFilteredLocations(companyLocations);
+
+            // Reset dependent filters
+            setSelectedLocation('');
+            setSelectedDepartment('');
+            setSelectedEmployee(null);
+            setShowEmployeeList(true);
+        } else {
+            setFilteredDepartments([]);
+            setFilteredLocations([]);
+        }
+    }, [selectedCompany, departments, locations]);
+
+    // Effect for filtering employees
+    useEffect(() => {
+        if (selectedCompany) {
+            let filtered = employees.filter(emp =>
+                emp.company_id && emp.company_id.toString() === selectedCompany
+            );
+
+            if (selectedLocation) {
+                filtered = filtered.filter(emp =>
+                    emp.location_id && emp.location_id.toString() === selectedLocation
+                );
+            }
+
+            if (selectedDepartment) {
+                filtered = filtered.filter(emp =>
+                    emp.department_id && emp.department_id.toString() === selectedDepartment
+                );
+            }
+
+            if (employeeSearchTerm.trim()) {
+                const searchLower = employeeSearchTerm.toLowerCase().trim();
+                filtered = filtered.filter(emp =>
+                    (emp.full_name && emp.full_name.toLowerCase().includes(searchLower)) ||
+                    (emp.employee_id && emp.employee_id.toLowerCase().includes(searchLower)) ||
+                    (emp.email && emp.email.toLowerCase().includes(searchLower)) ||
+                    (emp.formatted_name && emp.formatted_name.toLowerCase().includes(searchLower))
+                );
+            }
+
+            setFilteredEmployees(filtered);
+        } else {
+            setFilteredEmployees([]);
+        }
+    }, [selectedCompany, selectedLocation, selectedDepartment, employees, employeeSearchTerm]);
+
+    // Effect for fetching user permissions when employee is selected
+    useEffect(() => {
+        if (selectedEmployee?.id) {
+            fetchUserPermissions(selectedEmployee.id);
+        } else {
+            setUserPermissions([]);
+        }
+    }, [selectedEmployee, fetchUserPermissions]);
+
+    // Helper functions
+    const getFeatureHierarchy = useCallback(() => {
+        const rootFeatures = features.filter(feature => !feature.parent_feature);
+
+        const buildHierarchy = (parentFeature) => {
+            const children = features.filter(feature => feature.parent_feature === parentFeature.id);
+            return {
+                ...parentFeature,
+                children: children.map(child => buildHierarchy(child))
+            };
+        };
+
+        return rootFeatures.map(root => buildHierarchy(root));
+    }, [features]);
+
+    const getFeaturePermissions = useCallback((featureId) => {
+        return permissions.filter(permission =>
+            permission.feature === featureId &&
+            permission.company?.includes(parseInt(selectedCompany))
+        );
+    }, [permissions, selectedCompany]);
+
+    const getUserPermissionForFeature = useCallback((featureId, actionId) => {
+        return userPermissions.find(up =>
+            up.feature === featureId &&
+            up.action === actionId &&
+            up.company_id.toString() === selectedCompany
+        );
+    }, [userPermissions, selectedCompany]);
+
+    const toggleFeatureExpansion = useCallback((featureId) => {
+        setExpandedFeatures(prev => {
+            const newSet = new Set(prev);
+            if (newSet.has(featureId)) {
+                newSet.delete(featureId);
+            } else {
+                newSet.add(featureId);
+            }
+            return newSet;
+        });
+    }, []);
+
+    const togglePermissionSelection = useCallback((permissionId) => {
+        setSelectedPermissions(prev => {
+            const newSet = new Set(prev);
+            if (newSet.has(permissionId)) {
+                newSet.delete(permissionId);
+            } else {
+                newSet.add(permissionId);
+            }
+            return newSet;
+        });
+    }, []);
+
+    const getFilteredFeatures = useCallback(() => {
+        let filtered = features;
+
+        if (featureSearchTerm.trim()) {
+            const searchLower = featureSearchTerm.toLowerCase().trim();
+            filtered = filtered.filter(feature =>
+                feature.name?.toLowerCase().includes(searchLower) ||
+                feature.description?.toLowerCase().includes(searchLower)
+            );
+        }
+
+        return filtered;
+    }, [features, featureSearchTerm]);
+
+    const shouldShowFeature = useCallback((feature) => {
+        if (permissionFilter === 'all') return true;
+
+        const featurePermissions = getFeaturePermissions(feature.id);
+        if (featurePermissions.length === 0) return permissionFilter === 'none';
+
+        let hasGranted = false;
+        let hasDenied = false;
+        let hasNone = false;
+
+        featurePermissions.forEach(permission => {
+            permission.actions_detail?.forEach(action => {
+                const userPermission = getUserPermissionForFeature(feature.id, action.id);
+                if (userPermission?.permission_type === 'GRANT') {
+                    hasGranted = true;
+                } else if (userPermission?.permission_type === 'DENY') {
+                    hasDenied = true;
+                } else {
+                    hasNone = true;
+                }
+            });
+        });
+
+        switch (permissionFilter) {
+            case 'granted': return hasGranted;
+            case 'denied': return hasDenied;
+            case 'none': return hasNone && !hasGranted && !hasDenied;
+            default: return true;
+        }
+    }, [permissionFilter, getFeaturePermissions, getUserPermissionForFeature]);
+
+    const getAssignedPermissionIds = useCallback(() => {
+        return userPermissions
+            .filter(up => up.permission_type === 'GRANT')
+            .map(up => up.permission_id);
+    }, [userPermissions]);
+
+    const clearFilters = () => {
+        setSelectedCompany('');
+        setSelectedLocation('');
+        setSelectedDepartment('');
+        setSelectedEmployee(null);
+        setEmployeeSearchTerm('');
+        setUserPermissions([]);
+        setSelectedPermissions(new Set());
+        setFeatureSearchTerm('');
+        setPermissionFilter('all');
+        setShowEmployeeList(true);
+    };
+
+    const handleEmployeeSelect = (employee) => {
+        setSelectedEmployee(employee);
+        setShowEmployeeList(false);
+    };
+
+    const handleChangeEmployee = () => {
+        setShowEmployeeList(true);
+        setSelectedEmployee(null);
+        setUserPermissions([]);
+        setSelectedPermissions(new Set());
+    };
+
+    const assignPermissions = async () => {
+        if (!selectedEmployee || selectedPermissions.size === 0) {
+            showAlert('Please select an employee and permissions to assign', 'warning');
+            return;
+        }
+
+        try {
+            updateLoadingState('saving', true);
+            const response = await fetch(`${API_BASE_URL}/api/service_permission/user-permission/assign/`, {
+                method: 'POST',
+                headers: {
+                    'Authorization': `Bearer ${API_TOKEN}`,
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    user_id: selectedEmployee.id,
+                    permission_ids: Array.from(selectedPermissions),
+                    permission_type: 'GRANT',
+                    reason: 'Permission assigned via employee permission management'
+                })
+            });
+
+            if (response.ok) {
+                showAlert('Permissions assigned successfully!', 'success');
+                setSelectedPermissions(new Set());
+                setShowAssignModal(false);
+                // Refresh user permissions
+                fetchUserPermissions(selectedEmployee.id);
+            } else {
+                throw new Error('Failed to assign permissions');
+            }
+        } catch (error) {
+            console.error('Error assigning permissions:', error);
+            showAlert('Failed to assign permissions', 'danger');
+        } finally {
+            updateLoadingState('saving', false);
+        }
+    };
+
+    const removePermissions = async () => {
+        if (!selectedEmployee || permissionsToRemove.length === 0) {
+            showAlert('No permissions selected for removal', 'warning');
+            return;
+        }
+
+        try {
+            updateLoadingState('saving', true);
+            // Note: You'll need to implement the remove endpoint in the backend
+            const response = await fetch(`${API_BASE_URL}/api/service_permission/user-permission/remove/`, {
+                method: 'POST',
+                headers: {
+                    'Authorization': `Bearer ${API_TOKEN}`,
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    user_id: selectedEmployee.id,
+                    permission_ids: permissionsToRemove
+                })
+            });
+
+            if (response.ok) {
+                showAlert('Permissions removed successfully!', 'success');
+                setPermissionsToRemove([]);
+                setShowRemoveModal(false);
+                // Refresh user permissions
+                fetchUserPermissions(selectedEmployee.id);
+            } else {
+                throw new Error('Failed to remove permissions');
+            }
+        } catch (error) {
+            console.error('Error removing permissions:', error);
+            showAlert('Failed to remove permissions', 'danger');
+        } finally {
+            updateLoadingState('saving', false);
+        }
+    };
+
+    const bulkAssignPermissions = async (employeeIds, permissionIds) => {
+        if (!employeeIds.length || !permissionIds.length) {
+            showAlert('Please select employees and permissions', 'warning');
+            return;
+        }
+
+        try {
+            updateLoadingState('saving', true);
+            const response = await fetch(`${API_BASE_URL}/api/service_permission/user-permission/bulk-assign/`, {
+                method: 'POST',
+                headers: {
+                    'Authorization': `Bearer ${API_TOKEN}`,
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    user_ids: employeeIds,
+                    permission_ids: permissionIds,
+                    permission_type: 'GRANT',
+                    reason: 'Bulk permission assignment via employee permission management'
+                })
+            });
+
+            if (response.ok) {
+                const result = await response.json();
+                showAlert(`Bulk assignment completed! ${result.success_count || 0} successful, ${result.error_count || 0} errors.`, 'success');
+                setShowBulkAssignModal(false);
+                // Refresh current employee permissions if selected
+                if (selectedEmployee?.id) {
+                    fetchUserPermissions(selectedEmployee.id);
+                }
+            } else {
+                throw new Error('Failed to bulk assign permissions');
+            }
+        } catch (error) {
+            console.error('Error bulk assigning permissions:', error);
+            showAlert('Failed to bulk assign permissions', 'danger');
+        } finally {
+            updateLoadingState('saving', false);
+        }
+    };
+
+    // Render permission actions for a feature
+    const renderFeaturePermissions = (feature) => {
+        if (!shouldShowFeature(feature)) return null;
+
+        const featurePermissions = getFeaturePermissions(feature.id);
+
+        if (featurePermissions.length === 0) {
+            return (
+                <div className="text-muted small ms-4">
+                    No permissions available for this feature
+                </div>
+            );
+        }
+
+        return (
+            <div className="ms-4 mt-2">
+                {featurePermissions.map(permission => {
+                    const isAssigned = getAssignedPermissionIds().includes(permission.id);
+
+                    return (
+                        <div key={permission.id} className={`border rounded p-3 mb-2 ${isAssigned ? 'bg-success bg-opacity-10 border-success' : 'bg-light'}`}>
+                            <div className="d-flex justify-content-between align-items-start">
+                                <div className="flex-grow-1">
+                                    <div className="d-flex align-items-center mb-2">
+                                        <h6 className="mb-0 me-2">{permission.permission_name}</h6>
+                                        {isAssigned && (
+                                            <Badge bg="success" className="fs-11">
+                                                <IconifyIcon icon="solar:check-circle-broken" className="me-1" />
+                                                Assigned
+                                            </Badge>
+                                        )}
+                                        {permission.is_auto_generated && (
+                                            <Badge bg="info" className="fs-11 ms-1">
+                                                Auto-Generated
+                                            </Badge>
+                                        )}
+                                    </div>
+                                    <div className="d-flex flex-wrap gap-2 mb-2">
+                                        {permission.actions_detail?.map(action => {
+                                            const userPermission = getUserPermissionForFeature(feature.id, action.id);
+                                            const isActionAssigned = userPermission && userPermission.permission_type === 'GRANT';
+                                            const isActionDenied = userPermission && userPermission.permission_type === 'DENY';
+
+                                            return (
+                                                <div key={action.id} className="d-flex align-items-center">
+                                                    <Badge bg={isActionAssigned ? 'success' : isActionDenied ? 'danger' : 'secondary'} className="me-2">
+                                                        {action.display_name || action.name}
+                                                        {isActionAssigned && <IconifyIcon icon="solar:check-circle-broken" className="ms-1" />}
+                                                        {isActionDenied && <IconifyIcon icon="solar:close-circle-broken" className="ms-1" />}
+                                                    </Badge>
+                                                </div>
+                                            );
+                                        })}
+                                    </div>
+                                    {permission.company_names?.length > 0 && (
+                                        <div className="small text-muted">
+                                            Companies: {permission.company_names.join(', ')}
+                                        </div>
+                                    )}
+                                    {permission.description && (
+                                        <div className="small text-muted mt-1">
+                                            {permission.description}
+                                        </div>
+                                    )}
+                                </div>
+                                {selectedEmployee && (
+                                    <div className="d-flex gap-2">
+                                        {!isAssigned ? (
+                                            <Form.Check
+                                                type="checkbox"
+                                                checked={selectedPermissions.has(permission.id)}
+                                                onChange={() => togglePermissionSelection(permission.id)}
+                                                title="Select for assignment"
+                                            />
+                                        ) : (
+                                            <Button
+                                                variant="outline-danger"
+                                                size="sm"
+                                                onClick={() => {
+                                                    setPermissionsToRemove([permission.id]);
+                                                    setShowRemoveModal(true);
+                                                }}
+                                                title="Remove permission"
+                                            >
+                                                <IconifyIcon icon="solar:trash-bin-minimalistic-2-broken" />
+                                            </Button>
+                                        )}
+                                        <OverlayTrigger
+                                            placement="top"
+                                            overlay={<Tooltip>View permission details</Tooltip>}
+                                        >
+                                            <Button variant="outline-info" size="sm">
+                                                <IconifyIcon icon="solar:eye-broken" />
+                                            </Button>
+                                        </OverlayTrigger>
+                                    </div>
+                                )}
+                            </div>
+                        </div>
+                    );
+                })}
+            </div>
+        );
+    };
+
+    // Render feature tree
+    const renderFeatureTree = (featureHierarchy) => {
+        return (
+            <div>
+                {featureHierarchy.map(feature => {
+                    if (!shouldShowFeature(feature) &&
+                        !(feature.children?.some(child => shouldShowFeature(child)))) {
+                        return null;
+                    }
+
+                    return (
+                        <div key={feature.id} className="mb-3">
+                            <Card className={`feature-card ${feature.children?.length > 0 ? 'parent-feature expandable-card' : 'leaf-feature'}`}>
+                                <CardHeader
+                                    className={`py-2 cursor-pointer ${feature.children?.length > 0 ? 'bg-light expandable-header' : 'bg-light'}`}
+                                    onClick={() => feature.children?.length > 0 && toggleFeatureExpansion(feature.id)}
+                                    style={{ cursor: feature.children?.length > 0 ? 'pointer' : 'default' }}
+                                >
+                                    <div className="d-flex justify-content-between align-items-center">
+                                        <div className="d-flex align-items-center flex-grow-1">
+                                            {feature.children?.length > 0 ? (
+                                                <div className="d-flex align-items-center me-2">
+                                                    <div className="expand-arrow-container">
+                                                        <IconifyIcon
+                                                            icon={expandedFeatures.has(feature.id) ? 'solar:alt-arrow-down-bold' : 'solar:alt-arrow-right-bold'}
+                                                            className="expand-arrow fs-18"
+                                                        />
+                                                    </div>
+                                                </div>
+                                            ) : (
+                                                <div className="me-2" style={{ width: '24px' }}>
+                                                    <IconifyIcon
+                                                        icon="solar:document-text-broken"
+                                                        className="fs-16 text-muted"
+                                                    />
+                                                </div>
+                                            )}
+                                            <div>
+                                                {/* <h6 className="mb-0">{feature.name}</h6> */}
+                                                {feature.description && (
+                                                    <small className="text-muted">{feature.description}</small>
+                                                )}
+                                            </div>
+                                        </div>
+                                        <div className="d-flex align-items-center gap-2">
+                                            {/* Permission Status Indicator */}
+                                            {selectedEmployee && (() => {
+                                                const featurePerms = getFeaturePermissions(feature.id);
+                                                const assignedCount = featurePerms.filter(p =>
+                                                    getAssignedPermissionIds().includes(p.id)
+                                                ).length;
+
+                                                if (assignedCount > 0) {
+                                                    return (
+                                                        <Badge bg="success" className="fs-11">
+                                                            {assignedCount} assigned
+                                                        </Badge>
+                                                    );
+                                                }
+                                            })()}
+
+                                            {feature.children?.length > 0 && (
+                                                <Badge bg="info" className="fs-11">
+                                                    {feature.children.length} child{feature.children.length !== 1 ? 'ren' : ''}
+                                                </Badge>
+                                            )}
+                                            <Badge bg={feature.is_active ? 'success' : 'secondary'} className="fs-11">
+                                                {feature.is_active ? 'Active' : 'Inactive'}
+                                            </Badge>
+                                        </div>
+                                    </div>
+                                </CardHeader>
+                                <CardBody className="py-3">
+                                    {selectedEmployee && renderFeaturePermissions(feature)}
+
+                                    {feature.children?.length > 0 && expandedFeatures.has(feature.id) && (
+                                        <div className="mt-3 ps-3 border-start border-2">
+                                            {renderFeatureTree(feature.children)}
+                                        </div>
+                                    )}
+                                </CardBody>
+                            </Card>
+                        </div>
+                    );
+                })}
+            </div>
+        );
+    };
+
+    const featureHierarchy = useMemo(() => {
+        const filteredFeatures = getFilteredFeatures();
+        const rootFeatures = filteredFeatures.filter(feature => !feature.parent_feature);
+
+        const buildHierarchy = (parentFeature) => {
+            const children = filteredFeatures.filter(feature => feature.parent_feature === parentFeature.id);
+            return {
+                ...parentFeature,
+                children: children.map(child => buildHierarchy(child))
+            };
+        };
+
+        return rootFeatures.map(root => buildHierarchy(root));
+    }, [getFilteredFeatures]);
+
+    const assignedPermissionsCount = userPermissions.filter(up => up.permission_type === 'GRANT').length;
+    const deniedPermissionsCount = userPermissions.filter(up => up.permission_type === 'DENY').length;
+
+    // Show loading screen for initial load
+    if (loadingStates.initial) {
+        return (
+            <>
+                <PageTitle subName="Permission Management" title="Employee Permissions" />
+                <Row>
+                    <Col xl={12}>
+                        <Card>
+                            <CardBody className="text-center py-5">
+                                <Spinner animation="border" variant="primary" />
+                                <p className="mt-3">Loading permission management system...</p>
+                                <div className="d-flex justify-content-center gap-3 mt-3">
+                                    <Badge bg={loadingStates.companies ? 'primary' : 'success'}>
+                                        Companies {loadingStates.companies ? '...' : '✓'}
+                                    </Badge>
+                                    <Badge bg={loadingStates.features ? 'primary' : 'success'}>
+                                        Features {loadingStates.features ? '...' : '✓'}
+                                    </Badge>
+                                    <Badge bg={loadingStates.actions ? 'primary' : 'success'}>
+                                        Actions {loadingStates.actions ? '...' : '✓'}
+                                    </Badge>
+                                    <Badge bg={loadingStates.permissions ? 'primary' : 'success'}>
+                                        Permissions {loadingStates.permissions ? '...' : '✓'}
+                                    </Badge>
+                                </div>
+                            </CardBody>
+                        </Card>
+                    </Col>
+                </Row>
+            </>
+        );
+    }
+
+    return (
+        <>
+            <PageTitle subName="Permission Management" title="Employee Permissions" />
+
+            {/* Alert */}
+            {alert.show && (
+                <Row className="mb-3">
+                    <Col xl={12}>
+                        <Alert variant={alert.type} dismissible onClose={() => setAlert({ show: false, message: '', type: '' })}>
+                            {alert.message}
+                        </Alert>
+                    </Col>
+                </Row>
+            )}
+
+            {/* Page Header */}
+            <Row className="mb-4">
+                <Col>
+                    <div className="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h4 className="mb-1">
+                                <IconifyIcon icon="solar:shield-broken" className="me-2" />
+                                Employee Permission Management
+                            </h4>
+                            <p className="text-muted mb-0">Manage employee permissions and access controls</p>
+                        </div>
+                        <Button variant="outline-secondary" onClick={clearFilters}>
+                            <IconifyIcon icon="solar:refresh-broken" className="me-1" />
+                            Clear All Filters
+                        </Button>
+                    </div>
+                </Col>
+            </Row>
+
+            {/* Filters */}
+            <Row className="mb-4">
+                <Col xl={12}>
+                    <Card>
+                        <CardHeader>
+                            <CardTitle as={'h5'} className="mb-0">Filter Employee</CardTitle>
+                        </CardHeader>
+                        <CardBody>
+                            <Row className="g-3">
+                                <Col md={3}>
+                                    <Form.Group>
+                                        <Form.Label>Company <span className="text-danger">*</span></Form.Label>
+                                        <Form.Select
+                                            value={selectedCompany}
+                                            onChange={(e) => setSelectedCompany(e.target.value)}
+                                            disabled={loadingStates.companies}
+                                        >
+                                            <option value="">Select Company</option>
+                                            {companies.map(company => (
+                                                <option key={company.id} value={company.id}>
+                                                    {company.name}
+                                                </option>
+                                            ))}
+                                        </Form.Select>
+                                    </Form.Group>
+                                </Col>
+                                <Col md={3}>
+                                    <Form.Group>
+                                        <Form.Label>Location</Form.Label>
+                                        <Form.Select
+                                            value={selectedLocation}
+                                            onChange={(e) => setSelectedLocation(e.target.value)}
+                                            disabled={!selectedCompany}
+                                        >
+                                            <option value="">All Locations</option>
+                                            {filteredLocations.map(location => (
+                                                <option key={location.id} value={location.id}>
+                                                    {location.name}
+                                                </option>
+                                            ))}
+                                        </Form.Select>
+                                    </Form.Group>
+                                </Col>
+                                <Col md={3}>
+                                    <Form.Group>
+                                        <Form.Label>Department</Form.Label>
+                                        <Form.Select
+                                            value={selectedDepartment}
+                                            onChange={(e) => setSelectedDepartment(e.target.value)}
+                                            disabled={!selectedCompany}
+                                        >
+                                            <option value="">All Departments</option>
+                                            {filteredDepartments.map(department => (
+                                                <option key={department.id} value={department.id}>
+                                                    {department.name}
+                                                </option>
+                                            ))}
+                                        </Form.Select>
+                                    </Form.Group>
+                                </Col>
+                                <Col md={3}>
+                                    <Form.Group>
+                                        <Form.Label>Search Employee</Form.Label>
+                                        <InputGroup>
+                                            <InputGroup.Text>
+                                                <IconifyIcon icon="solar:magnifer-broken" />
+                                            </InputGroup.Text>
+                                            <Form.Control
+                                                type="text"
+                                                placeholder="Name, ID, or Email..."
+                                                value={employeeSearchTerm}
+                                                onChange={(e) => setEmployeeSearchTerm(e.target.value)}
+                                                disabled={!selectedCompany}
+                                            />
+                                        </InputGroup>
+                                    </Form.Group>
+                                </Col>
+                            </Row>
+
+                            {/* Employee Selection or Selected Employee */}
+                            {selectedCompany && (
+                                <div className="mt-4">
+                                    {showEmployeeList ? (
+                                        <>
+                                            <h6 className="mb-3">Select Employee</h6>
+                                            {filteredEmployees.length === 0 ? (
+                                                <div className="text-center py-3 text-muted">
+                                                    <IconifyIcon icon="solar:user-broken" className="fs-48 mb-2" />
+                                                    <p>No employees found with current filters</p>
+                                                </div>
+                                            ) : (
+                                                <Row className="g-2" style={{ maxHeight: '300px', overflowY: 'auto' }}>
+                                                    {filteredEmployees.map(employee => (
+                                                        <Col md={6} lg={4} key={employee.id}>
+                                                            <Card
+                                                                className="cursor-pointer border-2 border-light hover-card"
+                                                                onClick={() => handleEmployeeSelect(employee)}
+                                                                style={{ cursor: 'pointer', transition: 'all 0.2s' }}
+                                                            >
+                                                                <CardBody className="p-3">
+                                                                    <div className="d-flex align-items-center">
+                                                                        <div className="avatar-sm rounded-circle d-flex align-items-center justify-content-center me-3 bg-light text-primary">
+                                                                            <IconifyIcon icon="solar:user-broken" />
+                                                                        </div>
+                                                                        <div className="flex-grow-1">
+                                                                            <h6 className="mb-1 fs-14">{employee.full_name}</h6>
+                                                                            <div className="d-flex align-items-center">
+                                                                                <small className="text-muted me-2">ID: {employee.employee_id}</small>
+                                                                                <Badge bg={employee.is_active ? 'success' : 'secondary'} className="fs-11">
+                                                                                    {employee.is_active ? 'Active' : 'Inactive'}
+                                                                                </Badge>
+                                                                            </div>
+                                                                        </div>
+                                                                    </div>
+                                                                </CardBody>
+                                                            </Card>
+                                                        </Col>
+                                                    ))}
+                                                </Row>
+                                            )}
+                                        </>
+                                    ) : (
+                                        /* Selected Employee Summary */
+                                        <div className="p-3 bg-primary bg-opacity-10 rounded border border-primary">
+                                            <div className="d-flex justify-content-between align-items-center">
+                                                <div className="d-flex align-items-center">
+                                                    <div className="avatar-md rounded-circle d-flex align-items-center justify-content-center me-3 bg-primary text-white">
+                                                        <IconifyIcon icon="solar:user-broken" className="fs-20" />
+                                                    </div>
+                                                    <div>
+                                                        <h6 className="text-primary mb-1">Selected: {selectedEmployee.full_name}</h6>
+                                                        <p className="mb-0 small text-muted">
+                                                            ID: {selectedEmployee.employee_id} • {selectedEmployee.designation_name || 'No designation'}
+                                                        </p>
+                                                        <p className="mb-0 small text-muted">
+                                                            {selectedEmployee.department_name || 'No department'} • {selectedEmployee.company_name || 'No company'}
+                                                        </p>
+                                                    </div>
+                                                </div>
+                                                <div className="d-flex align-items-center gap-3">
+                                                    <div className="text-center">
+                                                        <div className="fw-bold text-success fs-20">{assignedPermissionsCount}</div>
+                                                        <small className="text-muted">Granted</small>
+                                                    </div>
+                                                    <div className="text-center">
+                                                        <div className="fw-bold text-danger fs-20">{deniedPermissionsCount}</div>
+                                                        <small className="text-muted">Denied</small>
+                                                    </div>
+                                                    <Button
+                                                        variant="outline-primary"
+                                                        size="sm"
+                                                        onClick={handleChangeEmployee}
+                                                    >
+                                                        <IconifyIcon icon="solar:refresh-broken" className="me-1" />
+                                                        Change Employee
+                                                    </Button>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    )}
+                                </div>
+                            )}
+                        </CardBody>
+                    </Card>
+                </Col>
+            </Row>
+
+            {/* Permissions Management */}
+            {selectedEmployee && !showEmployeeList && (
+                <Row>
+                    <Col xl={12}>
+                        <Card>
+                            <CardHeader>
+                                <div className="d-flex justify-content-between align-items-center mb-3">
+                                    <CardTitle as={'h5'} className="mb-0">
+                                        Feature Permissions
+                                        {loadingStates.userPermissions && (
+                                            <Spinner animation="border" size="sm" className="ms-2" />
+                                        )}
+                                    </CardTitle>
+                                    <div className="d-flex gap-2">
+                                        <Button
+                                            variant="success"
+                                            size="sm"
+                                            onClick={() => setShowAssignModal(true)}
+                                            disabled={selectedPermissions.size === 0 || loadingStates.saving}
+                                        >
+                                            <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
+                                            Assign Selected ({selectedPermissions.size})
+                                        </Button>
+                                        <Button
+                                            variant="outline-warning"
+                                            size="sm"
+                                            onClick={() => setShowBulkAssignModal(true)}
+                                            disabled={selectedPermissions.size === 0}
+                                        >
+                                            <IconifyIcon icon="solar:users-group-rounded-broken" className="me-1" />
+                                            Bulk Assign
+                                        </Button>
+                                        <Button
+                                            variant="outline-info"
+                                            size="sm"
+                                            onClick={() => setShowHistoryModal(true)}
+                                            disabled={!selectedEmployee}
+                                        >
+                                            <IconifyIcon icon="solar:document-broken" className="me-1" />
+                                            History
+                                        </Button>
+                                        <Dropdown>
+                                            <Dropdown.Toggle variant="outline-secondary" size="sm">
+                                                <IconifyIcon icon="solar:settings-broken" className="me-1" />
+                                                Actions
+                                            </Dropdown.Toggle>
+                                            <Dropdown.Menu>
+                                                <Dropdown.Item onClick={() => setExpandedFeatures(new Set(features.map(f => f.id)))}>
+                                                    <IconifyIcon icon="solar:folder-open-broken" className="me-2" />
+                                                    Expand All
+                                                </Dropdown.Item>
+                                                <Dropdown.Item onClick={() => setExpandedFeatures(new Set())}>
+                                                    <IconifyIcon icon="solar:folder-broken" className="me-2" />
+                                                    Collapse All
+                                                </Dropdown.Item>
+                                                <Dropdown.Divider />
+                                                <Dropdown.Item onClick={() => setSelectedPermissions(new Set())}>
+                                                    <IconifyIcon icon="solar:close-circle-broken" className="me-2" />
+                                                    Clear Selection
+                                                </Dropdown.Item>
+                                            </Dropdown.Menu>
+                                        </Dropdown>
+                                    </div>
+                                </div>
+
+                                {/* Search and Filter Controls */}
+                                <Row className="g-3">
+                                    <Col md={6}>
+                                        <InputGroup>
+                                            <InputGroup.Text>
+                                                <IconifyIcon icon="solar:magnifer-broken" />
+                                            </InputGroup.Text>
+                                            <Form.Control
+                                                type="text"
+                                                placeholder="Search features..."
+                                                value={featureSearchTerm}
+                                                onChange={(e) => setFeatureSearchTerm(e.target.value)}
+                                            />
+                                        </InputGroup>
+                                    </Col>
+                                    <Col md={3}>
+                                        <Form.Select
+                                            value={permissionFilter}
+                                            onChange={(e) => setPermissionFilter(e.target.value)}
+                                        >
+                                            <option value="all">All Features</option>
+                                            <option value="granted">With Granted Permissions</option>
+                                            <option value="denied">With Denied Permissions</option>
+                                            <option value="none">Without Permissions</option>
+                                        </Form.Select>
+                                    </Col>
+                                    <Col md={3}>
+                                        <Button
+                                            variant="outline-secondary"
+                                            className="w-100"
+                                            onClick={() => {
+                                                setFeatureSearchTerm('');
+                                                setPermissionFilter('all');
+                                            }}
+                                        >
+                                            <IconifyIcon icon="solar:refresh-broken" className="me-1" />
+                                            Clear Filters
+                                        </Button>
+                                    </Col>
+                                </Row>
+                            </CardHeader>
+                            <CardBody>
+                                {featureHierarchy.length === 0 ? (
+                                    <div className="text-center py-5">
+                                        <IconifyIcon icon="solar:document-broken" className="fs-48 text-muted mb-3" />
+                                        <h5 className="text-muted">No Features Available</h5>
+                                        <p className="text-muted">No features are configured for permission management.</p>
+                                    </div>
+                                ) : (
+                                    <div style={{ maxHeight: '70vh', overflowY: 'auto' }}>
+                                        {renderFeatureTree(featureHierarchy)}
+                                    </div>
+                                )}
+                            </CardBody>
+                        </Card>
+                    </Col>
+                </Row>
+            )}
+
+            {/* Assign Permissions Modal */}
+            <Modal show={showAssignModal} onHide={() => setShowAssignModal(false)} size="lg" centered>
+                <Modal.Header closeButton>
+                    <Modal.Title>
+                        <IconifyIcon icon="solar:shield-broken" className="me-2" />
+                        Assign Permissions
+                    </Modal.Title>
+                </Modal.Header>
+                <Modal.Body>
+                    <div className="text-center mb-4">
+                        <IconifyIcon icon="solar:user-broken" className="fs-48 text-primary mb-3" />
+                        <h5>Assign Permissions to {selectedEmployee?.full_name}</h5>
+                        <p className="text-muted">You are about to assign {selectedPermissions.size} permission(s) to this employee.</p>
+                    </div>
+
+                    <div className="bg-light rounded p-3">
+                        <h6>Selected Permissions:</h6>
+                        <ul className="list-unstyled">
+                            {Array.from(selectedPermissions).map(permId => {
+                                const permission = permissions.find(p => p.id === permId);
+                                return (
+                                    <li key={permId} className="mb-2">
+                                        <div className="d-flex justify-content-between align-items-center">
+                                            <span>{permission?.permission_name || `Permission ${permId}`}</span>
+                                            <div className="d-flex gap-1">
+                                                {permission?.actions_detail?.map(action => (
+                                                    <Badge key={action.id} bg="primary" className="fs-11">
+                                                        {action.display_name || action.name}
+                                                    </Badge>
+                                                ))}
+                                            </div>
+                                        </div>
+                                    </li>
+                                );
+                            })}
+                        </ul>
+                    </div>
+                </Modal.Body>
+                <Modal.Footer>
+                    <Button variant="secondary" onClick={() => setShowAssignModal(false)}>
+                        Cancel
+                    </Button>
+                    <Button
+                        variant="success"
+                        onClick={assignPermissions}
+                        disabled={loadingStates.saving}
+                    >
+                        {loadingStates.saving ? (
+                            <>
+                                <Spinner animation="border" size="sm" className="me-2" />
+                                Assigning...
+                            </>
+                        ) : (
+                            <>
+                                <IconifyIcon icon="solar:check-circle-broken" className="me-1" />
+                                Confirm Assignment
+                            </>
+                        )}
+                    </Button>
+                </Modal.Footer>
+            </Modal>
+
+            {/* Remove Permissions Modal */}
+            <Modal show={showRemoveModal} onHide={() => setShowRemoveModal(false)} centered>
+                <Modal.Header closeButton>
+                    <Modal.Title>
+                        <IconifyIcon icon="solar:trash-bin-minimalistic-2-broken" className="me-2" />
+                        Remove Permissions
+                    </Modal.Title>
+                </Modal.Header>
+                <Modal.Body>
+                    <div className="text-center mb-4">
+                        <IconifyIcon icon="solar:danger-triangle-broken" className="fs-48 text-warning mb-3" />
+                        <h5>Remove Permissions from {selectedEmployee?.full_name}</h5>
+                        <p className="text-muted">Are you sure you want to remove these permissions? This action cannot be undone.</p>
+                    </div>
+
+                    <div className="bg-light rounded p-3">
+                        <h6>Permissions to Remove:</h6>
+                        <ul className="list-unstyled">
+                            {permissionsToRemove.map(permId => {
+                                const permission = permissions.find(p => p.id === permId);
+                                return (
+                                    <li key={permId} className="mb-2">
+                                        <div className="d-flex justify-content-between align-items-center">
+                                            <span>{permission?.permission_name || `Permission ${permId}`}</span>
+                                            <div className="d-flex gap-1">
+                                                {permission?.actions_detail?.map(action => (
+                                                    <Badge key={action.id} bg="danger" className="fs-11">
+                                                        {action.display_name || action.name}
+                                                    </Badge>
+                                                ))}
+                                            </div>
+                                        </div>
+                                    </li>
+                                );
+                            })}
+                        </ul>
+                    </div>
+                </Modal.Body>
+                <Modal.Footer>
+                    <Button variant="secondary" onClick={() => setShowRemoveModal(false)}>
+                        Cancel
+                    </Button>
+                    <Button
+                        variant="danger"
+                        onClick={removePermissions}
+                        disabled={loadingStates.saving}
+                    >
+                        {loadingStates.saving ? (
+                            <>
+                                <Spinner animation="border" size="sm" className="me-2" />
+                                Removing...
+                            </>
+                        ) : (
+                            <>
+                                <IconifyIcon icon="solar:trash-bin-minimalistic-2-broken" className="me-1" />
+                                Confirm Removal
+                            </>
+                        )}
+                    </Button>
+                </Modal.Footer>
+            </Modal>
+
+            {/* Bulk Assignment Modal */}
+            <Modal show={showBulkAssignModal} onHide={() => setShowBulkAssignModal(false)} size="xl" centered>
+                <Modal.Header closeButton>
+                    <Modal.Title>
+                        <IconifyIcon icon="solar:users-group-rounded-broken" className="me-2" />
+                        Bulk Assign Permissions
+                    </Modal.Title>
+                </Modal.Header>
+                <Modal.Body>
+                    <div className="text-center mb-4">
+                        <IconifyIcon icon="solar:users-group-rounded-broken" className="fs-48 text-primary mb-3" />
+                        <h5>Assign {selectedPermissions.size} permission(s) to multiple employees</h5>
+                        <p className="text-muted">Select employees who should receive the selected permissions.</p>
+                    </div>
+
+                    <Row className="mb-4">
+                        <Col md={6}>
+                            <div className="bg-light rounded p-3">
+                                <h6>Selected Permissions ({selectedPermissions.size}):</h6>
+                                <div style={{ maxHeight: '200px', overflowY: 'auto' }}>
+                                    {Array.from(selectedPermissions).map(permId => {
+                                        const permission = permissions.find(p => p.id === permId);
+                                        return (
+                                            <div key={permId} className="mb-2">
+                                                <span className="fw-medium">{permission?.permission_name}</span>
+                                                <div className="d-flex gap-1 mt-1">
+                                                    {permission?.actions_detail?.map(action => (
+                                                        <Badge key={action.id} bg="primary" className="fs-11">
+                                                            {action.display_name || action.name}
+                                                        </Badge>
+                                                    ))}
+                                                </div>
+                                            </div>
+                                        );
+                                    })}
+                                </div>
+                            </div>
+                        </Col>
+                        <Col md={6}>
+                            <div className="bg-light rounded p-3">
+                                <h6>Available Employees:</h6>
+                                <div style={{ maxHeight: '200px', overflowY: 'auto' }}>
+                                    {filteredEmployees.map(employee => (
+                                        <Form.Check
+                                            key={employee.id}
+                                            type="checkbox"
+                                            id={`bulk-emp-${employee.id}`}
+                                            label={`${employee.full_name} (${employee.employee_id})`}
+                                            className="mb-2"
+                                        />
+                                    ))}
+                                </div>
+                            </div>
+                        </Col>
+                    </Row>
+
+                    <Alert variant="info">
+                        <IconifyIcon icon="solar:info-circle-broken" className="me-2" />
+                        <strong>Note:</strong> This will assign the selected permissions to all checked employees.
+                        Existing permissions will not be affected.
+                    </Alert>
+                </Modal.Body>
+                <Modal.Footer>
+                    <Button variant="secondary" onClick={() => setShowBulkAssignModal(false)}>
+                        Cancel
+                    </Button>
+                    <Button
+                        variant="warning"
+                        disabled={loadingStates.saving}
+                    >
+                        {loadingStates.saving ? (
+                            <>
+                                <Spinner animation="border" size="sm" className="me-2" />
+                                Assigning...
+                            </>
+                        ) : (
+                            <>
+                                <IconifyIcon icon="solar:users-group-rounded-broken" className="me-1" />
+                                Bulk Assign
+                            </>
+                        )}
+                    </Button>
+                </Modal.Footer>
+            </Modal>
+
+            {/* Permission History Modal */}
+            <Modal show={showHistoryModal} onHide={() => setShowHistoryModal(false)} size="lg" centered>
+                <Modal.Header closeButton>
+                    <Modal.Title>
+                        <IconifyIcon icon="solar:document-broken" className="me-2" />
+                        Permission History - {selectedEmployee?.full_name}
+                    </Modal.Title>
+                </Modal.Header>
+                <Modal.Body>
+                    <div className="text-center py-5">
+                        <IconifyIcon icon="solar:document-broken" className="fs-48 text-muted mb-3" />
+                        <h5 className="text-muted">Permission History</h5>
+                        <p className="text-muted">Feature coming soon - this will show the complete audit trail of permission changes for this employee.</p>
+                    </div>
+                </Modal.Body>
+                <Modal.Footer>
+                    <Button variant="secondary" onClick={() => setShowHistoryModal(false)}>
+                        Close
+                    </Button>
+                </Modal.Footer>
+            </Modal>
+
+            <style jsx>{`
+                .cursor-pointer {
+                    cursor: pointer;
+                }
+                
+                .hover-card:hover {
+                    transform: translateY(-2px);
+                    box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+                    border-color: #0d6efd !important;
+                }
+                
+                .feature-card {
+                    border: 1px solid #e9ecef;
+                    transition: all 0.2s ease;
+                }
+                
+                .feature-card:hover {
+                    border-color: #dee2e6;
+                    box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+                }
+                
+                .expandable-card .expandable-header:hover {
+                    background-color: #f8f9fa !important;
+                    border-bottom: 1px solid #dee2e6;
+                }
+                
+                .expand-arrow-container {
+                    width: 24px;
+                    height: 24px;
+                    border-radius: 50%;
+                    background-color: #e3f2fd;
+                    display: flex;
+                    align-items: center;
+                    justify-content: center;
+                    transition: all 0.2s ease;
+                }
+                
+                .expandable-header:hover .expand-arrow-container {
+                    background-color: #2196f3;
+                    transform: scale(1.1);
+                }
+                
+                .expandable-header:hover .expand-arrow-container .expand-arrow {
+                    color: white !important;
+                }
+                
+                .expand-arrow {
+                    color: #2196f3;
+                    transition: all 0.2s ease;
+                }
+                
+                .expand-indicator {
+                    opacity: 0.7;
+                    transition: opacity 0.2s ease;
+                }
+                
+                .expandable-header:hover .expand-indicator {
+                    opacity: 1;
+                }
+                
+                .expandable-card {
+                    position: relative;
+                }
+                
+                .expandable-card::before {
+                    content: '';
+                    position: absolute;
+                    left: -2px;
+                    top: 0;
+                    bottom: 0;
+                    width: 4px;
+                    background: linear-gradient(45deg, #2196f3, #1976d2);
+                    border-radius: 2px;
+                    opacity: 0;
+                    transition: opacity 0.2s ease;
+                }
+                
+                .expandable-card:hover::before {
+                    opacity: 1;
+                }
+                
+                .leaf-feature {
+                    opacity: 0.95;
+                }
+                
+                .leaf-feature .card-header {
+                    background-color: #fafafa !important;
+                }
+                
+                .border-start {
+                    border-left: 2px solid #dee2e6 !important;
+                }
+                
+                .avatar-sm {
+                    width: 32px;
+                    height: 32px;
+                    font-size: 14px;
+                }
+                
+                .avatar-md {
+                    width: 48px;
+                    height: 48px;
+                    font-size: 20px;
+                }
+                
+                .fs-11 {
+                    font-size: 0.75rem;
+                }
+                
+                .fs-14 {
+                    font-size: 0.875rem;
+                }
+                
+                .fs-16 {
+                    font-size: 1rem;
+                }
+                
+                .fs-18 {
+                    font-size: 1.125rem;
+                }
+                
+                .fs-20 {
+                    font-size: 1.25rem;
+                }
+                
+                .fs-48 {
+                    font-size: 3rem;
+                }
+
+                .bg-opacity-10 {
+                    background-color: rgba(13, 110, 253, 0.1) !important;
+                }
+            `}</style>
+        </>
+    );
+};
+
+export default EmployeePermissionPage;
