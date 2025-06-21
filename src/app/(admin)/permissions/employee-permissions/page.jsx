@@ -325,12 +325,12 @@ const EmployeePermissionPage = () => {
         }
     }, [API_BASE_URL, API_TOKEN, updateLoadingState, showAlert]);
 
-    const fetchUserPermissions = useCallback(async (userId) => {
-        if (!userId) return;
+    const fetchUserPermissions = useCallback(async (employeeId) => {
+        if (!employeeId) return;
 
         try {
             updateLoadingState('userPermissions', true);
-            const response = await fetch(`${API_BASE_URL}/api/service_permission/permission-check/user-permissions/${userId}/`, {
+            const response = await fetch(`${API_BASE_URL}/api/service_permission/permission-check/user-permissions/${employeeId}/`, {
                 headers: {
                     'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
@@ -382,6 +382,15 @@ const EmployeePermissionPage = () => {
     useEffect(() => {
         fetchInitialData();
     }, [fetchInitialData]);
+
+    //Effect for fectching permissions
+    useEffect(() => {
+        if (selectedEmployee?.employee_id) {
+            fetchUserPermissions(selectedEmployee.employee_id);
+        } else {
+            setUserPermissions([]);
+        }
+    }, [selectedEmployee, fetchUserPermissions]);
 
     // Effect for filtering departments and locations based on company
     useEffect(() => {
@@ -468,13 +477,20 @@ const EmployeePermissionPage = () => {
         );
     }, [permissions, selectedCompany]);
 
-    const getUserPermissionForFeature = useCallback((featureId, actionId) => {
-        return userPermissions.find(up =>
-            up.feature === featureId &&
-            up.action === actionId &&
-            up.company_id.toString() === selectedCompany
-        );
-    }, [userPermissions, selectedCompany]);
+    const isPermissionAssignedToUser = useCallback((permissionId) => {
+        const permission = permissions.find(p => p.id === permissionId);
+        if (!permission) return false;
+
+        // Check if user has any of the actions for this permission's feature
+        return permission.actions_detail?.some(action => {
+            return userPermissions.some(up => 
+                up.permission_type === 'GRANT' &&
+                up.feature === permission.feature_name &&
+                up.action === action.name &&
+                up.company_id.toString() === selectedCompany
+            );
+        });
+    }, [userPermissions, permissions, selectedCompany]);
 
     const toggleFeatureExpansion = useCallback((featureId) => {
         setExpandedFeatures(prev => {
@@ -526,11 +542,23 @@ const EmployeePermissionPage = () => {
 
         featurePermissions.forEach(permission => {
             permission.actions_detail?.forEach(action => {
-                const userPermission = getUserPermissionForFeature(feature.id, action.id);
-                if (userPermission?.permission_type === 'GRANT') {
-                    hasGranted = true;
-                } else if (userPermission?.permission_type === 'DENY') {
-                    hasDenied = true;
+                const hasUserPermission = userPermissions.some(up => 
+                    up.feature === permission.feature_name &&
+                    up.action === action.name &&
+                    up.company_id.toString() === selectedCompany
+                );
+                
+                if (hasUserPermission) {
+                    const userPerm = userPermissions.find(up => 
+                        up.feature === permission.feature_name &&
+                        up.action === action.name &&
+                        up.company_id.toString() === selectedCompany
+                    );
+                    if (userPerm?.permission_type === 'GRANT') {
+                        hasGranted = true;
+                    } else if (userPerm?.permission_type === 'DENY') {
+                        hasDenied = true;
+                    }
                 } else {
                     hasNone = true;
                 }
@@ -543,13 +571,22 @@ const EmployeePermissionPage = () => {
             case 'none': return hasNone && !hasGranted && !hasDenied;
             default: return true;
         }
-    }, [permissionFilter, getFeaturePermissions, getUserPermissionForFeature]);
+    }, [permissionFilter, getFeaturePermissions, userPermissions, selectedCompany]);
 
     const getAssignedPermissionIds = useCallback(() => {
-        return userPermissions
-            .filter(up => up.permission_type === 'GRANT')
-            .map(up => up.permission_id);
-    }, [userPermissions]);
+        return permissions
+            .filter(permission => {
+                return permission.actions_detail?.some(action => {
+                    return userPermissions.some(up => 
+                        up.permission_type === 'GRANT' &&
+                        up.feature === permission.feature_name &&
+                        up.action === action.name &&
+                        up.company_id.toString() === selectedCompany
+                    );
+                });
+            })
+            .map(p => p.id);
+    }, [userPermissions, permissions, selectedCompany]);
 
     const clearFilters = () => {
         setSelectedCompany('');
@@ -591,7 +628,7 @@ const EmployeePermissionPage = () => {
                     'Content-Type': 'application/json',
                 },
                 body: JSON.stringify({
-                    user_id: selectedEmployee.id,
+                    user_id: selectedEmployee.employee_id, // Use employee_id instead of id
                     permission_ids: Array.from(selectedPermissions),
                     permission_type: 'GRANT',
                     reason: 'Permission assigned via employee permission management'
@@ -599,17 +636,18 @@ const EmployeePermissionPage = () => {
             });
 
             if (response.ok) {
-                showAlert('Permissions assigned successfully!', 'success');
+                const result = await response.json();
+                showAlert(`Successfully assigned ${selectedPermissions.size} permission(s) to ${selectedEmployee.full_name}!`, 'success');
                 setSelectedPermissions(new Set());
                 setShowAssignModal(false);
-                // Refresh user permissions
-                fetchUserPermissions(selectedEmployee.id);
+                fetchUserPermissions(selectedEmployee.employee_id); // Use employee_id
             } else {
-                throw new Error('Failed to assign permissions');
+                const errorData = await response.json();
+                throw new Error(errorData.error || 'Failed to assign permissions');
             }
         } catch (error) {
             console.error('Error assigning permissions:', error);
-            showAlert('Failed to assign permissions', 'danger');
+            showAlert(error.message || 'Failed to assign permissions', 'danger');
         } finally {
             updateLoadingState('saving', false);
         }
@@ -623,7 +661,6 @@ const EmployeePermissionPage = () => {
 
         try {
             updateLoadingState('saving', true);
-            // Note: You'll need to implement the remove endpoint in the backend
             const response = await fetch(`${API_BASE_URL}/api/service_permission/user-permission/remove/`, {
                 method: 'POST',
                 headers: {
@@ -631,23 +668,24 @@ const EmployeePermissionPage = () => {
                     'Content-Type': 'application/json',
                 },
                 body: JSON.stringify({
-                    user_id: selectedEmployee.id,
+                    user_id: selectedEmployee.employee_id, // Use employee_id
                     permission_ids: permissionsToRemove
                 })
             });
 
             if (response.ok) {
+                const result = await response.json();
                 showAlert('Permissions removed successfully!', 'success');
                 setPermissionsToRemove([]);
                 setShowRemoveModal(false);
-                // Refresh user permissions
-                fetchUserPermissions(selectedEmployee.id);
+                fetchUserPermissions(selectedEmployee.employee_id); // Use employee_id
             } else {
-                throw new Error('Failed to remove permissions');
+                const errorData = await response.json();
+                throw new Error(errorData.error || 'Failed to remove permissions');
             }
         } catch (error) {
             console.error('Error removing permissions:', error);
-            showAlert('Failed to remove permissions', 'danger');
+            showAlert(error.message || 'Failed to remove permissions', 'danger');
         } finally {
             updateLoadingState('saving', false);
         }
@@ -705,7 +743,7 @@ const EmployeePermissionPage = () => {
         return (
             <div className="ms-4">
                 {featurePermissions.map(permission => {
-                    const isAssigned = getAssignedPermissionIds().includes(permission.id);
+                    const isAssigned = isPermissionAssignedToUser(permission.id);
                     const isSelected = selectedPermissions.has(permission.id);
 
                     return (
@@ -798,7 +836,7 @@ const EmployeePermissionPage = () => {
                                             {selectedEmployee && (() => {
                                                 const featurePerms = getFeaturePermissions(feature.id);
                                                 const assignedCount = featurePerms.filter(p =>
-                                                    getAssignedPermissionIds().includes(p.id)
+                                                    isPermissionAssignedToUser(p.id)
                                                 ).length;
 
                                                 if (assignedCount > 0) {
@@ -850,8 +888,19 @@ const EmployeePermissionPage = () => {
         return rootFeatures.map(root => buildHierarchy(root));
     }, [getFilteredFeatures]);
 
-    const assignedPermissionsCount = userPermissions.filter(up => up.permission_type === 'GRANT').length;
-    const deniedPermissionsCount = userPermissions.filter(up => up.permission_type === 'DENY').length;
+    const assignedPermissionsCount = useMemo(() => {
+        return userPermissions.filter(up => 
+            up.permission_type === 'GRANT' && 
+            up.company_id.toString() === selectedCompany
+        ).length;
+    }, [userPermissions, selectedCompany]);
+
+    const deniedPermissionsCount = useMemo(() => {
+        return userPermissions.filter(up => 
+            up.permission_type === 'DENY' && 
+            up.company_id.toString() === selectedCompany
+        ).length;
+    }, [userPermissions, selectedCompany]);
 
     // Show loading screen for initial load
     if (loadingStates.initial) {
@@ -1480,7 +1529,7 @@ const EmployeePermissionPage = () => {
                     box-shadow: 0 4px 8px rgba(0,0,0,0.1);
                     border-color: #0d6efd !important;
                 }
-                    
+
                 .sticky-top {
                     position: sticky;
                     top: 0;
