@@ -30,7 +30,8 @@ const UserRoleAssignmentPage = () => {
         userRoles: false,
         saving: false,
         deactivating: false,
-        activating: false
+        activating: false,
+        deleting: false
     });
 
     // Data states
@@ -76,10 +77,16 @@ const UserRoleAssignmentPage = () => {
     const [showUserRoleHistory, setShowUserRoleHistory] = useState(false);
     const [showDeactivateModal, setShowDeactivateModal] = useState(false);
     const [showActivateModal, setShowActivateModal] = useState(false);
+    const [showDeleteModal, setShowDeleteModal] = useState(false);
+    const [hasChanges, setHasChanges] = useState(false);
 
     // Selected data for operations
     const [selectedUserRole, setSelectedUserRole] = useState(null);
     const [userRoleHistory, setUserRoleHistory] = useState([]);
+    const [pendingChanges, setPendingChanges] = useState({
+    toAssign: [], 
+    toRemove: [] 
+    });
 
     // Filtered data
     const [filteredRoles, setFilteredRoles] = useState([]);
@@ -99,6 +106,120 @@ const UserRoleAssignmentPage = () => {
         setAlert({ show: true, message, type });
         setTimeout(() => setAlert({ show: false, message: '', type: '' }), 5000);
     }, []);
+
+    const handleDeleteUserRole = (userRole) => {
+        setSelectedUserRole(userRole);
+        setShowDeleteModal(true);
+    };
+
+    const handleDragStart = (e, employee, source) => {
+    e.dataTransfer.setData('text/plain', JSON.stringify({
+        employee: employee,
+        source: source // 'assigned' or 'unassigned'
+    }));
+    e.dataTransfer.effectAllowed = 'move';
+    };
+
+    const handleDragOver = (e) => {
+        e.preventDefault();
+        e.dataTransfer.dropEffect = 'move';
+    };
+
+    const handleDrop = (e, targetZone) => {
+        e.preventDefault();
+        const data = JSON.parse(e.dataTransfer.getData('text/plain'));
+        const { employee, source } = data;
+
+        if (source === targetZone) return; // No change if dropped in same zone
+
+        if (source === 'unassigned' && targetZone === 'assigned') {
+            // Move from unassigned to assigned
+            setUnassignedEmployees(prev => prev.filter(emp => emp.employee.id !== employee.id));
+            setAssignedEmployees(prev => [...prev, { employee: employee, assignedRole: null, userRoleId: null, isActive: false }]);
+            
+            // Track change
+            setPendingChanges(prev => ({
+                toAssign: [...prev.toAssign.filter(emp => emp.id !== employee.id), employee],
+                toRemove: prev.toRemove.filter(emp => emp.id !== employee.id)
+            }));
+            setHasChanges(true);
+        } else if (source === 'assigned' && targetZone === 'unassigned') {
+            // Move from assigned to unassigned
+            const assignedEmp = assignedEmployees.find(emp => emp.employee.id === employee.id);
+            setAssignedEmployees(prev => prev.filter(emp => emp.employee.id !== employee.id));
+            setUnassignedEmployees(prev => [...prev, { employee: employee, assignedRole: null, userRoleId: null, isActive: false }]);
+            
+            // Track change
+            setPendingChanges(prev => ({
+                toAssign: prev.toAssign.filter(emp => emp.id !== employee.id),
+                toRemove: assignedEmp?.userRoleId ? [...prev.toRemove.filter(emp => emp.id !== employee.id), { ...employee, userRoleId: assignedEmp.userRoleId }] : prev.toRemove
+            }));
+            setHasChanges(true);
+        }
+    };
+
+    const resetChanges = () => {
+        setPendingChanges({ toAssign: [], toRemove: [] });
+        setHasChanges(false);
+        // Refresh modal data
+        if (selectedRole) {
+            updateRoleAssignmentModal(selectedRole);
+        }
+    };
+
+    const saveChanges = async () => {
+        if (!selectedRole || !hasChanges) return;
+
+        try {
+            updateLoadingState('saving', true);
+            
+            // Process removals first
+            for (const employee of pendingChanges.toRemove) {
+                if (employee.userRoleId) {
+                    await fetch(`${API_BASE_URL}/api/service_permission/user-role/${employee.userRoleId}/delete-user-role/`, {
+                        method: 'POST',
+                        headers: {
+                            'Authorization': `Bearer ${API_TOKEN}`,
+                            'Content-Type': 'application/json',
+                        }
+                    });
+                }
+            }
+
+            // Process assignments
+            for (const employee of pendingChanges.toAssign) {
+                const payload = {
+                    user_id: employee.employee_id,
+                    role_ids: [selectedRole.id]
+                };
+
+                await fetch(`${API_BASE_URL}/api/service_permission/user-role/assign/`, {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': `Bearer ${API_TOKEN}`,
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(payload)
+                });
+            }
+
+            showAlert('Role assignments updated successfully!', 'success');
+            
+            // Refresh data and reset changes
+            await fetchUserRoles();
+            setPendingChanges({ toAssign: [], toRemove: [] });
+            setHasChanges(false);
+            
+            // Close the modal after successful save
+            setShowRoleAssignmentModal(false);
+
+        } catch (error) {
+            console.error('Error saving changes:', error);
+            showAlert('Failed to save changes', 'danger');
+        } finally {
+            updateLoadingState('saving', false);
+        }
+    };
 
     // API Functions
     const fetchCompanies = useCallback(async () => {
@@ -306,14 +427,94 @@ const UserRoleAssignmentPage = () => {
         }
     }, [API_BASE_URL, API_TOKEN]);
 
+    // Build employee-role mapping
+    const buildEmployeeRoleMap = useCallback(() => {
+        const empRoleMap = new Map();
+
+        // Initialize map with all employees as unassigned
+        employees.forEach(emp => {
+            empRoleMap.set(emp.id, {
+                employee: emp,
+                assignedRole: null,
+                userRoleId: null,
+                isActive: false
+            });
+        });
+
+        // Process user roles and mark assigned employees
+        userRoles.forEach(userRole => {
+            if (userRole.is_active && userRole.roles_names && userRole.roles_names.length > 0) {
+                // Match userRole.username with employee.employee_id or employee.id
+                let employee = 
+                    employees.find(emp => emp.employee_id === userRole.username) ||
+                    employees.find(emp => emp.id === userRole.username) ||
+                    employees.find(emp => emp.employee_id?.toString() === userRole.username?.toString()) ||
+                    employees.find(emp => emp.id?.toString() === userRole.username?.toString());
+
+                if (employee && userRole.role && userRole.role.length > 0) {
+                    const roleId = Array.isArray(userRole.role) ? userRole.role[0] : userRole.role;
+
+                    empRoleMap.set(employee.id, {
+                        employee: employee,
+                        assignedRole: {
+                            id: parseInt(roleId),
+                            name: userRole.roles_names[0],
+                            userRoleId: userRole.id
+                        },
+                        userRoleId: userRole.id,
+                        isActive: true
+                    });
+                }
+            }
+        });
+
+        setEmployeeRoleMap(empRoleMap);
+        return empRoleMap;
+    }, [employees, userRoles]);
+
+    // Update role assignment modal data
+    const updateRoleAssignmentModal = useCallback((role) => {
+        const empRoleMap = buildEmployeeRoleMap();
+
+        const assigned = [];
+        const unassigned = [];
+
+        empRoleMap.forEach((empData, empId) => {
+            // Ensure consistent data type comparison
+            const empRoleId = empData.assignedRole ? parseInt(empData.assignedRole.id) : null;
+            const selectedRoleId = parseInt(role.id);
+
+            if (empData.assignedRole && empRoleId === selectedRoleId) {
+                assigned.push(empData);
+            } else if (!empData.assignedRole) {
+                unassigned.push(empData);
+            }
+            // Note: Employees with other roles are not shown as available (one employee = one role constraint)
+        });
+
+        setAssignedEmployees(assigned);
+        setUnassignedEmployees(unassigned);
+    }, [buildEmployeeRoleMap]);
+
     // Assignment operations
     const assignRoleToEmployee = useCallback(async (employeeId, roleId) => {
         try {
             updateLoadingState('saving', true);
+            
+            // Find the employee to get the correct user ID for the API
+            const employee = employees.find(emp => emp.id === employeeId);
+            if (!employee) {
+                throw new Error('Employee not found');
+            }
+            
+            // Use employee_id (which matches userRole.username) as user_id for the API call
             const payload = {
-                user_id: employeeId,
+                user_id: employee.employee_id, // This should match the username field
                 role_ids: [roleId]
             };
+
+            console.log('Assigning role payload:', payload);
+            console.log('Employee data:', employee);
 
             const response = await fetch(`${API_BASE_URL}/api/service_permission/user-role/assign/`, {
                 method: 'POST',
@@ -326,36 +527,21 @@ const UserRoleAssignmentPage = () => {
 
             if (response.ok) {
                 const result = await response.json();
+                console.log('Assignment result:', result);
                 showAlert(`Successfully assigned role to employee!`, 'success');
 
                 // Refresh data
-                await Promise.all([fetchUserRoles()]);
+                await fetchUserRoles();
 
                 // Update the modal data immediately
                 if (selectedRole && selectedRole.id === roleId) {
-                    // Re-build employee role map and update modal
                     setTimeout(() => {
-                        const empRoleMap = buildEmployeeRoleMap();
-                        const assigned = [];
-                        const unassigned = [];
-
-                        empRoleMap.forEach((empData, empId) => {
-                            const empRoleId = empData.assignedRole ? parseInt(empData.assignedRole.id) : null;
-                            const selectedRoleId = parseInt(selectedRole.id);
-
-                            if (empData.assignedRole && empRoleId === selectedRoleId) {
-                                assigned.push(empData);
-                            } else if (!empData.assignedRole) {
-                                unassigned.push(empData);
-                            }
-                        });
-
-                        setAssignedEmployees(assigned);
-                        setUnassignedEmployees(unassigned);
-                    }, 100); // Small delay to ensure data is refreshed
+                        updateRoleAssignmentModal(selectedRole);
+                    }, 100);
                 }
             } else {
                 const errorData = await response.json();
+                console.error('Assignment error:', errorData);
                 throw new Error(errorData.error || 'Failed to assign role');
             }
         } catch (error) {
@@ -364,12 +550,12 @@ const UserRoleAssignmentPage = () => {
         } finally {
             updateLoadingState('saving', false);
         }
-    }, [API_BASE_URL, API_TOKEN, updateLoadingState, showAlert, fetchUserRoles, selectedRole]);
+    }, [API_BASE_URL, API_TOKEN, updateLoadingState, showAlert, fetchUserRoles, selectedRole, employees, updateRoleAssignmentModal]);
 
     const removeRoleFromEmployee = useCallback(async (userRoleId) => {
         try {
             updateLoadingState('saving', true);
-            const response = await fetch(`${API_BASE_URL}/api/service_permission/user-role/${userRoleId}/deactivate/`, {
+            const response = await fetch(`${API_BASE_URL}/api/service_permission/user-role/${userRoleId}/delete-user-role/`, {
                 method: 'POST',
                 headers: {
                     'Authorization': `Bearer ${API_TOKEN}`,
@@ -381,30 +567,13 @@ const UserRoleAssignmentPage = () => {
                 showAlert('Successfully removed role from employee!', 'success');
 
                 // Refresh data
-                await Promise.all([fetchUserRoles()]);
+                await fetchUserRoles();
 
                 // Update the modal data immediately
                 if (selectedRole) {
-                    // Re-build employee role map and update modal
                     setTimeout(() => {
-                        const empRoleMap = buildEmployeeRoleMap();
-                        const assigned = [];
-                        const unassigned = [];
-
-                        empRoleMap.forEach((empData, empId) => {
-                            const empRoleId = empData.assignedRole ? parseInt(empData.assignedRole.id) : null;
-                            const selectedRoleId = parseInt(selectedRole.id);
-
-                            if (empData.assignedRole && empRoleId === selectedRoleId) {
-                                assigned.push(empData);
-                            } else if (!empData.assignedRole) {
-                                unassigned.push(empData);
-                            }
-                        });
-
-                        setAssignedEmployees(assigned);
-                        setUnassignedEmployees(unassigned);
-                    }, 100); // Small delay to ensure data is refreshed
+                        updateRoleAssignmentModal(selectedRole);
+                    }, 100);
                 }
             } else {
                 const errorData = await response.json();
@@ -416,7 +585,7 @@ const UserRoleAssignmentPage = () => {
         } finally {
             updateLoadingState('saving', false);
         }
-    }, [API_BASE_URL, API_TOKEN, updateLoadingState, showAlert, fetchUserRoles, selectedRole]);
+    }, [API_BASE_URL, API_TOKEN, updateLoadingState, showAlert, fetchUserRoles, selectedRole, updateRoleAssignmentModal]);
 
     const activateUserRole = useCallback(async () => {
         if (!selectedUserRole) {
@@ -484,83 +653,59 @@ const UserRoleAssignmentPage = () => {
         }
     }, [selectedUserRole, API_BASE_URL, API_TOKEN, updateLoadingState, showAlert, fetchUserRoles]);
 
-    // Build employee-role mapping
-    const buildEmployeeRoleMap = useCallback(() => {
-        const empRoleMap = new Map();
+    const deleteUserRole = useCallback(async () => {
+        if (!selectedUserRole) {
+            showAlert('No user role selected for deletion', 'warning');
+            return;
+        }
 
-        // Initialize map with all employees as unassigned
-        employees.forEach(emp => {
-            empRoleMap.set(emp.id, {
-                employee: emp,
-                assignedRole: null,
-                userRoleId: null,
-                isActive: false
-            });
-        });
-
-        // Process user roles and mark assigned employees
-        userRoles.forEach(userRole => {
-            if (userRole.is_active && userRole.roles_names && userRole.roles_names.length > 0) {
-                const employee = employees.find(emp => emp.id === userRole.user);
-                if (employee && userRole.role && userRole.role.length > 0) {
-                    // Handle both single role ID and array of role IDs
-                    const roleId = Array.isArray(userRole.role) ? userRole.role[0] : userRole.role;
-
-                    empRoleMap.set(employee.id, {
-                        employee: employee,
-                        assignedRole: {
-                            id: parseInt(roleId), // Ensure consistent data type
-                            name: userRole.roles_names[0],
-                            userRoleId: userRole.id
-                        },
-                        userRoleId: userRole.id,
-                        isActive: true
-                    });
+        try {
+            updateLoadingState('deleting', true);
+            const response = await fetch(`${API_BASE_URL}/api/service_permission/user-role/${selectedUserRole.id}/delete-user-role/`, {
+                method: 'POST',
+                headers: {
+                    'Authorization': `Bearer ${API_TOKEN}`,
+                    'Content-Type': 'application/json',
                 }
+            });
+
+            if (response.ok) {
+                showAlert('User role deleted successfully!', 'success');
+                setShowDeleteModal(false);
+                setSelectedUserRole(null);
+                await fetchUserRoles();
+                
+                // Update the modal data immediately if role assignment modal is open
+                if (selectedRole) {
+                    setTimeout(() => {
+                        updateRoleAssignmentModal(selectedRole);
+                    }, 100);
+                }
+            } else {
+                const errorData = await response.json();
+                throw new Error(errorData.error || 'Failed to delete user role');
             }
-        });
-
-        setEmployeeRoleMap(empRoleMap);
-        return empRoleMap;
-    }, [employees, userRoles]);
-
-    // Update role assignment modal data
-    const updateRoleAssignmentModal = useCallback((role) => {
-        const empRoleMap = buildEmployeeRoleMap();
-
-        const assigned = [];
-        const unassigned = [];
-
-        empRoleMap.forEach((empData, empId) => {
-            // Ensure consistent data type comparison
-            const empRoleId = empData.assignedRole ? parseInt(empData.assignedRole.id) : null;
-            const selectedRoleId = parseInt(role.id);
-
-            if (empData.assignedRole && empRoleId === selectedRoleId) {
-                assigned.push(empData);
-            } else if (!empData.assignedRole) {
-                unassigned.push(empData);
-            }
-            // Note: Employees with other roles are not shown as available (one employee = one role constraint)
-        });
-
-        setAssignedEmployees(assigned);
-        setUnassignedEmployees(unassigned);
-    }, [buildEmployeeRoleMap]);
+        } catch (error) {
+            console.error('Error deleting user role:', error);
+            showAlert(error.message || 'Failed to delete user role', 'danger');
+        } finally {
+            updateLoadingState('deleting', false);
+        }
+    }, [selectedUserRole, API_BASE_URL, API_TOKEN, updateLoadingState, showAlert, fetchUserRoles, selectedRole, updateRoleAssignmentModal]);
 
     // Handle role click
     const handleRoleClick = useCallback((role) => {
         setSelectedRole(role);
-        setEmployeeFilters({ company: '', location: '', department: '', search: '' }); // Reset filters
+        setEmployeeFilters({ company: '', location: '', department: '', search: '' });
+        setPendingChanges({ toAssign: [], toRemove: [] }); // Reset pending changes
+        setHasChanges(false);
 
         // Build fresh employee-role mapping and update modal
         const empRoleMap = buildEmployeeRoleMap();
-
         const assigned = [];
         const unassigned = [];
 
         empRoleMap.forEach((empData, empId) => {
-            // Ensure consistent data type comparison
             const empRoleId = empData.assignedRole ? parseInt(empData.assignedRole.id) : null;
             const selectedRoleId = parseInt(role.id);
 
@@ -658,7 +803,8 @@ const UserRoleAssignmentPage = () => {
         // Apply company/department/location filters
         if (userRoleFilters.company || userRoleFilters.location || userRoleFilters.department) {
             filtered = filtered.filter(userRole => {
-                const employee = employees.find(emp => emp.id === userRole.user);
+                // Find employee by matching username with employee_id
+                const employee = employees.find(emp => emp.employee_id === userRole.username || emp.id === userRole.username);
                 if (!employee) return false;
 
                 if (userRoleFilters.company && employee.company_id?.toString() !== userRoleFilters.company) return false;
@@ -1133,7 +1279,7 @@ const UserRoleAssignmentPage = () => {
                                                 <tbody>
                                                     {filteredUserRoles.map(userRole => {
                                                         const statusInfo = getUserRoleStatusInfo(userRole);
-                                                        const employee = employees.find(emp => emp.id === userRole.user);
+                                                        const employee = employees.find(emp => emp.employee_id === userRole.username || emp.id === userRole.username);
 
                                                         return (
                                                             <tr key={userRole.id}>
@@ -1244,6 +1390,18 @@ const UserRoleAssignmentPage = () => {
                                                                                 </Button>
                                                                             </OverlayTrigger>
                                                                         )}
+                                                                        <OverlayTrigger
+                                                                            placement="top"
+                                                                            overlay={<Tooltip>Delete Assignment</Tooltip>}
+                                                                        >
+                                                                            <Button
+                                                                                variant="outline-danger"
+                                                                                size="sm"
+                                                                                onClick={() => handleDeleteUserRole(userRole)}
+                                                                            >
+                                                                                <IconifyIcon icon="solar:trash-bin-trash-broken" />
+                                                                            </Button>
+                                                                        </OverlayTrigger>
                                                                     </div>
                                                                 </td>
                                                             </tr>
@@ -1389,7 +1547,7 @@ const UserRoleAssignmentPage = () => {
 
                             <Row>
                                 {/* Assigned Employees */}
-                                <Col md={6}>
+                                <Col md={5}>
                                     <Card className="h-100">
                                         <CardHeader>
                                             <h6 className="mb-0">
@@ -1398,16 +1556,30 @@ const UserRoleAssignmentPage = () => {
                                             </h6>
                                         </CardHeader>
                                         <CardBody>
-                                            <div style={{ maxHeight: '500px', overflowY: 'auto' }}>
+                                            <div 
+                                                style={{ maxHeight: '350px', overflowY: 'auto', minHeight: '200px' }}
+                                                onDragOver={handleDragOver}
+                                                onDrop={(e) => handleDrop(e, 'assigned')}
+                                                className="drop-zone assigned-zone"
+                                            >
                                                 {filteredAssignedEmployees.length === 0 ? (
-                                                    <div className="text-center py-4 text-muted">
+                                                    <div className="text-center py-4 text-muted drop-hint">
                                                         <IconifyIcon icon="solar:user-broken" className="fs-32 mb-2" />
-                                                        <p>No assigned employees found</p>
+                                                        <p>No assigned employees</p>
+                                                        <small>Drag employees from the right to assign them</small>
                                                     </div>
                                                 ) : (
                                                     <ListGroup>
                                                         {filteredAssignedEmployees.map(empData => (
-                                                            <ListGroup.Item key={empData.employee.id} className="d-flex align-items-center p-3">
+                                                            <ListGroup.Item 
+                                                                key={empData.employee.id} 
+                                                                className="d-flex align-items-center p-3 draggable-item"
+                                                                draggable
+                                                                onDragStart={(e) => handleDragStart(e, empData.employee, 'assigned')}
+                                                            >
+                                                                <div className="drag-handle me-2">
+                                                                    <IconifyIcon icon="solar:hamburger-menu-broken" className="text-muted" />
+                                                                </div>
                                                                 <div className="avatar-sm rounded-circle d-flex align-items-center justify-content-center me-2 bg-success text-white">
                                                                     <IconifyIcon icon="solar:user-check-broken" />
                                                                 </div>
@@ -1420,19 +1592,9 @@ const UserRoleAssignmentPage = () => {
                                                                         {empData.employee.department_name} • {empData.employee.company_name}
                                                                     </div>
                                                                 </div>
-                                                                <OverlayTrigger
-                                                                    placement="top"
-                                                                    overlay={<Tooltip>Remove Role</Tooltip>}
-                                                                >
-                                                                    <Button
-                                                                        variant="outline-danger"
-                                                                        size="sm"
-                                                                        onClick={() => removeRoleFromEmployee(empData.userRoleId)}
-                                                                        disabled={loadingStates.saving}
-                                                                    >
-                                                                        <IconifyIcon icon="solar:trash-bin-trash-broken" />
-                                                                    </Button>
-                                                                </OverlayTrigger>
+                                                                {pendingChanges.toRemove.some(emp => emp.id === empData.employee.id) && (
+                                                                    <Badge bg="warning" className="fs-11">Pending Removal</Badge>
+                                                                )}
                                                             </ListGroup.Item>
                                                         ))}
                                                     </ListGroup>
@@ -1442,8 +1604,22 @@ const UserRoleAssignmentPage = () => {
                                     </Card>
                                 </Col>
 
+                                <Col md={2}>
+                                    <div className="d-flex align-items-center justify-content-center h-100">
+                                        <div className="text-center">
+                                            <div className="mb-2">
+                                                <IconifyIcon icon="solar:arrow-right-broken" className="fs-24 text-primary" />
+                                            </div>
+                                            <div className="mb-2">
+                                                <IconifyIcon icon="solar:arrow-left-broken" className="fs-24 text-primary" />
+                                            </div>
+                                            <small className="text-muted">Drag to move</small>
+                                        </div>
+                                    </div>
+                                </Col>
+
                                 {/* Unassigned Employees */}
-                                <Col md={6}>
+                                <Col md={5}>
                                     <Card className="h-100">
                                         <CardHeader>
                                             <h6 className="mb-0">
@@ -1452,17 +1628,30 @@ const UserRoleAssignmentPage = () => {
                                             </h6>
                                         </CardHeader>
                                         <CardBody>
-                                            <div style={{ maxHeight: '500px', overflowY: 'auto' }}>
+                                            <div 
+                                                style={{ maxHeight: '350px', overflowY: 'auto', minHeight: '200px' }}
+                                                onDragOver={handleDragOver}
+                                                onDrop={(e) => handleDrop(e, 'unassigned')}
+                                                className="drop-zone unassigned-zone"
+                                            >
                                                 {filteredUnassignedEmployees.length === 0 ? (
-                                                    <div className="text-center py-4 text-muted">
+                                                    <div className="text-center py-4 text-muted drop-hint">
                                                         <IconifyIcon icon="solar:user-broken" className="fs-32 mb-2" />
-                                                        <p>No available employees found</p>
-                                                        <small>All employees either have roles assigned or don't match current filters</small>
+                                                        <p>No available employees</p>
+                                                        <small>Drag employees from the left to unassign them</small>
                                                     </div>
                                                 ) : (
                                                     <ListGroup>
                                                         {filteredUnassignedEmployees.map(empData => (
-                                                            <ListGroup.Item key={empData.employee.id} className="d-flex align-items-center p-3">
+                                                            <ListGroup.Item 
+                                                                key={empData.employee.id} 
+                                                                className="d-flex align-items-center p-3 draggable-item"
+                                                                draggable
+                                                                onDragStart={(e) => handleDragStart(e, empData.employee, 'unassigned')}
+                                                            >
+                                                                <div className="drag-handle me-2">
+                                                                    <IconifyIcon icon="solar:hamburger-menu-broken" className="text-muted" />
+                                                                </div>
                                                                 <div className="avatar-sm rounded-circle d-flex align-items-center justify-content-center me-2 bg-light text-primary">
                                                                     <IconifyIcon icon="solar:user-broken" />
                                                                 </div>
@@ -1475,19 +1664,9 @@ const UserRoleAssignmentPage = () => {
                                                                         {empData.employee.department_name} • {empData.employee.company_name}
                                                                     </div>
                                                                 </div>
-                                                                <OverlayTrigger
-                                                                    placement="top"
-                                                                    overlay={<Tooltip>Assign Role</Tooltip>}
-                                                                >
-                                                                    <Button
-                                                                        variant="outline-success"
-                                                                        size="sm"
-                                                                        onClick={() => assignRoleToEmployee(empData.employee.id, selectedRole.id)}
-                                                                        disabled={loadingStates.saving}
-                                                                    >
-                                                                        <IconifyIcon icon="solar:user-plus-broken" />
-                                                                    </Button>
-                                                                </OverlayTrigger>
+                                                                {pendingChanges.toAssign.some(emp => emp.id === empData.employee.id) && (
+                                                                    <Badge bg="success" className="fs-11">Pending Assignment</Badge>
+                                                                )}
                                                             </ListGroup.Item>
                                                         ))}
                                                     </ListGroup>
@@ -1501,15 +1680,46 @@ const UserRoleAssignmentPage = () => {
                     )}
                 </Modal.Body>
                 <Modal.Footer>
-                    <Button variant="secondary" onClick={() => setShowRoleAssignmentModal(false)}>
-                        Close
-                    </Button>
-                    {loadingStates.saving && (
-                        <div className="d-flex align-items-center">
-                            <Spinner animation="border" size="sm" className="me-2" />
-                            <span>Processing...</span>
+                    <div className="d-flex justify-content-between align-items-center w-100">
+                        <div>
+                            {hasChanges && (
+                                <div className="d-flex align-items-center gap-2">
+                                    <Badge bg="warning" className="fs-11">
+                                        {pendingChanges.toAssign.length} to assign, {pendingChanges.toRemove.length} to remove
+                                    </Badge>
+                                </div>
+                            )}
                         </div>
-                    )}
+                        <div className="d-flex gap-2">
+                            {hasChanges && (
+                                <Button variant="outline-secondary" onClick={resetChanges}>
+                                    Reset Changes
+                                </Button>
+                            )}
+                            <Button variant="secondary" onClick={() => setShowRoleAssignmentModal(false)}>
+                                Close
+                            </Button>
+                            {hasChanges && (
+                                <Button
+                                    variant="primary"
+                                    onClick={saveChanges}
+                                    disabled={loadingStates.saving}
+                                >
+                                    {loadingStates.saving ? (
+                                        <>
+                                            <Spinner animation="border" size="sm" className="me-2" />
+                                            Saving...
+                                        </>
+                                    ) : (
+                                        <>
+                                            <IconifyIcon icon="solar:diskette-broken" className="me-1" />
+                                            Save Changes
+                                        </>
+                                    )}
+                                </Button>
+                            )}
+                        </div>
+                    </div>
                 </Modal.Footer>
             </Modal>
 
@@ -1714,6 +1924,59 @@ const UserRoleAssignmentPage = () => {
                 </Modal.Footer>
             </Modal>
 
+            {/* Delete User Role Modal */}
+            <Modal show={showDeleteModal} onHide={() => setShowDeleteModal(false)} centered>
+                <Modal.Header closeButton>
+                    <Modal.Title>
+                        <IconifyIcon icon="solar:trash-bin-trash-broken" className="me-2" />
+                        Delete User Role Assignment
+                    </Modal.Title>
+                </Modal.Header>
+                <Modal.Body>
+                    <div className="text-center mb-4">
+                        <IconifyIcon icon="solar:danger-triangle-broken" className="fs-48 text-danger mb-3" />
+                        <h5>Delete User Role Assignment</h5>
+                        <p className="text-muted">
+                            Are you sure you want to permanently delete this user role assignment? This action cannot be undone.
+                        </p>
+                    </div>
+
+                    {selectedUserRole && (
+                        <div className="bg-light rounded p-3">
+                            <h6>Assignment Details:</h6>
+                            <ul className="list-unstyled mb-0">
+                                <li><strong>User:</strong> {selectedUserRole.username}</li>
+                                <li><strong>Email:</strong> {selectedUserRole.user_email || 'No email'}</li>
+                                <li><strong>Role:</strong> {selectedUserRole.roles_names?.join(', ')}</li>
+                                <li><strong>Assigned By:</strong> {selectedUserRole.assigned_by_username || 'System'}</li>
+                            </ul>
+                        </div>
+                    )}
+                </Modal.Body>
+                <Modal.Footer>
+                    <Button variant="secondary" onClick={() => setShowDeleteModal(false)}>
+                        Cancel
+                    </Button>
+                    <Button
+                        variant="danger"
+                        onClick={deleteUserRole}
+                        disabled={loadingStates.deleting}
+                    >
+                        {loadingStates.deleting ? (
+                            <>
+                                <Spinner animation="border" size="sm" className="me-2" />
+                                Deleting...
+                            </>
+                        ) : (
+                            <>
+                                <IconifyIcon icon="solar:trash-bin-trash-broken" className="me-1" />
+                                Delete Permanently
+                            </>
+                        )}
+                    </Button>
+                </Modal.Footer>
+            </Modal>
+
             <style jsx>{`
                 .cursor-pointer {
                     cursor: pointer;
@@ -1723,6 +1986,53 @@ const UserRoleAssignmentPage = () => {
                     transform: translateY(-2px);
                     box-shadow: 0 4px 8px rgba(0,0,0,0.1);
                     border-color: #0d6efd !important;
+                }
+
+                .draggable-item {
+                    cursor: move;
+                    transition: all 0.2s ease;
+                }
+                
+                .draggable-item:hover {
+                    background-color: #f8f9fa;
+                    transform: scale(1.02);
+                }
+                
+                .drop-zone {
+                    border: 2px dashed transparent;
+                    border-radius: 8px;
+                    transition: all 0.3s ease;
+                }
+                
+                .drop-zone.drag-over {
+                    border-color: #0d6efd;
+                    background-color: rgba(13, 110, 253, 0.1);
+                }
+                
+                .assigned-zone.drag-over {
+                    border-color: #198754;
+                    background-color: rgba(25, 135, 84, 0.1);
+                }
+                
+                .unassigned-zone.drag-over {
+                    border-color: #dc3545;
+                    background-color: rgba(220, 53, 69, 0.1);
+                }
+                
+                .drag-handle {
+                    opacity: 0.5;
+                    cursor: grab;
+                }
+                
+                .drag-handle:active {
+                    cursor: grabbing;
+                }
+                
+                .drop-hint {
+                    border: 2px dashed #dee2e6;
+                    border-radius: 8px;
+                    margin: 10px;
+                    padding: 20px;
                 }
                 
                 .avatar-sm {

@@ -443,90 +443,49 @@ const RolePermissionsPage = () => {
         if (!shouldShowFeature(feature)) return null;
 
         const featurePermissions = getFeaturePermissions(feature.id);
-
-        if (featurePermissions.length === 0) {
-            return (
-                <div className="text-muted small ms-4">
-                    No permissions available for this feature
-                </div>
-            );
-        }
+        
+        if (featurePermissions.length === 0) return null;
 
         return (
-            <div className="ms-4 mt-2">
+            <div className="ms-4">
                 {featurePermissions.map(permission => {
                     const isAssigned = isPermissionAssignedToRole(permission.id);
+                    const isSelected = selectedPermissions.has(permission.id);
 
                     return (
-                        <div key={permission.id} className={`border rounded p-3 mb-2 ${isAssigned ? 'bg-success bg-opacity-10 border-success' : 'bg-light'}`}>
-                            <div className="d-flex justify-content-between align-items-start">
-                                <div className="flex-grow-1">
-                                    <div className="d-flex align-items-center mb-2">
-                                        <h6 className="mb-0 me-2">{permission.permission_name}</h6>
-                                        {isAssigned && (
-                                            <Badge bg="success" className="fs-11">
-                                                <IconifyIcon icon="solar:check-circle-broken" className="me-1" />
-                                                Assigned
-                                            </Badge>
-                                        )}
-                                        {permission.is_auto_generated && (
-                                            <Badge bg="info" className="fs-11 ms-1">
-                                                Auto-Generated
-                                            </Badge>
-                                        )}
-                                    </div>
-                                    <div className="d-flex flex-wrap gap-2 mb-2">
-                                        {permission.actions_detail?.map(action => (
-                                            <Badge key={action.id} bg={isAssigned ? 'success' : 'secondary'} className="me-2">
-                                                {action.display_name || action.name}
-                                                {isAssigned && <IconifyIcon icon="solar:check-circle-broken" className="ms-1" />}
-                                            </Badge>
-                                        ))}
-                                    </div>
-                                    {permission.company_names?.length > 0 && (
-                                        <div className="small text-muted">
-                                            Companies: {permission.company_names.join(', ')}
-                                        </div>
-                                    )}
-                                    {permission.description && (
-                                        <div className="small text-muted mt-1">
-                                            {permission.description}
-                                        </div>
-                                    )}
+                        <div key={permission.id} className="d-flex align-items-center justify-content-between py-1">
+                            <div className="d-flex align-items-center flex-grow-1">
+                                <span className="fw-medium me-2">{permission.permission_name}</span>
+                                <div className="d-flex gap-1 me-2">
+                                    {permission.actions_detail?.map(action => (
+                                        <Badge key={action.id} bg="light" text="dark" className="fs-11">
+                                            {action.display_name || action.name}
+                                        </Badge>
+                                    ))}
                                 </div>
-                                {selectedRole && (
-                                    <div className="d-flex gap-2">
-                                        {!isAssigned ? (
-                                            <Form.Check
-                                                type="checkbox"
-                                                checked={selectedPermissions.has(permission.id)}
-                                                onChange={() => togglePermissionSelection(permission.id)}
-                                                title="Select for assignment"
-                                            />
-                                        ) : (
-                                            <Button
-                                                variant="outline-danger"
-                                                size="sm"
-                                                onClick={() => {
-                                                    setPermissionsToRemove([permission.id]);
-                                                    setShowRemoveModal(true);
-                                                }}
-                                                title="Remove permission"
-                                            >
-                                                <IconifyIcon icon="solar:trash-bin-minimalistic-2-broken" />
-                                            </Button>
-                                        )}
-                                        <OverlayTrigger
-                                            placement="top"
-                                            overlay={<Tooltip>View permission details</Tooltip>}
-                                        >
-                                            <Button variant="outline-info" size="sm">
-                                                <IconifyIcon icon="solar:eye-broken" />
-                                            </Button>
-                                        </OverlayTrigger>
-                                    </div>
+                                {permission.is_auto_generated && (
+                                    <Badge bg="info" className="fs-11">Auto</Badge>
                                 )}
                             </div>
+                            {selectedRole && (
+                                <div 
+                                    className="cursor-pointer"
+                                    onClick={() => {
+                                        if (isAssigned) {
+                                            setPermissionsToRemove([permission.id]);
+                                            setShowRemoveModal(true);
+                                        } else {
+                                            togglePermissionSelection(permission.id);
+                                        }
+                                    }}
+                                    title={isAssigned ? "Click to remove" : (isSelected ? "Click to deselect" : "Click to select")}
+                                >
+                                <IconifyIcon 
+                                    icon={isAssigned ? "mdi:check" : (isSelected ? "mdi:check" : "mdi:close")} 
+                                    className={`fs-20 ${isAssigned ? 'text-success' : (isSelected ? 'text-success' : 'text-danger')}`}
+                                />
+                                </div>
+                            )}
                         </div>
                     );
                 })}
@@ -548,7 +507,7 @@ const RolePermissionsPage = () => {
                         <div key={feature.id} className="mb-3">
                             <Card className={`feature-card ${feature.children?.length > 0 ? 'parent-feature expandable-card' : 'leaf-feature'}`}>
                                 <CardHeader
-                                    className={`py-2 cursor-pointer ${feature.children?.length > 0 ? 'bg-light expandable-header' : 'bg-light'}`}
+                                    className={`py-1 cursor-pointer ${feature.children?.length > 0 ? 'bg-light expandable-header' : 'bg-light'}`}
                                     onClick={() => feature.children?.length > 0 && toggleFeatureExpansion(feature.id)}
                                     style={{ cursor: feature.children?.length > 0 ? 'pointer' : 'default' }}
                                 >
@@ -559,7 +518,7 @@ const RolePermissionsPage = () => {
                                                     <div className="expand-arrow-container">
                                                         <IconifyIcon
                                                             icon={expandedFeatures.has(feature.id) ? 'solar:alt-arrow-down-bold' : 'solar:alt-arrow-right-bold'}
-                                                            className="expand-arrow fs-18"
+                                                            className="expand-arrow fs-20"
                                                         />
                                                     </div>
                                                 </div>
@@ -572,9 +531,9 @@ const RolePermissionsPage = () => {
                                                 </div>
                                             )}
                                             <div>
-                                                {/* <h6 className="mb-0">{feature.name}</h6> */}
+                                                <h5 className="mb-1 fw-semibold">{feature.description}</h5>
                                                 {feature.description && (
-                                                    <small className="text-muted">{feature.description}</small>
+                                                    <small className="text-muted">{}</small>
                                                 )}
                                             </div>
                                         </div>
@@ -601,15 +560,18 @@ const RolePermissionsPage = () => {
                                         </div>
                                     </div>
                                 </CardHeader>
-                                <CardBody className="py-3">
-                                    {selectedRole && renderFeaturePermissions(feature)}
+                                {(selectedRole && getFeaturePermissions(feature.id).length > 0) || 
+                                    (feature.children?.length > 0 && expandedFeatures.has(feature.id)) ? (
+                                        <CardBody className="py-2">
+                                            {selectedRole && renderFeaturePermissions(feature)}
 
-                                    {feature.children?.length > 0 && expandedFeatures.has(feature.id) && (
-                                        <div className="mt-3 ps-3 border-start border-2">
-                                            {renderFeatureTree(feature.children)}
-                                        </div>
-                                    )}
-                                </CardBody>
+                                            {feature.children?.length > 0 && expandedFeatures.has(feature.id) && (
+                                                <div className="mt-3 ps-3 border-start border-2">
+                                                    {renderFeatureTree(feature.children)}
+                                                </div>
+                                            )}
+                                        </CardBody>
+                                    ) : null}
                             </Card>
                         </div>
                     );
@@ -1165,6 +1127,14 @@ const RolePermissionsPage = () => {
                     cursor: pointer;
                 }
                 
+                .cursor-pointer:hover {
+                    transform: scale(1.1);
+                }
+
+                .border-light {
+                    border-color: #f8f9fa !important;
+                }
+                
                 .hover-card:hover {
                     transform: translateY(-2px);
                     box-shadow: 0 4px 8px rgba(0,0,0,0.1);
@@ -1187,8 +1157,8 @@ const RolePermissionsPage = () => {
                 }
                 
                 .expand-arrow-container {
-                    width: 24px;
-                    height: 24px;
+                    width: 28px;
+                    height: 28px;
                     border-radius: 50%;
                     background-color: #e3f2fd;
                     display: flex;
