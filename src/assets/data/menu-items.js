@@ -736,6 +736,21 @@ export const MENU_ITEMS = [
     label: 'Permissions',
     icon: 'ri:lock-line',
     children: [{
+      key: 'role-management',
+      label: 'Role Management',
+      url: '/permissions/role-management',
+      parentKey: 'permissions'
+    }, {
+      key: 'employee-role-assign',
+      label: 'Employee Role Assign',
+      url: '/permissions/employee-role-assign',
+      parentKey: 'permissions'
+    }, {
+      key: 'role-permissions',
+      label: 'Role Permissions',
+      url: '/permissions/role-permissions',
+      parentKey: 'permissions'
+    }, {
       key: 'employee-permissions',
       label: 'Employee Permissions',
       url: '/permissions/employee-permissions',
