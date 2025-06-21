@@ -699,99 +699,49 @@ const EmployeePermissionPage = () => {
         if (!shouldShowFeature(feature)) return null;
 
         const featurePermissions = getFeaturePermissions(feature.id);
-
-        if (featurePermissions.length === 0) {
-            return (
-                <div className="text-muted small ms-4">
-                    No permissions available for this feature
-                </div>
-            );
-        }
+        
+        if (featurePermissions.length === 0) return null;
 
         return (
-            <div className="ms-4 mt-2">
+            <div className="ms-4">
                 {featurePermissions.map(permission => {
                     const isAssigned = getAssignedPermissionIds().includes(permission.id);
+                    const isSelected = selectedPermissions.has(permission.id);
 
                     return (
-                        <div key={permission.id} className={`border rounded p-3 mb-2 ${isAssigned ? 'bg-success bg-opacity-10 border-success' : 'bg-light'}`}>
-                            <div className="d-flex justify-content-between align-items-start">
-                                <div className="flex-grow-1">
-                                    <div className="d-flex align-items-center mb-2">
-                                        <h6 className="mb-0 me-2">{permission.permission_name}</h6>
-                                        {isAssigned && (
-                                            <Badge bg="success" className="fs-11">
-                                                <IconifyIcon icon="solar:check-circle-broken" className="me-1" />
-                                                Assigned
-                                            </Badge>
-                                        )}
-                                        {permission.is_auto_generated && (
-                                            <Badge bg="info" className="fs-11 ms-1">
-                                                Auto-Generated
-                                            </Badge>
-                                        )}
-                                    </div>
-                                    <div className="d-flex flex-wrap gap-2 mb-2">
-                                        {permission.actions_detail?.map(action => {
-                                            const userPermission = getUserPermissionForFeature(feature.id, action.id);
-                                            const isActionAssigned = userPermission && userPermission.permission_type === 'GRANT';
-                                            const isActionDenied = userPermission && userPermission.permission_type === 'DENY';
-
-                                            return (
-                                                <div key={action.id} className="d-flex align-items-center">
-                                                    <Badge bg={isActionAssigned ? 'success' : isActionDenied ? 'danger' : 'secondary'} className="me-2">
-                                                        {action.display_name || action.name}
-                                                        {isActionAssigned && <IconifyIcon icon="solar:check-circle-broken" className="ms-1" />}
-                                                        {isActionDenied && <IconifyIcon icon="solar:close-circle-broken" className="ms-1" />}
-                                                    </Badge>
-                                                </div>
-                                            );
-                                        })}
-                                    </div>
-                                    {permission.company_names?.length > 0 && (
-                                        <div className="small text-muted">
-                                            Companies: {permission.company_names.join(', ')}
-                                        </div>
-                                    )}
-                                    {permission.description && (
-                                        <div className="small text-muted mt-1">
-                                            {permission.description}
-                                        </div>
-                                    )}
+                        <div key={permission.id} className="d-flex align-items-center justify-content-between py-1">
+                            <div className="d-flex align-items-center flex-grow-1">
+                                <span className="fw-medium me-2">{permission.permission_name}</span>
+                                <div className="d-flex gap-1 me-2">
+                                    {permission.actions_detail?.map(action => (
+                                        <Badge key={action.id} bg="light" text="dark" className="fs-11">
+                                            {action.display_name || action.name}
+                                        </Badge>
+                                    ))}
                                 </div>
-                                {selectedEmployee && (
-                                    <div className="d-flex gap-2">
-                                        {!isAssigned ? (
-                                            <Form.Check
-                                                type="checkbox"
-                                                checked={selectedPermissions.has(permission.id)}
-                                                onChange={() => togglePermissionSelection(permission.id)}
-                                                title="Select for assignment"
-                                            />
-                                        ) : (
-                                            <Button
-                                                variant="outline-danger"
-                                                size="sm"
-                                                onClick={() => {
-                                                    setPermissionsToRemove([permission.id]);
-                                                    setShowRemoveModal(true);
-                                                }}
-                                                title="Remove permission"
-                                            >
-                                                <IconifyIcon icon="solar:trash-bin-minimalistic-2-broken" />
-                                            </Button>
-                                        )}
-                                        <OverlayTrigger
-                                            placement="top"
-                                            overlay={<Tooltip>View permission details</Tooltip>}
-                                        >
-                                            <Button variant="outline-info" size="sm">
-                                                <IconifyIcon icon="solar:eye-broken" />
-                                            </Button>
-                                        </OverlayTrigger>
-                                    </div>
+                                {permission.is_auto_generated && (
+                                    <Badge bg="info" className="fs-11">Auto</Badge>
                                 )}
                             </div>
+                            {selectedEmployee && (
+                                <div 
+                                    className="cursor-pointer"
+                                    onClick={() => {
+                                        if (isAssigned) {
+                                            setPermissionsToRemove([permission.id]);
+                                            setShowRemoveModal(true);
+                                        } else {
+                                            togglePermissionSelection(permission.id);
+                                        }
+                                    }}
+                                    title={isAssigned ? "Click to remove" : (isSelected ? "Click to deselect" : "Click to select")}
+                                >
+                                    <IconifyIcon 
+                                        icon={isAssigned ? "mdi:check" : (isSelected ? "mdi:check" : "mdi:close")} 
+                                        className={`fs-20 ${isAssigned ? 'text-success' : (isSelected ? 'text-success' : 'text-danger')}`}
+                                    />
+                                </div>
+                            )}
                         </div>
                     );
                 })}
@@ -813,7 +763,7 @@ const EmployeePermissionPage = () => {
                         <div key={feature.id} className="mb-3">
                             <Card className={`feature-card ${feature.children?.length > 0 ? 'parent-feature expandable-card' : 'leaf-feature'}`}>
                                 <CardHeader
-                                    className={`py-2 cursor-pointer ${feature.children?.length > 0 ? 'bg-light expandable-header' : 'bg-light'}`}
+                                    className={`py-1 cursor-pointer ${feature.children?.length > 0 ? 'bg-light expandable-header' : 'bg-light'}`}
                                     onClick={() => feature.children?.length > 0 && toggleFeatureExpansion(feature.id)}
                                     style={{ cursor: feature.children?.length > 0 ? 'pointer' : 'default' }}
                                 >
@@ -824,7 +774,7 @@ const EmployeePermissionPage = () => {
                                                     <div className="expand-arrow-container">
                                                         <IconifyIcon
                                                             icon={expandedFeatures.has(feature.id) ? 'solar:alt-arrow-down-bold' : 'solar:alt-arrow-right-bold'}
-                                                            className="expand-arrow fs-18"
+                                                            className="expand-arrow fs-20"
                                                         />
                                                     </div>
                                                 </div>
@@ -837,9 +787,9 @@ const EmployeePermissionPage = () => {
                                                 </div>
                                             )}
                                             <div>
-                                                {/* <h6 className="mb-0">{feature.name}</h6> */}
+                                                <h5 className="mb-1 fw-semibold">{feature.description}</h5>
                                                 {feature.description && (
-                                                    <small className="text-muted">{feature.description}</small>
+                                                    <small className="text-muted">{}</small>
                                                 )}
                                             </div>
                                         </div>
@@ -859,27 +809,24 @@ const EmployeePermissionPage = () => {
                                                     );
                                                 }
                                             })()}
-
-                                            {feature.children?.length > 0 && (
-                                                <Badge bg="info" className="fs-11">
-                                                    {feature.children.length} child{feature.children.length !== 1 ? 'ren' : ''}
-                                                </Badge>
-                                            )}
                                             <Badge bg={feature.is_active ? 'success' : 'secondary'} className="fs-11">
                                                 {feature.is_active ? 'Active' : 'Inactive'}
                                             </Badge>
                                         </div>
                                     </div>
                                 </CardHeader>
-                                <CardBody className="py-3">
-                                    {selectedEmployee && renderFeaturePermissions(feature)}
+                                {(selectedEmployee && getFeaturePermissions(feature.id).length > 0) || 
+                                (feature.children?.length > 0 && expandedFeatures.has(feature.id)) ? (
+                                    <CardBody className="py-2">
+                                        {selectedEmployee && renderFeaturePermissions(feature)}
 
-                                    {feature.children?.length > 0 && expandedFeatures.has(feature.id) && (
-                                        <div className="mt-3 ps-3 border-start border-2">
-                                            {renderFeatureTree(feature.children)}
-                                        </div>
-                                    )}
-                                </CardBody>
+                                        {feature.children?.length > 0 && expandedFeatures.has(feature.id) && (
+                                            <div className="mt-3 ps-3 border-start border-2">
+                                                {renderFeatureTree(feature.children)}
+                                            </div>
+                                        )}
+                                    </CardBody>
+                                ) : null}
                             </Card>
                         </div>
                     );
@@ -1057,41 +1004,69 @@ const EmployeePermissionPage = () => {
                                 <div className="mt-4">
                                     {showEmployeeList ? (
                                         <>
-                                            <h6 className="mb-3">Select Employee</h6>
+                                            <div className="d-flex justify-content-between align-items-center mb-3">
+                                                <h6 className="mb-0">Select Employee</h6>
+                                                <Badge bg="info">{filteredEmployees.length} employees found</Badge>
+                                            </div>
                                             {filteredEmployees.length === 0 ? (
                                                 <div className="text-center py-3 text-muted">
                                                     <IconifyIcon icon="solar:user-broken" className="fs-48 mb-2" />
                                                     <p>No employees found with current filters</p>
                                                 </div>
                                             ) : (
-                                                <Row className="g-2" style={{ maxHeight: '300px', overflowY: 'auto' }}>
-                                                    {filteredEmployees.map(employee => (
-                                                        <Col md={6} lg={4} key={employee.id}>
-                                                            <Card
-                                                                className="cursor-pointer border-2 border-light hover-card"
-                                                                onClick={() => handleEmployeeSelect(employee)}
-                                                                style={{ cursor: 'pointer', transition: 'all 0.2s' }}
-                                                            >
-                                                                <CardBody className="p-3">
-                                                                    <div className="d-flex align-items-center">
-                                                                        <div className="avatar-sm rounded-circle d-flex align-items-center justify-content-center me-3 bg-light text-primary">
-                                                                            <IconifyIcon icon="solar:user-broken" />
-                                                                        </div>
-                                                                        <div className="flex-grow-1">
-                                                                            <h6 className="mb-1 fs-14">{employee.full_name}</h6>
-                                                                            <div className="d-flex align-items-center">
-                                                                                <small className="text-muted me-2">ID: {employee.employee_id}</small>
-                                                                                <Badge bg={employee.is_active ? 'success' : 'secondary'} className="fs-11">
-                                                                                    {employee.is_active ? 'Active' : 'Inactive'}
-                                                                                </Badge>
+                                                <div className="table-responsive" style={{ maxHeight: '400px', overflowY: 'auto' }}>
+                                                    <Table hover className="mb-0">
+                                                        <thead className="bg-light sticky-top">
+                                                            <tr>
+                                                                <th>Employee Details</th>
+                                                                <th>Department</th>
+                                                                <th>Status</th>
+                                                                <th>Actions</th>
+                                                            </tr>
+                                                        </thead>
+                                                        <tbody>
+                                                            {filteredEmployees.map(employee => (
+                                                                <tr key={employee.id}>
+                                                                    <td>
+                                                                        <div className="d-flex align-items-center">
+                                                                            <div className="avatar-sm rounded-circle d-flex align-items-center justify-content-center me-3 bg-light text-primary">
+                                                                                <IconifyIcon icon="solar:user-broken" />
+                                                                            </div>
+                                                                            <div>
+                                                                                <h6 className="mb-1 fs-14">{employee.full_name}</h6>
+                                                                                <small className="text-muted">ID: {employee.employee_id}</small>
+                                                                                {employee.email && (
+                                                                                    <div className="small text-muted">{employee.email}</div>
+                                                                                )}
                                                                             </div>
                                                                         </div>
-                                                                    </div>
-                                                                </CardBody>
-                                                            </Card>
-                                                        </Col>
-                                                    ))}
-                                                </Row>
+                                                                    </td>
+                                                                    <td>
+                                                                        <div>
+                                                                            <div className="fw-medium">{employee.department_name || 'N/A'}</div>
+                                                                            <small className="text-muted">{employee.designation_name || 'No designation'}</small>
+                                                                        </div>
+                                                                    </td>
+                                                                    <td>
+                                                                        <Badge bg={employee.is_active ? 'success' : 'secondary'} className="fs-11">
+                                                                            {employee.is_active ? 'Active' : 'Inactive'}
+                                                                        </Badge>
+                                                                    </td>
+                                                                    <td>
+                                                                        <Button
+                                                                            variant="outline-primary"
+                                                                            size="sm"
+                                                                            onClick={() => handleEmployeeSelect(employee)}
+                                                                        >
+                                                                            <IconifyIcon icon="solar:settings-broken" className="me-1" />
+                                                                            Manage Permissions
+                                                                        </Button>
+                                                                    </td>
+                                                                </tr>
+                                                            ))}
+                                                        </tbody>
+                                                    </Table>
+                                                </div>
                                             )}
                                         </>
                                     ) : (
@@ -1505,7 +1480,12 @@ const EmployeePermissionPage = () => {
                     box-shadow: 0 4px 8px rgba(0,0,0,0.1);
                     border-color: #0d6efd !important;
                 }
-                
+                    
+                .sticky-top {
+                    position: sticky;
+                    top: 0;
+                    z-index: 10;
+                }
                 .feature-card {
                     border: 1px solid #e9ecef;
                     transition: all 0.2s ease;
@@ -1522,8 +1502,8 @@ const EmployeePermissionPage = () => {
                 }
                 
                 .expand-arrow-container {
-                    width: 24px;
-                    height: 24px;
+                    width: 28px;
+                    height: 28px;
                     border-radius: 50%;
                     background-color: #e3f2fd;
                     display: flex;
