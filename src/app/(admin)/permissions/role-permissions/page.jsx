@@ -572,7 +572,7 @@ const RolePermissionsPage = () => {
                                                 </div>
                                             )}
                                             <div>
-                                                <h6 className="mb-0">{feature.name}</h6>
+                                                {/* <h6 className="mb-0">{feature.name}</h6> */}
                                                 {feature.description && (
                                                     <small className="text-muted">{feature.description}</small>
                                                 )}
@@ -595,11 +595,6 @@ const RolePermissionsPage = () => {
                                                 }
                                             })()}
 
-                                            {feature.children?.length > 0 && (
-                                                <Badge bg="info" className="fs-11">
-                                                    {feature.children.length} child{feature.children.length !== 1 ? 'ren' : ''}
-                                                </Badge>
-                                            )}
                                             <Badge bg={feature.is_active ? 'success' : 'secondary'} className="fs-11">
                                                 {feature.is_active ? 'Active' : 'Inactive'}
                                             </Badge>
