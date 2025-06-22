@@ -725,10 +725,10 @@ const RolePermissionsPage = () => {
                                                                             <p className="text-muted small mb-2">{role.description}</p>
                                                                         )}
                                                                         <div className="d-flex align-items-center gap-2">
-                                                                            <small className="text-muted">
+                                                                            {/* <small className="text-muted">
                                                                                 {role.permissions_count || 0} permissions
-                                                                            </small>
-                                                                            <small className="text-muted">•</small>
+                                                                            </small> */}
+                                                                            {/* <small className="text-muted">•</small> */}
                                                                             <small className="text-muted">
                                                                                 {role.users_count || 0} users
                                                                             </small>
@@ -760,7 +760,7 @@ const RolePermissionsPage = () => {
                                                     )}
                                                     <div className="d-flex align-items-center gap-2 mt-1">
                                                         <small className="text-muted">
-                                                            {selectedRole.permissions_count || 0} total permissions • {selectedRole.users_count || 0} users
+                                                            {/* {selectedRole.permissions_count || 0} total permissions •  */}{selectedRole.users_count || 0} users
                                                         </small>
                                                         {selectedRole.is_system_role && (
                                                             <Badge bg="warning" className="fs-11">System Role</Badge>
