@@ -57,9 +57,17 @@ export const usePermissions = () => {
             return false;
         }
 
-        // Superuser bypass - automatically grant all permissions
+        // ✅ SUPERUSER: Auto-grant without API call
         if (super_user) {
-            console.log(`👑 SUPERUSER: Auto-granting ${featureName}:${actionName}`);
+            console.log(`👑 SUPERUSER: Auto-granting ${featureName}:${actionName} (NO API CALL)`);
+
+            // Cache the superuser permission for consistency
+            const permissionKey = `${featureName}_${actionName}_${companyId || defaultCompanyId || 'default'}`;
+            setPermissions(prev => ({
+                ...prev,
+                [permissionKey]: true
+            }));
+
             return true;
         }
 

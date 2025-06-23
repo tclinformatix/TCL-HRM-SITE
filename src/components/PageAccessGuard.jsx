@@ -22,7 +22,7 @@ const PageAccessGuard = ({
     // Use ref to prevent multiple concurrent permission checks
     const checkingRef = useRef(false);
 
-    // ✅ UPDATED: Stable checkAccess function with correct user ID logic
+    // ✅ UPDATED: Stable checkAccess function with immediate superuser detection
     const checkAccess = useCallback(async () => {
         // Prevent concurrent checks
         if (checkingRef.current) {
@@ -41,14 +41,19 @@ const PageAccessGuard = ({
             console.log(`🔍 Checking page access for ${featureName} with action ${requiredAction}`);
             setAccessState('checking');
 
-            // ✅ SUPERUSER: Auto-grant access without API call
-            if (isSuperUser()) {
-                console.log(`👑 SUPERUSER: Auto-granting access to ${featureName}:${requiredAction}`);
+            // ✅ IMMEDIATE SUPERUSER CHECK - No API call needed
+            const isSuper = isSuperUser();
+            console.log(`👤 User type: ${isSuper ? 'SUPERUSER' : 'REGULAR'}`);
+
+            if (isSuper) {
+                console.log(`👑 SUPERUSER: Auto-granting page access to ${featureName}:${requiredAction} (NO API CALL)`);
                 setAccessState('granted');
                 setInitialized(true);
                 return;
             }
 
+            // ✅ REGULAR USER - Check permission via API
+            console.log(`📡 REGULAR USER: Checking API permission for ${featureName}:${requiredAction}`);
             const hasAccess = await checkPermission(featureName, requiredAction, companyId);
             console.log(`🔐 Page access result: ${hasAccess ? 'GRANTED' : 'DENIED'} for ${featureName}:${requiredAction}`);
 

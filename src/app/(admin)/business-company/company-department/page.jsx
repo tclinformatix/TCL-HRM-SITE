@@ -170,7 +170,7 @@ const CompanyDepartmentManagementPage = () => {
 
     const fetchEmployees = async () => {
         try {
-            const response = await fetch(`${API_BASE_URL}/api/employee_management/employee-basic-information/fetch-all/`, {
+            const response = await fetch(`${API_BASE_URL}/api/employee/employees/fetch-all/`, {
                 method: 'GET',
                 headers: {
                     'Content-Type': 'application/json',
@@ -267,11 +267,11 @@ const CompanyDepartmentManagementPage = () => {
             employee_ids: employeeIds,
             department_id: departmentId
         };
-        
+
         if (designationId) {
             payload.designation_id = designationId;
         }
-        
+
         if (companyId) {
             payload.company_id = companyId;
         }
@@ -293,7 +293,7 @@ const CompanyDepartmentManagementPage = () => {
         return response.json();
     };
 
-    
+
 
     // Helper Functions
     const showAlert = (message, type) => {
@@ -430,7 +430,7 @@ const CompanyDepartmentManagementPage = () => {
     const handleSelectAllEmployees = (filteredEmployeeList) => {
         const allIds = filteredEmployeeList.map(emp => emp.employee_id || emp.id);
         const allSelected = allIds.every(id => selectedEmployees.includes(id));
-        
+
         if (allSelected) {
             setSelectedEmployees(prev => prev.filter(id => !allIds.includes(id)));
         } else {
@@ -496,15 +496,15 @@ const CompanyDepartmentManagementPage = () => {
         setAssignmentLoading(true);
         try {
             const result = await assignEmployeesToDepartment(
-                selectedEmployees, 
-                selectedDepartment.id, 
+                selectedEmployees,
+                selectedDepartment.id,
                 selectedDesignation || null,
                 selectedDepartment.company || null
             );
-            
+
             setShowAssignModal(false);
             resetAssignmentForm();
-            
+
             if (result.summary) {
                 const { successfully_assigned, total_requested } = result.summary;
                 if (successfully_assigned === total_requested) {
@@ -549,37 +549,37 @@ const CompanyDepartmentManagementPage = () => {
     // Filter employees for assignment
     const filteredEmployeesForAssignment = useMemo(() => {
         if (!selectedDepartment) return [];
-        
+
         console.log('Filtering employees...', {
             totalEmployees: employees.length,
             searchTerm: employeeSearchTerm,
             statusFilter: employeeStatusFilter,
             selectedDepartment: selectedDepartment
         });
-        
+
         const filtered = employees.filter(employee => {
             // Handle multiple possible field name variations
             const firstName = (
-                employee.employee_first_name || 
-                employee.first_name || 
-                employee.firstName || 
+                employee.employee_first_name ||
+                employee.first_name ||
+                employee.firstName ||
                 ''
             ).toString().toLowerCase();
-            
+
             const lastName = (
-                employee.employee_last_name || 
-                employee.last_name || 
-                employee.lastName || 
+                employee.employee_last_name ||
+                employee.last_name ||
+                employee.lastName ||
                 ''
             ).toString().toLowerCase();
-            
+
             const employeeId = (
-                employee.employee_id || 
-                employee.id || 
-                employee.emp_id || 
+                employee.employee_id ||
+                employee.id ||
+                employee.emp_id ||
                 ''
             ).toString().toLowerCase();
-            
+
             const fullName = `${firstName} ${lastName}`.toLowerCase().trim();
             const searchTerm = employeeSearchTerm.toLowerCase().trim();
 
@@ -592,36 +592,36 @@ const CompanyDepartmentManagementPage = () => {
 
             // Status filtering - handle multiple variations
             const employeeStatus = (
-                employee.employee_status || 
-                employee.status || 
-                employee.emp_status || 
+                employee.employee_status ||
+                employee.status ||
+                employee.emp_status ||
                 'Active'
             ).toString();
-            
-            const matchesStatus = employeeStatusFilter === 'All' || 
+
+            const matchesStatus = employeeStatusFilter === 'All' ||
                 employeeStatus === employeeStatusFilter ||
                 (employeeStatusFilter === 'Active' && !employeeStatus) || // Default to Active if no status
                 employeeStatus.toLowerCase() === employeeStatusFilter.toLowerCase();
-            
+
             // Company filtering - more flexible, temporarily relaxed
-            const employeeCompany = employee.employee_company || 
+            const employeeCompany = employee.employee_company ||
                 employee.employee_company_id ||
-                employee.company || 
+                employee.company ||
                 employee.company_id ||
                 employee.companyId;
-                
-            const departmentCompany = selectedDepartment.company || 
+
+            const departmentCompany = selectedDepartment.company ||
                 selectedDepartment.company_id ||
                 selectedDepartment.companyId;
-            
+
             // Relax company matching for debugging - if no clear company info, include the employee
-            const matchesCompany = !departmentCompany || 
-                !employeeCompany || 
+            const matchesCompany = !departmentCompany ||
+                !employeeCompany ||
                 employeeCompany == departmentCompany ||
                 employeeCompany === departmentCompany;
 
             const result = matchesSearch && matchesStatus && matchesCompany;
-            
+
             // Debug logging for first few employees when searching
             if (searchTerm && filtered.length < 5) {
                 console.log('Employee filter debug:', {
@@ -640,13 +640,13 @@ const CompanyDepartmentManagementPage = () => {
 
             return result;
         });
-        
+
         console.log('Filtered employees result:', {
             filteredCount: filtered.length,
             searchTerm: employeeSearchTerm,
             sampleEmployee: filtered[0] || 'No employees found'
         });
-        
+
         return filtered;
     }, [employees, employeeSearchTerm, employeeStatusFilter, selectedDepartment]);
 
@@ -837,7 +837,7 @@ const CompanyDepartmentManagementPage = () => {
                                                                 <IconifyIcon icon="solar:buildings-3-broken" className="text-primary fs-18" />
                                                             </div>
                                                             <div>
-                                                                <span 
+                                                                <span
                                                                     className="text-dark fw-medium fs-15 cursor-pointer text-decoration-underline"
                                                                     onClick={() => handleAssignClick(department)}
                                                                     style={{ cursor: 'pointer' }}
@@ -1076,7 +1076,7 @@ const CompanyDepartmentManagementPage = () => {
                             <IconifyIcon icon="solar:users-group-rounded-broken" className="fs-48 text-muted mb-3" />
                             <h5 className="text-muted">No Employees Found</h5>
                             <p className="text-muted">
-                                {employeeSearchTerm || employeeStatusFilter !== 'Active' 
+                                {employeeSearchTerm || employeeStatusFilter !== 'Active'
                                     ? "Try adjusting your search or filter criteria"
                                     : "No employees available for assignment"
                                 }
@@ -1090,19 +1090,19 @@ const CompanyDepartmentManagementPage = () => {
                                 const lastName = employee.employee_last_name || employee.last_name || employee.lastName || '';
                                 const employeeId = employee.employee_id || employee.id || employee.emp_id || '';
                                 const status = employee.employee_status || employee.status || employee.emp_status || 'Active';
-                                const designationName = employee.employee_designation_name || 
-                                    employee.designation_name || 
-                                    employee.designation || 
+                                const designationName = employee.employee_designation_name ||
+                                    employee.designation_name ||
+                                    employee.designation ||
                                     (employee.employee_designation && employee.employee_designation.title) || '';
-                                const departmentName = employee.employee_department_name || 
-                                    employee.department_name || 
-                                    employee.department || 
+                                const departmentName = employee.employee_department_name ||
+                                    employee.department_name ||
+                                    employee.department ||
                                     (employee.employee_department && employee.employee_department.name) || '';
-                                const companyName = employee.employee_company_name || 
-                                    employee.company_name || 
-                                    employee.company || 
+                                const companyName = employee.employee_company_name ||
+                                    employee.company_name ||
+                                    employee.company ||
                                     (employee.employee_company && employee.employee_company.name) || '';
-                                
+
                                 return (
                                     <div key={employeeId} className="col-md-6 col-lg-4 mb-3">
                                         <div className={`card h-100 ${selectedEmployees.includes(employeeId) ? 'border-primary bg-primary bg-opacity-10' : ''}`}>
@@ -1124,8 +1124,8 @@ const CompanyDepartmentManagementPage = () => {
                                                         </h6>
                                                         <p className="text-muted mb-1 fs-12">ID: {employeeId}</p>
                                                         <div className="d-flex align-items-center gap-2 mb-2">
-                                                            <Badge 
-                                                                bg={status === 'Active' ? 'success' : 'secondary'} 
+                                                            <Badge
+                                                                bg={status === 'Active' ? 'success' : 'secondary'}
                                                                 className="fs-11"
                                                             >
                                                                 {status}

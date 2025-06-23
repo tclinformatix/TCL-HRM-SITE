@@ -109,11 +109,12 @@ export const useMenuPermissions = () => {
 
             console.log('📋 INITIAL LOAD: Menu permissions using feature-permissions API...');
 
-            // Check if superuser first
+            // ✅ IMMEDIATE SUPERUSER CHECK - No API calls needed
             const isSuperUser = localStorage.getItem('super_user') === 'true';
+            console.log(`👤 Menu permissions - User type: ${isSuperUser ? 'SUPERUSER' : 'REGULAR'}`);
 
             if (isSuperUser) {
-                console.log('👑 SUPERUSER: Auto-granting all menu permissions');
+                console.log('👑 SUPERUSER: Auto-granting ALL menu permissions (NO API CALLS)');
 
                 // Create permission map for all menu items
                 const allPermissions = {};
@@ -129,11 +130,16 @@ export const useMenuPermissions = () => {
                 };
 
                 extractAllKeys(MENU_ITEMS);
+                console.log('📊 SUPERUSER menu permissions:', Object.keys(allPermissions).length, 'features granted');
+
                 setMenuPermissions(allPermissions);
                 setFilteredMenuItems(MENU_ITEMS); // Show all menu items for superuser
                 setInitialized(true);
                 return;
             }
+
+            // ✅ REGULAR USER - Call feature-permissions API
+            console.log('📡 REGULAR USER: Calling feature-permissions API...');
 
             // Get user ID based on user type
             const userId = getUserId();
@@ -143,7 +149,7 @@ export const useMenuPermissions = () => {
                 throw new Error('Missing user credentials');
             }
 
-            console.log(`🌐 Calling feature-permissions API for user: ${userId}`);
+            console.log(`🌐 Calling feature-permissions API for regular user: ${userId}`);
 
             const response = await fetch(`${API_BASE_URL}/api/service_permission/permission-check/feature-permissions/?user_id=${userId}`, {
                 method: 'GET',

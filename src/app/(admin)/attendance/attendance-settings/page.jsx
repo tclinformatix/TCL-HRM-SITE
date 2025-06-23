@@ -482,23 +482,6 @@ const AttendanceSettingsPage = () => {
             <>
                 <PageTitle subName="Attendance Management" title="Attendance Settings" />
 
-                {/* Permission Status Debug Info (Development only) */}
-                {/* {process.env.NODE_ENV === 'development' && (
-                    <Row>
-                        <Col xl={12}>
-                            <Alert variant="info" className="mb-3">
-                                <small>
-                                    🔐 <strong>Permission Status:</strong>
-                                    View: {uiPermissions.canView ? '✅' : '❌'} |
-                                    Create: {uiPermissions.canCreate ? '✅' : '❌'} |
-                                    Update: {uiPermissions.canUpdate ? '✅' : '❌'} |
-                                    Delete: {uiPermissions.canDelete ? '✅' : '❌'}
-                                    {uiPermissions.isSuperUser && ' | 👑 SUPERUSER'}
-                                </small>
-                            </Alert>
-                        </Col>
-                    </Row>
-                )} */}
 
                 {alert.show && (
                     <Row>
