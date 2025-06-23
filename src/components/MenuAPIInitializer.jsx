@@ -1,71 +1,58 @@
 'use client';
 
-import { useMenuAPI } from '@/hooks/useMenuAPI';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
+import { initializeMenuAPI } from '@/utils/menuApiService';
 
-/**
- * Component to initialize Menu API on app startup
- * This component handles the automatic posting of menu dictionary to the API
- */
-const MenuAPIInitializer = () => {
-    const {
-        isLoading,
-        isInitialized,
-        error,
-        lastInitialized,
-        menuData,
-        hasError,
-        initialize,
-        reset
-    } = useMenuAPI({
-        enableAutoInit: true,
-        enableDevMode: process.env.NODE_ENV === 'development',
-        onSuccess: (result) => {
-            console.log('✅ Menu API initialized successfully:', result);
+const MenuAPIInitializer = ({ children, onError = null }) => {
+    const [initialized, setInitialized] = useState(false);
+    const [error, setError] = useState(null);
+    const [retryCount, setRetryCount] = useState(0);
 
-            // You can add additional success handling here
-            // For example, analytics tracking, notifications, etc.
-        },
-        onError: (error) => {
+    const initialize = async () => {
+        try {
+            console.log('🚀 Initializing menu API...');
+            const success = await initializeMenuAPI();
+
+            if (success) {
+                console.log('✅ Menu API Status: Ready');
+                setInitialized(true);
+                setError(null);
+            } else {
+                throw new Error('Menu API initialization returned false');
+            }
+        } catch (error) {
             console.error('❌ Menu API initialization failed:', error);
+            setError(error.message);
 
-            // You can add error handling here
-            // For example, error reporting, fallback mechanisms, etc.
-        }
-    });
+            if (onError) {
+                onError(error);
+            }
 
-    // Optional: Retry logic for failed initializations
-    useEffect(() => {
-        if (hasError && !isLoading) {
-            const retryTimeout = setTimeout(() => {
+            // Auto-retry up to 3 times
+            if (retryCount < 3) {
                 console.log('🔄 Retrying menu API initialization...');
-                initialize();
-            }, 5000); // Retry after 5 seconds
-
-            return () => clearTimeout(retryTimeout);
-        }
-    }, [hasError, isLoading, initialize]);
-
-    // Optional: Log initialization status changes
-    useEffect(() => {
-        if (process.env.NODE_ENV === 'development') {
-            if (isInitialized) {
-                console.log('🎉 Menu API Status: Initialized', {
-                    timestamp: lastInitialized,
-                    parentMenuItems: menuData ? Object.keys(menuData) : [],
-                    totalParents: menuData ? Object.keys(menuData).length : 0
-                });
-            } else if (hasError) {
-                console.log('💥 Menu API Status: Failed', { error });
-            } else if (isLoading) {
-                console.log('⏳ Menu API Status: Loading...');
+                setTimeout(() => {
+                    setRetryCount(prev => prev + 1);
+                }, 1000 * (retryCount + 1)); // Exponential backoff
             }
         }
-    }, [isInitialized, hasError, isLoading, lastInitialized, menuData, error]);
+    };
 
-    // This component doesn't render anything visible
-    // It's purely for side effects (API initialization)
-    return null;
+    useEffect(() => {
+        initialize();
+    }, [retryCount]);
+
+    if (error && retryCount >= 3) {
+        console.warn('⚠️ Menu API initialization failed after 3 attempts, proceeding anyway...');
+        // Proceed with rendering even if initialization fails
+        return children;
+    }
+
+    if (!initialized && !error) {
+        return null; // or a loading component if you prefer
+    }
+
+    return children;
 };
 
 export default MenuAPIInitializer;

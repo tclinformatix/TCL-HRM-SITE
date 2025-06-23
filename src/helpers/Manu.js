@@ -1,7 +1,14 @@
 import { MENU_ITEMS } from '@/assets/data/menu-items';
+
 export const getMenuItems = () => {
   return MENU_ITEMS;
 };
+
+// ADD THIS NEW FUNCTION FOR FILTERED MENU ITEMS
+export const getFilteredMenuItems = (filteredItems) => {
+  return filteredItems || MENU_ITEMS;
+};
+
 export const findAllParent = (menuItems, menuItem) => {
   let parents = [];
   const parent = findMenuItem(menuItems, menuItem.parentKey);
@@ -13,6 +20,7 @@ export const findAllParent = (menuItems, menuItem) => {
   }
   return parents;
 };
+
 export const getMenuItemFromURL = (items, url) => {
   if (items instanceof Array) {
     for (const item of items) {
@@ -30,6 +38,7 @@ export const getMenuItemFromURL = (items, url) => {
     }
   }
 };
+
 export const findMenuItem = (menuItems, menuItemKey) => {
   if (menuItems && menuItemKey) {
     for (const item of menuItems) {
@@ -41,4 +50,19 @@ export const findMenuItem = (menuItems, menuItemKey) => {
     }
   }
   return null;
+};
+
+// ADD THIS FUNCTION TO CHECK IF MENU ITEM HAS ACCESSIBLE CHILDREN
+export const hasAccessibleChildren = (menuItem, permissionMap) => {
+  if (!menuItem.children || menuItem.children.length === 0) {
+    return false;
+  }
+
+  return menuItem.children.some(child => {
+    if (child.isTitle) return true;
+    if (child.children && child.children.length > 0) {
+      return hasAccessibleChildren(child, permissionMap);
+    }
+    return permissionMap[child.key] || false;
+  });
 };

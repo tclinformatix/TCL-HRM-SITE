@@ -4,7 +4,7 @@ import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { findAllParent, findMenuItem, getMenuItemFromURL } from '@/helpers/Manu';
 import clsx from 'clsx';
 import { usePathname } from 'next/navigation';
-import { Fragment, useCallback, useEffect, useState } from 'react';
+import { Fragment, useCallback, useEffect, useState, useRef } from 'react';
 import { Collapse } from 'react-bootstrap';
 
 const MenuItemWithChildren = ({
@@ -19,7 +19,7 @@ const MenuItemWithChildren = ({
 
   useEffect(() => {
     setOpen(activeMenuItems.includes(item.key));
-  }, [activeMenuItems, item]);
+  }, [activeMenuItems, item.key]);
 
   const toggleMenuItem = (e) => {
     e.preventDefault();
@@ -158,76 +158,98 @@ const MenuItemLink = ({ item, className }) => {
 const AppMenu = ({ menuItems }) => {
   const pathname = usePathname();
   const [activeMenuItems, setActiveMenuItems] = useState([]);
+  const previousPathnameRef = useRef(pathname);
 
-  const toggleMenu = (menuItem, show) => {
-    if (show) {
+  const toggleMenu = useCallback((menuItem, show) => {
+    if (show && menuItems) {
       setActiveMenuItems([menuItem.key, ...findAllParent(menuItems, menuItem)]);
     }
-  };
+  }, [menuItems]);
 
   const getActiveClass = useCallback((item) => {
     return activeMenuItems?.includes(item.key) ? 'active' : '';
   }, [activeMenuItems]);
 
-  const activeMenu = useCallback(() => {
+  // Smooth scroll utility function
+  const scrollToActiveItem = useCallback((trimmedURL) => {
+    setTimeout(() => {
+      const activatedItem = document.querySelector(
+        `#leftside-menu-container .simplebar-content a[href="${trimmedURL}"]`
+      );
+      if (activatedItem) {
+        const simplebarContent = document.querySelector(
+          '#leftside-menu-container .simplebar-content-wrapper'
+        );
+        if (simplebarContent) {
+          const offset = activatedItem.offsetTop - window.innerHeight * 0.4;
+
+          // Simple scroll animation
+          const easeInOutQuad = (t, b, c, d) => {
+            t /= d / 2;
+            if (t < 1) return (c / 2) * t * t + b;
+            t--;
+            return (-c / 2) * (t * (t - 2) - 1) + b;
+          };
+
+          const start = simplebarContent.scrollTop;
+          const change = offset - start;
+          const duration = 600;
+          const increment = 20;
+          let currentTime = 0;
+
+          const animateScroll = function () {
+            currentTime += increment;
+            const val = easeInOutQuad(currentTime, start, change, duration);
+            simplebarContent.scrollTop = val;
+            if (currentTime < duration) {
+              setTimeout(animateScroll, increment);
+            }
+          };
+          animateScroll();
+        }
+      }
+    }, 400);
+  }, []);
+
+  // SIMPLE FIX: Only run when pathname actually changes
+  useEffect(() => {
+    // Skip if pathname hasn't changed
+    if (previousPathnameRef.current === pathname) {
+      return;
+    }
+
+    // Skip if no menu items
+    if (!menuItems || menuItems.length === 0) {
+      return;
+    }
+
+    // Update ref
+    previousPathnameRef.current = pathname;
+
     // Clean the pathname for comparison
     const trimmedURL = pathname?.replace(/\/+$/, '') || '/';
-    const matchingMenuItem = getMenuItemFromURL(menuItems, trimmedURL);
 
-    if (matchingMenuItem) {
-      const activeMt = findMenuItem(menuItems, matchingMenuItem.key);
-      if (activeMt) {
-        setActiveMenuItems([activeMt.key, ...findAllParent(menuItems, activeMt)]);
-      }
+    try {
+      const matchingMenuItem = getMenuItemFromURL(menuItems, trimmedURL);
 
-      // Smooth scroll to active item
-      setTimeout(() => {
-        const activatedItem = document.querySelector(
-          `#leftside-menu-container .simplebar-content a[href="${trimmedURL}"]`
-        );
-        if (activatedItem) {
-          const simplebarContent = document.querySelector(
-            '#leftside-menu-container .simplebar-content-wrapper'
-          );
-          if (simplebarContent) {
-            const offset = activatedItem.offsetTop - window.innerHeight * 0.4;
-            scrollTo(simplebarContent, offset, 600);
-          }
+      if (matchingMenuItem) {
+        const activeMt = findMenuItem(menuItems, matchingMenuItem.key);
+        if (activeMt) {
+          const newActiveItems = [activeMt.key, ...findAllParent(menuItems, activeMt)];
+          setActiveMenuItems(newActiveItems);
+
+          // Scroll to active item
+          scrollToActiveItem(trimmedURL);
         }
-      }, 400);
-    }
-  }, [pathname, menuItems]);
-
-  // Smooth scroll utility function
-  const scrollTo = (element, to, duration) => {
-    const easeInOutQuad = (t, b, c, d) => {
-      t /= d / 2;
-      if (t < 1) return (c / 2) * t * t + b;
-      t--;
-      return (-c / 2) * (t * (t - 2) - 1) + b;
-    };
-
-    const start = element.scrollTop;
-    const change = to - start;
-    const increment = 20;
-    let currentTime = 0;
-
-    const animateScroll = function () {
-      currentTime += increment;
-      const val = easeInOutQuad(currentTime, start, change, duration);
-      element.scrollTop = val;
-      if (currentTime < duration) {
-        setTimeout(animateScroll, increment);
+      } else {
+        // Clear active items if no match found
+        setActiveMenuItems([]);
       }
-    };
-    animateScroll();
-  };
-
-  useEffect(() => {
-    if (menuItems && menuItems.length > 0) {
-      activeMenu();
+    } catch (error) {
+      console.warn('Error setting active menu items:', error);
+      setActiveMenuItems([]);
     }
-  }, [activeMenu, menuItems]);
+  }, [pathname, menuItems, scrollToActiveItem]);
 
   return (
     <ul className="navbar-nav" id="navbar-nav">

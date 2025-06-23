@@ -15,11 +15,11 @@ const TextFormInput = ({
     field,
     fieldState
   }) => <FormGroup className={containerClass}>
-          {label && (typeof label === 'string' ? <FormLabel htmlFor={id ?? name} className={labelClass}>
-                {label}
-              </FormLabel> : <>{label}</>)}
-          <FormControl id={id ?? name} {...other} {...field} isInvalid={Boolean(fieldState.error?.message)} />
-          {!noValidate && fieldState.error?.message && <Feedback type="invalid">{fieldState.error?.message}</Feedback>}
-        </FormGroup>} />;
+      {label && (typeof label === 'string' ? <FormLabel htmlFor={id ?? name} className={labelClass}>
+        {label}
+      </FormLabel> : <>{label}</>)}
+      <FormControl id={id ?? name} {...other} {...field} isInvalid={Boolean(fieldState.error?.message)} />
+      {!noValidate && fieldState.error?.message && <Feedback type="invalid">{fieldState.error?.message}</Feedback>}
+    </FormGroup>} />;
 };
 export default TextFormInput;

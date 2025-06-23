@@ -1,17 +1,32 @@
+'use client';
+
 import LogoBox from '@/components/LogoBox';
 import React from 'react';
 import HoverMenuToggle from './components/HoverMenuToggle';
 import SimplebarReactClient from '@/components/wrappers/SimplebarReactClient';
 import AppMenu from './components/AppMenu';
-import { getMenuItems } from '@/helpers/Manu';
+import { useMenuPermissionContext } from '@/context/MenuPermissionContext';
+import { Spinner } from 'react-bootstrap';
+
 const page = () => {
-  const menuItems = getMenuItems();
-  return <div className="main-nav" id='leftside-menu-container'>
+  const { filteredMenuItems, loading } = useMenuPermissionContext();
+
+  return (
+    <div className="main-nav" id='leftside-menu-container'>
       <LogoBox />
       <HoverMenuToggle />
       <SimplebarReactClient className="scrollbar" data-simplebar>
-        <AppMenu menuItems={menuItems} />
+        {loading ? (
+          <div className="d-flex justify-content-center align-items-center p-4">
+            <Spinner animation="border" size="sm" className="me-2" />
+            <span className="text-muted">Loading menu...</span>
+          </div>
+        ) : (
+          <AppMenu menuItems={filteredMenuItems} />
+        )}
       </SimplebarReactClient>
-    </div>;
+    </div>
+  );
 };
+
 export default page;
