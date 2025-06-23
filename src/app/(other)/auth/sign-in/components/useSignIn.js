@@ -114,7 +114,7 @@ const useSignIn = () => {
 
         // Redirect to dashboard or intended page
         setTimeout(() => {
-          push(redirectTo);
+          window.location.href = redirectTo;
         }, 1000);
 
       } else if (response.status === 401) {

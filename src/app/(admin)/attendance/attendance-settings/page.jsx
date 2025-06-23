@@ -11,14 +11,25 @@ const AttendanceSettingsPage = () => {
     const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || 'http://127.0.0.1:8000';
     const API_TOKEN = localStorage.getItem('access_token') || '';
 
-    // 🔒 SUPERUSER-AWARE PERMISSION LOADING
+    // ✅ OPTIMIZED: Only check permissions for actions actually needed on this page
     const {
         permissions,
         loading: permissionsLoading,
         hasPermission,
         hasAnyPermission,
-        isSuperUser // 👑 New superuser check
+        isSuperUser
     } = usePagePermissions('attendance-settings', ['view', 'create', 'update', 'delete']);
+
+    // ✅ STABLE: UI permissions - only recalculate when permissions change
+    const uiPermissions = useMemo(() => ({
+        canView: hasPermission('view'),
+        canCreate: hasPermission('create'),
+        canUpdate: hasPermission('update'),
+        canDelete: hasPermission('delete'),
+        canManage: hasAnyPermission(),
+        isReadOnly: hasPermission('view') && !hasAnyPermission(['create', 'update', 'delete']),
+        isSuperUser: isSuperUser
+    }), [permissions, isSuperUser]); // ✅ Only depend on permissions object and isSuperUser flag
 
     const [settings, setSettings] = useState([]);
     const [companies, setCompanies] = useState([]);
@@ -70,28 +81,18 @@ const AttendanceSettingsPage = () => {
         { value: 'sunday', label: 'Sunday', short: 'Sun' }
     ];
 
-    // 🔒 SUPERUSER-AWARE UI PERMISSIONS
-    const uiPermissions = useMemo(() => ({
-        canView: hasPermission('view'),
-        canCreate: hasPermission('create'),
-        canUpdate: hasPermission('update'),
-        canDelete: hasPermission('delete'),
-        canManage: hasAnyPermission(),
-        isReadOnly: hasPermission('view') && !hasAnyPermission(['create', 'update', 'delete']),
-        isSuperUser: isSuperUser // 👑 Superuser flag for UI
-    }), [permissions, isSuperUser]);
-
-    // Your existing functions remain the same...
+    // ✅ OPTIMIZED: Only fetch data after permissions are loaded and user has access
     useEffect(() => {
-        // Wait for permissions to load first
-        if (!permissionsLoading && permissions) {
-            // Check if user has view permission directly from permissions object
-            if (hasPermission('view')) {
-                fetchSettings();
-                fetchCompanies();
-            }
+        // Wait for permissions to load completely
+        if (!permissionsLoading && uiPermissions.canView) {
+            console.log('✅ User has view permission, loading data...');
+            fetchSettings();
+            fetchCompanies();
+        } else if (!permissionsLoading && !uiPermissions.canView) {
+            console.log('❌ User does not have view permission, skipping data load');
+            setLoading(false);
         }
-    }, [permissions, permissionsLoading]); // ✅ Use stable dependencies
+    }, [permissionsLoading, uiPermissions.canView]); // ✅ Only depend on loading state and view permission
 
     const getCompanyName = (companyId) => {
         const company = companies.find(comp => comp.id === companyId);
@@ -102,6 +103,8 @@ const AttendanceSettingsPage = () => {
     const fetchSettings = async () => {
         try {
             setLoading(true);
+            console.log('📡 Fetching attendance settings...');
+
             const response = await fetch(`${API_BASE_URL}/api/service_attendance/attendance-settings/get-attendance-settings/`, {
                 method: 'GET',
                 headers: {
@@ -112,12 +115,8 @@ const AttendanceSettingsPage = () => {
 
             if (response.ok) {
                 const data = await response.json();
-                // Map the settings to include company names
-                const settingsWithCompanyNames = Array.isArray(data) ? data.map(setting => ({
-                    ...setting,
-                    company_name: getCompanyName(setting.company)
-                })) : [];
-                setSettings(settingsWithCompanyNames);
+                setSettings(Array.isArray(data) ? data : []);
+                console.log('✅ Settings loaded:', data.length, 'items');
             } else {
                 throw new Error('Failed to fetch attendance settings');
             }
@@ -131,6 +130,8 @@ const AttendanceSettingsPage = () => {
 
     const fetchCompanies = async () => {
         try {
+            console.log('📡 Fetching companies...');
+
             const response = await fetch(`${API_BASE_URL}/api/business_company/company/fetch-all/`, {
                 method: 'GET',
                 headers: {
@@ -142,10 +143,11 @@ const AttendanceSettingsPage = () => {
             if (response.ok) {
                 const data = await response.json();
                 setCompanies(data);
+                console.log('✅ Companies loaded:', data.length, 'items');
             }
         } catch (error) {
             console.error('Error fetching companies:', error);
-            // Set demo data
+            // Fallback data for demo
             setCompanies([
                 { id: 1, name: 'TechCorp Ltd' },
                 { id: 2, name: 'InnovateHub Inc' },
@@ -253,17 +255,23 @@ const AttendanceSettingsPage = () => {
         return Object.keys(errors).length === 0;
     };
 
-    // Modal Handlers
+    // ✅ PERMISSION-PROTECTED: Modal handlers with permission checks
     const handleAddClick = () => {
         if (!uiPermissions.canCreate) {
             showAlert('You do not have permission to create attendance settings', 'warning');
             return;
         }
+        console.log('🆕 Opening create modal...');
         resetForm();
         setShowAddModal(true);
     };
 
     const handleEditClick = (setting) => {
+        if (!uiPermissions.canUpdate) {
+            showAlert('You do not have permission to edit attendance settings', 'warning');
+            return;
+        }
+        console.log('✏️ Opening edit modal for setting:', setting.id);
         setSelectedSettings(setting);
         setFormData({
             company: setting.company || '',
@@ -281,11 +289,17 @@ const AttendanceSettingsPage = () => {
     };
 
     const handleViewClick = (setting) => {
+        console.log('👁️ Opening view modal for setting:', setting.id);
         setSelectedSettings(setting);
         setShowViewModal(true);
     };
 
     const handleDeleteClick = (setting) => {
+        if (!uiPermissions.canDelete) {
+            showAlert('You do not have permission to delete attendance settings', 'warning');
+            return;
+        }
+        console.log('🗑️ Opening delete confirmation for setting:', setting.id);
         setSelectedSettings(setting);
         setShowDeleteModal(true);
     };
@@ -419,8 +433,6 @@ const AttendanceSettingsPage = () => {
     const startIndex = (currentPage - 1) * itemsPerPage;
     const endIndex = startIndex + itemsPerPage;
     const currentSettings = filteredSettings.slice(startIndex, endIndex);
-    console.log('Filtered Settings:', filteredSettings);
-    console.log('Current Settings:', currentSettings);
 
     // Reset to first page when filters change
     useEffect(() => {
@@ -441,7 +453,8 @@ const AttendanceSettingsPage = () => {
         return { companyNames };
     }, [settings, companies]);
 
-    if (permissionsLoading || loading) {
+    // ✅ LOADING STATE: Show loading while checking permissions
+    if (permissionsLoading) {
         return (
             <>
                 <PageTitle subName="Attendance Management" title="Attendance Settings" />
@@ -453,9 +466,7 @@ const AttendanceSettingsPage = () => {
                                     <div className="spinner-border text-primary" role="status">
                                         <span className="visually-hidden">Loading...</span>
                                     </div>
-                                    <span className="ms-2">
-                                        {permissionsLoading ? 'Checking permissions...' : 'Loading attendance settings...'}
-                                    </span>
+                                    <span className="ms-2">Checking permissions...</span>
                                 </div>
                             </CardBody>
                         </Card>
@@ -466,9 +477,28 @@ const AttendanceSettingsPage = () => {
     }
 
     return (
+        // ✅ PAGE ACCESS GUARD: Protects entire page
         <PageAccessGuard featureName="attendance-settings" requiredAction="view">
             <>
                 <PageTitle subName="Attendance Management" title="Attendance Settings" />
+
+                {/* Permission Status Debug Info (Development only) */}
+                {/* {process.env.NODE_ENV === 'development' && (
+                    <Row>
+                        <Col xl={12}>
+                            <Alert variant="info" className="mb-3">
+                                <small>
+                                    🔐 <strong>Permission Status:</strong>
+                                    View: {uiPermissions.canView ? '✅' : '❌'} |
+                                    Create: {uiPermissions.canCreate ? '✅' : '❌'} |
+                                    Update: {uiPermissions.canUpdate ? '✅' : '❌'} |
+                                    Delete: {uiPermissions.canDelete ? '✅' : '❌'}
+                                    {uiPermissions.isSuperUser && ' | 👑 SUPERUSER'}
+                                </small>
+                            </Alert>
+                        </Col>
+                    </Row>
+                )} */}
 
                 {alert.show && (
                     <Row>
@@ -487,17 +517,9 @@ const AttendanceSettingsPage = () => {
                                 <div className="d-flex justify-content-between align-items-center mb-3">
                                     <div className="d-flex align-items-center gap-3">
                                         <CardTitle as={'h4'} className="mb-0">Attendance Settings</CardTitle>
-
-                                        {/* 👑 SUPERUSER BADGE */}
-                                        {uiPermissions.isSuperUser && (
-                                            <Badge bg="warning" className="fs-12">
-                                                <IconifyIcon icon="solar:crown-line" className="me-1" />
-                                                SUPERUSER
-                                            </Badge>
-                                        )}
                                     </div>
 
-                                    {/* 🔒 INSTANT PERMISSION CHECK */}
+                                    {/* ✅ PERMISSION-PROTECTED: Create button */}
                                     {uiPermissions.canCreate && (
                                         <Button variant="primary" size="sm" onClick={handleAddClick}>
                                             <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
@@ -506,7 +528,7 @@ const AttendanceSettingsPage = () => {
                                     )}
                                 </div>
 
-                                {/* Your existing search and filters section stays the same */}
+                                {/* Search and filters section */}
                                 <Row className="g-3">
                                     <Col md={4}>
                                         <InputGroup>
@@ -568,119 +590,142 @@ const AttendanceSettingsPage = () => {
                             </CardHeader>
 
                             <CardBody className="p-0">
-                                <div className="table-responsive">
-                                    <table className="table align-middle text-nowrap table-hover table-centered mb-0">
-                                        <thead className="bg-light-subtle">
-                                            <tr>
-                                                <th style={{ width: '50px' }}>#</th>
-                                                <th>Company</th>
-                                                <th>Tracking Methods</th>
-                                                <th>Working Days</th>
-                                                <th>Work Hours</th>
-                                                <th>Features</th>
-                                                <th>Auto-Lock</th>
-                                                <th style={{ width: '120px' }}>Actions</th>
-                                            </tr>
-                                        </thead>
-                                        <tbody>
-                                            {settings.map((setting, idx) => (
-                                                <tr key={setting.id}>
-                                                    <td>{idx + 1}</td>
-                                                    <td>
-                                                        <div className="d-flex align-items-center gap-2">
-                                                            <div className="avatar-sm bg-primary bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center">
-                                                                <IconifyIcon icon="solar:buildings-broken" className="text-primary fs-18" />
+                                {loading ? (
+                                    <div className="text-center py-5">
+                                        <div className="spinner-border text-primary" role="status">
+                                            <span className="visually-hidden">Loading...</span>
+                                        </div>
+                                        <p className="text-muted mt-2">Loading attendance settings...</p>
+                                    </div>
+                                ) : filteredSettings.length === 0 ? (
+                                    <div className="text-center py-5">
+                                        <IconifyIcon icon="solar:document-text-broken" className="fs-48 text-muted mb-3" />
+                                        <h5 className="text-muted">No Settings Found</h5>
+                                        <p className="text-muted">
+                                            {searchTerm ? 'No settings match your search criteria.' : 'No attendance settings have been configured yet.'}
+                                        </p>
+                                        {uiPermissions.canCreate && !searchTerm && (
+                                            <Button variant="primary" onClick={handleAddClick}>
+                                                <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
+                                                Create First Setting
+                                            </Button>
+                                        )}
+                                    </div>
+                                ) : (
+                                    <div className="table-responsive">
+                                        <table className="table align-middle text-nowrap table-hover table-centered mb-0">
+                                            <thead className="bg-light-subtle">
+                                                <tr>
+                                                    <th style={{ width: '50px' }}>#</th>
+                                                    <th>Company</th>
+                                                    <th>Tracking Methods</th>
+                                                    <th>Working Days</th>
+                                                    <th>Work Hours</th>
+                                                    <th>Features</th>
+                                                    <th>Auto-Lock</th>
+                                                    <th style={{ width: '120px' }}>Actions</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                {currentSettings.map((setting, idx) => (
+                                                    <tr key={setting.id}>
+                                                        <td>{startIndex + idx + 1}</td>
+                                                        <td>
+                                                            <div className="d-flex align-items-center gap-2">
+                                                                <div className="avatar-sm bg-primary bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center">
+                                                                    <IconifyIcon icon="solar:buildings-broken" className="text-primary fs-18" />
+                                                                </div>
+                                                                <span className="text-dark fw-medium fs-15">
+                                                                    {setting.company_name || 'Unknown Company'}
+                                                                </span>
                                                             </div>
-                                                            <span className="text-dark fw-medium fs-15">
-                                                                {setting.company_name || 'Unknown Company'}
-                                                            </span>
-                                                        </div>
-                                                    </td>
-                                                    <td>
-                                                        <div className="d-flex flex-wrap gap-1">
-                                                            {setting.tracking_methods?.map(method => (
-                                                                <Badge key={method} bg="primary" className="fs-11">
-                                                                    {method}
-                                                                </Badge>
-                                                            )) || <span className="text-muted">None</span>}
-                                                        </div>
-                                                    </td>
-                                                    <td>
-                                                        <div className="d-flex flex-wrap gap-1">
-                                                            {setting.working_days?.map(day => (
-                                                                <Badge key={day} bg="secondary" className="fs-11">
-                                                                    {day.substring(0, 3)}
-                                                                </Badge>
-                                                            ))}
-                                                        </div>
-                                                    </td>
-                                                    <td>
-                                                        <Badge bg="info" className="fs-12">
-                                                            {setting.standard_work_hours || 8} hrs
-                                                        </Badge>
-                                                    </td>
-                                                    <td>
-                                                        <div className="d-flex flex-wrap gap-1">
-                                                            {setting.overtime_enabled && (
-                                                                <Badge bg="success" className="fs-11">OT</Badge>
+                                                        </td>
+                                                        <td>
+                                                            <div className="d-flex flex-wrap gap-1">
+                                                                {setting.tracking_methods?.map(method => (
+                                                                    <Badge key={method} bg="primary" className="fs-11">
+                                                                        {method}
+                                                                    </Badge>
+                                                                )) || <span className="text-muted">None</span>}
+                                                            </div>
+                                                        </td>
+                                                        <td>
+                                                            <div className="d-flex flex-wrap gap-1">
+                                                                {setting.working_days?.map(day => (
+                                                                    <Badge key={day} bg="secondary" className="fs-11">
+                                                                        {day.substring(0, 3)}
+                                                                    </Badge>
+                                                                ))}
+                                                            </div>
+                                                        </td>
+                                                        <td>
+                                                            <Badge bg="info" className="fs-12">
+                                                                {setting.standard_work_hours || 8} hrs
+                                                            </Badge>
+                                                        </td>
+                                                        <td>
+                                                            <div className="d-flex flex-wrap gap-1">
+                                                                {setting.overtime_enabled && (
+                                                                    <Badge bg="success" className="fs-11">OT</Badge>
+                                                                )}
+                                                                {setting.geolocation_required && (
+                                                                    <Badge bg="warning" className="fs-11">GPS</Badge>
+                                                                )}
+                                                                {setting.strict_attendance && (
+                                                                    <Badge bg="danger" className="fs-11">Strict</Badge>
+                                                                )}
+                                                            </div>
+                                                        </td>
+                                                        <td>
+                                                            {setting.auto_lock_enabled ? (
+                                                                <Badge bg="success" className="fs-12">Day {setting.lock_day_of_month}</Badge>
+                                                            ) : (
+                                                                <Badge bg="secondary" className="fs-12">Disabled</Badge>
                                                             )}
-                                                            {setting.geolocation_required && (
-                                                                <Badge bg="warning" className="fs-11">GPS</Badge>
-                                                            )}
-                                                            {setting.strict_attendance && (
-                                                                <Badge bg="danger" className="fs-11">Strict</Badge>
-                                                            )}
-                                                        </div>
-                                                    </td>
-                                                    <td>
-                                                        {setting.auto_lock_enabled ? (
-                                                            <Badge bg="success" className="fs-12">Day {setting.lock_day_of_month}</Badge>
-                                                        ) : (
-                                                            <Badge bg="secondary" className="fs-12">Disabled</Badge>
-                                                        )}
-                                                    </td>
-                                                    <td>
-                                                        <div className="d-flex gap-2">
-                                                            {/* 🔒 INSTANT PERMISSION CHECKS - No API calls needed */}
-                                                            {uiPermissions.canView && (
+                                                        </td>
+                                                        <td>
+                                                            <div className="d-flex gap-2">
+                                                                {/* ✅ ALWAYS SHOW: View button */}
                                                                 <Button
                                                                     variant="light"
                                                                     size="sm"
                                                                     title="View Settings"
-                                                                    onClick={() => console.log('View:', setting.id)}
+                                                                    onClick={() => handleViewClick(setting)}
                                                                 >
                                                                     <IconifyIcon icon="solar:eye-broken" className="align-middle fs-18" />
                                                                 </Button>
-                                                            )}
 
-                                                            {uiPermissions.canUpdate && (
-                                                                <Button
-                                                                    variant="soft-primary"
-                                                                    size="sm"
-                                                                    title="Edit Settings"
-                                                                    onClick={() => console.log('Edit:', setting.id)}
-                                                                >
-                                                                    <IconifyIcon icon="solar:pen-2-broken" className="align-middle fs-18" />
-                                                                </Button>
-                                                            )}
+                                                                {/* ✅ PERMISSION-PROTECTED: Edit button */}
+                                                                {uiPermissions.canUpdate && (
+                                                                    <Button
+                                                                        variant="soft-primary"
+                                                                        size="sm"
+                                                                        title="Edit Settings"
+                                                                        onClick={() => handleEditClick(setting)}
+                                                                    >
+                                                                        <IconifyIcon icon="solar:pen-2-broken" className="align-middle fs-18" />
+                                                                    </Button>
+                                                                )}
 
-                                                            {uiPermissions.canDelete && (
-                                                                <Button
-                                                                    variant="soft-danger"
-                                                                    size="sm"
-                                                                    title="Delete Settings"
-                                                                    onClick={() => console.log('Delete:', setting.id)}
-                                                                >
-                                                                    <IconifyIcon icon="solar:trash-bin-minimalistic-2-broken" className="align-middle fs-18" />
-                                                                </Button>
-                                                            )}
-                                                        </div>
-                                                    </td>
-                                                </tr>
-                                            ))}
-                                        </tbody>
-                                    </table>
-                                </div>
+                                                                {/* ✅ PERMISSION-PROTECTED: Delete button */}
+                                                                {uiPermissions.canDelete && (
+                                                                    <Button
+                                                                        variant="soft-danger"
+                                                                        size="sm"
+                                                                        title="Delete Settings"
+                                                                        onClick={() => handleDeleteClick(setting)}
+                                                                    >
+                                                                        <IconifyIcon icon="solar:trash-bin-minimalistic-2-broken" className="align-middle fs-18" />
+                                                                    </Button>
+                                                                )}
+                                                            </div>
+                                                        </td>
+                                                    </tr>
+                                                ))}
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                )}
                             </CardBody>
 
                             {/* Pagination */}
@@ -747,6 +792,7 @@ const AttendanceSettingsPage = () => {
                     </Col>
                 </Row>
 
+                {/* Keep all your existing modals exactly as they are */}
                 {/* Add Settings Modal */}
                 <Modal show={showAddModal} onHide={() => setShowAddModal(false)} size="xl" centered>
                     <Modal.Header closeButton>
@@ -967,7 +1013,7 @@ const AttendanceSettingsPage = () => {
                     </Modal.Footer>
                 </Modal>
 
-                {/* Edit Settings Modal - Same as Add but with different title and submit handler */}
+                {/* Edit Settings Modal */}
                 <Modal show={showEditModal} onHide={() => setShowEditModal(false)} size="xl" centered>
                     <Modal.Header closeButton>
                         <Modal.Title>
@@ -976,7 +1022,7 @@ const AttendanceSettingsPage = () => {
                         </Modal.Title>
                     </Modal.Header>
                     <Modal.Body style={{ maxHeight: '70vh', overflowY: 'auto' }}>
-                        {/* Same tabs as Add modal */}
+                        {/* Same content as Add modal but with disabled company field */}
                         <Tabs defaultActiveKey="basic" className="mb-3">
                             <Tab eventKey="basic" title="Basic Settings">
                                 <Form>
@@ -996,14 +1042,12 @@ const AttendanceSettingsPage = () => {
                                                 </option>
                                             ))}
                                         </Form.Select>
-                                        <Form.Control.Feedback type="invalid">
-                                            {formErrors.company}
-                                        </Form.Control.Feedback>
                                         <Form.Text className="text-muted">
                                             Company cannot be changed for existing settings
                                         </Form.Text>
                                     </Form.Group>
 
+                                    {/* Rest of the form fields same as Add modal */}
                                     <Form.Group className="mb-3">
                                         <Form.Label>Standard Work Hours per Day <span className="text-danger">*</span></Form.Label>
                                         <Form.Control
@@ -1055,6 +1099,7 @@ const AttendanceSettingsPage = () => {
                                 </Form>
                             </Tab>
 
+                            {/* Same other tabs as Add modal */}
                             <Tab eventKey="tracking" title="Tracking Methods">
                                 <div className="mb-3">
                                     <Form.Label>Select Tracking Methods <span className="text-danger">*</span></Form.Label>
@@ -1089,18 +1134,9 @@ const AttendanceSettingsPage = () => {
                                         </Col>
                                     ))}
                                 </Row>
-
-                                {formErrors.tracking_methods && (
-                                    <div className="text-danger fs-13 mt-2">{formErrors.tracking_methods}</div>
-                                )}
                             </Tab>
 
                             <Tab eventKey="schedule" title="Working Days">
-                                <div className="mb-3">
-                                    <Form.Label>Select Working Days <span className="text-danger">*</span></Form.Label>
-                                    <p className="text-muted mb-3">Choose the days when employees are expected to work</p>
-                                </div>
-
                                 <Row>
                                     {workingDayOptions.map((day) => (
                                         <Col md={3} key={day.value} className="mb-3">
@@ -1124,10 +1160,6 @@ const AttendanceSettingsPage = () => {
                                         </Col>
                                     ))}
                                 </Row>
-
-                                {formErrors.working_days && (
-                                    <div className="text-danger fs-13 mt-2">{formErrors.working_days}</div>
-                                )}
                             </Tab>
 
                             <Tab eventKey="autolock" title="Auto-Lock Settings">
@@ -1151,15 +1183,8 @@ const AttendanceSettingsPage = () => {
                                                 onChange={handleInputChange}
                                                 min="1"
                                                 max="31"
-                                                isInvalid={!!formErrors.lock_day_of_month}
                                                 style={{ width: '150px' }}
                                             />
-                                            <Form.Control.Feedback type="invalid">
-                                                {formErrors.lock_day_of_month}
-                                            </Form.Control.Feedback>
-                                            <Form.Text className="text-muted">
-                                                Previous month's attendance will be locked on this day each month
-                                            </Form.Text>
                                         </Form.Group>
                                     </div>
                                 )}
@@ -1207,7 +1232,7 @@ const AttendanceSettingsPage = () => {
                                     <Col md={6}>
                                         <div className="mb-3">
                                             <label className="form-label fw-semibold">Company</label>
-                                            <p className="text-muted mb-0">{selectedSettings.company_name}</p>
+                                            <p className="text-muted mb-0">{getCompanyName(selectedSettings.company)}</p>
                                         </div>
                                     </Col>
                                     <Col md={6}>
@@ -1289,39 +1314,6 @@ const AttendanceSettingsPage = () => {
                                         </Col>
                                     )}
                                 </Row>
-
-                                <Row>
-                                    <Col md={6}>
-                                        <div className="mb-3">
-                                            <label className="form-label fw-semibold">Created At</label>
-                                            <p className="text-muted mb-0">
-                                                {selectedSettings.created_at ?
-                                                    new Date(selectedSettings.created_at).toLocaleDateString('en-US', {
-                                                        day: '2-digit',
-                                                        month: 'long',
-                                                        year: 'numeric'
-                                                    }) :
-                                                    'Unknown'
-                                                }
-                                            </p>
-                                        </div>
-                                    </Col>
-                                    <Col md={6}>
-                                        <div className="mb-3">
-                                            <label className="form-label fw-semibold">Last Updated</label>
-                                            <p className="text-muted mb-0">
-                                                {selectedSettings.updated_at ?
-                                                    new Date(selectedSettings.updated_at).toLocaleDateString('en-US', {
-                                                        day: '2-digit',
-                                                        month: 'long',
-                                                        year: 'numeric'
-                                                    }) :
-                                                    'Unknown'
-                                                }
-                                            </p>
-                                        </div>
-                                    </Col>
-                                </Row>
                             </div>
                         )}
                     </Modal.Body>
@@ -1329,16 +1321,18 @@ const AttendanceSettingsPage = () => {
                         <Button variant="secondary" onClick={() => setShowViewModal(false)}>
                             Close
                         </Button>
-                        <Button
-                            variant="primary"
-                            onClick={() => {
-                                setShowViewModal(false);
-                                handleEditClick(selectedSettings);
-                            }}
-                        >
-                            <IconifyIcon icon="solar:pen-2-broken" className="me-1" />
-                            Edit Settings
-                        </Button>
+                        {uiPermissions.canUpdate && (
+                            <Button
+                                variant="primary"
+                                onClick={() => {
+                                    setShowViewModal(false);
+                                    handleEditClick(selectedSettings);
+                                }}
+                            >
+                                <IconifyIcon icon="solar:pen-2-broken" className="me-1" />
+                                Edit Settings
+                            </Button>
+                        )}
                     </Modal.Footer>
                 </Modal>
 
@@ -1360,7 +1354,7 @@ const AttendanceSettingsPage = () => {
                                             <IconifyIcon icon="solar:settings-minimalistic-broken" className="text-danger fs-24" />
                                         </div>
                                         <div>
-                                            <h6 className="mb-1">{selectedSettings.company_name}</h6>
+                                            <h6 className="mb-1">{getCompanyName(selectedSettings.company)}</h6>
                                             <p className="text-muted mb-0">
                                                 {selectedSettings.tracking_methods?.length || 0} tracking methods,
                                                 {selectedSettings.working_days?.length || 0} working days
@@ -1397,7 +1391,7 @@ const AttendanceSettingsPage = () => {
                     </Modal.Footer>
                 </Modal>
             </>
-        </PageAccessGuard>
+        </PageAccessGuard >
     );
 };
 

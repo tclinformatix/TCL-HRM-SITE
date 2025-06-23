@@ -1,43 +1,21 @@
 'use client';
 
 import { useState, useEffect, useCallback, useRef } from 'react';
-import { usePermissions } from '@/hooks/usePermissions';
 import { MENU_ITEMS } from '@/assets/data/menu-items';
-// import { getAllMenuKeys } from '@/utils/menuApiService'; // If needed
+
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || 'http://127.0.0.1:8000';
 
 export const useMenuPermissions = () => {
-    const { checkPermission } = usePermissions();
     const [menuPermissions, setMenuPermissions] = useState({});
     const [filteredMenuItems, setFilteredMenuItems] = useState([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
+    const [initialized, setInitialized] = useState(false);
 
-    // Use ref to track if we're already loading to prevent multiple concurrent loads
+    // Use ref to prevent multiple concurrent loads
     const loadingRef = useRef(false);
 
-    // ✅ FIXED: Stable function - no dependencies that change
-    const getLeafMenuKeys = useCallback((menuItems) => {
-        const keys = [];
-
-        const extractKeys = (items) => {
-            items.forEach(item => {
-                if (!item.isTitle) {
-                    if (item.children && item.children.length > 0) {
-                        // If has children, get keys from children (not the parent)
-                        extractKeys(item.children);
-                    } else {
-                        // Leaf node - this is an actual feature
-                        keys.push(item.key);
-                    }
-                }
-            });
-        };
-
-        extractKeys(menuItems);
-        return keys;
-    }, []); // No dependencies - this function is pure
-
-    // ✅ FIXED: Stable function - no dependencies that change
+    // ✅ STABLE: Pure function - no dependencies
     const filterMenuItemsHierarchical = useCallback((menuItems, permissionMap) => {
         const filteredItems = [];
 
@@ -50,10 +28,8 @@ export const useMenuPermissions = () => {
 
             // Handle items with children
             if (item.children && item.children.length > 0) {
-                // Recursively filter children
                 const filteredChildren = filterMenuItemsHierarchical(item.children, permissionMap);
 
-                // Only include parent if it has accessible children
                 if (filteredChildren.length > 0) {
                     filteredItems.push({
                         ...item,
@@ -61,7 +37,7 @@ export const useMenuPermissions = () => {
                     });
                 }
             } else {
-                // Leaf item - check if user has view permission
+                // Leaf item - check if user has permission
                 if (permissionMap[item.key] === true) {
                     filteredItems.push(item);
                 }
@@ -69,13 +45,60 @@ export const useMenuPermissions = () => {
         }
 
         return filteredItems;
-    }, []); // No dependencies - this function is pure
+    }, []);
 
-    // ✅ FIXED: Create stable version that doesn't recreate unnecessarily
+    // ✅ Get user ID based on superuser status
+    const getUserId = useCallback(() => {
+        try {
+            const isSuperUser = localStorage.getItem('super_user') === 'true';
+
+            if (isSuperUser) {
+                // For superuser, use username
+                return localStorage.getItem('username') || 'admin';
+            } else {
+                // For regular user, use employee_id
+                return localStorage.getItem('employee_id');
+            }
+        } catch (error) {
+            console.error('Error getting user ID:', error);
+            return null;
+        }
+    }, []);
+
+    // ✅ Parse feature permissions response into permission map
+    const parseFeaturePermissions = useCallback((featurePermissions) => {
+        const permissionMap = {};
+
+        // Helper function to extract permissions from hierarchy
+        const extractPermissions = (item) => {
+            // Check parent permission
+            if (item.name && item.has_permission !== undefined) {
+                permissionMap[item.name] = item.has_permission;
+            }
+
+            // Check children permissions
+            if (item.children && Array.isArray(item.children)) {
+                item.children.forEach(child => {
+                    if (child.name && child.has_permission !== undefined) {
+                        permissionMap[child.name] = child.has_permission;
+                    }
+                });
+            }
+        };
+
+        // Parse each feature in the response
+        Object.values(featurePermissions).forEach(feature => {
+            extractPermissions(feature);
+        });
+
+        return permissionMap;
+    }, []);
+
+    // ✅ LOAD MENU PERMISSIONS ONLY ONCE using feature-permissions API
     const loadMenuPermissions = useCallback(async () => {
-        // Prevent concurrent loading
-        if (loadingRef.current) {
-            console.log('🔄 Menu permissions already loading, skipping...');
+        // Prevent multiple concurrent loads
+        if (loadingRef.current || initialized) {
+            console.log('🔄 Menu permissions already loaded/loading, skipping...');
             return;
         }
 
@@ -84,106 +107,128 @@ export const useMenuPermissions = () => {
             setLoading(true);
             setError(null);
 
-            console.log('🔄 Loading menu permissions...');
+            console.log('📋 INITIAL LOAD: Menu permissions using feature-permissions API...');
 
-            // Get only leaf menu keys (actual features)
-            const leafMenuKeys = getLeafMenuKeys(MENU_ITEMS);
-            console.log('📋 Menu features to check:', leafMenuKeys);
+            // Check if superuser first
+            const isSuperUser = localStorage.getItem('super_user') === 'true';
 
-            // Check "view" permission for each feature
-            const permissionMap = {};
+            if (isSuperUser) {
+                console.log('👑 SUPERUSER: Auto-granting all menu permissions');
 
-            // Process permissions sequentially to avoid overwhelming the API
-            for (const key of leafMenuKeys) {
-                try {
-                    console.log(`🔍 Checking view permission for: ${key}`);
-                    const hasPermission = await checkPermission(key, 'view');
-                    permissionMap[key] = hasPermission;
-                    console.log(`${hasPermission ? '✅' : '❌'} ${key}: ${hasPermission ? 'ALLOWED' : 'DENIED'}`);
-                } catch (error) {
-                    console.warn(`⚠️ Failed to check permission for ${key}:`, error);
-                    permissionMap[key] = false;
-                }
+                // Create permission map for all menu items
+                const allPermissions = {};
+                const extractAllKeys = (items) => {
+                    items.forEach(item => {
+                        if (!item.isTitle) {
+                            allPermissions[item.key] = true;
+                            if (item.children && item.children.length > 0) {
+                                extractAllKeys(item.children);
+                            }
+                        }
+                    });
+                };
+
+                extractAllKeys(MENU_ITEMS);
+                setMenuPermissions(allPermissions);
+                setFilteredMenuItems(MENU_ITEMS); // Show all menu items for superuser
+                setInitialized(true);
+                return;
             }
+
+            // Get user ID based on user type
+            const userId = getUserId();
+            const accessToken = localStorage.getItem('access_token');
+
+            if (!userId || !accessToken) {
+                throw new Error('Missing user credentials');
+            }
+
+            console.log(`🌐 Calling feature-permissions API for user: ${userId}`);
+
+            const response = await fetch(`${API_BASE_URL}/api/service_permission/permission-check/feature-permissions/?user_id=${userId}`, {
+                method: 'GET',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${accessToken}`,
+                },
+            });
+
+            if (!response.ok) {
+                throw new Error(`Feature permissions API failed: ${response.status}`);
+            }
+
+            const data = await response.json();
+            const featurePermissions = data.feature_permissions || {};
+
+            console.log('📊 Feature permissions response:', featurePermissions);
+
+            // Parse the hierarchical response into a flat permission map
+            const permissionMap = parseFeaturePermissions(featurePermissions);
+
+            console.log('📋 Parsed permission map:', permissionMap);
 
             // Filter menu items based on permissions
             const filtered = filterMenuItemsHierarchical(MENU_ITEMS, permissionMap);
 
             // Log results
             const allowedCount = Object.values(permissionMap).filter(Boolean).length;
-            console.log('✅ Menu permissions loaded:', {
-                totalFeatures: leafMenuKeys.length,
-                allowedFeatures: allowedCount,
-                deniedFeatures: leafMenuKeys.length - allowedCount,
-                filteredMenuItems: filtered.length
-            });
+            const totalCount = Object.keys(permissionMap).length;
 
-            console.log('📊 Permission breakdown:');
-            leafMenuKeys.forEach(key => {
-                console.log(`  ${permissionMap[key] ? '✅' : '❌'} ${key}`);
+            console.log('✅ Menu permissions loaded:', {
+                totalFeatures: totalCount,
+                allowedFeatures: allowedCount,
+                deniedFeatures: totalCount - allowedCount,
+                filteredMenuItems: filtered.length
             });
 
             setMenuPermissions(permissionMap);
             setFilteredMenuItems(filtered);
+            setInitialized(true);
 
         } catch (error) {
             console.error('❌ Failed to load menu permissions:', error);
             setError(error.message);
-            // Fallback: show all menu items if permission check fails
-            setFilteredMenuItems(MENU_ITEMS);
+
+            // Fallback: show no menu items on error (safer approach)
+            setFilteredMenuItems([]);
             setMenuPermissions({});
+            setInitialized(true);
+
         } finally {
             setLoading(false);
             loadingRef.current = false;
         }
-    }, []); // ✅ Empty dependencies - checkPermission is stable, other functions are pure
+    }, [getUserId, parseFeaturePermissions, filterMenuItemsHierarchical]);
+
+    // ✅ LOAD ONLY ONCE ON MOUNT
+    useEffect(() => {
+        if (!initialized && !loadingRef.current) {
+            loadMenuPermissions();
+        }
+    }, []); // ✅ Empty dependency array - only run once
 
     const hasMenuPermission = useCallback((menuKey) => {
         return menuPermissions[menuKey] || false;
     }, [menuPermissions]);
 
-    const getFilteredMenuItems = useCallback(() => {
-        return filteredMenuItems;
-    }, [filteredMenuItems]);
-
     const refreshMenuPermissions = useCallback(() => {
         console.log('🔄 Refreshing menu permissions...');
+        setInitialized(false);
         loadMenuPermissions();
     }, [loadMenuPermissions]);
 
-    // Get menu statistics for debugging
     const getMenuStats = useCallback(() => {
-        const leafKeys = getLeafMenuKeys(MENU_ITEMS);
-        const allowedKeys = leafKeys.filter(key => menuPermissions[key]);
-        const deniedKeys = leafKeys.filter(key => !menuPermissions[key]);
+        const totalFeatures = Object.keys(menuPermissions).length;
+        const allowedFeatures = Object.values(menuPermissions).filter(Boolean).length;
+        const deniedFeatures = totalFeatures - allowedFeatures;
 
         return {
-            totalFeatures: leafKeys.length,
-            allowedFeatures: allowedKeys.length,
-            deniedFeatures: deniedKeys.length,
-            allowedKeys,
-            deniedKeys,
-            permissionRate: Math.round((allowedKeys.length / leafKeys.length) * 100)
+            totalFeatures,
+            allowedFeatures,
+            deniedFeatures,
+            permissionRate: totalFeatures > 0 ? Math.round((allowedFeatures / totalFeatures) * 100) : 0
         };
     }, [menuPermissions]);
-
-    // ✅ FIXED: Load permissions on mount only, no dependency on functions
-    useEffect(() => {
-        let mounted = true;
-
-        const initializeMenuPermissions = async () => {
-            if (mounted) {
-                await loadMenuPermissions();
-            }
-        };
-
-        initializeMenuPermissions();
-
-        return () => {
-            mounted = false;
-            loadingRef.current = false;
-        };
-    }, []); // ✅ Empty dependency array - only run once on mount
 
     return {
         loading,
@@ -191,8 +236,8 @@ export const useMenuPermissions = () => {
         menuPermissions,
         filteredMenuItems,
         hasMenuPermission,
-        getFilteredMenuItems,
         refreshMenuPermissions,
-        getMenuStats
+        getMenuStats,
+        initialized
     };
 };
