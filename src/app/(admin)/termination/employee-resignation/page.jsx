@@ -9,13 +9,12 @@ const EmployeeResignationPage = () => {
     const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || 'http://127.0.0.1:8000';
     const API_TOKEN = localStorage.getItem('access_token') || '';
     const CURRENT_USER = JSON.parse(localStorage.getItem('user') || '{}');
-    const IS_AUTHENTICATED = !!API_TOKEN;
 
     // States
     const [resignations, setResignations] = useState([]);
-    const [currentEmployee, setCurrentEmployee] = useState(null);
     const [loading, setLoading] = useState(true);
     const [submitLoading, setSubmitLoading] = useState(false);
+    const [viewLoading, setViewLoading] = useState(false);
 
     // Modal states
     const [showCreateModal, setShowCreateModal] = useState(false);
@@ -25,7 +24,7 @@ const EmployeeResignationPage = () => {
 
     // Form states
     const [formData, setFormData] = useState({
-        employee: IS_AUTHENTICATED ? (CURRENT_USER.employee_id || '') : '',
+        employee: CURRENT_USER.employee_id || '',
         resignation_reason: '',
         reason_details: '',
         notice_period_type: 'standard',
@@ -42,7 +41,6 @@ const EmployeeResignationPage = () => {
     // Filter states
     const [searchTerm, setSearchTerm] = useState('');
     const [statusFilter, setStatusFilter] = useState('');
-    const [reasonFilter, setReasonFilter] = useState('');
     const [currentPage, setCurrentPage] = useState(1);
     const [itemsPerPage] = useState(10);
 
@@ -109,36 +107,14 @@ const EmployeeResignationPage = () => {
         }
     };
 
+    const getReasonLabel = (reason) => {
+        const reasonObj = RESIGNATION_REASONS.find(r => r.value === reason);
+        return reasonObj ? reasonObj.label : reason;
+    };
+
     // API Functions
-    const fetchCurrentEmployee = useCallback(async () => {
-        if (!IS_AUTHENTICATED || !CURRENT_USER.employee_id) return null;
-        
-        try {
-            const response = await fetch(`${API_BASE_URL}/api/employee/employees/${CURRENT_USER.employee_id}/detail/`, {
-                headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
-                    'Content-Type': 'application/json',
-                },
-            });
-
-            if (response.ok) {
-                const data = await response.json();
-                const employee = data.data || data;
-                setCurrentEmployee(employee);
-                return employee;
-            } else if (response.status === 404) {
-                console.warn(`Employee ${CURRENT_USER.employee_id} not found`);
-                return null;
-            }
-        } catch (error) {
-            console.error('Error fetching current employee:', error);
-        }
-        return null;
-    }, [API_BASE_URL, API_TOKEN, IS_AUTHENTICATED, CURRENT_USER.employee_id]);
-
     const fetchResignations = useCallback(async () => {
         try {
-            // Always use the regular endpoint - this will show only current user's requests
             const response = await fetch(`${API_BASE_URL}/api/employee/employee-resignations/all-resignation-requests/`, {
                 headers: {
                     'Authorization': `Bearer ${API_TOKEN}`,
@@ -148,10 +124,8 @@ const EmployeeResignationPage = () => {
 
             if (response.ok) {
                 const data = await response.json();
-                
                 if (data.success) {
-                    const resignations = data.data || [];
-                    setResignations(resignations);
+                    setResignations(data.data || []);
                 } else {
                     throw new Error(data.message || 'Failed to fetch resignations');
                 }
@@ -164,60 +138,49 @@ const EmployeeResignationPage = () => {
         }
     }, [API_BASE_URL, API_TOKEN, showAlert]);
 
-    const fetchInitialData = useCallback(async () => {
+    const fetchIndividualResignation = useCallback(async (id) => {
         try {
-            setLoading(true);
-            
-            const promises = [];
-            
-            // Fetch current employee if authenticated
-            if (IS_AUTHENTICATED) {
-                promises.push(fetchCurrentEmployee());
+            const response = await fetch(`${API_BASE_URL}/api/employee/employee-resignations/${id}/detail/`, {
+                headers: {
+                    'Authorization': `Bearer ${API_TOKEN}`,
+                    'Content-Type': 'application/json',
+                },
+            });
+
+            if (response.ok) {
+                const data = await response.json();
+                if (data.success) {
+                    return data.data;
+                } else {
+                    throw new Error(data.message || 'Failed to fetch resignation details');
+                }
+            } else {
+                throw new Error('Failed to fetch resignation details');
             }
-            
-            // Fetch resignations (only current user's requests)
-            promises.push(fetchResignations());
-            
-            await Promise.all(promises);
-            
         } catch (error) {
-            console.error('Error fetching initial data:', error);
-            showAlert('Failed to load data', 'danger');
-        } finally {
-            setLoading(false);
+            console.error('Error fetching individual resignation:', error);
+            showAlert(error.message || 'Failed to fetch resignation details', 'danger');
+            return null;
         }
-    }, [IS_AUTHENTICATED, fetchCurrentEmployee, fetchResignations, showAlert]);
+    }, [API_BASE_URL, API_TOKEN, showAlert]);
 
-    // Effects - Run initial data fetch only once
     useEffect(() => {
-        fetchInitialData();
-    }, []); // Empty dependency array to run only once
-
-    // Separate effect for setting employee field when current employee loads
-    useEffect(() => {
-        if (IS_AUTHENTICATED && currentEmployee && currentEmployee.employee_id) {
-            setFormData(prev => ({
-                ...prev,
-                employee: currentEmployee.employee_id
-            }));
-        }
-    }, [IS_AUTHENTICATED, currentEmployee]);
-
-    // Refresh function for after CRUD operations
-    const refreshResignations = useCallback(async () => {
-        try {
+        const loadData = async () => {
+            setLoading(true);
             await fetchResignations();
-        } catch (error) {
-            console.error('Error refreshing resignations:', error);
-        }
+            setLoading(false);
+        };
+        loadData();
+    }, [fetchResignations]);
+
+    const refreshResignations = useCallback(async () => {
+        await fetchResignations();
     }, [fetchResignations]);
 
     // Form Functions
     const resetForm = () => {
-        const employeeId = IS_AUTHENTICATED ? (currentEmployee?.employee_id || CURRENT_USER.employee_id || '') : '';
-        
         setFormData({
-            employee: employeeId,
+            employee: CURRENT_USER.employee_id || '',
             resignation_reason: '',
             reason_details: '',
             notice_period_type: 'standard',
@@ -235,15 +198,15 @@ const EmployeeResignationPage = () => {
     const validateForm = () => {
         const errors = {};
         
-        // For employee page, employee info should always be available
-        if (IS_AUTHENTICATED && !formData.employee && !CURRENT_USER.employee_id && !currentEmployee?.employee_id) {
-            errors.employee = 'Employee information not found. Please contact support.';
+        if (!formData.employee) {
+            errors.employee = 'Employee information is required';
         }
-        
-        if (!formData.resignation_reason) errors.resignation_reason = 'Resignation reason is required';
-        if (formData.standard_notice_period_days < 0) errors.standard_notice_period_days = 'Notice period cannot be negative';
-        
-        // Validate payment in lieu requirement
+        if (!formData.resignation_reason) {
+            errors.resignation_reason = 'Resignation reason is required';
+        }
+        if (formData.standard_notice_period_days < 0) {
+            errors.standard_notice_period_days = 'Notice period cannot be negative';
+        }
         if (formData.notice_period_type === 'payment_in_lieu' && !formData.payment_in_lieu_amount) {
             errors.payment_in_lieu_amount = 'Payment amount is required for payment in lieu notice type';
         }
@@ -256,19 +219,17 @@ const EmployeeResignationPage = () => {
         const { name, value, type } = e.target;
         let processedValue = value;
         
-        // Handle numeric fields - convert empty strings to null for API
         if (type === 'number' && value === '') {
             processedValue = '';
         } else if (type === 'number') {
             processedValue = parseFloat(value) || 0;
         }
         
-        setFormData({
-            ...formData,
+        setFormData(prev => ({
+            ...prev,
             [name]: processedValue
-        });
+        }));
 
-        // Clear payment amount when notice type changes from payment_in_lieu
         if (name === 'notice_period_type' && value !== 'payment_in_lieu') {
             setFormData(prev => ({ ...prev, [name]: processedValue, payment_in_lieu_amount: '' }));
         }
@@ -278,20 +239,12 @@ const EmployeeResignationPage = () => {
         }
     };
 
-    // Prepare data for API submission
     const prepareFormData = (data) => {
         const prepared = { ...data };
         
-        // Ensure employee is set for authenticated users
-        if (IS_AUTHENTICATED && CURRENT_USER.employee_id) {
-            prepared.employee = CURRENT_USER.employee_id;
-        }
-        
-        // Convert empty strings to null for optional numeric fields
+        // Convert empty strings to null for optional fields
         if (prepared.actual_notice_period_days === '') prepared.actual_notice_period_days = null;
         if (prepared.payment_in_lieu_amount === '') prepared.payment_in_lieu_amount = null;
-        
-        // Convert empty strings to null for optional text fields
         if (prepared.reason_details === '') prepared.reason_details = null;
         if (prepared.employee_comments === '') prepared.employee_comments = null;
         if (prepared.notice_period_start_date === '') prepared.notice_period_start_date = null;
@@ -324,7 +277,6 @@ const EmployeeResignationPage = () => {
                 await refreshResignations();
                 showAlert(responseData.message || 'Resignation request created successfully!', 'success');
             } else {
-                // Handle validation errors
                 if (responseData.errors) {
                     setFormErrors(responseData.errors);
                     showAlert('Please check the form for validation errors', 'danger');
@@ -419,53 +371,41 @@ const EmployeeResignationPage = () => {
         setShowEditModal(true);
     };
 
-    const handleViewClick = (resignation) => {
-        setSelectedResignation(resignation);
+    const handleViewClick = async (resignation) => {
+        setViewLoading(true);
         setShowViewModal(true);
+        const detailedResignation = await fetchIndividualResignation(resignation.id);
+        if (detailedResignation) {
+            setSelectedResignation(detailedResignation);
+        }
+        setViewLoading(false);
     };
 
-    // Filtering (client-side filtering for search, status, and reason)
+    // Check if user can create new resignation (only one active request allowed)
+    const canCreateResignation = () => {
+        return !resignations.some(r => 
+            ['initiated', 'pending_approval'].includes(r.status)
+        );
+    };
+
+    // Filtering
     const filteredResignations = useMemo(() => {
-        // Backend already filters to show only current user's requests
         return resignations.filter(resignation => {
             const matchesSearch = searchTerm === '' ||
                 (resignation.employee_name || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
                 (resignation.employee || '').toLowerCase().includes(searchTerm.toLowerCase());
 
             const matchesStatus = statusFilter === '' || resignation.status === statusFilter;
-            const matchesReason = reasonFilter === '' || resignation.resignation_reason === reasonFilter;
 
-            return matchesSearch && matchesStatus && matchesReason;
+            return matchesSearch && matchesStatus;
         });
-    }, [resignations, searchTerm, statusFilter, reasonFilter]);
+    }, [resignations, searchTerm, statusFilter]);
 
     // Pagination
     const totalPages = Math.ceil(filteredResignations.length / itemsPerPage);
     const startIndex = (currentPage - 1) * itemsPerPage;
     const endIndex = startIndex + itemsPerPage;
     const currentResignations = filteredResignations.slice(startIndex, endIndex);
-
-    // Get helper functions
-    const getEmployeeName = (employeeId) => {
-        if (IS_AUTHENTICATED && currentEmployee) {
-            return `${currentEmployee.employee_first_name || ''} ${currentEmployee.employee_last_name || ''}`.trim();
-        }
-        return employeeId;
-    };
-
-    const getReasonLabel = (reason) => {
-        const reasonObj = RESIGNATION_REASONS.find(r => r.value === reason);
-        return reasonObj ? reasonObj.label : reason;
-    };
-
-    // Check if user can create new resignation
-    const canCreateResignation = () => {
-        // Users can only create if they don't have pending requests
-        return !resignations.some(r => 
-            r.employee === CURRENT_USER.employee_id && 
-            ['initiated', 'pending_approval'].includes(r.status)
-        );
-    };
 
     if (loading) {
         return (
@@ -493,7 +433,6 @@ const EmployeeResignationPage = () => {
         <>
             <PageTitle subName="Employee Management" title="My Resignation Requests" />
 
-            {/* Alert */}
             {alert.show && (
                 <Row>
                     <Col xl={12}>
@@ -520,7 +459,7 @@ const EmployeeResignationPage = () => {
                                         disabled={!canCreateResignation()}
                                     >
                                         <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
-                                        Submit Resignation
+                                        Create Resignation
                                     </Button>
                                     <Badge bg="info" className="fs-12">
                                         Total: {resignations.length}
@@ -528,9 +467,8 @@ const EmployeeResignationPage = () => {
                                 </div>
                             </div>
 
-                            {/* Filters */}
                             <Row className="g-3">
-                                <Col md={4}>
+                                <Col md={6}>
                                     <InputGroup>
                                         <InputGroup.Text>
                                             <IconifyIcon icon="solar:magnifer-broken" />
@@ -543,19 +481,11 @@ const EmployeeResignationPage = () => {
                                         />
                                     </InputGroup>
                                 </Col>
-                                <Col md={3}>
+                                <Col md={4}>
                                     <Form.Select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>
                                         <option value="">All Status</option>
                                         {STATUS_CHOICES.map(status => (
                                             <option key={status.value} value={status.value}>{status.label}</option>
-                                        ))}
-                                    </Form.Select>
-                                </Col>
-                                <Col md={3}>
-                                    <Form.Select value={reasonFilter} onChange={(e) => setReasonFilter(e.target.value)}>
-                                        <option value="">All Reasons</option>
-                                        {RESIGNATION_REASONS.map(reason => (
-                                            <option key={reason.value} value={reason.value}>{reason.label}</option>
                                         ))}
                                     </Form.Select>
                                 </Col>
@@ -566,7 +496,6 @@ const EmployeeResignationPage = () => {
                                         onClick={() => {
                                             setSearchTerm('');
                                             setStatusFilter('');
-                                            setReasonFilter('');
                                         }}
                                     >
                                         Clear
@@ -590,7 +519,6 @@ const EmployeeResignationPage = () => {
                                         <Button variant="outline-primary" onClick={() => {
                                             setSearchTerm('');
                                             setStatusFilter('');
-                                            setReasonFilter('');
                                         }}>
                                             Clear Filters
                                         </Button>
@@ -607,11 +535,10 @@ const EmployeeResignationPage = () => {
                                         <thead className="bg-light-subtle">
                                             <tr>
                                                 <th style={{ width: '50px' }}>#</th>
-                                                <th>Employee</th>
+                                                <th>Employee ID</th>
                                                 <th>Reason</th>
                                                 <th>Status</th>
                                                 <th>Submission Date</th>
-                                                <th>Last Working Day</th>
                                                 <th>Notice Period</th>
                                                 <th style={{ width: '120px' }}>Actions</th>
                                             </tr>
@@ -625,14 +552,9 @@ const EmployeeResignationPage = () => {
                                                             <div className="avatar-sm bg-primary bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center">
                                                                 <IconifyIcon icon="solar:user-broken" className="text-primary fs-18" />
                                                             </div>
-                                                            <div>
-                                                                <span className="text-dark fw-medium fs-15">
-                                                                    {resignation.employee_name || getEmployeeName(resignation.employee)}
-                                                                </span>
-                                                                <div className="small text-muted">
-                                                                    ID: {resignation.employee}
-                                                                </div>
-                                                            </div>
+                                                            <span className="text-dark fw-medium fs-15">
+                                                                {resignation.employee}
+                                                            </span>
                                                         </div>
                                                     </td>
                                                     <td>
@@ -642,14 +564,13 @@ const EmployeeResignationPage = () => {
                                                     </td>
                                                     <td>
                                                         <Badge bg={getStatusBadge(resignation.status)} className="fs-12">
-                                                            {resignation.status_display || resignation.status}
+                                                            {resignation.status}
                                                         </Badge>
                                                     </td>
                                                     <td>{formatDate(resignation.submission_date)}</td>
-                                                    <td>{formatDate(resignation.last_working_day)}</td>
                                                     <td>
                                                         <small className="text-muted">
-                                                            {resignation.notice_period_type_display || resignation.notice_period_type}
+                                                            {resignation.notice_period_type} ({resignation.standard_notice_period_days} days)
                                                         </small>
                                                     </td>
                                                     <td>
@@ -690,7 +611,6 @@ const EmployeeResignationPage = () => {
                             )}
                         </CardBody>
 
-                        {/* Pagination */}
                         {totalPages > 1 && (
                             <CardFooter>
                                 <div className="d-flex justify-content-between align-items-center">
@@ -752,27 +672,13 @@ const EmployeeResignationPage = () => {
                 <Modal.Header closeButton>
                     <Modal.Title>
                         <IconifyIcon icon="solar:add-circle-broken" className="me-2" />
-                        Submit My Resignation Request
+                        Submit Resignation Request
                     </Modal.Title>
                 </Modal.Header>
                 <Modal.Body>
                     <Form>
                         <Row>
-                            {IS_AUTHENTICATED && currentEmployee && (
-                                <Col md={6}>
-                                    <Form.Group className="mb-3">
-                                        <Form.Label>Employee</Form.Label>
-                                        <Form.Control
-                                            type="text"
-                                            value={`${currentEmployee.employee_first_name || ''} ${currentEmployee.employee_last_name || ''}`.trim()}
-                                            disabled
-                                            className="bg-light"
-                                        />
-                                        <Form.Text className="text-muted">Your employee information</Form.Text>
-                                    </Form.Group>
-                                </Col>
-                            )}
-                            <Col md={currentEmployee ? 6 : 12}>
+                            <Col md={6}>
                                 <Form.Group className="mb-3">
                                     <Form.Label>Resignation Reason <span className="text-danger">*</span></Form.Label>
                                     <Form.Select
@@ -876,9 +782,6 @@ const EmployeeResignationPage = () => {
                                         disabled={formData.notice_period_type !== 'payment_in_lieu'}
                                     />
                                     <Form.Control.Feedback type="invalid">{formErrors.payment_in_lieu_amount}</Form.Control.Feedback>
-                                    {formData.notice_period_type === 'payment_in_lieu' && (
-                                        <Form.Text className="text-info">Required for payment in lieu notice type</Form.Text>
-                                    )}
                                 </Form.Group>
                             </Col>
                         </Row>
@@ -939,10 +842,10 @@ const EmployeeResignationPage = () => {
                         <Row>
                             <Col md={6}>
                                 <Form.Group className="mb-3">
-                                    <Form.Label>Employee</Form.Label>
+                                    <Form.Label>Employee ID</Form.Label>
                                     <Form.Control
                                         type="text"
-                                        value={getEmployeeName(formData.employee)}
+                                        value={formData.employee}
                                         disabled
                                         className="bg-light"
                                     />
@@ -1053,9 +956,6 @@ const EmployeeResignationPage = () => {
                                         disabled={formData.notice_period_type !== 'payment_in_lieu'}
                                     />
                                     <Form.Control.Feedback type="invalid">{formErrors.payment_in_lieu_amount}</Form.Control.Feedback>
-                                    {formData.notice_period_type === 'payment_in_lieu' && (
-                                        <Form.Text className="text-info">Required for payment in lieu notice type</Form.Text>
-                                    )}
                                 </Form.Group>
                             </Col>
                         </Row>
@@ -1104,7 +1004,11 @@ const EmployeeResignationPage = () => {
             </Modal>
 
             {/* View Modal */}
-            <Modal show={showViewModal} onHide={() => setShowViewModal(false)} size="lg" centered>
+            <Modal show={showViewModal} onHide={() => {
+                setShowViewModal(false);
+                setSelectedResignation(null);
+                setViewLoading(false);
+            }} size="lg" centered>
                 <Modal.Header closeButton>
                     <Modal.Title>
                         <IconifyIcon icon="solar:eye-broken" className="me-2" />
@@ -1112,13 +1016,20 @@ const EmployeeResignationPage = () => {
                     </Modal.Title>
                 </Modal.Header>
                 <Modal.Body>
-                    {selectedResignation && (
+                    {viewLoading ? (
+                        <div className="text-center py-5">
+                            <div className="spinner-border text-primary" role="status">
+                                <span className="visually-hidden">Loading...</span>
+                            </div>
+                            <p className="mt-2 text-muted">Loading resignation details...</p>
+                        </div>
+                    ) : selectedResignation ? (
                         <div>
                             <div className="text-center mb-4">
                                 <div className="avatar-xl bg-primary bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center mx-auto mb-3">
                                     <IconifyIcon icon="solar:document-text-broken" className="text-primary fs-48" />
                                 </div>
-                                <h4 className="mb-1">{selectedResignation.employee_name || getEmployeeName(selectedResignation.employee)}</h4>
+                                <h4 className="mb-1">{selectedResignation.employee}</h4>
                                 <p className="text-muted mb-0">Resignation Request</p>
                             </div>
 
@@ -1134,7 +1045,7 @@ const EmployeeResignationPage = () => {
                                         <label className="form-label fw-semibold">Status</label>
                                         <p className="mb-0">
                                             <Badge bg={getStatusBadge(selectedResignation.status)}>
-                                                {selectedResignation.status_display || selectedResignation.status}
+                                                {selectedResignation.status}
                                             </Badge>
                                         </p>
                                     </div>
@@ -1160,13 +1071,13 @@ const EmployeeResignationPage = () => {
                                 <Col md={6}>
                                     <div className="mb-3">
                                         <label className="form-label fw-semibold">Notice Period Type</label>
-                                        <p className="text-muted mb-0">{selectedResignation.notice_period_type_display || selectedResignation.notice_period_type}</p>
+                                        <p className="text-muted mb-0">{selectedResignation.notice_period_type}</p>
                                     </div>
                                 </Col>
                                 <Col md={6}>
                                     <div className="mb-3">
-                                        <label className="form-label fw-semibold">Last Working Day</label>
-                                        <p className="text-muted mb-0">{formatDate(selectedResignation.last_working_day)}</p>
+                                        <label className="form-label fw-semibold">Notice Period (Days)</label>
+                                        <p className="text-muted mb-0">{selectedResignation.standard_notice_period_days}</p>
                                     </div>
                                 </Col>
                             </Row>
@@ -1185,21 +1096,32 @@ const EmployeeResignationPage = () => {
                                 </div>
                             )}
                         </div>
+                    ) : (
+                        <div className="text-center py-5">
+                            <p className="text-muted">No resignation details available</p>
+                        </div>
                     )}
                 </Modal.Body>
                 <Modal.Footer>
-                    <Button variant="secondary" onClick={() => setShowViewModal(false)}>Close</Button>
-                    <Button
-                        variant="primary"
-                        onClick={() => {
-                            setShowViewModal(false);
-                            handleEditClick(selectedResignation);
-                        }}
-                        disabled={['completed', 'cancelled', 'approved'].includes(selectedResignation?.status)}
-                    >
-                        <IconifyIcon icon="solar:pen-2-broken" className="me-1" />
-                        Edit
-                    </Button>
+                    <Button variant="secondary" onClick={() => {
+                        setShowViewModal(false);
+                        setSelectedResignation(null);
+                        setViewLoading(false);
+                    }}>Close</Button>
+                    {!viewLoading && selectedResignation && (
+                        <Button
+                            variant="primary"
+                            onClick={() => {
+                                setShowViewModal(false);
+                                setViewLoading(false);
+                                handleEditClick(selectedResignation);
+                            }}
+                            disabled={['completed', 'cancelled', 'approved'].includes(selectedResignation?.status)}
+                        >
+                            <IconifyIcon icon="solar:pen-2-broken" className="me-1" />
+                            Edit
+                        </Button>
+                    )}
                 </Modal.Footer>
             </Modal>
         </>
