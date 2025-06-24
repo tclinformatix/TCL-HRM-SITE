@@ -2,16 +2,36 @@
 
 import PageTitle from '@/components/PageTitle';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import Link from 'next/link';
 import {
     Button, Card, CardBody, CardFooter, CardHeader, CardTitle, Col, Row, Form,
     InputGroup, Alert, Badge, Table, Spinner, Modal
 } from 'react-bootstrap';
 import { useState, useEffect, useMemo, useCallback } from 'react';
+import { usePagePermissions } from '@/hooks/usePermissions';
+import PageAccessGuard from '@/components/PageAccessGuard';
 
 const ManualAttendancePage = () => {
     const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || 'http://127.0.0.1:8000';
     const API_TOKEN = localStorage.getItem('access_token') || '';
+
+    // ✅ PERMISSIONS: Hook for manual-attendance permissions
+    const {
+        permissions,
+        loading: permissionsLoading,
+        hasPermission,
+        hasAnyPermission,
+        isSuperUser
+    } = usePagePermissions('manual-attendance', ['view', 'create', 'update']);
+
+    // ✅ PERMISSIONS: UI permissions object
+    const uiPermissions = useMemo(() => ({
+        canView: hasPermission('view'),
+        canCreate: hasPermission('create'),
+        canUpdate: hasPermission('update'),
+        canManage: hasAnyPermission(['create', 'update']),
+        isReadOnly: hasPermission('view') && !hasAnyPermission(['create', 'update']),
+        isSuperUser: isSuperUser
+    }), [permissions, isSuperUser]);
 
     // State Management
     const [companies, setCompanies] = useState([]);
@@ -264,6 +284,15 @@ const ManualAttendancePage = () => {
     }, [selectedCompany, selectedLocation, selectedDate, selectedDepartment, departments, API_BASE_URL, API_TOKEN]);
 
     const createManualAttendance = async () => {
+        // ✅ PERMISSIONS: Check permissions based on operation mode
+        const hasAnyExistingRecords = attendanceData.some(emp => emp.existing_record);
+        const requiredPermission = hasAnyExistingRecords ? 'update' : 'create';
+
+        if (!uiPermissions[requiredPermission === 'create' ? 'canCreate' : 'canUpdate']) {
+            showAlert(`You do not have permission to ${requiredPermission} attendance records`, 'warning');
+            return;
+        }
+
         if (!selectedCompany || !selectedLocation || !selectedDate) {
             showAlert('Please select company, location and date', 'warning');
             return;
@@ -425,8 +454,13 @@ const ManualAttendancePage = () => {
         setHasChanges(false);
     }, [originalData]);
 
-    // UPDATED: Handle status cycle click with new status order
+    // ✅ PERMISSIONS: Handle status cycle click with permission check
     const handleStatusCycle = useCallback((employeeId) => {
+        if (!uiPermissions.canManage) {
+            showAlert('You do not have permission to modify attendance records', 'warning');
+            return;
+        }
+
         setAttendanceData(prev => {
             const updated = prev.map(emp => {
                 if (emp.employee_id === employeeId) {
@@ -443,10 +477,15 @@ const ManualAttendancePage = () => {
             setHasChanges(true);
             return updated;
         });
-    }, [statusCycle]);
+    }, [statusCycle, uiPermissions.canManage]);
 
-    // Handle other attendance field updates
+    // ✅ PERMISSIONS: Handle other attendance field updates with permission check
     const handleAttendanceUpdate = (employeeId, field, value) => {
+        if (!uiPermissions.canManage) {
+            showAlert('You do not have permission to modify attendance records', 'warning');
+            return;
+        }
+
         setAttendanceData(prev => {
             const updated = prev.map(emp => {
                 if (emp.employee_id === employeeId) {
@@ -478,20 +517,25 @@ const ManualAttendancePage = () => {
         });
     };
 
-    // NEW: Handle notes view modal (matching attendance records UI)
+    // Handle notes view modal
     const handleNotesView = useCallback((notes) => {
         setSelectedNotes(notes || 'No notes available');
         setShowNotesModal(true);
     }, []);
 
-    // NEW: Handle notes edit modal
+    // ✅ PERMISSIONS: Handle notes edit modal with permission check
     const handleNotesEdit = useCallback((employeeId, currentNotes) => {
+        if (!uiPermissions.canManage) {
+            showAlert('You do not have permission to modify attendance records', 'warning');
+            return;
+        }
+
         setEditingEmployeeId(employeeId);
         setEditingNotes(currentNotes || '');
         setShowEditNotesModal(true);
-    }, []);
+    }, [uiPermissions.canManage]);
 
-    // NEW: Handle notes save
+    // Handle notes save
     const handleNotesSave = useCallback(() => {
         if (editingEmployeeId) {
             handleAttendanceUpdate(editingEmployeeId, 'notes', editingNotes);
@@ -501,7 +545,7 @@ const ManualAttendancePage = () => {
         setEditingNotes('');
     }, [editingEmployeeId, editingNotes, handleAttendanceUpdate]);
 
-    // NEW: Handle notes cancel
+    // Handle notes cancel
     const handleNotesCancel = useCallback(() => {
         setShowEditNotesModal(false);
         setEditingEmployeeId(null);
@@ -514,10 +558,16 @@ const ManualAttendancePage = () => {
         setTimeout(() => setAlert({ show: false, message: '', type: '' }), 5000);
     }, []);
 
-    // Initialize data loading
+    // ✅ PERMISSIONS: Modified initial data loading with permission check
     useEffect(() => {
-        fetchInitialData();
-    }, []);
+        if (!permissionsLoading && uiPermissions.canView) {
+            console.log('✅ User has view permission, loading initial data...');
+            fetchInitialData();
+        } else if (!permissionsLoading && !uiPermissions.canView) {
+            console.log('❌ User does not have view permission, skipping data load');
+            setLoading(false);
+        }
+    }, [permissionsLoading, uiPermissions.canView]);
 
     // Company change handler
     useEffect(() => {
@@ -556,9 +606,9 @@ const ManualAttendancePage = () => {
         }
     }, [selectedLocation]);
 
-    // Load employees and attendance data when all required filters are selected
+    // ✅ PERMISSIONS: Load employees and attendance data when all required filters are selected
     useEffect(() => {
-        if (selectedCompany && selectedLocation && selectedDate && !hasChanges) {
+        if (selectedCompany && selectedLocation && selectedDate && !hasChanges && uiPermissions.canView) {
             fetchEmployeesWithAttendance();
         } else if (!selectedCompany || !selectedLocation || !selectedDate) {
             // Clear data when required filters are not selected
@@ -566,9 +616,9 @@ const ManualAttendancePage = () => {
             setOriginalData([]);
             setHasChanges(false);
         }
-    }, [selectedCompany, selectedLocation, selectedDepartment, selectedDate, hasChanges, fetchEmployeesWithAttendance]);
+    }, [selectedCompany, selectedLocation, selectedDepartment, selectedDate, hasChanges, fetchEmployeesWithAttendance, uiPermissions.canView]);
 
-    // UPDATED: Filter and search employees - NO PAGINATION
+    // Filter and search employees - NO PAGINATION
     const allFilteredRecords = useMemo(() => {
         let filtered = attendanceData;
 
@@ -606,6 +656,29 @@ const ManualAttendancePage = () => {
     const hasAnyExistingRecords = attendanceData.some(emp => emp.existing_record);
     const operationMode = hasAnyExistingRecords ? 'update' : 'create';
 
+    // ✅ PERMISSIONS: Permission loading check
+    if (permissionsLoading) {
+        return (
+            <>
+                <PageTitle subName="Attendance Management" title="Manual Attendance" />
+                <Row>
+                    <Col xl={12}>
+                        <Card>
+                            <CardBody className="text-center py-5">
+                                <div className="d-flex justify-content-center align-items-center">
+                                    <div className="spinner-border text-primary" role="status">
+                                        <span className="visually-hidden">Loading...</span>
+                                    </div>
+                                    <span className="ms-2">Checking permissions...</span>
+                                </div>
+                            </CardBody>
+                        </Card>
+                    </Col>
+                </Row>
+            </>
+        );
+    }
+
     if (loading) {
         return (
             <>
@@ -630,518 +703,557 @@ const ManualAttendancePage = () => {
     }
 
     return (
-        <>
-            <PageTitle subName="Attendance Management" title="Manual Attendance" />
+        // ✅ PERMISSIONS: PageAccessGuard wrapper
+        <PageAccessGuard featureName="manual-attendance" requiredAction="view">
+            <>
+                <PageTitle subName="Attendance Management" title="Manual Attendance" />
 
-            {/* Alert */}
-            {alert.show && (
+                {/* Alert */}
+                {alert.show && (
+                    <Row>
+                        <Col xl={12}>
+                            <Alert variant={alert.type} dismissible onClose={() => setAlert({ show: false, message: '', type: '' })}>
+                                {alert.message}
+                            </Alert>
+                        </Col>
+                    </Row>
+                )}
+
+                {/* Main Content with sticky footer */}
                 <Row>
                     <Col xl={12}>
-                        <Alert variant={alert.type} dismissible onClose={() => setAlert({ show: false, message: '', type: '' })}>
-                            {alert.message}
-                        </Alert>
+                        <Card style={{ position: 'relative', minHeight: '70vh' }}>
+                            <CardHeader className="border-bottom">
+                                <div className="d-flex justify-content-between align-items-center mb-3">
+                                    <CardTitle as={'h4'} className="mb-0">
+                                        Manual Attendance Management
+                                        {hasChanges && (
+                                            <Badge bg="warning" className="ms-2">
+                                                <IconifyIcon icon="solar:pen-2-broken" className="me-1" />
+                                                Changes Pending
+                                            </Badge>
+                                        )}
+                                        {hasAnyExistingRecords && (
+                                            <Badge bg="info" className="ms-2">
+                                                Update Mode
+                                            </Badge>
+                                        )}
+                                        {/* ✅ PERMISSIONS: Read-only indicator */}
+                                        {uiPermissions.isReadOnly && (
+                                            <Badge bg="secondary" className="ms-2">
+                                                Read Only
+                                            </Badge>
+                                        )}
+                                    </CardTitle>
+                                </div>
+
+                                {/* Filters */}
+                                <Row className="g-3">
+                                    <Col md={2}>
+                                        <Form.Group>
+                                            <Form.Label className="small">Date <span className="text-danger">*</span></Form.Label>
+                                            <Form.Control
+                                                type="date"
+                                                value={selectedDate}
+                                                onChange={(e) => setSelectedDate(e.target.value)}
+                                                max={new Date().toISOString().split('T')[0]}
+                                                disabled={hasChanges || uiPermissions.isReadOnly}
+                                            />
+                                            {hasAnyExistingRecords && (
+                                                <small className="text-info">
+                                                    <IconifyIcon icon="solar:pen-2-broken" className="me-1" />
+                                                    Update mode: Modifying existing records
+                                                </small>
+                                            )}
+                                        </Form.Group>
+                                    </Col>
+                                    <Col md={2}>
+                                        <Form.Group>
+                                            <Form.Label className="small">Company <span className="text-danger">*</span></Form.Label>
+                                            <Form.Select
+                                                value={selectedCompany}
+                                                onChange={(e) => setSelectedCompany(e.target.value)}
+                                                disabled={hasChanges || uiPermissions.isReadOnly}
+                                            >
+                                                <option value="">Select Company</option>
+                                                {companies.map(company => (
+                                                    <option key={company.id} value={company.id}>
+                                                        {company.name}
+                                                    </option>
+                                                ))}
+                                            </Form.Select>
+                                        </Form.Group>
+                                    </Col>
+                                    <Col md={2}>
+                                        <Form.Group>
+                                            <Form.Label className="small">Location <span className="text-danger">*</span></Form.Label>
+                                            <Form.Select
+                                                value={selectedLocation}
+                                                onChange={(e) => setSelectedLocation(e.target.value)}
+                                                disabled={!selectedCompany || hasChanges || uiPermissions.isReadOnly}
+                                            >
+                                                <option value="">
+                                                    {selectedCompany ? 'Select Location' : 'Select Company First'}
+                                                </option>
+                                                {locations
+                                                    .filter(location => !selectedCompany || location.company.toString() === selectedCompany)
+                                                    .map(location => (
+                                                        <option key={location.id} value={location.id}>
+                                                            {location.name}
+                                                        </option>
+                                                    ))}
+                                            </Form.Select>
+                                            {selectedCompany && !selectedLocation && !hasChanges && !uiPermissions.isReadOnly && (
+                                                <small className="text-primary">
+                                                    <IconifyIcon icon="solar:arrow-up-broken" className="me-1" />
+                                                    Please select a location to continue
+                                                </small>
+                                            )}
+                                        </Form.Group>
+                                    </Col>
+                                    <Col md={2}>
+                                        <Form.Group>
+                                            <Form.Label className="small">Department</Form.Label>
+                                            <Form.Select
+                                                value={selectedDepartment}
+                                                onChange={(e) => setSelectedDepartment(e.target.value)}
+                                                disabled={!selectedCompany || hasChanges || uiPermissions.isReadOnly}
+                                            >
+                                                <option value="">All Departments</option>
+                                                {departments
+                                                    .filter(dept => !selectedCompany || dept.company.toString() === selectedCompany)
+                                                    .map(dept => (
+                                                        <option key={dept.id} value={dept.id}>
+                                                            {dept.name}
+                                                        </option>
+                                                    ))}
+                                            </Form.Select>
+                                        </Form.Group>
+                                    </Col>
+                                    <Col md={4}>
+                                        <Form.Group>
+                                            <Form.Label className="small">Search</Form.Label>
+                                            <InputGroup>
+                                                <InputGroup.Text>
+                                                    <IconifyIcon icon="solar:magnifer-broken" />
+                                                </InputGroup.Text>
+                                                <Form.Control
+                                                    type="text"
+                                                    placeholder="Search by name or employee ID..."
+                                                    value={searchTerm}
+                                                    onChange={(e) => setSearchTerm(e.target.value)}
+                                                />
+                                            </InputGroup>
+                                        </Form.Group>
+                                    </Col>
+                                </Row>
+
+                                {/* Filter Summary */}
+                                {selectedCompany && selectedLocation && (
+                                    <div className="mt-3">
+                                        <small className="text-muted">
+                                            <strong>Selected:</strong> Company: {companies.find(c => c.id.toString() === selectedCompany)?.name || 'Unknown'}
+                                            {' • Location: '}{locations.find(l => l.id.toString() === selectedLocation)?.name || 'Unknown'}
+                                            {selectedDepartment && (
+                                                <span> • Department Filter: {departments.find(d => d.id.toString() === selectedDepartment)?.name || 'Unknown'}</span>
+                                            )}
+                                            {searchTerm && <span> • Search: "{searchTerm}"</span>}
+                                            <span> • Showing {allFilteredRecords.length} employee{allFilteredRecords.length !== 1 ? 's' : ''}</span>
+                                        </small>
+                                        {hasChanges && (
+                                            <div className="mt-2">
+                                                <Alert variant="warning" className="py-2 mb-0">
+                                                    <small>
+                                                        <IconifyIcon icon="solar:danger-broken" className="me-1" />
+                                                        You have unsaved changes. Filters are disabled until you save or cancel your changes.
+                                                    </small>
+                                                </Alert>
+                                            </div>
+                                        )}
+                                        {uiPermissions.isReadOnly && (
+                                            <div className="mt-2">
+                                                <Alert variant="info" className="py-2 mb-0">
+                                                    <small>
+                                                        <IconifyIcon icon="solar:eye-broken" className="me-1" />
+                                                        You have read-only access. You can view data but cannot make changes.
+                                                    </small>
+                                                </Alert>
+                                            </div>
+                                        )}
+                                    </div>
+                                )}
+
+                                {/* Instructions */}
+                                {selectedCompany && selectedLocation && !uiPermissions.isReadOnly && (
+                                    <div className="mt-3">
+                                        <div className="bg-light rounded p-3">
+                                            <h6 className="mb-2">
+                                                <IconifyIcon icon="solar:info-circle-broken" className="me-2" />
+                                                Instructions
+                                            </h6>
+                                            <small className="text-muted">
+                                                1. Use department filter and search to find specific employees<br />
+                                                2. Click on status buttons to cycle through: absent → present → late → half day → on leave → absent<br />
+                                                3. Edit attendance details directly in the table fields<br />
+                                                4. Review all entries before clicking "{operationMode === 'create' ? 'Create' : 'Update'} Attendance"<br />
+                                                5. Use "Cancel Changes" to reset all modifications
+                                            </small>
+                                        </div>
+                                    </div>
+                                )}
+                            </CardHeader>
+
+                            <CardBody className="p-0" style={{ paddingBottom: '100px' }}>
+                                {!selectedCompany || !selectedLocation ? (
+                                    <div className="text-center py-5">
+                                        <IconifyIcon icon="solar:buildings-broken" className="fs-48 text-primary mb-3" />
+                                        <h5 className="text-primary">Setup Required</h5>
+                                        <p className="text-muted mb-3">
+                                            Please select both company and location to load employees.
+                                        </p>
+                                        <div className="d-flex justify-content-center gap-3">
+                                            <Badge bg={selectedCompany ? 'success' : 'secondary'}>
+                                                Company {selectedCompany ? '✓' : 'Required'}
+                                            </Badge>
+                                            <Badge bg={selectedLocation ? 'success' : 'secondary'}>
+                                                Location {selectedLocation ? '✓' : 'Required'}
+                                            </Badge>
+                                        </div>
+                                    </div>
+                                ) : employeesLoading ? (
+                                    <div className="text-center py-5">
+                                        <Spinner animation="border" variant="primary" />
+                                        <p className="mt-2">Loading employees and attendance data...</p>
+                                    </div>
+                                ) : allFilteredRecords.length === 0 ? (
+                                    <div className="text-center py-5">
+                                        <IconifyIcon icon="solar:users-group-broken" className="fs-48 text-muted mb-3" />
+                                        <h5 className="text-muted">
+                                            {attendanceData.length === 0 ?
+                                                'No Employees Found' :
+                                                'No Matching Results'
+                                            }
+                                        </h5>
+                                        <p className="text-muted mb-3">
+                                            {attendanceData.length === 0 ?
+                                                'No employees found for the selected company and filters.' :
+                                                'No employees match your current filters. Try adjusting your search criteria.'
+                                            }
+                                        </p>
+                                    </div>
+                                ) : (
+                                    <div className="table-responsive">
+                                        <Table className="align-middle text-nowrap table-hover mb-0">
+                                            <thead className="bg-light-subtle">
+                                                <tr>
+                                                    <th style={{ width: '50px' }}>#</th>
+                                                    <th>Employee</th>
+                                                    <th>Department & Location</th>
+                                                    <th style={{ width: '120px' }}>Status</th>
+                                                    <th style={{ width: '100px' }}>Check In</th>
+                                                    <th style={{ width: '100px' }}>Check Out</th>
+                                                    <th style={{ width: '120px' }}>Check In Location</th>
+                                                    <th style={{ width: '120px' }}>Check Out Location</th>
+                                                    <th style={{ width: '80px' }}>Hours</th>
+                                                    <th style={{ width: '80px' }}>Overtime</th>
+                                                    <th style={{ width: '150px' }}>Notes</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                {allFilteredRecords.map((employee, idx) => (
+                                                    <tr key={employee.employee_id}>
+                                                        <td>{idx + 1}</td>
+                                                        <td>
+                                                            <div className="d-flex align-items-center">
+                                                                <div className="avatar-sm bg-light rounded-circle d-flex align-items-center justify-content-center me-2">
+                                                                    <IconifyIcon icon="solar:user-broken" className="text-muted" />
+                                                                </div>
+                                                                <div>
+                                                                    <span className="fw-medium">{employee.employee_name}</span>
+                                                                    <br />
+                                                                    <small className="text-muted">ID: {employee.employee_id}</small>
+                                                                </div>
+                                                            </div>
+                                                        </td>
+                                                        <td>
+                                                            <div>
+                                                                <div className="fw-medium text-primary">{employee.department}</div>
+                                                                <small className="text-muted">{employee.location}</small>
+                                                                <br />
+                                                                <small className="text-muted">{employee.designation}</small>
+                                                            </div>
+                                                        </td>
+                                                        <td>
+                                                            {/* ✅ PERMISSIONS: Click-to-cycle Status Button */}
+                                                            <Button
+                                                                variant={`outline-${getStatusColor(employee.status)}`}
+                                                                size="sm"
+                                                                onClick={() => handleStatusCycle(employee.employee_id)}
+                                                                disabled={submitting || uiPermissions.isReadOnly}
+                                                                style={{ minWidth: '90px' }}
+                                                                title={uiPermissions.isReadOnly ? "Read-only access" : "Click to cycle status"}
+                                                            >
+                                                                {employee.status}
+                                                            </Button>
+                                                        </td>
+                                                        <td>
+                                                            {/* ✅ PERMISSIONS: Check-in time input */}
+                                                            <Form.Control
+                                                                type="time"
+                                                                size="sm"
+                                                                value={employee.check_in_time}
+                                                                onChange={(e) => handleAttendanceUpdate(employee.employee_id, 'check_in_time', e.target.value)}
+                                                                disabled={submitting || uiPermissions.isReadOnly}
+                                                            />
+                                                        </td>
+                                                        <td>
+                                                            {/* ✅ PERMISSIONS: Check-out time input */}
+                                                            <Form.Control
+                                                                type="time"
+                                                                size="sm"
+                                                                value={employee.check_out_time}
+                                                                onChange={(e) => handleAttendanceUpdate(employee.employee_id, 'check_out_time', e.target.value)}
+                                                                disabled={submitting || uiPermissions.isReadOnly}
+                                                            />
+                                                        </td>
+                                                        <td>
+                                                            {/* ✅ PERMISSIONS: Check-in location input */}
+                                                            <Form.Control
+                                                                type="text"
+                                                                size="sm"
+                                                                placeholder="Location..."
+                                                                value={employee.check_in_location}
+                                                                onChange={(e) => handleAttendanceUpdate(employee.employee_id, 'check_in_location', e.target.value)}
+                                                                disabled={submitting || uiPermissions.isReadOnly}
+                                                            />
+                                                        </td>
+                                                        <td>
+                                                            {/* ✅ PERMISSIONS: Check-out location input */}
+                                                            <Form.Control
+                                                                type="text"
+                                                                size="sm"
+                                                                placeholder="Location..."
+                                                                value={employee.check_out_location}
+                                                                onChange={(e) => handleAttendanceUpdate(employee.employee_id, 'check_out_location', e.target.value)}
+                                                                disabled={submitting || uiPermissions.isReadOnly}
+                                                            />
+                                                        </td>
+                                                        <td>
+                                                            <Badge bg="info" className="fs-12">
+                                                                {employee.workhours ? `${employee.workhours.toFixed(1)}h` : '--'}
+                                                            </Badge>
+                                                        </td>
+                                                        <td>
+                                                            <Badge bg={employee.overtime_hours > 0 ? "warning" : "secondary"} className="fs-12">
+                                                                {employee.overtime_hours ? `${employee.overtime_hours.toFixed(1)}h` : '0h'}
+                                                            </Badge>
+                                                        </td>
+                                                        <td>
+                                                            {/* ✅ PERMISSIONS: Notes column with permission-based controls */}
+                                                            <div>
+                                                                {employee.notes ? (
+                                                                    <div>
+                                                                        <small className="text-muted">
+                                                                            {employee.notes.length > 15
+                                                                                ? `${employee.notes.substring(0, 15)}...`
+                                                                                : employee.notes
+                                                                            }
+                                                                        </small>
+                                                                        {employee.notes.length > 15 && (
+                                                                            <Button
+                                                                                variant="link"
+                                                                                size="sm"
+                                                                                className="p-0 ms-1 text-decoration-none"
+                                                                                onClick={() => handleNotesView(employee.notes)}
+                                                                            >
+                                                                                <small>View More</small>
+                                                                            </Button>
+                                                                        )}
+                                                                        <br />
+                                                                        {!uiPermissions.isReadOnly && (
+                                                                            <Button
+                                                                                variant="link"
+                                                                                size="sm"
+                                                                                className="p-0 text-decoration-none"
+                                                                                onClick={() => handleNotesEdit(employee.employee_id, employee.notes)}
+                                                                                disabled={submitting}
+                                                                            >
+                                                                                <small>
+                                                                                    <IconifyIcon icon="solar:pen-2-broken" className="me-1" />
+                                                                                    Edit
+                                                                                </small>
+                                                                            </Button>
+                                                                        )}
+                                                                    </div>
+                                                                ) : (
+                                                                    <div>
+                                                                        <small className="text-muted">No notes</small>
+                                                                        <br />
+                                                                        {!uiPermissions.isReadOnly && (
+                                                                            <Button
+                                                                                variant="link"
+                                                                                size="sm"
+                                                                                className="p-0 text-decoration-none"
+                                                                                onClick={() => handleNotesEdit(employee.employee_id, '')}
+                                                                                disabled={submitting}
+                                                                            >
+                                                                                <small>
+                                                                                    <IconifyIcon icon="solar:plus-broken" className="me-1" />
+                                                                                    Add Notes
+                                                                                </small>
+                                                                            </Button>
+                                                                        )}
+                                                                    </div>
+                                                                )}
+                                                            </div>
+                                                        </td>
+                                                    </tr>
+                                                ))}
+                                            </tbody>
+                                        </Table>
+                                    </div>
+                                )}
+                            </CardBody>
+
+                            {/* ✅ PERMISSIONS: Sticky Bottom Footer with permission checks */}
+                            <CardFooter
+                                style={{
+                                    position: 'sticky',
+                                    bottom: '0',
+                                    backgroundColor: '#fff',
+                                    borderTop: '1px solid #dee2e6',
+                                    zIndex: 1000,
+                                    boxShadow: '0 -2px 10px rgba(0,0,0,0.1)'
+                                }}
+                            >
+                                <div className="d-flex justify-content-between align-items-center">
+                                    <div className="text-muted">
+                                        Showing {allFilteredRecords.length} employee{allFilteredRecords.length !== 1 ? 's' : ''}
+                                        {hasChanges && (
+                                            <Badge bg="warning" className="ms-2">
+                                                <IconifyIcon icon="solar:pen-2-broken" className="me-1" />
+                                                Changes Pending
+                                            </Badge>
+                                        )}
+                                        {uiPermissions.isReadOnly && (
+                                            <Badge bg="secondary" className="ms-2">
+                                                Read Only Access
+                                            </Badge>
+                                        )}
+                                    </div>
+                                    <div className="d-flex gap-2">
+                                        {hasChanges && uiPermissions.canManage && (
+                                            <Button
+                                                variant="outline-secondary"
+                                                onClick={handleCancel}
+                                                disabled={submitting}
+                                            >
+                                                <IconifyIcon icon="solar:close-circle-broken" className="me-1" />
+                                                Cancel Changes
+                                            </Button>
+                                        )}
+                                        {/* ✅ PERMISSIONS: Only show save button if user can manage */}
+                                        {uiPermissions.canManage && (
+                                            <Button
+                                                variant="primary"
+                                                onClick={createManualAttendance}
+                                                disabled={submitting || allFilteredRecords.length === 0}
+                                            >
+                                                {submitting ? (
+                                                    <>
+                                                        <Spinner animation="border" size="sm" className="me-1" />
+                                                        {operationMode === 'create' ? 'Creating...' : 'Updating...'}
+                                                    </>
+                                                ) : (
+                                                    <>
+                                                        <IconifyIcon icon="solar:check-circle-broken" className="me-1" />
+                                                        {operationMode === 'create' ? 'Create Attendance' : 'Update Attendance'}
+                                                    </>
+                                                )}
+                                            </Button>
+                                        )}
+                                    </div>
+                                </div>
+                            </CardFooter>
+                        </Card>
                     </Col>
                 </Row>
-            )}
 
-            {/* UPDATED: Main Content with sticky footer */}
-            <Row>
-                <Col xl={12}>
-                    <Card style={{ position: 'relative', minHeight: '70vh' }}>
-                        <CardHeader className="border-bottom">
-                            <div className="d-flex justify-content-between align-items-center mb-3">
-                                <CardTitle as={'h4'} className="mb-0">
-                                    Manual Attendance Management
-                                    {hasChanges && (
-                                        <Badge bg="warning" className="ms-2">
-                                            <IconifyIcon icon="solar:pen-2-broken" className="me-1" />
-                                            Changes Pending
-                                        </Badge>
-                                    )}
-                                    {hasAnyExistingRecords && (
-                                        <Badge bg="info" className="ms-2">
-                                            Update Mode
-                                        </Badge>
-                                    )}
-                                </CardTitle>
+                {/* Notes Modal (View) */}
+                <Modal show={showNotesModal} onHide={() => setShowNotesModal(false)} centered>
+                    <Modal.Header closeButton>
+                        <Modal.Title>
+                            <IconifyIcon icon="solar:notes-broken" className="me-2" />
+                            Attendance Notes
+                        </Modal.Title>
+                    </Modal.Header>
+                    <Modal.Body>
+                        <div className="p-3">
+                            <div className="border rounded p-3 bg-light">
+                                <pre className="mb-0" style={{ whiteSpace: 'pre-wrap', fontFamily: 'inherit' }}>
+                                    {selectedNotes}
+                                </pre>
                             </div>
-
-                            {/* Filters */}
-                            <Row className="g-3">
-                                <Col md={2}>
-                                    <Form.Group>
-                                        <Form.Label className="small">Date <span className="text-danger">*</span></Form.Label>
-                                        <Form.Control
-                                            type="date"
-                                            value={selectedDate}
-                                            onChange={(e) => setSelectedDate(e.target.value)}
-                                            max={new Date().toISOString().split('T')[0]}
-                                            disabled={hasChanges}
-                                        />
-                                        {hasAnyExistingRecords && (
-                                            <small className="text-info">
-                                                <IconifyIcon icon="solar:pen-2-broken" className="me-1" />
-                                                Update mode: Modifying existing records
-                                            </small>
-                                        )}
-                                    </Form.Group>
-                                </Col>
-                                <Col md={2}>
-                                    <Form.Group>
-                                        <Form.Label className="small">Company <span className="text-danger">*</span></Form.Label>
-                                        <Form.Select
-                                            value={selectedCompany}
-                                            onChange={(e) => setSelectedCompany(e.target.value)}
-                                            disabled={hasChanges}
-                                        >
-                                            <option value="">Select Company</option>
-                                            {companies.map(company => (
-                                                <option key={company.id} value={company.id}>
-                                                    {company.name}
-                                                </option>
-                                            ))}
-                                        </Form.Select>
-                                    </Form.Group>
-                                </Col>
-                                <Col md={2}>
-                                    <Form.Group>
-                                        <Form.Label className="small">Location <span className="text-danger">*</span></Form.Label>
-                                        <Form.Select
-                                            value={selectedLocation}
-                                            onChange={(e) => setSelectedLocation(e.target.value)}
-                                            disabled={!selectedCompany || hasChanges}
-                                        >
-                                            <option value="">
-                                                {selectedCompany ? 'Select Location' : 'Select Company First'}
-                                            </option>
-                                            {locations
-                                                .filter(location => !selectedCompany || location.company.toString() === selectedCompany)
-                                                .map(location => (
-                                                    <option key={location.id} value={location.id}>
-                                                        {location.name}
-                                                    </option>
-                                                ))}
-                                        </Form.Select>
-                                        {selectedCompany && !selectedLocation && !hasChanges && (
-                                            <small className="text-primary">
-                                                <IconifyIcon icon="solar:arrow-up-broken" className="me-1" />
-                                                Please select a location to continue
-                                            </small>
-                                        )}
-                                    </Form.Group>
-                                </Col>
-                                <Col md={2}>
-                                    <Form.Group>
-                                        <Form.Label className="small">Department</Form.Label>
-                                        <Form.Select
-                                            value={selectedDepartment}
-                                            onChange={(e) => setSelectedDepartment(e.target.value)}
-                                            disabled={!selectedCompany || hasChanges}
-                                        >
-                                            <option value="">All Departments</option>
-                                            {departments
-                                                .filter(dept => !selectedCompany || dept.company.toString() === selectedCompany)
-                                                .map(dept => (
-                                                    <option key={dept.id} value={dept.id}>
-                                                        {dept.name}
-                                                    </option>
-                                                ))}
-                                        </Form.Select>
-                                    </Form.Group>
-                                </Col>
-                                <Col md={4}>
-                                    <Form.Group>
-                                        <Form.Label className="small">Search</Form.Label>
-                                        <InputGroup>
-                                            <InputGroup.Text>
-                                                <IconifyIcon icon="solar:magnifer-broken" />
-                                            </InputGroup.Text>
-                                            <Form.Control
-                                                type="text"
-                                                placeholder="Search by name or employee ID..."
-                                                value={searchTerm}
-                                                onChange={(e) => setSearchTerm(e.target.value)}
-                                            />
-                                        </InputGroup>
-                                    </Form.Group>
-                                </Col>
-                            </Row>
-
-                            {/* Filter Summary */}
-                            {selectedCompany && selectedLocation && (
-                                <div className="mt-3">
-                                    <small className="text-muted">
-                                        <strong>Selected:</strong> Company: {companies.find(c => c.id.toString() === selectedCompany)?.name || 'Unknown'}
-                                        {' • Location: '}{locations.find(l => l.id.toString() === selectedLocation)?.name || 'Unknown'}
-                                        {selectedDepartment && (
-                                            <span> • Department Filter: {departments.find(d => d.id.toString() === selectedDepartment)?.name || 'Unknown'}</span>
-                                        )}
-                                        {searchTerm && <span> • Search: "{searchTerm}"</span>}
-                                        <span> • Showing {allFilteredRecords.length} employee{allFilteredRecords.length !== 1 ? 's' : ''}</span>
-                                    </small>
-                                    {hasChanges && (
-                                        <div className="mt-2">
-                                            <Alert variant="warning" className="py-2 mb-0">
-                                                <small>
-                                                    <IconifyIcon icon="solar:danger-broken" className="me-1" />
-                                                    You have unsaved changes. Filters are disabled until you save or cancel your changes.
-                                                </small>
-                                            </Alert>
-                                        </div>
-                                    )}
-                                </div>
-                            )}
-
-                            {/* Instructions */}
-                            {selectedCompany && selectedLocation && (
-                                <div className="mt-3">
-                                    <div className="bg-light rounded p-3">
-                                        <h6 className="mb-2">
-                                            <IconifyIcon icon="solar:info-circle-broken" className="me-2" />
-                                            Instructions
-                                        </h6>
-                                        <small className="text-muted">
-                                            1. Use department filter and search to find specific employees<br />
-                                            2. Click on status buttons to cycle through: absent → present → late → half day → on leave → absent<br />
-                                            3. Edit attendance details directly in the table fields<br />
-                                            4. Review all entries before clicking "{operationMode === 'create' ? 'Create' : 'Update'} Attendance"<br />
-                                            5. Use "Cancel Changes" to reset all modifications
-                                        </small>
-                                    </div>
-                                </div>
-                            )}
-                        </CardHeader>
-
-                        <CardBody className="p-0" style={{ paddingBottom: '100px' }}>
-                            {!selectedCompany || !selectedLocation ? (
-                                <div className="text-center py-5">
-                                    <IconifyIcon icon="solar:buildings-broken" className="fs-48 text-primary mb-3" />
-                                    <h5 className="text-primary">Setup Required</h5>
-                                    <p className="text-muted mb-3">
-                                        Please select both company and location to load employees.
-                                    </p>
-                                    <div className="d-flex justify-content-center gap-3">
-                                        <Badge bg={selectedCompany ? 'success' : 'secondary'}>
-                                            Company {selectedCompany ? '✓' : 'Required'}
-                                        </Badge>
-                                        <Badge bg={selectedLocation ? 'success' : 'secondary'}>
-                                            Location {selectedLocation ? '✓' : 'Required'}
-                                        </Badge>
-                                    </div>
-                                </div>
-                            ) : employeesLoading ? (
-                                <div className="text-center py-5">
-                                    <Spinner animation="border" variant="primary" />
-                                    <p className="mt-2">Loading employees and attendance data...</p>
-                                </div>
-                            ) : allFilteredRecords.length === 0 ? (
-                                <div className="text-center py-5">
-                                    <IconifyIcon icon="solar:users-group-broken" className="fs-48 text-muted mb-3" />
-                                    <h5 className="text-muted">
-                                        {attendanceData.length === 0 ?
-                                            'No Employees Found' :
-                                            'No Matching Results'
-                                        }
-                                    </h5>
-                                    <p className="text-muted mb-3">
-                                        {attendanceData.length === 0 ?
-                                            'No employees found for the selected company and filters.' :
-                                            'No employees match your current filters. Try adjusting your search criteria.'
-                                        }
-                                    </p>
-                                </div>
-                            ) : (
-                                <div className="table-responsive">
-                                    <Table className="align-middle text-nowrap table-hover mb-0">
-                                        <thead className="bg-light-subtle">
-                                            <tr>
-                                                <th style={{ width: '50px' }}>#</th>
-                                                <th>Employee</th>
-                                                <th>Department & Location</th>
-                                                <th style={{ width: '120px' }}>Status</th>
-                                                <th style={{ width: '100px' }}>Check In</th>
-                                                <th style={{ width: '100px' }}>Check Out</th>
-                                                <th style={{ width: '120px' }}>Check In Location</th>
-                                                <th style={{ width: '120px' }}>Check Out Location</th>
-                                                <th style={{ width: '80px' }}>Hours</th>
-                                                <th style={{ width: '80px' }}>Overtime</th>
-                                                <th style={{ width: '150px' }}>Notes</th>
-                                            </tr>
-                                        </thead>
-                                        <tbody>
-                                            {allFilteredRecords.map((employee, idx) => (
-                                                <tr key={employee.employee_id}>
-                                                    <td>{idx + 1}</td>
-                                                    <td>
-                                                        <div className="d-flex align-items-center">
-                                                            <div className="avatar-sm bg-light rounded-circle d-flex align-items-center justify-content-center me-2">
-                                                                <IconifyIcon icon="solar:user-broken" className="text-muted" />
-                                                            </div>
-                                                            <div>
-                                                                <span className="fw-medium">{employee.employee_name}</span>
-                                                                <br />
-                                                                <small className="text-muted">ID: {employee.employee_id}</small>
-                                                            </div>
-                                                        </div>
-                                                    </td>
-                                                    <td>
-                                                        <div>
-                                                            <div className="fw-medium text-primary">{employee.department}</div>
-                                                            <small className="text-muted">{employee.location}</small>
-                                                            <br />
-                                                            <small className="text-muted">{employee.designation}</small>
-                                                        </div>
-                                                    </td>
-                                                    <td>
-                                                        {/* Click-to-cycle Status Button */}
-                                                        <Button
-                                                            variant={`outline-${getStatusColor(employee.status)}`}
-                                                            size="sm"
-                                                            onClick={() => handleStatusCycle(employee.employee_id)}
-                                                            disabled={submitting}
-                                                            style={{ minWidth: '90px' }}
-                                                            title="Click to cycle status"
-                                                        >
-                                                            {employee.status}
-                                                        </Button>
-                                                    </td>
-                                                    <td>
-                                                        <Form.Control
-                                                            type="time"
-                                                            size="sm"
-                                                            value={employee.check_in_time}
-                                                            onChange={(e) => handleAttendanceUpdate(employee.employee_id, 'check_in_time', e.target.value)}
-                                                            disabled={submitting}
-                                                        />
-                                                    </td>
-                                                    <td>
-                                                        <Form.Control
-                                                            type="time"
-                                                            size="sm"
-                                                            value={employee.check_out_time}
-                                                            onChange={(e) => handleAttendanceUpdate(employee.employee_id, 'check_out_time', e.target.value)}
-                                                            disabled={submitting}
-                                                        />
-                                                    </td>
-                                                    <td>
-                                                        <Form.Control
-                                                            type="text"
-                                                            size="sm"
-                                                            placeholder="Location..."
-                                                            value={employee.check_in_location}
-                                                            onChange={(e) => handleAttendanceUpdate(employee.employee_id, 'check_in_location', e.target.value)}
-                                                            disabled={submitting}
-                                                        />
-                                                    </td>
-                                                    <td>
-                                                        <Form.Control
-                                                            type="text"
-                                                            size="sm"
-                                                            placeholder="Location..."
-                                                            value={employee.check_out_location}
-                                                            onChange={(e) => handleAttendanceUpdate(employee.employee_id, 'check_out_location', e.target.value)}
-                                                            disabled={submitting}
-                                                        />
-                                                    </td>
-                                                    <td>
-                                                        <Badge bg="info" className="fs-12">
-                                                            {employee.workhours ? `${employee.workhours.toFixed(1)}h` : '--'}
-                                                        </Badge>
-                                                    </td>
-                                                    <td>
-                                                        <Badge bg={employee.overtime_hours > 0 ? "warning" : "secondary"} className="fs-12">
-                                                            {employee.overtime_hours ? `${employee.overtime_hours.toFixed(1)}h` : '0h'}
-                                                        </Badge>
-                                                    </td>
-                                                    <td>
-                                                        {/* UPDATED: Notes column with proper modal integration */}
-                                                        <div>
-                                                            {employee.notes ? (
-                                                                <div>
-                                                                    <small className="text-muted">
-                                                                        {employee.notes.length > 15
-                                                                            ? `${employee.notes.substring(0, 15)}...`
-                                                                            : employee.notes
-                                                                        }
-                                                                    </small>
-                                                                    {employee.notes.length > 15 && (
-                                                                        <Button
-                                                                            variant="link"
-                                                                            size="sm"
-                                                                            className="p-0 ms-1 text-decoration-none"
-                                                                            onClick={() => handleNotesView(employee.notes)}
-                                                                        >
-                                                                            <small>View More</small>
-                                                                        </Button>
-                                                                    )}
-                                                                    <br />
-                                                                    <Button
-                                                                        variant="link"
-                                                                        size="sm"
-                                                                        className="p-0 text-decoration-none"
-                                                                        onClick={() => handleNotesEdit(employee.employee_id, employee.notes)}
-                                                                        disabled={submitting}
-                                                                    >
-                                                                        <small>
-                                                                            <IconifyIcon icon="solar:pen-2-broken" className="me-1" />
-                                                                            Edit
-                                                                        </small>
-                                                                    </Button>
-                                                                </div>
-                                                            ) : (
-                                                                <div>
-                                                                    <small className="text-muted">No notes</small>
-                                                                    <br />
-                                                                    <Button
-                                                                        variant="link"
-                                                                        size="sm"
-                                                                        className="p-0 text-decoration-none"
-                                                                        onClick={() => handleNotesEdit(employee.employee_id, '')}
-                                                                        disabled={submitting}
-                                                                    >
-                                                                        <small>
-                                                                            <IconifyIcon icon="solar:plus-broken" className="me-1" />
-                                                                            Add Notes
-                                                                        </small>
-                                                                    </Button>
-                                                                </div>
-                                                            )}
-                                                        </div>
-                                                    </td>
-                                                </tr>
-                                            ))}
-                                        </tbody>
-                                    </Table>
-                                </div>
-                            )}
-                        </CardBody>
-
-                        {/* UPDATED: Sticky Bottom Footer */}
-                        <CardFooter
-                            style={{
-                                position: 'sticky',
-                                bottom: '0',
-                                backgroundColor: '#fff',
-                                borderTop: '1px solid #dee2e6',
-                                zIndex: 1000,
-                                boxShadow: '0 -2px 10px rgba(0,0,0,0.1)'
-                            }}
-                        >
-                            <div className="d-flex justify-content-between align-items-center">
-                                <div className="text-muted">
-                                    Showing {allFilteredRecords.length} employee{allFilteredRecords.length !== 1 ? 's' : ''}
-                                    {hasChanges && (
-                                        <Badge bg="warning" className="ms-2">
-                                            <IconifyIcon icon="solar:pen-2-broken" className="me-1" />
-                                            Changes Pending
-                                        </Badge>
-                                    )}
-                                </div>
-                                <div className="d-flex gap-2">
-                                    {hasChanges && (
-                                        <Button
-                                            variant="outline-secondary"
-                                            onClick={handleCancel}
-                                            disabled={submitting}
-                                        >
-                                            <IconifyIcon icon="solar:close-circle-broken" className="me-1" />
-                                            Cancel Changes
-                                        </Button>
-                                    )}
-                                    <Button
-                                        variant="primary"
-                                        onClick={createManualAttendance}
-                                        disabled={submitting || allFilteredRecords.length === 0}
-                                    >
-                                        {submitting ? (
-                                            <>
-                                                <Spinner animation="border" size="sm" className="me-1" />
-                                                {operationMode === 'create' ? 'Creating...' : 'Updating...'}
-                                            </>
-                                        ) : (
-                                            <>
-                                                <IconifyIcon icon="solar:check-circle-broken" className="me-1" />
-                                                {operationMode === 'create' ? 'Create Attendance' : 'Update Attendance'}
-                                            </>
-                                        )}
-                                    </Button>
-                                </div>
-                            </div>
-                        </CardFooter>
-                    </Card>
-                </Col>
-            </Row>
-
-            {/* UPDATED: Notes Modal (matching attendance records) */}
-            <Modal show={showNotesModal} onHide={() => setShowNotesModal(false)} centered>
-                <Modal.Header closeButton>
-                    <Modal.Title>
-                        <IconifyIcon icon="solar:notes-broken" className="me-2" />
-                        Attendance Notes
-                    </Modal.Title>
-                </Modal.Header>
-                <Modal.Body>
-                    <div className="p-3">
-                        <div className="border rounded p-3 bg-light">
-                            <pre className="mb-0" style={{ whiteSpace: 'pre-wrap', fontFamily: 'inherit' }}>
-                                {selectedNotes}
-                            </pre>
                         </div>
-                    </div>
-                </Modal.Body>
-                <Modal.Footer>
-                    <Button variant="secondary" onClick={() => setShowNotesModal(false)}>
-                        Close
-                    </Button>
-                </Modal.Footer>
-            </Modal>
+                    </Modal.Body>
+                    <Modal.Footer>
+                        <Button variant="secondary" onClick={() => setShowNotesModal(false)}>
+                            Close
+                        </Button>
+                    </Modal.Footer>
+                </Modal>
 
-            {/* NEW: Edit Notes Modal */}
-            <Modal show={showEditNotesModal} onHide={handleNotesCancel} centered>
-                <Modal.Header closeButton>
-                    <Modal.Title>
-                        <IconifyIcon icon="solar:pen-2-broken" className="me-2" />
-                        {editingNotes ? 'Edit Notes' : 'Add Notes'}
-                    </Modal.Title>
-                </Modal.Header>
-                <Modal.Body>
-                    <div className="p-3">
-                        <Form.Group>
-                            <Form.Label>Notes</Form.Label>
-                            <Form.Control
-                                as="textarea"
-                                rows={6}
-                                value={editingNotes}
-                                onChange={(e) => setEditingNotes(e.target.value)}
-                                placeholder="Enter attendance notes here..."
-                                disabled={submitting}
-                            />
-                            <Form.Text className="text-muted">
-                                Add any relevant information about this employee's attendance.
-                            </Form.Text>
-                        </Form.Group>
-                    </div>
-                </Modal.Body>
-                <Modal.Footer>
-                    <Button variant="secondary" onClick={handleNotesCancel} disabled={submitting}>
-                        Cancel
-                    </Button>
-                    <Button variant="primary" onClick={handleNotesSave} disabled={submitting}>
-                        {submitting ? (
-                            <>
-                                <Spinner animation="border" size="sm" className="me-1" />
-                                Saving...
-                            </>
-                        ) : (
-                            <>
-                                <IconifyIcon icon="solar:check-circle-broken" className="me-1" />
-                                Save Notes
-                            </>
-                        )}
-                    </Button>
-                </Modal.Footer>
-            </Modal>
-        </>
+                {/* ✅ PERMISSIONS: Edit Notes Modal with permission check */}
+                <Modal show={showEditNotesModal} onHide={handleNotesCancel} centered>
+                    <Modal.Header closeButton>
+                        <Modal.Title>
+                            <IconifyIcon icon="solar:pen-2-broken" className="me-2" />
+                            {editingNotes ? 'Edit Notes' : 'Add Notes'}
+                        </Modal.Title>
+                    </Modal.Header>
+                    <Modal.Body>
+                        <div className="p-3">
+                            <Form.Group>
+                                <Form.Label>Notes</Form.Label>
+                                <Form.Control
+                                    as="textarea"
+                                    rows={6}
+                                    value={editingNotes}
+                                    onChange={(e) => setEditingNotes(e.target.value)}
+                                    placeholder="Enter attendance notes here..."
+                                    disabled={submitting || uiPermissions.isReadOnly}
+                                />
+                                <Form.Text className="text-muted">
+                                    Add any relevant information about this employee's attendance.
+                                </Form.Text>
+                            </Form.Group>
+                        </div>
+                    </Modal.Body>
+                    <Modal.Footer>
+                        <Button variant="secondary" onClick={handleNotesCancel} disabled={submitting}>
+                            Cancel
+                        </Button>
+                        <Button
+                            variant="primary"
+                            onClick={handleNotesSave}
+                            disabled={submitting || uiPermissions.isReadOnly}
+                        >
+                            {submitting ? (
+                                <>
+                                    <Spinner animation="border" size="sm" className="me-1" />
+                                    Saving...
+                                </>
+                            ) : (
+                                <>
+                                    <IconifyIcon icon="solar:check-circle-broken" className="me-1" />
+                                    Save Notes
+                                </>
+                            )}
+                        </Button>
+                    </Modal.Footer>
+                </Modal>
+            </>
+        </PageAccessGuard>
     );
 };
 

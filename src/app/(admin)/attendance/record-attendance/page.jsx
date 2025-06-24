@@ -10,6 +10,8 @@ import {
     Table, Spinner, OverlayTrigger, Tooltip
 } from 'react-bootstrap';
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
+import { usePagePermissions } from '@/hooks/usePermissions';
+import PageAccessGuard from '@/components/PageAccessGuard';
 import dynamic from 'next/dynamic';
 
 // Chart.js imports
@@ -63,6 +65,27 @@ const sanitizePercentage = (value, defaultValue = 0) => {
 const AttendanceRecordPage = () => {
     const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || 'http://127.0.0.1:8000';
     const API_TOKEN = localStorage.getItem('access_token') || '';
+
+    // ✅ PERMISSIONS: Hook for attendance-records permissions
+    const {
+        permissions,
+        loading: permissionsLoading,
+        hasPermission,
+        hasAnyPermission,
+        isSuperUser
+    } = usePagePermissions('attendance-records', ['view', 'update', 'export']);
+
+    // ✅ PERMISSIONS: UI permissions object
+    const uiPermissions = useMemo(() => ({
+        canView: hasPermission('view'),
+        canSync: hasPermission('update'),
+        canExport: hasPermission('export'),
+        canReport: hasPermission('export'),
+        canManage: hasAnyPermission(),
+        isReadOnly: hasPermission('view') && !hasAnyPermission(['update', 'export']),
+        isSuperUser: isSuperUser
+    }), [permissions, isSuperUser]);
+
     const [reportType, setReportType] = useState('daily'); // 'daily' or 'monthly'
     const [showReportSelectionModal, setShowReportSelectionModal] = useState(false);
     const [selectedEmployeeForReport, setSelectedEmployeeForReport] = useState(null);
@@ -342,7 +365,6 @@ const AttendanceRecordPage = () => {
         }
     }, [API_BASE_URL, API_TOKEN]);
 
-    // Optimized initial data fetching - ONLY ONCE
     const fetchInitialData = useCallback(async () => {
         // Prevent duplicate calls
         if (initialDataFetched.current) {
@@ -468,19 +490,16 @@ const AttendanceRecordPage = () => {
         }
     }, [API_BASE_URL, API_TOKEN, updateLoadingState, showAlert, abortAttendanceRequest, departments, locations]);
 
-    // Initial data loading - ONLY ONCE
+    // ✅ PERMISSIONS: Initial data loading with permission check
     useEffect(() => {
-        console.log('Component mounted, fetching initial data...');
-        fetchInitialData();
-
-        // Cleanup function
-        return () => {
-            console.log('Component unmounting, cleaning up...');
-            if (abortControllerRef.current) {
-                abortControllerRef.current.abort();
-            }
-        };
-    }, []); // Empty dependency array - runs only once
+        if (!permissionsLoading && uiPermissions.canView) {
+            console.log('✅ User has view permission, loading initial data...');
+            fetchInitialData();
+        } else if (!permissionsLoading && !uiPermissions.canView) {
+            console.log('❌ User does not have view permission, skipping data load');
+            updateLoadingState('initial', false);
+        }
+    }, [permissionsLoading, uiPermissions.canView, fetchInitialData, updateLoadingState]);
 
     // Company change handler - simplified
     useEffect(() => {
@@ -492,10 +511,10 @@ const AttendanceRecordPage = () => {
         }
     }, [selectedCompany, loadingStates.initial]);
 
-    // Attendance data fetching - only when initial data is ready and we have company + date + employees
+    // ✅ PERMISSIONS: Attendance data fetching with permission check
     useEffect(() => {
-        if (selectedCompany && selectedDate && employeeData.length > 0 && !loadingStates.initial && !loadingStates.employees) {
-            console.log('All requirements met, fetching attendance records...');
+        if (selectedCompany && selectedDate && employeeData.length > 0 && !loadingStates.initial && !loadingStates.employees && uiPermissions.canView) {
+            console.log('All requirements met and has view permission, fetching attendance records...');
             fetchAttendanceRecords(selectedCompany, selectedDate, employeeData);
         } else {
             console.log('Waiting for requirements:', {
@@ -503,10 +522,11 @@ const AttendanceRecordPage = () => {
                 selectedDate: !!selectedDate,
                 employeeCount: employeeData.length,
                 initialLoading: loadingStates.initial,
-                employeesLoading: loadingStates.employees
+                employeesLoading: loadingStates.employees,
+                hasViewPermission: uiPermissions.canView
             });
         }
-    }, [selectedCompany, selectedDate, employeeData.length, loadingStates.initial, loadingStates.employees, fetchAttendanceRecords]);
+    }, [selectedCompany, selectedDate, employeeData.length, loadingStates.initial, loadingStates.employees, uiPermissions.canView, fetchAttendanceRecords]);
 
     // Utility functions
     const formatTime = useCallback((datetimeString) => {
@@ -605,8 +625,13 @@ const AttendanceRecordPage = () => {
         return { totalAttendance, presentCount, lateCount, attendancePercentage };
     }, [filteredAndSearchedRecords]);
 
-    // Optimized sync function
+    // ✅ PERMISSIONS: Protected sync function
     const syncFromBiotime = useCallback(async () => {
+        if (!uiPermissions.canSync) {
+            showAlert('You do not have permission to sync attendance data', 'warning');
+            return;
+        }
+
         if (!selectedCompany || !selectedDate) {
             showAlert('Please select company and date', 'warning');
             return;
@@ -651,7 +676,7 @@ const AttendanceRecordPage = () => {
             updateLoadingState('sync', false);
             setShowSyncModal(false);
         }
-    }, [selectedCompany, selectedDate, API_BASE_URL, API_TOKEN, updateLoadingState, showAlert, fetchAttendanceRecords, employeeData]);
+    }, [uiPermissions.canSync, selectedCompany, selectedDate, API_BASE_URL, API_TOKEN, updateLoadingState, showAlert, fetchAttendanceRecords, employeeData]);
 
     const getWeekStartDate = useCallback((date) => {
         const d = new Date(date);
@@ -661,8 +686,13 @@ const AttendanceRecordPage = () => {
         return weekStart.toISOString().split('T')[0];
     }, []);
 
-    // Employee Monthly Report
+    // ✅ PERMISSIONS: Protected employee report functions
     const fetchEmployeeMonthlyReport = useCallback(async (employeeId, month) => {
+        if (!uiPermissions.canReport) {
+            showAlert('You do not have permission to generate reports', 'warning');
+            return;
+        }
+
         if (!selectedCompany || !employeeId) {
             showAlert('Company and employee information required', 'warning');
             return;
@@ -706,9 +736,14 @@ const AttendanceRecordPage = () => {
         } finally {
             updateLoadingState('report', false);
         }
-    }, [selectedCompany, API_BASE_URL, API_TOKEN, updateLoadingState, showAlert]);
+    }, [uiPermissions.canReport, selectedCompany, API_BASE_URL, API_TOKEN, updateLoadingState, showAlert]);
 
     const fetchEmployeeDailyReport = useCallback(async (employeeId, date) => {
+        if (!uiPermissions.canReport) {
+            showAlert('You do not have permission to generate reports', 'warning');
+            return;
+        }
+
         if (!selectedCompany || !employeeId || !date) {
             showAlert('Company, employee, and date information required', 'warning');
             return;
@@ -752,9 +787,14 @@ const AttendanceRecordPage = () => {
         } finally {
             updateLoadingState('report', false);
         }
-    }, [selectedCompany, API_BASE_URL, API_TOKEN, updateLoadingState, showAlert]);
+    }, [uiPermissions.canReport, selectedCompany, API_BASE_URL, API_TOKEN, updateLoadingState, showAlert]);
 
     const fetchEmployeeWeeklyReport = useCallback(async (employeeId, date) => {
+        if (!uiPermissions.canReport) {
+            showAlert('You do not have permission to generate reports', 'warning');
+            return;
+        }
+
         if (!selectedCompany || !employeeId || !date) {
             showAlert('Company, employee, and date information required', 'warning');
             return;
@@ -798,10 +838,15 @@ const AttendanceRecordPage = () => {
         } finally {
             updateLoadingState('report', false);
         }
-    }, [selectedCompany, API_BASE_URL, API_TOKEN, updateLoadingState, showAlert]);
+    }, [uiPermissions.canReport, selectedCompany, API_BASE_URL, API_TOKEN, updateLoadingState, showAlert]);
 
-    // UPDATED: Company Monthly Report to Use Current Filters
+    // ✅ PERMISSIONS: Protected company report function
     const fetchCompanyMonthlyReport = useCallback(async () => {
+        if (!uiPermissions.canReport) {
+            showAlert('You do not have permission to generate reports', 'warning');
+            return;
+        }
+
         try {
             console.log('=== Company Report Generation (With Filters) ===');
             updateLoadingState('report', true);
@@ -973,10 +1018,15 @@ const AttendanceRecordPage = () => {
         } finally {
             updateLoadingState('report', false);
         }
-    }, [filteredAndSearchedRecords, companies, selectedCompany, locations, selectedLocation, departments, selectedDepartment, selectedDate, selectedStatus, searchTerm, updateLoadingState, showAlert]);
+    }, [uiPermissions.canReport, filteredAndSearchedRecords, companies, selectedCompany, locations, selectedLocation, departments, selectedDepartment, selectedDate, selectedStatus, searchTerm, updateLoadingState, showAlert]);
 
-    // UPDATED: Export functions to include all filter parameters with help text support
+    // ✅ PERMISSIONS: Protected export function
     const exportCompanyReport = useCallback(async () => {
+        if (!uiPermissions.canExport) {
+            showAlert('You do not have permission to export reports', 'warning');
+            return;
+        }
+
         try {
             updateLoadingState('export', true);
             const params = new URLSearchParams({
@@ -1030,9 +1080,7 @@ const AttendanceRecordPage = () => {
             updateLoadingState('export', false);
             setShowCompanyExportModal(false);
         }
-    }, [selectedDate, selectedCompany, selectedLocation, selectedDepartment, selectedStatus, searchTerm, locations, departments, API_BASE_URL, API_TOKEN, updateLoadingState, showAlert]);
-
-
+    }, [uiPermissions.canExport, selectedDate, selectedCompany, selectedLocation, selectedDepartment, selectedStatus, searchTerm, locations, departments, API_BASE_URL, API_TOKEN, updateLoadingState, showAlert]);
 
     const getStatusColor = useCallback((status) => {
         if (!status) return 'light';
@@ -1049,8 +1097,13 @@ const AttendanceRecordPage = () => {
         return colors[status.toLowerCase()] || 'light';
     }, []);
 
-    // Event handlers
+    // ✅ PERMISSIONS: Protected event handlers
     const handleEmployeeReport = useCallback((employeeId, reportTypeOverride = null) => {
+        if (!uiPermissions.canReport) {
+            showAlert('You do not have permission to generate reports', 'warning');
+            return;
+        }
+
         const currentReportType = reportTypeOverride || 'daily'; // Default to daily
 
         console.log('Opening employee report for:', employeeId, 'type:', currentReportType, 'date:', selectedDate);
@@ -1068,9 +1121,14 @@ const AttendanceRecordPage = () => {
         }
 
         setShowEmployeeReportModal(true);
-    }, [selectedDate, fetchEmployeeMonthlyReport, fetchEmployeeWeeklyReport, fetchEmployeeDailyReport]);
+    }, [uiPermissions.canReport, selectedDate, fetchEmployeeMonthlyReport, fetchEmployeeWeeklyReport, fetchEmployeeDailyReport, showAlert]);
 
     const handleCompanyReport = useCallback(() => {
+        if (!uiPermissions.canReport) {
+            showAlert('You do not have permission to generate reports', 'warning');
+            return;
+        }
+
         try {
             console.log('=== Company Report Debug ===');
             console.log('Selected Company:', selectedCompany);
@@ -1102,12 +1160,30 @@ const AttendanceRecordPage = () => {
             console.error('Error in handleCompanyReport:', error);
             showAlert('Error opening company report: ' + (error.message || 'Unknown error'), 'danger');
         }
-    }, [selectedCompany, selectedDate, employeeData, filteredAndSearchedRecords, rawAttendanceRecords, companies, locations, departments, fetchCompanyMonthlyReport, showAlert]);
+    }, [uiPermissions.canReport, selectedCompany, selectedDate, employeeData, filteredAndSearchedRecords, rawAttendanceRecords, companies, locations, departments, fetchCompanyMonthlyReport, showAlert]);
 
     const handleNotesView = useCallback((notes) => {
         setSelectedNotes(notes || 'No notes available');
         setShowNotesModal(true);
     }, []);
+
+    // ✅ PERMISSIONS: Protected sync modal handler
+    const handleSyncClick = useCallback(() => {
+        if (!uiPermissions.canSync) {
+            showAlert('You do not have permission to sync attendance data', 'warning');
+            return;
+        }
+        setShowSyncModal(true);
+    }, [uiPermissions.canSync, showAlert]);
+
+    // ✅ PERMISSIONS: Protected export modal handler
+    const handleExportClick = useCallback(() => {
+        if (!uiPermissions.canExport) {
+            showAlert('You do not have permission to export reports', 'warning');
+            return;
+        }
+        setShowCompanyExportModal(true);
+    }, [uiPermissions.canExport, showAlert]);
 
     // UPDATED: Status choices to include "on leave"
     const statusChoices = useMemo(() => [
@@ -1281,10 +1357,14 @@ const AttendanceRecordPage = () => {
     }, []);
 
     const handleEmployeeAction = useCallback((employeeId) => {
+        if (!uiPermissions.canReport) {
+            showAlert('You do not have permission to generate reports', 'warning');
+            return;
+        }
         console.log('Opening report selection for employee:', employeeId);
         setSelectedEmployeeForReport(employeeId);
         setShowReportSelectionModal(true);
-    }, []);
+    }, [uiPermissions.canReport, showAlert]);
 
     // Handler to fetch selected report type
     const handleReportTypeSelection = useCallback((reportType) => {
@@ -1557,6 +1637,29 @@ const AttendanceRecordPage = () => {
         }
     }, []);
 
+    // ✅ PERMISSIONS: Permission loading check
+    if (permissionsLoading) {
+        return (
+            <>
+                <PageTitle subName="Attendance Management" title="Attendance Records" />
+                <Row>
+                    <Col xl={12}>
+                        <Card>
+                            <CardBody className="text-center py-5">
+                                <div className="d-flex justify-content-center align-items-center">
+                                    <div className="spinner-border text-primary" role="status">
+                                        <span className="visually-hidden">Loading...</span>
+                                    </div>
+                                    <span className="ms-2">Checking permissions...</span>
+                                </div>
+                            </CardBody>
+                        </Card>
+                    </Col>
+                </Row>
+            </>
+        );
+    }
+
     // Show loading screen for initial load
     if (loadingStates.initial) {
         return (
@@ -1594,1346 +1697,1352 @@ const AttendanceRecordPage = () => {
     }
 
     return (
-        <>
-            <PageTitle subName="Attendance Management" title="Attendance Records" />
+        // PERMISSIONS: PageAccessGuard wrapper
+        <PageAccessGuard featureName="record-attendance" requiredAction="view">
+            <>
+                <PageTitle subName="Attendance Management" title="Attendance Records" />
 
-            {/* Alert */}
-            {alert.show && (
-                <Row>
-                    <Col xl={12}>
-                        <Alert variant={alert.type} dismissible onClose={() => setAlert({ show: false, message: '', type: '' })}>
-                            {alert.message}
-                        </Alert>
+                {/* Alert */}
+                {alert.show && (
+                    <Row>
+                        <Col xl={12}>
+                            <Alert variant={alert.type} dismissible onClose={() => setAlert({ show: false, message: '', type: '' })}>
+                                {alert.message}
+                            </Alert>
+                        </Col>
+                    </Row>
+                )}
+
+                {/* Summary Cards */}
+                <Row className="mb-4">
+                    <Col xl={3} md={6}>
+                        <Card className="bg-primary bg-opacity-10 border-primary">
+                            <CardBody>
+                                <div className="d-flex align-items-center">
+                                    <div className="avatar-sm bg-primary rounded-circle d-flex align-items-center justify-content-center me-3">
+                                        <IconifyIcon icon="solar:users-group-rounded-broken" className="text-white fs-18" />
+                                    </div>
+                                    <div>
+                                        <h4 className="mb-0">{summaryData.total_records}</h4>
+                                        <p className="text-muted mb-0">Total Records</p>
+                                    </div>
+                                </div>
+                            </CardBody>
+                        </Card>
+                    </Col>
+                    <Col xl={3} md={6}>
+                        <Card className="bg-info bg-opacity-10 border-info">
+                            <CardBody>
+                                <div className="d-flex align-items-center">
+                                    <div className="avatar-sm bg-info rounded-circle d-flex align-items-center justify-content-center me-3">
+                                        <IconifyIcon icon="solar:clock-circle-broken" className="text-white fs-18" />
+                                    </div>
+                                    <div>
+                                        <h4 className="mb-0">{attendanceStats.totalAttendance}</h4>
+                                        <p className="text-muted mb-0">Total Attendance</p>
+                                    </div>
+                                </div>
+                            </CardBody>
+                        </Card>
+                    </Col>
+                    <Col xl={3} md={6}>
+                        <Card className="bg-success bg-opacity-10 border-success">
+                            <CardBody>
+                                <div className="d-flex align-items-center">
+                                    <div className="avatar-sm bg-success rounded-circle d-flex align-items-center justify-content-center me-3">
+                                        <IconifyIcon icon="solar:check-circle-broken" className="text-white fs-18" />
+                                    </div>
+                                    <div>
+                                        <h4 className="mb-0">{attendanceStats.presentCount}</h4>
+                                        <p className="text-muted mb-0">Present</p>
+                                    </div>
+                                </div>
+                            </CardBody>
+                        </Card>
+                    </Col>
+                    <Col xl={3} md={6}>
+                        <Card className="bg-warning bg-opacity-10 border-warning">
+                            <CardBody>
+                                <div className="d-flex align-items-center">
+                                    <div className="avatar-sm bg-warning rounded-circle d-flex align-items-center justify-content-center me-3">
+                                        <IconifyIcon icon="solar:clock-circle-broken" className="text-white fs-18" />
+                                    </div>
+                                    <div>
+                                        <h4 className="mb-0">{attendanceStats.lateCount}</h4>
+                                        <p className="text-muted mb-0">Late</p>
+                                    </div>
+                                </div>
+                            </CardBody>
+                        </Card>
                     </Col>
                 </Row>
-            )}
 
-            {/* Summary Cards */}
-            <Row className="mb-4">
-                <Col xl={3} md={6}>
-                    <Card className="bg-primary bg-opacity-10 border-primary">
-                        <CardBody>
-                            <div className="d-flex align-items-center">
-                                <div className="avatar-sm bg-primary rounded-circle d-flex align-items-center justify-content-center me-3">
-                                    <IconifyIcon icon="solar:users-group-rounded-broken" className="text-white fs-18" />
-                                </div>
-                                <div>
-                                    <h4 className="mb-0">{summaryData.total_records}</h4>
-                                    <p className="text-muted mb-0">Total Records</p>
-                                </div>
-                            </div>
-                        </CardBody>
-                    </Card>
-                </Col>
-                <Col xl={3} md={6}>
-                    <Card className="bg-info bg-opacity-10 border-info">
-                        <CardBody>
-                            <div className="d-flex align-items-center">
-                                <div className="avatar-sm bg-info rounded-circle d-flex align-items-center justify-content-center me-3">
-                                    <IconifyIcon icon="solar:clock-circle-broken" className="text-white fs-18" />
-                                </div>
-                                <div>
-                                    <h4 className="mb-0">{attendanceStats.totalAttendance}</h4>
-                                    <p className="text-muted mb-0">Total Attendance</p>
-                                </div>
-                            </div>
-                        </CardBody>
-                    </Card>
-                </Col>
-                <Col xl={3} md={6}>
-                    <Card className="bg-success bg-opacity-10 border-success">
-                        <CardBody>
-                            <div className="d-flex align-items-center">
-                                <div className="avatar-sm bg-success rounded-circle d-flex align-items-center justify-content-center me-3">
-                                    <IconifyIcon icon="solar:check-circle-broken" className="text-white fs-18" />
-                                </div>
-                                <div>
-                                    <h4 className="mb-0">{attendanceStats.presentCount}</h4>
-                                    <p className="text-muted mb-0">Present</p>
-                                </div>
-                            </div>
-                        </CardBody>
-                    </Card>
-                </Col>
-                <Col xl={3} md={6}>
-                    <Card className="bg-warning bg-opacity-10 border-warning">
-                        <CardBody>
-                            <div className="d-flex align-items-center">
-                                <div className="avatar-sm bg-warning rounded-circle d-flex align-items-center justify-content-center me-3">
-                                    <IconifyIcon icon="solar:clock-circle-broken" className="text-white fs-18" />
-                                </div>
-                                <div>
-                                    <h4 className="mb-0">{attendanceStats.lateCount}</h4>
-                                    <p className="text-muted mb-0">Late</p>
-                                </div>
-                            </div>
-                        </CardBody>
-                    </Card>
-                </Col>
-            </Row>
+                {/* Main Content */}
+                <Row>
+                    <Col xl={12}>
+                        <Card>
+                            <CardHeader className="border-bottom">
+                                <div className="d-flex justify-content-between align-items-center mb-3">
+                                    <CardTitle as={'h4'} className="mb-0">
+                                        Attendance Records
+                                        {loadingStates.attendance && (
+                                            <Spinner animation="border" size="sm" className="ms-2" />
+                                        )}
+                                        {summaryData.is_holiday && (
+                                            <Badge bg="warning" className="ms-2">
+                                                {summaryData.holiday_info?.name || 'Holiday'}
+                                            </Badge>
+                                        )}
+                                        {summaryData.weekday && (
+                                            <Badge bg="secondary" className="ms-2">
+                                                {summaryData.weekday}
+                                            </Badge>
+                                        )}
+                                    </CardTitle>
+                                    <div className="d-flex gap-2">
+                                        {/* ✅ PERMISSIONS: Protected Sync Button */}
+                                        {uiPermissions.canSync && (
+                                            <Button
+                                                variant="outline-info"
+                                                size="sm"
+                                                onClick={handleSyncClick}
+                                                disabled={!selectedCompany || !selectedDate || !employeeData.length || loadingStates.sync}
+                                            >
+                                                {loadingStates.sync ? (
+                                                    <Spinner animation="border" size="sm" className="me-1" />
+                                                ) : (
+                                                    <IconifyIcon icon="solar:refresh-broken" className="me-1" />
+                                                )}
+                                                Sync BioTime
+                                            </Button>
+                                        )}
 
-            {/* Main Content */}
-            <Row>
-                <Col xl={12}>
-                    <Card>
-                        <CardHeader className="border-bottom">
-                            <div className="d-flex justify-content-between align-items-center mb-3">
-                                <CardTitle as={'h4'} className="mb-0">
-                                    Attendance Records
-                                    {loadingStates.attendance && (
-                                        <Spinner animation="border" size="sm" className="ms-2" />
-                                    )}
-                                    {summaryData.is_holiday && (
-                                        <Badge bg="warning" className="ms-2">
-                                            {summaryData.holiday_info?.name || 'Holiday'}
-                                        </Badge>
-                                    )}
-                                    {summaryData.weekday && (
-                                        <Badge bg="secondary" className="ms-2">
-                                            {summaryData.weekday}
-                                        </Badge>
-                                    )}
-                                </CardTitle>
-                                <div className="d-flex gap-2">
-                                    <Button
-                                        variant="outline-info"
-                                        size="sm"
-                                        onClick={() => setShowSyncModal(true)}
-                                        disabled={!selectedCompany || !selectedDate || !employeeData.length || loadingStates.sync}
-                                    >
-                                        {loadingStates.sync ? (
-                                            <Spinner animation="border" size="sm" className="me-1" />
-                                        ) : (
-                                            <IconifyIcon icon="solar:refresh-broken" className="me-1" />
+                                        {/* ✅ PERMISSIONS: Protected Company Report Button */}
+                                        {uiPermissions.canReport && (
+                                            <Button
+                                                variant="outline-primary"
+                                                size="sm"
+                                                onClick={handleCompanyReport}
+                                                disabled={!selectedCompany || !selectedDate || !employeeData.length || loadingStates.report}
+                                            >
+                                                {loadingStates.report ? (
+                                                    <Spinner animation="border" size="sm" className="me-1" />
+                                                ) : (
+                                                    <IconifyIcon icon="solar:chart-2-broken" className="me-1" />
+                                                )}
+                                                Company Statistics
+                                            </Button>
                                         )}
-                                        Sync BioTime
-                                    </Button>
-                                    <Button
-                                        variant="outline-primary"
-                                        size="sm"
-                                        onClick={handleCompanyReport}
-                                        disabled={!selectedCompany || !selectedDate || !employeeData.length || loadingStates.report}
-                                    >
-                                        {loadingStates.report ? (
-                                            <Spinner animation="border" size="sm" className="me-1" />
-                                        ) : (
-                                            <IconifyIcon icon="solar:chart-2-broken" className="me-1" />
-                                        )}
-                                        Company Statistics
-                                    </Button>
-                                    <Button
-                                        variant="outline-primary"
-                                        size="sm"
-                                        onClick={() => setShowCompanyExportModal(true)}
-                                        disabled={!selectedCompany || !selectedDate || !employeeData.length || loadingStates.report}
-                                    >
-                                        {loadingStates.report ? (
-                                            <Spinner animation="border" size="sm" className="me-1" />
-                                        ) : (
-                                            <IconifyIcon icon="solar:download-broken" className="me-1" />
-                                        )}
-                                        Export Company Monthly Report
-                                    </Button>
-                                    {/* <Dropdown>
-                                        <Dropdown.Toggle variant="outline-secondary" size="sm" disabled={!selectedCompany || !selectedDate}>
-                                            <IconifyIcon icon="solar:download-broken" className="me-1" />
-                                            Export Company Report
-                                        </Dropdown.Toggle>
-                                        <Dropdown.Menu>
-                                            <Dropdown.Item onClick={() => setShowCompanyExportModal(true)}>
-                                                <IconifyIcon icon="solar:file-excel-broken" className="me-2" />
-                                                Export Monthly Report (Excel)
-                                            </Dropdown.Item>
-                                        </Dropdown.Menu>
-                                    </Dropdown> */}
-                                </div>
-                            </div>
 
-                            {/* Filters */}
-                            <Row className="g-3">
-                                <Col md={2}>
-                                    <Form.Group>
-                                        <Form.Label className="small">Date</Form.Label>
-                                        <Form.Control
-                                            type="date"
-                                            value={selectedDate}
-                                            onChange={(e) => setSelectedDate(e.target.value)}
-                                            max={new Date().toISOString().split('T')[0]}
-                                            disabled={loadingStates.attendance}
-                                        />
-                                    </Form.Group>
-                                </Col>
-                                <Col md={2}>
-                                    <Form.Group>
-                                        <Form.Label className="small">
-                                            Company <span className="text-danger">*</span>
-                                        </Form.Label>
-                                        <Form.Select
-                                            value={selectedCompany}
-                                            onChange={(e) => setSelectedCompany(e.target.value)}
-                                            disabled={loadingStates.companies}
-                                        >
-                                            <option value="">Select Company</option>
-                                            {companies.map(company => (
-                                                <option key={company.id} value={company.id}>
-                                                    {company.name}
-                                                </option>
-                                            ))}
-                                        </Form.Select>
-                                    </Form.Group>
-                                </Col>
-                                <Col md={2}>
-                                    <Form.Group>
-                                        <Form.Label className="small">
-                                            Location
-                                        </Form.Label>
-                                        <Form.Select
-                                            value={selectedLocation}
-                                            onChange={(e) => setSelectedLocation(e.target.value)}
-                                            disabled={!selectedCompany}
-                                        >
-                                            <option value="">All Locations</option>
-                                            {locations
-                                                .filter(location => !selectedCompany || location.company.toString() === selectedCompany)
-                                                .map(location => (
-                                                    <option key={location.id} value={location.id}>
-                                                        {location.name}
-                                                    </option>
-                                                ))}
-                                        </Form.Select>
-                                    </Form.Group>
-                                </Col>
-                                <Col md={2}>
-                                    <Form.Group>
-                                        <Form.Label className="small">
-                                            Department
-                                        </Form.Label>
-                                        <Form.Select
-                                            value={selectedDepartment}
-                                            onChange={(e) => setSelectedDepartment(e.target.value)}
-                                            disabled={!selectedCompany}
-                                        >
-                                            <option value="">All Departments</option>
-                                            {departments
-                                                .filter(dept => !selectedCompany || dept.company.toString() === selectedCompany)
-                                                .map(dept => (
-                                                    <option key={dept.id} value={dept.id}>
-                                                        {dept.name}
-                                                    </option>
-                                                ))}
-                                        </Form.Select>
-                                    </Form.Group>
-                                </Col>
-                                <Col md={2}>
-                                    <Form.Group>
-                                        <Form.Label className="small">Status</Form.Label>
-                                        <Form.Select
-                                            value={selectedStatus}
-                                            onChange={(e) => setSelectedStatus(e.target.value)}
-                                        >
-                                            <option value="">All Status</option>
-                                            {statusChoices.map(status => (
-                                                <option key={status.value} value={status.value}>
-                                                    {status.label}
-                                                </option>
-                                            ))}
-                                        </Form.Select>
-                                    </Form.Group>
-                                </Col>
-                                <Col md={2}>
-                                    <Form.Group>
-                                        <Form.Label className="small">Search</Form.Label>
-                                        <InputGroup>
-                                            <InputGroup.Text>
-                                                <IconifyIcon icon="solar:magnifer-broken" />
-                                            </InputGroup.Text>
+                                        {/* ✅ PERMISSIONS: Protected Export Button */}
+                                        {uiPermissions.canExport && (
+                                            <Button
+                                                variant="outline-primary"
+                                                size="sm"
+                                                onClick={handleExportClick}
+                                                disabled={!selectedCompany || !selectedDate || !employeeData.length || loadingStates.export}
+                                            >
+                                                {loadingStates.export ? (
+                                                    <Spinner animation="border" size="sm" className="me-1" />
+                                                ) : (
+                                                    <IconifyIcon icon="solar:download-broken" className="me-1" />
+                                                )}
+                                                Export Company Monthly Report
+                                            </Button>
+                                        )}
+                                    </div>
+                                </div>
+
+                                {/* Filters */}
+                                <Row className="g-3">
+                                    <Col md={2}>
+                                        <Form.Group>
+                                            <Form.Label className="small">Date</Form.Label>
                                             <Form.Control
-                                                type="text"
-                                                placeholder="Name or ID..."
-                                                value={searchTerm}
-                                                onChange={(e) => setSearchTerm(e.target.value)}
+                                                type="date"
+                                                value={selectedDate}
+                                                onChange={(e) => setSelectedDate(e.target.value)}
+                                                max={new Date().toISOString().split('T')[0]}
+                                                disabled={loadingStates.attendance}
                                             />
-                                        </InputGroup>
-                                    </Form.Group>
-                                </Col>
-                            </Row>
+                                        </Form.Group>
+                                    </Col>
+                                    <Col md={2}>
+                                        <Form.Group>
+                                            <Form.Label className="small">
+                                                Company <span className="text-danger">*</span>
+                                            </Form.Label>
+                                            <Form.Select
+                                                value={selectedCompany}
+                                                onChange={(e) => setSelectedCompany(e.target.value)}
+                                                disabled={loadingStates.companies}
+                                            >
+                                                <option value="">Select Company</option>
+                                                {companies.map(company => (
+                                                    <option key={company.id} value={company.id}>
+                                                        {company.name}
+                                                    </option>
+                                                ))}
+                                            </Form.Select>
+                                        </Form.Group>
+                                    </Col>
+                                    <Col md={2}>
+                                        <Form.Group>
+                                            <Form.Label className="small">
+                                                Location
+                                            </Form.Label>
+                                            <Form.Select
+                                                value={selectedLocation}
+                                                onChange={(e) => setSelectedLocation(e.target.value)}
+                                                disabled={!selectedCompany}
+                                            >
+                                                <option value="">All Locations</option>
+                                                {locations
+                                                    .filter(location => !selectedCompany || location.company.toString() === selectedCompany)
+                                                    .map(location => (
+                                                        <option key={location.id} value={location.id}>
+                                                            {location.name}
+                                                        </option>
+                                                    ))}
+                                            </Form.Select>
+                                        </Form.Group>
+                                    </Col>
+                                    <Col md={2}>
+                                        <Form.Group>
+                                            <Form.Label className="small">
+                                                Department
+                                            </Form.Label>
+                                            <Form.Select
+                                                value={selectedDepartment}
+                                                onChange={(e) => setSelectedDepartment(e.target.value)}
+                                                disabled={!selectedCompany}
+                                            >
+                                                <option value="">All Departments</option>
+                                                {departments
+                                                    .filter(dept => !selectedCompany || dept.company.toString() === selectedCompany)
+                                                    .map(dept => (
+                                                        <option key={dept.id} value={dept.id}>
+                                                            {dept.name}
+                                                        </option>
+                                                    ))}
+                                            </Form.Select>
+                                        </Form.Group>
+                                    </Col>
+                                    <Col md={2}>
+                                        <Form.Group>
+                                            <Form.Label className="small">Status</Form.Label>
+                                            <Form.Select
+                                                value={selectedStatus}
+                                                onChange={(e) => setSelectedStatus(e.target.value)}
+                                            >
+                                                <option value="">All Status</option>
+                                                {statusChoices.map(status => (
+                                                    <option key={status.value} value={status.value}>
+                                                        {status.label}
+                                                    </option>
+                                                ))}
+                                            </Form.Select>
+                                        </Form.Group>
+                                    </Col>
+                                    <Col md={2}>
+                                        <Form.Group>
+                                            <Form.Label className="small">Search</Form.Label>
+                                            <InputGroup>
+                                                <InputGroup.Text>
+                                                    <IconifyIcon icon="solar:magnifer-broken" />
+                                                </InputGroup.Text>
+                                                <Form.Control
+                                                    type="text"
+                                                    placeholder="Name or ID..."
+                                                    value={searchTerm}
+                                                    onChange={(e) => setSearchTerm(e.target.value)}
+                                                />
+                                            </InputGroup>
+                                        </Form.Group>
+                                    </Col>
+                                </Row>
 
-                            {/* Filter Summary - SAFE */}
-                            {selectedCompany && selectedCompany !== '' && (
-                                <div className="mt-3">
-                                    <small className="text-muted">
-                                        <strong>Active Filters:</strong> Company: {(() => {
-                                            try {
-                                                const company = companies.find(c => {
-                                                    try {
-                                                        return c && c.id !== undefined && c.id !== null && String(c.id) === String(selectedCompany);
-                                                    } catch (e) {
-                                                        return false;
-                                                    }
-                                                });
-                                                return company?.name || 'Unknown';
-                                            } catch (e) {
-                                                return 'Unknown';
-                                            }
-                                        })()}
-                                        {selectedLocation && selectedLocation !== '' && (() => {
-                                            try {
-                                                const location = locations.find(l => {
-                                                    try {
-                                                        return l && l.id !== undefined && l.id !== null && String(l.id) === String(selectedLocation);
-                                                    } catch (e) {
-                                                        return false;
-                                                    }
-                                                });
-                                                return <span> • Location: {location?.name || 'Unknown'}</span>;
-                                            } catch (e) {
-                                                return <span> • Location: Unknown</span>;
-                                            }
-                                        })()}
-                                        {selectedDepartment && selectedDepartment !== '' && (() => {
-                                            try {
-                                                const department = departments.find(d => {
-                                                    try {
-                                                        return d && d.id !== undefined && d.id !== null && String(d.id) === String(selectedDepartment);
-                                                    } catch (e) {
-                                                        return false;
-                                                    }
-                                                });
-                                                return <span> • Department: {department?.name || 'Unknown'}</span>;
-                                            } catch (e) {
-                                                return <span> • Department: Unknown</span>;
-                                            }
-                                        })()}
-                                        {selectedStatus && selectedStatus !== '' && <span> • Status: {(() => {
-                                            try {
-                                                const status = statusChoices.find(s => s && s.value === selectedStatus);
-                                                return status?.label || selectedStatus;
-                                            } catch (e) {
-                                                return selectedStatus;
-                                            }
-                                        })()}</span>}
-                                        {searchTerm && searchTerm.trim() !== '' && <span> • Search: "{searchTerm}"</span>}
-                                        <span> • Showing {filteredAndSearchedRecords?.length || 0} record{(filteredAndSearchedRecords?.length || 0) !== 1 ? 's' : ''}</span>
-                                    </small>
-                                </div>
-                            )}
-                        </CardHeader>
+                                {/* Filter Summary - SAFE */}
+                                {selectedCompany && selectedCompany !== '' && (
+                                    <div className="mt-3">
+                                        <small className="text-muted">
+                                            <strong>Active Filters:</strong> Company: {(() => {
+                                                try {
+                                                    const company = companies.find(c => {
+                                                        try {
+                                                            return c && c.id !== undefined && c.id !== null && String(c.id) === String(selectedCompany);
+                                                        } catch (e) {
+                                                            return false;
+                                                        }
+                                                    });
+                                                    return company?.name || 'Unknown';
+                                                } catch (e) {
+                                                    return 'Unknown';
+                                                }
+                                            })()}
+                                            {selectedLocation && selectedLocation !== '' && (() => {
+                                                try {
+                                                    const location = locations.find(l => {
+                                                        try {
+                                                            return l && l.id !== undefined && l.id !== null && String(l.id) === String(selectedLocation);
+                                                        } catch (e) {
+                                                            return false;
+                                                        }
+                                                    });
+                                                    return <span> • Location: {location?.name || 'Unknown'}</span>;
+                                                } catch (e) {
+                                                    return <span> • Location: Unknown</span>;
+                                                }
+                                            })()}
+                                            {selectedDepartment && selectedDepartment !== '' && (() => {
+                                                try {
+                                                    const department = departments.find(d => {
+                                                        try {
+                                                            return d && d.id !== undefined && d.id !== null && String(d.id) === String(selectedDepartment);
+                                                        } catch (e) {
+                                                            return false;
+                                                        }
+                                                    });
+                                                    return <span> • Department: {department?.name || 'Unknown'}</span>;
+                                                } catch (e) {
+                                                    return <span> • Department: Unknown</span>;
+                                                }
+                                            })()}
+                                            {selectedStatus && selectedStatus !== '' && <span> • Status: {(() => {
+                                                try {
+                                                    const status = statusChoices.find(s => s && s.value === selectedStatus);
+                                                    return status?.label || selectedStatus;
+                                                } catch (e) {
+                                                    return selectedStatus;
+                                                }
+                                            })()}</span>}
+                                            {searchTerm && searchTerm.trim() !== '' && <span> • Search: "{searchTerm}"</span>}
+                                            <span> • Showing {filteredAndSearchedRecords?.length || 0} record{(filteredAndSearchedRecords?.length || 0) !== 1 ? 's' : ''}</span>
+                                        </small>
+                                    </div>
+                                )}
+                            </CardHeader>
 
-                        <CardBody className="p-0">
-                            {!selectedCompany ? (
-                                <div className="text-center py-5">
-                                    <IconifyIcon icon="solar:buildings-broken" className="fs-48 text-primary mb-3" />
-                                    <h5 className="text-primary">Select Company to Begin</h5>
-                                    <p className="text-muted mb-3">
-                                        Please select a company from the filter above to view attendance records.
-                                    </p>
-                                </div>
-                            ) : loadingStates.attendance ? (
-                                <div className="text-center py-5">
-                                    <Spinner animation="border" variant="primary" />
-                                    <p className="mt-2">Loading attendance records...</p>
-                                    <small className="text-muted">This may take a moment for large datasets</small>
-                                </div>
-                            ) : !filteredAndSearchedRecords.length ? (
-                                <div className="text-center py-5">
-                                    <IconifyIcon icon="solar:document-broken" className="fs-48 text-muted mb-3" />
-                                    <h5 className="text-muted">No Attendance Records Found</h5>
-                                    <p className="text-muted mb-3">
-                                        {filteredAndSearchedRecords.length === 0 && rawAttendanceRecords.length > 0
-                                            ? "Try adjusting your search criteria"
-                                            : "No records found for the selected date and filters"
-                                        }
-                                    </p>
-                                    {selectedCompany && selectedDate && (
-                                        <Button
-                                            variant="primary"
-                                            onClick={() => setShowSyncModal(true)}
-                                        >
-                                            <IconifyIcon icon="solar:refresh-broken" className="me-1" />
-                                            Sync from BioTime
-                                        </Button>
-                                    )}
-                                </div>
-                            ) : (
-                                <div className="table-responsive">
-                                    <Table className="align-middle text-nowrap table-hover mb-0">
-                                        <thead className="bg-light-subtle">
-                                            <tr>
-                                                <th style={{ width: '50px' }}>#</th>
-                                                <th>Employee</th>
-                                                <th>Department & Location</th>
-                                                <th>Check In</th>
-                                                <th>Check Out</th>
-                                                <th>Work Hours</th>
-                                                <th>Overtime Hours</th>
-                                                <th>Status</th>
-                                                <th>Notes</th>
-                                                <th>Actions</th>
-                                            </tr>
-                                        </thead>
-                                        <tbody>
-                                            {/* UPDATED: Show all filtered records without pagination */}
-                                            {filteredAndSearchedRecords.map((record, idx) => (
-                                                <tr key={record.id || idx}>
-                                                    <td>{idx + 1}</td>
-                                                    <td>
-                                                        <div className="d-flex align-items-center">
-                                                            <div className="avatar-sm bg-light rounded-circle d-flex align-items-center justify-content-center me-2">
-                                                                <IconifyIcon icon="solar:user-broken" className="text-muted" />
-                                                            </div>
-                                                            <div>
-                                                                <span className="fw-medium">{record.employee_name}</span>
-                                                                <br />
-                                                                <small className="text-muted">ID: {record.employee}</small>
-                                                            </div>
-                                                        </div>
-                                                    </td>
-                                                    <td>
-                                                        <div>
-                                                            <div className="fw-medium text-primary">
-                                                                {record.employee_department}
-                                                            </div>
-                                                            <small className="text-muted">
-                                                                {record.employee_location}
-                                                            </small>
-                                                        </div>
-                                                    </td>
-                                                    <td>
-                                                        <div className='d-flex flex-column'>
-                                                            <span className="fw-medium">{formatTime(record.check_in_time)}</span>
-                                                            <span className="fw-small">Location: {record.check_in_location}</span>
-                                                            <span className="fw-small">Method: {record.check_in_method}</span>
-                                                        </div>
-                                                    </td>
-                                                    <td>
-                                                        <div className='d-flex flex-column'>
-                                                            <span className="fw-medium">{formatTime(record.check_out_time)}</span>
-                                                            <span className="fw-small">Location: {record.check_out_location}</span>
-                                                            <span className="fw-small">Method: {record.check_out_method}</span>
-                                                        </div>
-                                                    </td>
-                                                    <td>
-                                                        <Badge bg="info" className="fs-12">
-                                                            {record.workhours ? `${parseFloat(record.workhours).toFixed(1)}h` : '--'}
-                                                        </Badge>
-                                                    </td>
-                                                    <td>
-                                                        <Badge bg="warning" className="fs-12">
-                                                            {record.overtime_hours ? `${parseFloat(record.overtime_hours).toFixed(1)}h` : '--'}
-                                                        </Badge>
-                                                    </td>
-                                                    <td>
-                                                        <Badge bg={getStatusColor(record.status)} className="fs-12">
-                                                            {record.status || 'No Status'}
-                                                        </Badge>
-                                                        {record.is_locked && (
-                                                            <IconifyIcon
-                                                                icon="solar:lock-broken"
-                                                                className="text-warning ms-1"
-                                                                title="Record is locked"
-                                                            />
-                                                        )}
-                                                    </td>
-                                                    <td>
-                                                        <div>
-                                                            {record.notes ? (
-                                                                <div>
-                                                                    <small className="text-muted">
-                                                                        {record.notes.length > 10
-                                                                            ? `${record.notes.substring(0, 10)}...`
-                                                                            : record.notes
-                                                                        }
-                                                                    </small>
-                                                                    {record.notes.length > 10 && (
-                                                                        <Button
-                                                                            variant="link"
-                                                                            size="sm"
-                                                                            className="p-0 ms-1 text-decoration-none"
-                                                                            onClick={() => handleNotesView(record.notes)}
-                                                                        >
-                                                                            <small>View More</small>
-                                                                        </Button>
-                                                                    )}
-                                                                </div>
-                                                            ) : (
-                                                                <small className="text-muted">No notes</small>
-                                                            )}
-                                                        </div>
-                                                    </td>
-                                                    <td>
-                                                        <OverlayTrigger
-                                                            placement="top"
-                                                            overlay={<Tooltip>Employee Reports</Tooltip>}
-                                                        >
-                                                            <Button
-                                                                variant="soft-info"
-                                                                size="sm"
-                                                                onClick={() => handleEmployeeAction(record.employee)}
-                                                                disabled={loadingStates.report}
-                                                            >
-                                                                <IconifyIcon icon="solar:document-text-broken" className="fs-16" />
-                                                            </Button>
-                                                        </OverlayTrigger>
-                                                    </td>
+                            <CardBody className="p-0">
+                                {!selectedCompany ? (
+                                    <div className="text-center py-5">
+                                        <IconifyIcon icon="solar:buildings-broken" className="fs-48 text-primary mb-3" />
+                                        <h5 className="text-primary">Select Company to Begin</h5>
+                                        <p className="text-muted mb-3">
+                                            Please select a company from the filter above to view attendance records.
+                                        </p>
+                                    </div>
+                                ) : loadingStates.attendance ? (
+                                    <div className="text-center py-5">
+                                        <Spinner animation="border" variant="primary" />
+                                        <p className="mt-2">Loading attendance records...</p>
+                                        <small className="text-muted">This may take a moment for large datasets</small>
+                                    </div>
+                                ) : !filteredAndSearchedRecords.length ? (
+                                    <div className="text-center py-5">
+                                        <IconifyIcon icon="solar:document-broken" className="fs-48 text-muted mb-3" />
+                                        <h5 className="text-muted">No Attendance Records Found</h5>
+                                        <p className="text-muted mb-3">
+                                            {filteredAndSearchedRecords.length === 0 && rawAttendanceRecords.length > 0
+                                                ? "Try adjusting your search criteria"
+                                                : "No records found for the selected date and filters"
+                                            }
+                                        </p>
+                                        {selectedCompany && selectedDate && uiPermissions.canSync && (
+                                            <Button
+                                                variant="primary"
+                                                onClick={handleSyncClick}
+                                            >
+                                                <IconifyIcon icon="solar:refresh-broken" className="me-1" />
+                                                Sync from BioTime
+                                            </Button>
+                                        )}
+                                    </div>
+                                ) : (
+                                    <div className="table-responsive">
+                                        <Table className="align-middle text-nowrap table-hover mb-0">
+                                            <thead className="bg-light-subtle">
+                                                <tr>
+                                                    <th style={{ width: '50px' }}>#</th>
+                                                    <th>Employee</th>
+                                                    <th>Department & Location</th>
+                                                    <th>Check In</th>
+                                                    <th>Check Out</th>
+                                                    <th>Work Hours</th>
+                                                    <th>Overtime Hours</th>
+                                                    <th>Status</th>
+                                                    <th>Notes</th>
+                                                    <th>Actions</th>
                                                 </tr>
-                                            ))}
-                                        </tbody>
-                                    </Table>
-                                </div>
-                            )}
-                        </CardBody>
-
-                        {/* UPDATED: Remove pagination, just show total count */}
-                        {filteredAndSearchedRecords.length > 0 && (
-                            <CardFooter>
-                                <div className="d-flex justify-content-between align-items-center">
-                                    <div className="text-muted">
-                                        Showing all {filteredAndSearchedRecords.length} record{filteredAndSearchedRecords.length !== 1 ? 's' : ''}
+                                            </thead>
+                                            <tbody>
+                                                {/* UPDATED: Show all filtered records without pagination */}
+                                                {filteredAndSearchedRecords.map((record, idx) => (
+                                                    <tr key={record.id || idx}>
+                                                        <td>{idx + 1}</td>
+                                                        <td>
+                                                            <div className="d-flex align-items-center">
+                                                                <div className="avatar-sm bg-light rounded-circle d-flex align-items-center justify-content-center me-2">
+                                                                    <IconifyIcon icon="solar:user-broken" className="text-muted" />
+                                                                </div>
+                                                                <div>
+                                                                    <span className="fw-medium">{record.employee_name}</span>
+                                                                    <br />
+                                                                    <small className="text-muted">ID: {record.employee}</small>
+                                                                </div>
+                                                            </div>
+                                                        </td>
+                                                        <td>
+                                                            <div>
+                                                                <div className="fw-medium text-primary">
+                                                                    {record.employee_department}
+                                                                </div>
+                                                                <small className="text-muted">
+                                                                    {record.employee_location}
+                                                                </small>
+                                                            </div>
+                                                        </td>
+                                                        <td>
+                                                            <div className='d-flex flex-column'>
+                                                                <span className="fw-medium">{formatTime(record.check_in_time)}</span>
+                                                                <span className="fw-small">Location: {record.check_in_location}</span>
+                                                                <span className="fw-small">Method: {record.check_in_method}</span>
+                                                            </div>
+                                                        </td>
+                                                        <td>
+                                                            <div className='d-flex flex-column'>
+                                                                <span className="fw-medium">{formatTime(record.check_out_time)}</span>
+                                                                <span className="fw-small">Location: {record.check_out_location}</span>
+                                                                <span className="fw-small">Method: {record.check_out_method}</span>
+                                                            </div>
+                                                        </td>
+                                                        <td>
+                                                            <Badge bg="info" className="fs-12">
+                                                                {record.workhours ? `${parseFloat(record.workhours).toFixed(1)}h` : '--'}
+                                                            </Badge>
+                                                        </td>
+                                                        <td>
+                                                            <Badge bg="warning" className="fs-12">
+                                                                {record.overtime_hours ? `${parseFloat(record.overtime_hours).toFixed(1)}h` : '--'}
+                                                            </Badge>
+                                                        </td>
+                                                        <td>
+                                                            <Badge bg={getStatusColor(record.status)} className="fs-12">
+                                                                {record.status || 'No Status'}
+                                                            </Badge>
+                                                            {record.is_locked && (
+                                                                <IconifyIcon
+                                                                    icon="solar:lock-broken"
+                                                                    className="text-warning ms-1"
+                                                                    title="Record is locked"
+                                                                />
+                                                            )}
+                                                        </td>
+                                                        <td>
+                                                            <div>
+                                                                {record.notes ? (
+                                                                    <div>
+                                                                        <small className="text-muted">
+                                                                            {record.notes.length > 10
+                                                                                ? `${record.notes.substring(0, 10)}...`
+                                                                                : record.notes
+                                                                            }
+                                                                        </small>
+                                                                        {record.notes.length > 10 && (
+                                                                            <Button
+                                                                                variant="link"
+                                                                                size="sm"
+                                                                                className="p-0 ms-1 text-decoration-none"
+                                                                                onClick={() => handleNotesView(record.notes)}
+                                                                            >
+                                                                                <small>View More</small>
+                                                                            </Button>
+                                                                        )}
+                                                                    </div>
+                                                                ) : (
+                                                                    <small className="text-muted">No notes</small>
+                                                                )}
+                                                            </div>
+                                                        </td>
+                                                        <td>
+                                                            {/* ✅ PERMISSIONS: Protected Employee Report Button */}
+                                                            {uiPermissions.canReport && (
+                                                                <OverlayTrigger
+                                                                    placement="top"
+                                                                    overlay={<Tooltip>Employee Reports</Tooltip>}
+                                                                >
+                                                                    <Button
+                                                                        variant="soft-info"
+                                                                        size="sm"
+                                                                        onClick={() => handleEmployeeAction(record.employee)}
+                                                                        disabled={loadingStates.report}
+                                                                    >
+                                                                        <IconifyIcon icon="solar:document-text-broken" className="fs-16" />
+                                                                    </Button>
+                                                                </OverlayTrigger>
+                                                            )}
+                                                        </td>
+                                                    </tr>
+                                                ))}
+                                            </tbody>
+                                        </Table>
                                     </div>
+                                )}
+                            </CardBody>
 
-                                </div>
-                            </CardFooter>
-                        )}
-                    </Card>
-                </Col>
-            </Row>
-
-            {/* UPDATED: Company Report Modal with Filter Information */}
-            <Modal show={showCompanyReportModal} onHide={() => setShowCompanyReportModal(false)} size="xl" centered>
-                <Modal.Header closeButton>
-                    <Modal.Title>
-                        <IconifyIcon icon="solar:building-broken" className="me-2" />
-                        Company Attendance Report
-                    </Modal.Title>
-                </Modal.Header>
-                <Modal.Body style={{ maxHeight: '80vh', overflowY: 'auto' }}>
-                    {loadingStates.report ? (
-                        <div className="text-center py-5">
-                            <Spinner animation="border" variant="primary" />
-                            <p className="mt-2">Loading company report...</p>
-                        </div>
-                    ) : companyReportData ? (
-                        <div>
-                            {/* UPDATED: Company Info with Filter Context */}
-                            <div className="mb-4">
-                                <div className="row">
-                                    <div className="col-md-6">
-                                        <h5>{companyReportData.company_info.name}</h5>
-                                        <p className="text-muted mb-1">Location: {companyReportData.company_info.location}</p>
-                                        <p className="text-muted mb-1">Department: {companyReportData.company_info.department}</p>
-                                        <p className="text-muted">Date: {new Date(companyReportData.company_info.report_date).toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}</p>
-                                    </div>
-                                    <div className="col-md-6">
-                                        <div className="bg-light rounded p-3">
-                                            <h6>Report Filters Applied</h6>
-                                            {companyReportData.company_info.filters_applied && (
-                                                <>
-                                                    <p className="mb-1">Company: {companyReportData.company_info.filters_applied.company}</p>
-                                                    <p className="mb-1">Location: {companyReportData.company_info.filters_applied.location}</p>
-                                                    <p className="mb-1">Department: {companyReportData.company_info.filters_applied.department}</p>
-                                                    {companyReportData.company_info.filters_applied.status !== 'All Status' && (
-                                                        <p className="mb-1">Status: {companyReportData.company_info.filters_applied.status}</p>
-                                                    )}
-                                                    {companyReportData.company_info.filters_applied.search !== 'No Search' && (
-                                                        <p className="mb-1">Search: {companyReportData.company_info.filters_applied.search}</p>
-                                                    )}
-                                                </>
-                                            )}
-                                            <hr className="my-2" />
-                                            <p className="mb-1">Total Employees: {companyReportData.summary.total_employees}</p>
-                                            <p className="mb-1">Attendance Rate: {companyReportData.summary.attendance_percentage}%</p>
+                            {/* UPDATED: Remove pagination, just show total count */}
+                            {filteredAndSearchedRecords.length > 0 && (
+                                <CardFooter>
+                                    <div className="d-flex justify-content-between align-items-center">
+                                        <div className="text-muted">
+                                            Showing all {filteredAndSearchedRecords.length} record{filteredAndSearchedRecords.length !== 1 ? 's' : ''}
                                         </div>
-                                    </div>
-                                </div>
-                            </div>
 
-                            {/* Summary Stats Cards */}
-                            <div className="row mb-4">
-                                <div className="col-md-2">
-                                    <div className="text-center p-3 bg-success bg-opacity-10 rounded">
-                                        <h4 className="text-success mb-1">{companyReportData.summary.present_count}</h4>
-                                        <small className="text-muted">Present</small>
                                     </div>
-                                </div>
-                                <div className="col-md-2">
-                                    <div className="text-center p-3 bg-warning bg-opacity-10 rounded">
-                                        <h4 className="text-warning mb-1">{companyReportData.summary.late_count}</h4>
-                                        <small className="text-muted">Late</small>
-                                    </div>
-                                </div>
-                                <div className="col-md-2">
-                                    <div className="text-center p-3 bg-danger bg-opacity-10 rounded">
-                                        <h4 className="text-danger mb-1">{companyReportData.summary.absent_count}</h4>
-                                        <small className="text-muted">Absent</small>
-                                    </div>
-                                </div>
-                                <div className="col-md-2">
-                                    <div className="text-center p-3 bg-info bg-opacity-10 rounded">
-                                        <h4 className="text-info mb-1">{companyReportData.summary.half_day_count}</h4>
-                                        <small className="text-muted">Half Day</small>
-                                    </div>
-                                </div>
-                                <div className="col-md-2">
-                                    <div className="text-center p-3 bg-secondary bg-opacity-10 rounded">
-                                        <h4 className="text-secondary mb-1">{companyReportData.summary.on_leave_count}</h4>
-                                        <small className="text-muted">On Leave</small>
-                                    </div>
-                                </div>
-                                <div className="col-md-2">
-                                    <div className="text-center p-3 bg-primary bg-opacity-10 rounded">
-                                        <h4 className="text-primary mb-1">{companyReportData.hourly_summary.total_overtime}h</h4>
-                                        <small className="text-muted">Overtime</small>
-                                    </div>
-                                </div>
-                            </div>
+                                </CardFooter>
+                            )}
+                        </Card>
+                    </Col>
+                </Row>
 
-                            {/* Enhanced Charts Section */}
-                            <div className="row mb-4">
-                                <div className="col-md-6">
-                                    <Card>
-                                        <CardHeader>
-                                            <h6 className="mb-0">Attendance Distribution</h6>
-                                        </CardHeader>
-                                        <CardBody>
-                                            <SafeChart
-                                                chartConfig={getAttendanceDistributionChart(companyReportData)}
-                                                type="doughnut"
-                                                height={350}
-                                            />
-                                        </CardBody>
-                                    </Card>
-                                </div>
-                                <div className="col-md-6">
-                                    <Card>
-                                        <CardHeader>
-                                            <h6 className="mb-0">Productivity Metrics</h6>
-                                        </CardHeader>
-                                        <CardBody>
-                                            <SafeChart
-                                                chartConfig={getProductivityChart(companyReportData)}
-                                                type="polarArea"
-                                                height={350}
-                                            />
-                                        </CardBody>
-                                    </Card>
-                                </div>
+                {/* UPDATED: Company Report Modal with Filter Information */}
+                <Modal show={showCompanyReportModal} onHide={() => setShowCompanyReportModal(false)} size="xl" centered>
+                    <Modal.Header closeButton>
+                        <Modal.Title>
+                            <IconifyIcon icon="solar:building-broken" className="me-2" />
+                            Company Attendance Report
+                        </Modal.Title>
+                    </Modal.Header>
+                    <Modal.Body style={{ maxHeight: '80vh', overflowY: 'auto' }}>
+                        {loadingStates.report ? (
+                            <div className="text-center py-5">
+                                <Spinner animation="border" variant="primary" />
+                                <p className="mt-2">Loading company report...</p>
                             </div>
-
-                            {/* Work Hours Summary */}
-                            <div className="row">
-                                <div className="col-12">
-                                    <Card>
-                                        <CardHeader>
-                                            <h6 className="mb-0">Work Hours Summary</h6>
-                                        </CardHeader>
-                                        <CardBody>
-                                            <div className="row text-center">
-                                                <div className="col-md-3">
-                                                    <div className="p-3">
-                                                        <h4 className="text-primary">{companyReportData.hourly_summary.total_hours}h</h4>
-                                                        <p className="text-muted mb-0">Total Hours Worked</p>
-                                                    </div>
-                                                </div>
-                                                <div className="col-md-3">
-                                                    <div className="p-3">
-                                                        <h4 className="text-success">{companyReportData.hourly_summary.average_hours}h</h4>
-                                                        <p className="text-muted mb-0">Average Hours/Employee</p>
-                                                    </div>
-                                                </div>
-                                                <div className="col-md-3">
-                                                    <div className="p-3">
-                                                        <h4 className="text-warning">{companyReportData.hourly_summary.total_overtime}h</h4>
-                                                        <p className="text-muted mb-0">Total Overtime</p>
-                                                    </div>
-                                                </div>
-                                                <div className="col-md-3">
-                                                    <div className="p-3">
-                                                        <h4 className="text-info">{companyReportData.summary.attendance_percentage}%</h4>
-                                                        <p className="text-muted mb-0">Attendance Rate</p>
-                                                    </div>
-                                                </div>
+                        ) : companyReportData ? (
+                            <div>
+                                {/* UPDATED: Company Info with Filter Context */}
+                                <div className="mb-4">
+                                    <div className="row">
+                                        <div className="col-md-6">
+                                            <h5>{companyReportData.company_info.name}</h5>
+                                            <p className="text-muted mb-1">Location: {companyReportData.company_info.location}</p>
+                                            <p className="text-muted mb-1">Department: {companyReportData.company_info.department}</p>
+                                            <p className="text-muted">Date: {new Date(companyReportData.company_info.report_date).toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}</p>
+                                        </div>
+                                        <div className="col-md-6">
+                                            <div className="bg-light rounded p-3">
+                                                <h6>Report Filters Applied</h6>
+                                                {companyReportData.company_info.filters_applied && (
+                                                    <>
+                                                        <p className="mb-1">Company: {companyReportData.company_info.filters_applied.company}</p>
+                                                        <p className="mb-1">Location: {companyReportData.company_info.filters_applied.location}</p>
+                                                        <p className="mb-1">Department: {companyReportData.company_info.filters_applied.department}</p>
+                                                        {companyReportData.company_info.filters_applied.status !== 'All Status' && (
+                                                            <p className="mb-1">Status: {companyReportData.company_info.filters_applied.status}</p>
+                                                        )}
+                                                        {companyReportData.company_info.filters_applied.search !== 'No Search' && (
+                                                            <p className="mb-1">Search: {companyReportData.company_info.filters_applied.search}</p>
+                                                        )}
+                                                    </>
+                                                )}
+                                                <hr className="my-2" />
+                                                <p className="mb-1">Total Employees: {companyReportData.summary.total_employees}</p>
+                                                <p className="mb-1">Attendance Rate: {companyReportData.summary.attendance_percentage}%</p>
                                             </div>
-                                        </CardBody>
-                                    </Card>
-                                </div>
-                            </div>
-                        </div>
-                    ) : (
-                        <div className="text-center py-5">
-                            <IconifyIcon icon="solar:document-broken" className="fs-48 text-muted mb-3" />
-                            <h5 className="text-muted">No Report Data</h5>
-                        </div>
-                    )}
-                </Modal.Body>
-                <Modal.Footer>
-                    <Button variant="secondary" onClick={() => {
-                        setShowCompanyReportModal(false);
-                        setCompanyReportData(null);
-                    }}>
-                        Close
-                    </Button>
-                </Modal.Footer>
-            </Modal>
-
-            {/* Report Selection Modal */}
-            <Modal show={showReportSelectionModal} onHide={() => setShowReportSelectionModal(false)} size="lg" centered>
-                <Modal.Header closeButton>
-                    <Modal.Title>
-                        <IconifyIcon icon="solar:chart-2-broken" className="me-2" />
-                        Select Report Type
-                    </Modal.Title>
-                </Modal.Header>
-                <Modal.Body>
-                    <div className="text-center mb-4">
-                        <IconifyIcon icon="solar:user-check-broken" className="fs-48 text-primary mb-3" />
-                        <h5>Employee: {(() => {
-                            const employee = employeeData.find(emp => emp.employee_id === selectedEmployeeForReport);
-                            return employee?.employee_full_name || selectedEmployeeForReport || 'Unknown';
-                        })()}</h5>
-                        <p className="text-muted">Choose the type of attendance report you want to view</p>
-                    </div>
-
-                    <div className="row g-3">
-                        <div className="col-md-4">
-                            <Card
-                                className="h-100 cursor-pointer border-2 hover-card"
-                                onClick={() => handleReportTypeSelection('daily')}
-                                style={{ cursor: 'pointer', transition: 'all 0.2s' }}
-                                onMouseEnter={(e) => e.currentTarget.classList.add('border-primary')}
-                                onMouseLeave={(e) => e.currentTarget.classList.remove('border-primary')}
-                            >
-                                <CardBody className="text-center p-3">
-                                    <IconifyIcon icon="solar:calendar-broken" className="fs-40 text-primary mb-3" />
-                                    <h6 className="mb-2">Daily Report</h6>
-                                    <p className="text-muted small mb-0">
-                                        View attendance details for {new Date(selectedDate).toLocaleDateString('en-US', {
-                                            weekday: 'long',
-                                            month: 'short',
-                                            day: 'numeric',
-                                            year: 'numeric'
-                                        })}
-                                    </p>
-                                </CardBody>
-                            </Card>
-                        </div>
-
-                        <div className="col-md-4">
-                            <Card
-                                className="h-100 cursor-pointer border-2 hover-card"
-                                onClick={() => handleReportTypeSelection('weekly')}
-                                style={{ cursor: 'pointer', transition: 'all 0.2s' }}
-                                onMouseEnter={(e) => e.currentTarget.classList.add('border-success')}
-                                onMouseLeave={(e) => e.currentTarget.classList.remove('border-success')}
-                            >
-                                <CardBody className="text-center p-3">
-                                    <IconifyIcon icon="solar:calendar-linear" className="fs-40 text-success mb-3" />
-                                    <h6 className="mb-2">Weekly Report</h6>
-                                    <p className="text-muted small mb-0">
-                                        View weekly attendance summary for the week containing {new Date(selectedDate).toLocaleDateString('en-US', {
-                                            month: 'short',
-                                            day: 'numeric'
-                                        })}
-                                    </p>
-                                </CardBody>
-                            </Card>
-                        </div>
-
-                        <div className="col-md-4">
-                            <Card
-                                className="h-100 cursor-pointer border-2 hover-card"
-                                onClick={() => handleReportTypeSelection('monthly')}
-                                style={{ cursor: 'pointer', transition: 'all 0.2s' }}
-                                onMouseEnter={(e) => e.currentTarget.classList.add('border-warning')}
-                                onMouseLeave={(e) => e.currentTarget.classList.remove('border-warning')}
-                            >
-                                <CardBody className="text-center p-3">
-                                    <IconifyIcon icon="solar:document-text-broken" className="fs-40 text-warning mb-3" />
-                                    <h6 className="mb-2">Monthly Report</h6>
-                                    <p className="text-muted small mb-0">
-                                        View comprehensive monthly report for {new Date(selectedDate).toLocaleDateString('en-US', {
-                                            month: 'long',
-                                            year: 'numeric'
-                                        })}
-                                    </p>
-                                </CardBody>
-                            </Card>
-                        </div>
-                    </div>
-                </Modal.Body>
-                <Modal.Footer>
-                    <Button variant="secondary" onClick={() => setShowReportSelectionModal(false)}>
-                        Cancel
-                    </Button>
-                </Modal.Footer>
-            </Modal>
-
-            {/* Employee Report Modal */}
-            <Modal show={showEmployeeReportModal} onHide={() => setShowEmployeeReportModal(false)} size="xl" centered>
-                <Modal.Header closeButton>
-                    <Modal.Title>
-                        <IconifyIcon icon={
-                            reportData?.report_type === 'daily' ? 'solar:calendar-broken' :
-                                reportData?.report_type === 'weekly' ? 'solar:calendar-linear' :
-                                    'solar:document-text-broken'
-                        } className="me-2" />
-                        Employee {reportData?.report_type === 'daily' ? 'Daily' : reportData?.report_type === 'weekly' ? 'Weekly' : reportData?.report_type === 'monthly' ? 'Monthly' : ''} Report
-                    </Modal.Title>
-                </Modal.Header>
-                <Modal.Body style={{ maxHeight: '80vh', overflowY: 'auto' }}>
-                    {loadingStates.report ? (
-                        <div className="text-center py-5">
-                            <Spinner animation="border" variant="primary" />
-                            <p className="mt-2">Loading employee {reportData?.report_type || 'attendance'} report...</p>
-                            <small className="text-muted">Fetching real-time data from API...</small>
-                        </div>
-                    ) : reportData ? (
-                        <div>
-                            {/* Employee Info - Universal */}
-                            <div className="mb-4">
-                                <div className="row">
-                                    <div className="col-md-6">
-                                        <h5>{reportData.employee_info.full_name}</h5>
-                                        <p className="text-muted mb-1">ID: {reportData.employee_info.employee_id}</p>
-                                        <p className="text-muted mb-1">Department: {reportData.employee_info.department}</p>
-                                        <p className="text-muted">Company: {reportData.employee_info.company}</p>
-                                    </div>
-                                    <div className="col-md-6">
-                                        <div className="bg-light rounded p-3">
-                                            <h6>Report Details</h6>
-                                            {reportData.report_type === 'daily' && reportData.report_date && (
-                                                <>
-                                                    <p className="mb-1">Date: {new Date(reportData.report_date.date).toLocaleDateString('en-US', {
-                                                        weekday: 'long',
-                                                        year: 'numeric',
-                                                        month: 'long',
-                                                        day: 'numeric'
-                                                    })}</p>
-                                                    <p className="mb-1">Day: {reportData.report_date.weekday}</p>
-                                                    <p className="mb-0">Status:
-                                                        <Badge bg={getStatusColor(reportData.attendance_data?.status)} className="ms-2">
-                                                            {reportData.attendance_data?.status || 'No Record'}
-                                                        </Badge>
-                                                    </p>
-                                                </>
-                                            )}
-                                            {reportData.report_type === 'weekly' && reportData.report_period && (
-                                                <>
-                                                    <p className="mb-1">Week: {reportData.report_period.week_start} to {reportData.report_period.week_end}</p>
-                                                    <p className="mb-1">Working Days: {reportData.report_period.working_days}</p>
-                                                    <p className="mb-0">Attendance: {reportData.summary?.attendance_percentage || '0%'}</p>
-                                                </>
-                                            )}
-                                            {reportData.report_type === 'monthly' && reportData.report_period && (
-                                                <>
-                                                    <p className="mb-1">Period: {reportData.report_period.start_date} to {reportData.report_period.end_date}</p>
-                                                    <p className="mb-1">Working Days: {reportData.report_period.working_days}</p>
-                                                    <p className="mb-0">Attendance: {reportData.summary?.attendance_percentage || '0%'}</p>
-                                                </>
-                                            )}
-                                            {reportData.strict_attendance_mode && (
-                                                <div className="mt-2">
-                                                    <Badge bg="info" className="fs-11">
-                                                        <IconifyIcon icon="solar:shield-check-broken" className="me-1" />
-                                                        Strict Mode (BioTime Data)
-                                                    </Badge>
-                                                </div>
-                                            )}
                                         </div>
                                     </div>
                                 </div>
-                            </div>
 
-                            {/* Daily Report Content */}
-                            {reportData.report_type === 'daily' && reportData.attendance_data && (
-                                <div className="row mb-4">
-                                    <div className="col-12">
-                                        <Card>
-                                            <CardHeader>
-                                                <h6 className="mb-0">Daily Attendance Details</h6>
-                                            </CardHeader>
-                                            <CardBody>
-                                                <div className="row">
-                                                    <div className="col-md-4">
-                                                        <div className="mb-3">
-                                                            <label className="form-label text-muted small">Check In</label>
-                                                            <div className="fw-medium">{reportData.attendance_data.clock_in}</div>
-                                                            <small className="text-muted">
-                                                                Location: {reportData.attendance_data.check_in_location}
-                                                            </small>
-                                                        </div>
-                                                    </div>
-                                                    <div className="col-md-4">
-                                                        <div className="mb-3">
-                                                            <label className="form-label text-muted small">Check Out</label>
-                                                            <div className="fw-medium">{reportData.attendance_data.clock_out}</div>
-                                                            <small className="text-muted">
-                                                                Location: {reportData.attendance_data.check_out_location}
-                                                            </small>
-                                                        </div>
-                                                    </div>
-                                                    <div className="col-md-4">
-                                                        <div className="mb-3">
-                                                            <label className="form-label text-muted small">Work Summary</label>
-                                                            <div className="fw-medium">{reportData.attendance_data.total_worked_hours}h</div>
-                                                            <small className="text-muted">
-                                                                Regular: {reportData.attendance_data.regular_hours}h<br />
-                                                                Overtime: {reportData.attendance_data.overtime_hours}h
-                                                            </small>
-                                                        </div>
-                                                    </div>
-                                                </div>
-
-                                                {/* Notes for Daily Report */}
-                                                {reportData.attendance_data.notes && reportData.attendance_data.notes !== 'No notes available' && (
-                                                    <div className="mt-3">
-                                                        <h6>Notes</h6>
-                                                        <div className="bg-light rounded p-3">
-                                                            <pre className="mb-0" style={{ whiteSpace: 'pre-wrap', fontFamily: 'inherit', fontSize: '14px' }}>
-                                                                {reportData.attendance_data.notes}
-                                                            </pre>
-                                                        </div>
-                                                    </div>
-                                                )}
-
-                                                {/* Punch Details for Daily Report */}
-                                                {reportData.punch_details && reportData.punch_details.all_punch_times && reportData.punch_details.all_punch_times.length > 0 && (
-                                                    <div className="mt-4">
-                                                        <h6>All Punch Times</h6>
-                                                        <div className="table-responsive">
-                                                            <Table size="sm" striped>
-                                                                <thead>
-                                                                    <tr>
-                                                                        <th>#</th>
-                                                                        <th>Time</th>
-                                                                        <th>Location</th>
-                                                                        <th>Terminal</th>
-                                                                    </tr>
-                                                                </thead>
-                                                                <tbody>
-                                                                    {reportData.punch_details.all_punch_times.map((punch, idx) => (
-                                                                        <tr key={idx}>
-                                                                            <td>{idx + 1}</td>
-                                                                            <td>{punch.time}</td>
-                                                                            <td>{punch.location}</td>
-                                                                            <td>{punch.terminal}</td>
-                                                                        </tr>
-                                                                    ))}
-                                                                </tbody>
-                                                            </Table>
-                                                        </div>
-                                                    </div>
-                                                )}
-                                            </CardBody>
-                                        </Card>
-                                    </div>
-                                </div>
-                            )}
-
-                            {/* Summary Stats for Weekly/Monthly */}
-                            {(reportData.report_type === 'weekly' || reportData.report_type === 'monthly') && reportData.summary && (
+                                {/* Summary Stats Cards */}
                                 <div className="row mb-4">
                                     <div className="col-md-2">
                                         <div className="text-center p-3 bg-success bg-opacity-10 rounded">
-                                            <h4 className="text-success mb-1">{reportData.summary.present_days || 0}</h4>
-                                            <small className="text-muted">Present Days</small>
+                                            <h4 className="text-success mb-1">{companyReportData.summary.present_count}</h4>
+                                            <small className="text-muted">Present</small>
                                         </div>
                                     </div>
                                     <div className="col-md-2">
                                         <div className="text-center p-3 bg-warning bg-opacity-10 rounded">
-                                            <h4 className="text-warning mb-1">{reportData.summary.late_days || 0}</h4>
-                                            <small className="text-muted">Late Days</small>
+                                            <h4 className="text-warning mb-1">{companyReportData.summary.late_count}</h4>
+                                            <small className="text-muted">Late</small>
                                         </div>
                                     </div>
                                     <div className="col-md-2">
                                         <div className="text-center p-3 bg-danger bg-opacity-10 rounded">
-                                            <h4 className="text-danger mb-1">{reportData.summary.absent_days || 0}</h4>
-                                            <small className="text-muted">Absent Days</small>
+                                            <h4 className="text-danger mb-1">{companyReportData.summary.absent_count}</h4>
+                                            <small className="text-muted">Absent</small>
                                         </div>
                                     </div>
                                     <div className="col-md-2">
                                         <div className="text-center p-3 bg-info bg-opacity-10 rounded">
-                                            <h4 className="text-info mb-1">{reportData.summary.half_days || 0}</h4>
-                                            <small className="text-muted">Half Days</small>
+                                            <h4 className="text-info mb-1">{companyReportData.summary.half_day_count}</h4>
+                                            <small className="text-muted">Half Day</small>
                                         </div>
                                     </div>
                                     <div className="col-md-2">
                                         <div className="text-center p-3 bg-secondary bg-opacity-10 rounded">
-                                            <h4 className="text-secondary mb-1">{reportData.summary.on_leave_days || 0}</h4>
+                                            <h4 className="text-secondary mb-1">{companyReportData.summary.on_leave_count}</h4>
                                             <small className="text-muted">On Leave</small>
                                         </div>
                                     </div>
                                     <div className="col-md-2">
                                         <div className="text-center p-3 bg-primary bg-opacity-10 rounded">
-                                            <h4 className="text-primary mb-1">{reportData.time_summary?.total_worked_hours || '0.0'}h</h4>
-                                            <small className="text-muted">Total Hours</small>
+                                            <h4 className="text-primary mb-1">{companyReportData.hourly_summary.total_overtime}h</h4>
+                                            <small className="text-muted">Overtime</small>
                                         </div>
                                     </div>
                                 </div>
-                            )}
 
-                            {/* Charts for Weekly/Monthly Reports */}
-                            {(reportData.report_type === 'weekly' || reportData.report_type === 'monthly') && reportData.summary && (
+                                {/* Enhanced Charts Section */}
                                 <div className="row mb-4">
-                                    <div className="col-md-12">
+                                    <div className="col-md-6">
                                         <Card>
                                             <CardHeader>
-                                                <h6 className="mb-0">{reportData.report_type === 'weekly' ? 'Weekly' : 'Monthly'} Attendance Overview</h6>
+                                                <h6 className="mb-0">Attendance Distribution</h6>
                                             </CardHeader>
                                             <CardBody>
                                                 <SafeChart
-                                                    chartConfig={getEmployeeAttendanceChart(reportData)}
-                                                    type="bar"
+                                                    chartConfig={getAttendanceDistributionChart(companyReportData)}
+                                                    type="doughnut"
+                                                    height={350}
+                                                />
+                                            </CardBody>
+                                        </Card>
+                                    </div>
+                                    <div className="col-md-6">
+                                        <Card>
+                                            <CardHeader>
+                                                <h6 className="mb-0">Productivity Metrics</h6>
+                                            </CardHeader>
+                                            <CardBody>
+                                                <SafeChart
+                                                    chartConfig={getProductivityChart(companyReportData)}
+                                                    type="polarArea"
                                                     height={350}
                                                 />
                                             </CardBody>
                                         </Card>
                                     </div>
                                 </div>
-                            )}
 
-                            {/* Time Summary Cards for Weekly/Monthly */}
-                            {(reportData.report_type === 'weekly' || reportData.report_type === 'monthly') && reportData.time_summary && (
-                                <div className="row mb-4">
-                                    <div className="col-md-4">
-                                        <Card className="bg-primary bg-opacity-10 border-primary">
-                                            <CardBody className="text-center">
-                                                <h4 className="text-primary">{reportData.time_summary.total_worked_hours}h</h4>
-                                                <p className="mb-0">Total Work Hours</p>
-                                            </CardBody>
-                                        </Card>
-                                    </div>
-                                    <div className="col-md-4">
-                                        <Card className="bg-success bg-opacity-10 border-success">
-                                            <CardBody className="text-center">
-                                                <h4 className="text-success">{reportData.time_summary.average_daily_hours}h</h4>
-                                                <p className="mb-0">Average Daily Hours</p>
-                                            </CardBody>
-                                        </Card>
-                                    </div>
-                                    <div className="col-md-4">
-                                        <Card className="bg-warning bg-opacity-10 border-warning">
-                                            <CardBody className="text-center">
-                                                <h4 className="text-warning">{reportData.time_summary.total_overtime_hours}h</h4>
-                                                <p className="mb-0">Overtime Hours</p>
-                                            </CardBody>
-                                        </Card>
-                                    </div>
-                                </div>
-                            )}
-
-                            {/* Holiday Details for Weekly/Monthly */}
-                            {(reportData.report_type === 'weekly' || reportData.report_type === 'monthly') && reportData.holiday_details && reportData.holiday_details.holiday_list && reportData.holiday_details.holiday_list.length > 0 && (
-                                <div className="row mb-4">
+                                {/* Work Hours Summary */}
+                                <div className="row">
                                     <div className="col-12">
                                         <Card>
                                             <CardHeader>
-                                                <h6 className="mb-0">Holidays ({reportData.holiday_details.total_holidays})</h6>
+                                                <h6 className="mb-0">Work Hours Summary</h6>
                                             </CardHeader>
                                             <CardBody>
-                                                <div className="row">
-                                                    {reportData.holiday_details.holiday_list.map((holiday, idx) => (
-                                                        <div key={idx} className="col-md-6 mb-2">
-                                                            <div className="d-flex align-items-center">
-                                                                <div className="avatar-sm bg-warning bg-opacity-20 rounded me-3 d-flex align-items-center justify-content-center">
-                                                                    <IconifyIcon icon="solar:calendar-broken" className="text-warning" />
-                                                                </div>
-                                                                <div>
-                                                                    <div className="fw-medium">{holiday.name}</div>
-                                                                    <small className="text-muted">{holiday.date} ({holiday.type})</small>
-                                                                </div>
-                                                            </div>
+                                                <div className="row text-center">
+                                                    <div className="col-md-3">
+                                                        <div className="p-3">
+                                                            <h4 className="text-primary">{companyReportData.hourly_summary.total_hours}h</h4>
+                                                            <p className="text-muted mb-0">Total Hours Worked</p>
                                                         </div>
-                                                    ))}
+                                                    </div>
+                                                    <div className="col-md-3">
+                                                        <div className="p-3">
+                                                            <h4 className="text-success">{companyReportData.hourly_summary.average_hours}h</h4>
+                                                            <p className="text-muted mb-0">Average Hours/Employee</p>
+                                                        </div>
+                                                    </div>
+                                                    <div className="col-md-3">
+                                                        <div className="p-3">
+                                                            <h4 className="text-warning">{companyReportData.hourly_summary.total_overtime}h</h4>
+                                                            <p className="text-muted mb-0">Total Overtime</p>
+                                                        </div>
+                                                    </div>
+                                                    <div className="col-md-3">
+                                                        <div className="p-3">
+                                                            <h4 className="text-info">{companyReportData.summary.attendance_percentage}%</h4>
+                                                            <p className="text-muted mb-0">Attendance Rate</p>
+                                                        </div>
+                                                    </div>
                                                 </div>
                                             </CardBody>
                                         </Card>
                                     </div>
                                 </div>
-                            )}
+                            </div>
+                        ) : (
+                            <div className="text-center py-5">
+                                <IconifyIcon icon="solar:document-broken" className="fs-48 text-muted mb-3" />
+                                <h5 className="text-muted">No Report Data</h5>
+                            </div>
+                        )}
+                    </Modal.Body>
+                    <Modal.Footer>
+                        <Button variant="secondary" onClick={() => {
+                            setShowCompanyReportModal(false);
+                            setCompanyReportData(null);
+                        }}>
+                            Close
+                        </Button>
+                    </Modal.Footer>
+                </Modal>
 
-                            {/* Detailed Records Table - Use correct field names based on report type */}
-                            {(reportData.report_type === 'weekly' || reportData.report_type === 'monthly') && (
-                                <div className="table-responsive">
-                                    <h6>{reportData.report_type === 'weekly' ? 'Daily' : 'Monthly'} Attendance Details</h6>
-                                    <Table size="sm" striped>
-                                        <thead>
-                                            <tr>
-                                                <th>Date</th>
-                                                <th>Day</th>
-                                                <th>Check In</th>
-                                                <th>Check Out</th>
-                                                <th>Hours</th>
-                                                <th>Status</th>
-                                                <th>Notes</th>
-                                            </tr>
-                                        </thead>
-                                        <tbody>
-                                            {/* Use different field names based on report type */}
-                                            {(reportData.report_type === 'weekly' ? reportData.daily_attendance : reportData.detailed_attendance)?.map((record, idx) => (
-                                                <tr key={idx} className={record.is_non_working_day ? 'table-secondary' : ''}>
-                                                    <td>{record.date}</td>
-                                                    <td>{record.weekday}</td>
-                                                    <td>{record.clock_in}</td>
-                                                    <td>{record.clock_out}</td>
-                                                    <td>{record.total_worked_hours}h</td>
-                                                    <td>
-                                                        <Badge bg={getStatusColor(record.status)} className="fs-11">
-                                                            {record.status}
+                {/* ✅ PERMISSIONS: Protected Report Selection Modal */}
+                <Modal show={showReportSelectionModal} onHide={() => setShowReportSelectionModal(false)} size="lg" centered>
+                    <Modal.Header closeButton>
+                        <Modal.Title>
+                            <IconifyIcon icon="solar:chart-2-broken" className="me-2" />
+                            Select Report Type
+                        </Modal.Title>
+                    </Modal.Header>
+                    <Modal.Body>
+                        <div className="text-center mb-4">
+                            <IconifyIcon icon="solar:user-check-broken" className="fs-48 text-primary mb-3" />
+                            <h5>Employee: {(() => {
+                                const employee = employeeData.find(emp => emp.employee_id === selectedEmployeeForReport);
+                                return employee?.employee_full_name || selectedEmployeeForReport || 'Unknown';
+                            })()}</h5>
+                            <p className="text-muted">Choose the type of attendance report you want to view</p>
+                        </div>
+
+                        <div className="row g-3">
+                            <div className="col-md-4">
+                                <Card
+                                    className="h-100 cursor-pointer border-2 hover-card"
+                                    onClick={() => handleReportTypeSelection('daily')}
+                                    style={{ cursor: 'pointer', transition: 'all 0.2s' }}
+                                    onMouseEnter={(e) => e.currentTarget.classList.add('border-primary')}
+                                    onMouseLeave={(e) => e.currentTarget.classList.remove('border-primary')}
+                                >
+                                    <CardBody className="text-center p-3">
+                                        <IconifyIcon icon="solar:calendar-broken" className="fs-40 text-primary mb-3" />
+                                        <h6 className="mb-2">Daily Report</h6>
+                                        <p className="text-muted small mb-0">
+                                            View attendance details for {new Date(selectedDate).toLocaleDateString('en-US', {
+                                                weekday: 'long',
+                                                month: 'short',
+                                                day: 'numeric',
+                                                year: 'numeric'
+                                            })}
+                                        </p>
+                                    </CardBody>
+                                </Card>
+                            </div>
+
+                            <div className="col-md-4">
+                                <Card
+                                    className="h-100 cursor-pointer border-2 hover-card"
+                                    onClick={() => handleReportTypeSelection('weekly')}
+                                    style={{ cursor: 'pointer', transition: 'all 0.2s' }}
+                                    onMouseEnter={(e) => e.currentTarget.classList.add('border-success')}
+                                    onMouseLeave={(e) => e.currentTarget.classList.remove('border-success')}
+                                >
+                                    <CardBody className="text-center p-3">
+                                        <IconifyIcon icon="solar:calendar-linear" className="fs-40 text-success mb-3" />
+                                        <h6 className="mb-2">Weekly Report</h6>
+                                        <p className="text-muted small mb-0">
+                                            View weekly attendance summary for the week containing {new Date(selectedDate).toLocaleDateString('en-US', {
+                                                month: 'short',
+                                                day: 'numeric'
+                                            })}
+                                        </p>
+                                    </CardBody>
+                                </Card>
+                            </div>
+
+                            <div className="col-md-4">
+                                <Card
+                                    className="h-100 cursor-pointer border-2 hover-card"
+                                    onClick={() => handleReportTypeSelection('monthly')}
+                                    style={{ cursor: 'pointer', transition: 'all 0.2s' }}
+                                    onMouseEnter={(e) => e.currentTarget.classList.add('border-warning')}
+                                    onMouseLeave={(e) => e.currentTarget.classList.remove('border-warning')}
+                                >
+                                    <CardBody className="text-center p-3">
+                                        <IconifyIcon icon="solar:document-text-broken" className="fs-40 text-warning mb-3" />
+                                        <h6 className="mb-2">Monthly Report</h6>
+                                        <p className="text-muted small mb-0">
+                                            View comprehensive monthly report for {new Date(selectedDate).toLocaleDateString('en-US', {
+                                                month: 'long',
+                                                year: 'numeric'
+                                            })}
+                                        </p>
+                                    </CardBody>
+                                </Card>
+                            </div>
+                        </div>
+                    </Modal.Body>
+                    <Modal.Footer>
+                        <Button variant="secondary" onClick={() => setShowReportSelectionModal(false)}>
+                            Cancel
+                        </Button>
+                    </Modal.Footer>
+                </Modal>
+
+                {/* Employee Report Modal */}
+                <Modal show={showEmployeeReportModal} onHide={() => setShowEmployeeReportModal(false)} size="xl" centered>
+                    <Modal.Header closeButton>
+                        <Modal.Title>
+                            <IconifyIcon icon={
+                                reportData?.report_type === 'daily' ? 'solar:calendar-broken' :
+                                    reportData?.report_type === 'weekly' ? 'solar:calendar-linear' :
+                                        'solar:document-text-broken'
+                            } className="me-2" />
+                            Employee {reportData?.report_type === 'daily' ? 'Daily' : reportData?.report_type === 'weekly' ? 'Weekly' : reportData?.report_type === 'monthly' ? 'Monthly' : ''} Report
+                        </Modal.Title>
+                    </Modal.Header>
+                    <Modal.Body style={{ maxHeight: '80vh', overflowY: 'auto' }}>
+                        {loadingStates.report ? (
+                            <div className="text-center py-5">
+                                <Spinner animation="border" variant="primary" />
+                                <p className="mt-2">Loading employee {reportData?.report_type || 'attendance'} report...</p>
+                                <small className="text-muted">Fetching real-time data from API...</small>
+                            </div>
+                        ) : reportData ? (
+                            <div>
+                                {/* Employee Info - Universal */}
+                                <div className="mb-4">
+                                    <div className="row">
+                                        <div className="col-md-6">
+                                            <h5>{reportData.employee_info.full_name}</h5>
+                                            <p className="text-muted mb-1">ID: {reportData.employee_info.employee_id}</p>
+                                            <p className="text-muted mb-1">Department: {reportData.employee_info.department}</p>
+                                            <p className="text-muted">Company: {reportData.employee_info.company}</p>
+                                        </div>
+                                        <div className="col-md-6">
+                                            <div className="bg-light rounded p-3">
+                                                <h6>Report Details</h6>
+                                                {reportData.report_type === 'daily' && reportData.report_date && (
+                                                    <>
+                                                        <p className="mb-1">Date: {new Date(reportData.report_date.date).toLocaleDateString('en-US', {
+                                                            weekday: 'long',
+                                                            year: 'numeric',
+                                                            month: 'long',
+                                                            day: 'numeric'
+                                                        })}</p>
+                                                        <p className="mb-1">Day: {reportData.report_date.weekday}</p>
+                                                        <p className="mb-0">Status:
+                                                            <Badge bg={getStatusColor(reportData.attendance_data?.status)} className="ms-2">
+                                                                {reportData.attendance_data?.status || 'No Record'}
+                                                            </Badge>
+                                                        </p>
+                                                    </>
+                                                )}
+                                                {reportData.report_type === 'weekly' && reportData.report_period && (
+                                                    <>
+                                                        <p className="mb-1">Week: {reportData.report_period.week_start} to {reportData.report_period.week_end}</p>
+                                                        <p className="mb-1">Working Days: {reportData.report_period.working_days}</p>
+                                                        <p className="mb-0">Attendance: {reportData.summary?.attendance_percentage || '0%'}</p>
+                                                    </>
+                                                )}
+                                                {reportData.report_type === 'monthly' && reportData.report_period && (
+                                                    <>
+                                                        <p className="mb-1">Period: {reportData.report_period.start_date} to {reportData.report_period.end_date}</p>
+                                                        <p className="mb-1">Working Days: {reportData.report_period.working_days}</p>
+                                                        <p className="mb-0">Attendance: {reportData.summary?.attendance_percentage || '0%'}</p>
+                                                    </>
+                                                )}
+                                                {reportData.strict_attendance_mode && (
+                                                    <div className="mt-2">
+                                                        <Badge bg="info" className="fs-11">
+                                                            <IconifyIcon icon="solar:shield-check-broken" className="me-1" />
+                                                            Strict Mode (BioTime Data)
                                                         </Badge>
-                                                        {record.is_holiday && (
-                                                            <IconifyIcon icon="solar:calendar-broken" className="text-warning ms-1" title="Holiday" />
-                                                        )}
-                                                        {record.is_weekend && (
-                                                            <IconifyIcon icon="solar:moon-broken" className="text-secondary ms-1" title="Weekend" />
-                                                        )}
-                                                    </td>
-                                                    <td>
-                                                        {record.notes && record.notes.length > 30 ? (
-                                                            <div>
-                                                                <small className="text-muted">
-                                                                    {record.notes.substring(0, 30)}...
-                                                                </small>
-                                                                <Button
-                                                                    variant="link"
-                                                                    size="sm"
-                                                                    className="p-0 ms-1 text-decoration-none"
-                                                                    onClick={() => handleNotesView(record.notes)}
-                                                                >
-                                                                    <small>View More</small>
-                                                                </Button>
-                                                            </div>
-                                                        ) : (
-                                                            <small className="text-muted">{record.notes || 'No notes'}</small>
-                                                        )}
-                                                    </td>
-                                                </tr>
-                                            ))}
-                                        </tbody>
-                                    </Table>
+                                                    </div>
+                                                )}
+                                            </div>
+                                        </div>
+                                    </div>
                                 </div>
-                            )}
-                        </div>
-                    ) : (
-                        <div className="text-center py-5">
-                            <IconifyIcon icon="solar:document-broken" className="fs-48 text-muted mb-3" />
-                            <h5 className="text-muted">No Report Data</h5>
-                            <p className="text-muted">Unable to load employee attendance data.</p>
-                        </div>
-                    )}
-                </Modal.Body>
-                <Modal.Footer>
-                    <Button variant="secondary" onClick={() => {
-                        setShowEmployeeReportModal(false);
-                        setReportData(null);
-                    }}>
-                        Close
-                    </Button>
 
-                    {/* Export Button - Only for monthly reports */}
-                    {reportData && reportData.report_type === 'monthly' && (
+                                {/* Daily Report Content */}
+                                {reportData.report_type === 'daily' && reportData.attendance_data && (
+                                    <div className="row mb-4">
+                                        <div className="col-12">
+                                            <Card>
+                                                <CardHeader>
+                                                    <h6 className="mb-0">Daily Attendance Details</h6>
+                                                </CardHeader>
+                                                <CardBody>
+                                                    <div className="row">
+                                                        <div className="col-md-4">
+                                                            <div className="mb-3">
+                                                                <label className="form-label text-muted small">Check In</label>
+                                                                <div className="fw-medium">{reportData.attendance_data.clock_in}</div>
+                                                                <small className="text-muted">
+                                                                    Location: {reportData.attendance_data.check_in_location}
+                                                                </small>
+                                                            </div>
+                                                        </div>
+                                                        <div className="col-md-4">
+                                                            <div className="mb-3">
+                                                                <label className="form-label text-muted small">Check Out</label>
+                                                                <div className="fw-medium">{reportData.attendance_data.clock_out}</div>
+                                                                <small className="text-muted">
+                                                                    Location: {reportData.attendance_data.check_out_location}
+                                                                </small>
+                                                            </div>
+                                                        </div>
+                                                        <div className="col-md-4">
+                                                            <div className="mb-3">
+                                                                <label className="form-label text-muted small">Work Summary</label>
+                                                                <div className="fw-medium">{reportData.attendance_data.total_worked_hours}h</div>
+                                                                <small className="text-muted">
+                                                                    Regular: {reportData.attendance_data.regular_hours}h<br />
+                                                                    Overtime: {reportData.attendance_data.overtime_hours}h
+                                                                </small>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+
+                                                    {/* Notes for Daily Report */}
+                                                    {reportData.attendance_data.notes && reportData.attendance_data.notes !== 'No notes available' && (
+                                                        <div className="mt-3">
+                                                            <h6>Notes</h6>
+                                                            <div className="bg-light rounded p-3">
+                                                                <pre className="mb-0" style={{ whiteSpace: 'pre-wrap', fontFamily: 'inherit', fontSize: '14px' }}>
+                                                                    {reportData.attendance_data.notes}
+                                                                </pre>
+                                                            </div>
+                                                        </div>
+                                                    )}
+
+                                                    {/* Punch Details for Daily Report */}
+                                                    {reportData.punch_details && reportData.punch_details.all_punch_times && reportData.punch_details.all_punch_times.length > 0 && (
+                                                        <div className="mt-4">
+                                                            <h6>All Punch Times</h6>
+                                                            <div className="table-responsive">
+                                                                <Table size="sm" striped>
+                                                                    <thead>
+                                                                        <tr>
+                                                                            <th>#</th>
+                                                                            <th>Time</th>
+                                                                            <th>Location</th>
+                                                                            <th>Terminal</th>
+                                                                        </tr>
+                                                                    </thead>
+                                                                    <tbody>
+                                                                        {reportData.punch_details.all_punch_times.map((punch, idx) => (
+                                                                            <tr key={idx}>
+                                                                                <td>{idx + 1}</td>
+                                                                                <td>{punch.time}</td>
+                                                                                <td>{punch.location}</td>
+                                                                                <td>{punch.terminal}</td>
+                                                                            </tr>
+                                                                        ))}
+                                                                    </tbody>
+                                                                </Table>
+                                                            </div>
+                                                        </div>
+                                                    )}
+                                                </CardBody>
+                                            </Card>
+                                        </div>
+                                    </div>
+                                )}
+
+                                {/* Summary Stats for Weekly/Monthly */}
+                                {(reportData.report_type === 'weekly' || reportData.report_type === 'monthly') && reportData.summary && (
+                                    <div className="row mb-4">
+                                        <div className="col-md-2">
+                                            <div className="text-center p-3 bg-success bg-opacity-10 rounded">
+                                                <h4 className="text-success mb-1">{reportData.summary.present_days || 0}</h4>
+                                                <small className="text-muted">Present Days</small>
+                                            </div>
+                                        </div>
+                                        <div className="col-md-2">
+                                            <div className="text-center p-3 bg-warning bg-opacity-10 rounded">
+                                                <h4 className="text-warning mb-1">{reportData.summary.late_days || 0}</h4>
+                                                <small className="text-muted">Late Days</small>
+                                            </div>
+                                        </div>
+                                        <div className="col-md-2">
+                                            <div className="text-center p-3 bg-danger bg-opacity-10 rounded">
+                                                <h4 className="text-danger mb-1">{reportData.summary.absent_days || 0}</h4>
+                                                <small className="text-muted">Absent Days</small>
+                                            </div>
+                                        </div>
+                                        <div className="col-md-2">
+                                            <div className="text-center p-3 bg-info bg-opacity-10 rounded">
+                                                <h4 className="text-info mb-1">{reportData.summary.half_days || 0}</h4>
+                                                <small className="text-muted">Half Days</small>
+                                            </div>
+                                        </div>
+                                        <div className="col-md-2">
+                                            <div className="text-center p-3 bg-secondary bg-opacity-10 rounded">
+                                                <h4 className="text-secondary mb-1">{reportData.summary.on_leave_days || 0}</h4>
+                                                <small className="text-muted">On Leave</small>
+                                            </div>
+                                        </div>
+                                        <div className="col-md-2">
+                                            <div className="text-center p-3 bg-primary bg-opacity-10 rounded">
+                                                <h4 className="text-primary mb-1">{reportData.time_summary?.total_worked_hours || '0.0'}h</h4>
+                                                <small className="text-muted">Total Hours</small>
+                                            </div>
+                                        </div>
+                                    </div>
+                                )}
+
+                                {/* Charts for Weekly/Monthly Reports */}
+                                {(reportData.report_type === 'weekly' || reportData.report_type === 'monthly') && reportData.summary && (
+                                    <div className="row mb-4">
+                                        <div className="col-md-12">
+                                            <Card>
+                                                <CardHeader>
+                                                    <h6 className="mb-0">{reportData.report_type === 'weekly' ? 'Weekly' : 'Monthly'} Attendance Overview</h6>
+                                                </CardHeader>
+                                                <CardBody>
+                                                    <SafeChart
+                                                        chartConfig={getEmployeeAttendanceChart(reportData)}
+                                                        type="bar"
+                                                        height={350}
+                                                    />
+                                                </CardBody>
+                                            </Card>
+                                        </div>
+                                    </div>
+                                )}
+
+                                {/* Time Summary Cards for Weekly/Monthly */}
+                                {(reportData.report_type === 'weekly' || reportData.report_type === 'monthly') && reportData.time_summary && (
+                                    <div className="row mb-4">
+                                        <div className="col-md-4">
+                                            <Card className="bg-primary bg-opacity-10 border-primary">
+                                                <CardBody className="text-center">
+                                                    <h4 className="text-primary">{reportData.time_summary.total_worked_hours}h</h4>
+                                                    <p className="mb-0">Total Work Hours</p>
+                                                </CardBody>
+                                            </Card>
+                                        </div>
+                                        <div className="col-md-4">
+                                            <Card className="bg-success bg-opacity-10 border-success">
+                                                <CardBody className="text-center">
+                                                    <h4 className="text-success">{reportData.time_summary.average_daily_hours}h</h4>
+                                                    <p className="mb-0">Average Daily Hours</p>
+                                                </CardBody>
+                                            </Card>
+                                        </div>
+                                        <div className="col-md-4">
+                                            <Card className="bg-warning bg-opacity-10 border-warning">
+                                                <CardBody className="text-center">
+                                                    <h4 className="text-warning">{reportData.time_summary.total_overtime_hours}h</h4>
+                                                    <p className="mb-0">Overtime Hours</p>
+                                                </CardBody>
+                                            </Card>
+                                        </div>
+                                    </div>
+                                )}
+
+                                {/* Holiday Details for Weekly/Monthly */}
+                                {(reportData.report_type === 'weekly' || reportData.report_type === 'monthly') && reportData.holiday_details && reportData.holiday_details.holiday_list && reportData.holiday_details.holiday_list.length > 0 && (
+                                    <div className="row mb-4">
+                                        <div className="col-12">
+                                            <Card>
+                                                <CardHeader>
+                                                    <h6 className="mb-0">Holidays ({reportData.holiday_details.total_holidays})</h6>
+                                                </CardHeader>
+                                                <CardBody>
+                                                    <div className="row">
+                                                        {reportData.holiday_details.holiday_list.map((holiday, idx) => (
+                                                            <div key={idx} className="col-md-6 mb-2">
+                                                                <div className="d-flex align-items-center">
+                                                                    <div className="avatar-sm bg-warning bg-opacity-20 rounded me-3 d-flex align-items-center justify-content-center">
+                                                                        <IconifyIcon icon="solar:calendar-broken" className="text-warning" />
+                                                                    </div>
+                                                                    <div>
+                                                                        <div className="fw-medium">{holiday.name}</div>
+                                                                        <small className="text-muted">{holiday.date} ({holiday.type})</small>
+                                                                    </div>
+                                                                </div>
+                                                            </div>
+                                                        ))}
+                                                    </div>
+                                                </CardBody>
+                                            </Card>
+                                        </div>
+                                    </div>
+                                )}
+
+                                {/* Detailed Records Table - Use correct field names based on report type */}
+                                {(reportData.report_type === 'weekly' || reportData.report_type === 'monthly') && (
+                                    <div className="table-responsive">
+                                        <h6>{reportData.report_type === 'weekly' ? 'Daily' : 'Monthly'} Attendance Details</h6>
+                                        <Table size="sm" striped>
+                                            <thead>
+                                                <tr>
+                                                    <th>Date</th>
+                                                    <th>Day</th>
+                                                    <th>Check In</th>
+                                                    <th>Check Out</th>
+                                                    <th>Hours</th>
+                                                    <th>Status</th>
+                                                    <th>Notes</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                {/* Use different field names based on report type */}
+                                                {(reportData.report_type === 'weekly' ? reportData.daily_attendance : reportData.detailed_attendance)?.map((record, idx) => (
+                                                    <tr key={idx} className={record.is_non_working_day ? 'table-secondary' : ''}>
+                                                        <td>{record.date}</td>
+                                                        <td>{record.weekday}</td>
+                                                        <td>{record.clock_in}</td>
+                                                        <td>{record.clock_out}</td>
+                                                        <td>{record.total_worked_hours}h</td>
+                                                        <td>
+                                                            <Badge bg={getStatusColor(record.status)} className="fs-11">
+                                                                {record.status}
+                                                            </Badge>
+                                                            {record.is_holiday && (
+                                                                <IconifyIcon icon="solar:calendar-broken" className="text-warning ms-1" title="Holiday" />
+                                                            )}
+                                                            {record.is_weekend && (
+                                                                <IconifyIcon icon="solar:moon-broken" className="text-secondary ms-1" title="Weekend" />
+                                                            )}
+                                                        </td>
+                                                        <td>
+                                                            {record.notes && record.notes.length > 30 ? (
+                                                                <div>
+                                                                    <small className="text-muted">
+                                                                        {record.notes.substring(0, 30)}...
+                                                                    </small>
+                                                                    <Button
+                                                                        variant="link"
+                                                                        size="sm"
+                                                                        className="p-0 ms-1 text-decoration-none"
+                                                                        onClick={() => handleNotesView(record.notes)}
+                                                                    >
+                                                                        <small>View More</small>
+                                                                    </Button>
+                                                                </div>
+                                                            ) : (
+                                                                <small className="text-muted">{record.notes || 'No notes'}</small>
+                                                            )}
+                                                        </td>
+                                                    </tr>
+                                                ))}
+                                            </tbody>
+                                        </Table>
+                                    </div>
+                                )}
+                            </div>
+                        ) : (
+                            <div className="text-center py-5">
+                                <IconifyIcon icon="solar:document-broken" className="fs-48 text-muted mb-3" />
+                                <h5 className="text-muted">No Report Data</h5>
+                                <p className="text-muted">Unable to load employee attendance data.</p>
+                            </div>
+                        )}
+                    </Modal.Body>
+                    <Modal.Footer>
+                        <Button variant="secondary" onClick={() => {
+                            setShowEmployeeReportModal(false);
+                            setReportData(null);
+                        }}>
+                            Close
+                        </Button>
+
+                        {/* Export Button - Only for monthly reports and if user has export permission */}
+                        {reportData && reportData.report_type === 'monthly' && uiPermissions.canExport && (
+                            <Button
+                                variant="primary"
+                                onClick={() => {
+                                    window.open(`${API_BASE_URL}/api/service_attendance/attendance-records/employee-monthly-excel/?employee_id=${reportData.employee_info.employee_id}&date=${selectedDate}&company_id=${selectedCompany}`, '_blank');
+                                }}
+                            >
+                                <IconifyIcon icon="solar:file-excel-broken" className="me-1" />
+                                Export Monthly Excel
+                            </Button>
+                        )}
+
+                        {/* Refresh Button */}
+                        {reportData && uiPermissions.canReport && (
+                            <Button
+                                variant="outline-primary"
+                                onClick={() => {
+                                    if (reportData.report_type === 'daily') {
+                                        fetchEmployeeDailyReport(reportData.employee_info.employee_id, selectedDate);
+                                    } else if (reportData.report_type === 'weekly') {
+                                        fetchEmployeeWeeklyReport(reportData.employee_info.employee_id, selectedDate);
+                                    } else {
+                                        fetchEmployeeMonthlyReport(reportData.employee_info.employee_id, selectedDate.slice(0, 7));
+                                    }
+                                }}
+                                disabled={loadingStates.report}
+                            >
+                                <IconifyIcon icon="solar:refresh-broken" className="me-1" />
+                                Refresh Data
+                            </Button>
+                        )}
+                    </Modal.Footer>
+                </Modal>
+
+                {/* ✅ PERMISSIONS: Protected Company Export Modal */}
+                <Modal show={showCompanyExportModal} onHide={() => setShowCompanyExportModal(false)} centered>
+                    <Modal.Header closeButton>
+                        <Modal.Title>
+                            <IconifyIcon icon="solar:building-broken" className="me-2" />
+                            Export Company Report
+                        </Modal.Title>
+                    </Modal.Header>
+                    <Modal.Body>
+                        <div className="text-center">
+                            <IconifyIcon icon="solar:document-text-broken" className="fs-48 text-success mb-3" />
+                            <h5>Company Monthly Report</h5>
+                            <p className="text-muted mb-4">
+                                Export monthly attendance report for <strong>{companies.find(c => c && c.id && c.id.toString() === selectedCompany)?.name || 'Selected Company'}</strong>
+                            </p>
+
+                            {/* UPDATED: Enhanced Help Text with Current Filters */}
+                            <div className="bg-light rounded p-3 mb-3">
+                                <div className="row text-start">
+                                    <div className="col-6"><strong>Company:</strong></div>
+                                    <div className="col-6">{companies.find(c => c && c.id && c.id.toString() === selectedCompany)?.name || 'Unknown'}</div>
+                                    <div className="col-6"><strong>Date:</strong></div>
+                                    <div className="col-6">{new Date(selectedDate).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}</div>
+                                    <div className="col-6"><strong>Location:</strong></div>
+                                    <div className="col-6">{selectedLocation ? (locations.find(l => l && l.id && l.id.toString() === selectedLocation)?.name || 'Unknown') : 'All Locations'}</div>
+                                    <div className="col-6"><strong>Department:</strong></div>
+                                    <div className="col-6">{selectedDepartment ? (departments.find(d => d && d.id && d.id.toString() === selectedDepartment)?.name || 'Unknown') : 'All Departments'}</div>
+                                    {selectedStatus && (
+                                        <>
+                                            <div className="col-6"><strong>Status Filter:</strong></div>
+                                            <div className="col-6">{statusChoices.find(s => s.value === selectedStatus)?.label || selectedStatus}</div>
+                                        </>
+                                    )}
+                                    {searchTerm && (
+                                        <>
+                                            <div className="col-6"><strong>Search Filter:</strong></div>
+                                            <div className="col-6">"{searchTerm}"</div>
+                                        </>
+                                    )}
+                                </div>
+                            </div>
+
+                            {/* UPDATED: Help text explaining filter-based export */}
+                            <Alert variant="info" className="text-start">
+                                <div className="d-flex">
+                                    <IconifyIcon icon="solar:info-circle-broken" className="me-2 mt-1 flex-shrink-0" />
+                                    <div>
+                                        <strong>Filter-Based Export:</strong><br />
+                                        <small>
+                                            The exported report will include <strong>only the employees and records that match your current filter settings</strong> shown above.
+                                            If you want to export data for different filters, please adjust the filters on the main page before exporting.
+                                            <br /><br />
+                                            Currently showing: <strong>{filteredAndSearchedRecords.length} employee record{filteredAndSearchedRecords.length !== 1 ? 's' : ''}</strong> based on your filters.
+                                        </small>
+                                    </div>
+                                </div>
+                            </Alert>
+
+                            <Button
+                                variant="success"
+                                size="lg"
+                                onClick={() => exportCompanyReport('xlsx')}
+                                disabled={loadingStates.export}
+                                className="d-flex align-items-center justify-content-center w-100"
+                            >
+                                <IconifyIcon icon="solar:file-excel-broken" className="me-2 fs-20" />
+                                {loadingStates.export ? 'Generating Filtered Report...' : 'Export Filtered Company Report'}
+                            </Button>
+                        </div>
+                    </Modal.Body>
+                </Modal>
+
+                {/* ✅ PERMISSIONS: Protected Sync BioTime Modal */}
+                <Modal show={showSyncModal} onHide={() => setShowSyncModal(false)} centered>
+                    <Modal.Header closeButton>
+                        <Modal.Title>
+                            <IconifyIcon icon="solar:refresh-broken" className="me-2" />
+                            Sync from BioTime
+                        </Modal.Title>
+                    </Modal.Header>
+                    <Modal.Body>
+                        <div className="text-center">
+                            <IconifyIcon icon="solar:server-broken" className="fs-48 text-primary mb-3" />
+                            <h5>Sync Attendance Data</h5>
+                            <p className="text-muted mb-3">
+                                This will fetch and process attendance data from BioTime for:
+                            </p>
+                            <div className="bg-light rounded p-3 mb-3">
+                                <div className="row text-start">
+                                    <div className="col-6">
+                                        <strong>Date:</strong>
+                                    </div>
+                                    <div className="col-6">
+                                        {new Date(selectedDate).toLocaleDateString('en-US', {
+                                            weekday: 'long',
+                                            year: 'numeric',
+                                            month: 'long',
+                                            day: 'numeric'
+                                        })}
+                                    </div>
+                                    <div className="col-6">
+                                        <strong>Company:</strong>
+                                    </div>
+                                    <div className="col-6">
+                                        {companies.find(c => c?.id?.toString() === selectedCompany)?.name || 'Unknown Company'}
+                                    </div>
+                                </div>
+                            </div>
+                            <Alert variant="info" className="text-start">
+                                <small>
+                                    <strong>Note:</strong> This process may take a few moments depending on the amount of data.
+                                    Existing records will be updated with new information from BioTime.
+                                </small>
+                            </Alert>
+                        </div>
+                    </Modal.Body>
+                    <Modal.Footer>
+                        <Button variant="secondary" onClick={() => setShowSyncModal(false)}>
+                            Cancel
+                        </Button>
                         <Button
                             variant="primary"
-                            onClick={() => {
-                                window.open(`${API_BASE_URL}/api/service_attendance/attendance-records/employee-monthly-excel/?employee_id=${reportData.employee_info.employee_id}&date=${selectedDate}&company_id=${selectedCompany}`, '_blank');
-                            }}
+                            onClick={syncFromBiotime}
+                            disabled={loadingStates.sync}
                         >
-                            <IconifyIcon icon="solar:file-excel-broken" className="me-1" />
-                            Export Monthly Excel
+                            {loadingStates.sync ? (
+                                <>
+                                    <Spinner animation="border" size="sm" className="me-2" />
+                                    Syncing...
+                                </>
+                            ) : (
+                                <>
+                                    <IconifyIcon icon="solar:download-broken" className="me-1" />
+                                    Start Sync
+                                </>
+                            )}
                         </Button>
-                    )}
+                    </Modal.Footer>
+                </Modal>
 
-                    {/* Refresh Button */}
-                    {reportData && (
-                        <Button
-                            variant="outline-primary"
-                            onClick={() => {
-                                if (reportData.report_type === 'daily') {
-                                    fetchEmployeeDailyReport(reportData.employee_info.employee_id, selectedDate);
-                                } else if (reportData.report_type === 'weekly') {
-                                    fetchEmployeeWeeklyReport(reportData.employee_info.employee_id, selectedDate);
-                                } else {
-                                    fetchEmployeeMonthlyReport(reportData.employee_info.employee_id, selectedDate.slice(0, 7));
-                                }
-                            }}
-                            disabled={loadingStates.report}
-                        >
-                            <IconifyIcon icon="solar:refresh-broken" className="me-1" />
-                            Refresh Data
-                        </Button>
-                    )}
-                </Modal.Footer>
-            </Modal>
-
-            {/* UPDATED: Company Export Modal with Help Text */}
-            <Modal show={showCompanyExportModal} onHide={() => setShowCompanyExportModal(false)} centered>
-                <Modal.Header closeButton>
-                    <Modal.Title>
-                        <IconifyIcon icon="solar:building-broken" className="me-2" />
-                        Export Company Report
-                    </Modal.Title>
-                </Modal.Header>
-                <Modal.Body>
-                    <div className="text-center">
-                        <IconifyIcon icon="solar:document-text-broken" className="fs-48 text-success mb-3" />
-                        <h5>Company Monthly Report</h5>
-                        <p className="text-muted mb-4">
-                            Export monthly attendance report for <strong>{companies.find(c => c && c.id && c.id.toString() === selectedCompany)?.name || 'Selected Company'}</strong>
-                        </p>
-
-                        {/* UPDATED: Enhanced Help Text with Current Filters */}
-                        <div className="bg-light rounded p-3 mb-3">
-                            <div className="row text-start">
-                                <div className="col-6"><strong>Company:</strong></div>
-                                <div className="col-6">{companies.find(c => c && c.id && c.id.toString() === selectedCompany)?.name || 'Unknown'}</div>
-                                <div className="col-6"><strong>Date:</strong></div>
-                                <div className="col-6">{new Date(selectedDate).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}</div>
-                                <div className="col-6"><strong>Location:</strong></div>
-                                <div className="col-6">{selectedLocation ? (locations.find(l => l && l.id && l.id.toString() === selectedLocation)?.name || 'Unknown') : 'All Locations'}</div>
-                                <div className="col-6"><strong>Department:</strong></div>
-                                <div className="col-6">{selectedDepartment ? (departments.find(d => d && d.id && d.id.toString() === selectedDepartment)?.name || 'Unknown') : 'All Departments'}</div>
-                                {selectedStatus && (
-                                    <>
-                                        <div className="col-6"><strong>Status Filter:</strong></div>
-                                        <div className="col-6">{statusChoices.find(s => s.value === selectedStatus)?.label || selectedStatus}</div>
-                                    </>
-                                )}
-                                {searchTerm && (
-                                    <>
-                                        <div className="col-6"><strong>Search Filter:</strong></div>
-                                        <div className="col-6">"{searchTerm}"</div>
-                                    </>
-                                )}
+                {/* Notes Modal */}
+                <Modal show={showNotesModal} onHide={() => setShowNotesModal(false)} centered>
+                    <Modal.Header closeButton>
+                        <Modal.Title>
+                            <IconifyIcon icon="solar:notes-broken" className="me-2" />
+                            Attendance Notes
+                        </Modal.Title>
+                    </Modal.Header>
+                    <Modal.Body>
+                        <div className="p-3">
+                            <div className="border rounded p-3 bg-light">
+                                <pre className="mb-0" style={{ whiteSpace: 'pre-wrap', fontFamily: 'inherit' }}>
+                                    {selectedNotes}
+                                </pre>
                             </div>
                         </div>
-
-                        {/* UPDATED: Help text explaining filter-based export */}
-                        <Alert variant="info" className="text-start">
-                            <div className="d-flex">
-                                <IconifyIcon icon="solar:info-circle-broken" className="me-2 mt-1 flex-shrink-0" />
-                                <div>
-                                    <strong>Filter-Based Export:</strong><br />
-                                    <small>
-                                        The exported report will include <strong>only the employees and records that match your current filter settings</strong> shown above.
-                                        If you want to export data for different filters, please adjust the filters on the main page before exporting.
-                                        <br /><br />
-                                        Currently showing: <strong>{filteredAndSearchedRecords.length} employee record{filteredAndSearchedRecords.length !== 1 ? 's' : ''}</strong> based on your filters.
-                                    </small>
-                                </div>
-                            </div>
-                        </Alert>
-
-                        <Button
-                            variant="success"
-                            size="lg"
-                            onClick={() => exportCompanyReport('xlsx')}
-                            disabled={loadingStates.export}
-                            className="d-flex align-items-center justify-content-center w-100"
-                        >
-                            <IconifyIcon icon="solar:file-excel-broken" className="me-2 fs-20" />
-                            {loadingStates.export ? 'Generating Filtered Report...' : 'Export Filtered Company Report'}
+                    </Modal.Body>
+                    <Modal.Footer>
+                        <Button variant="secondary" onClick={() => setShowNotesModal(false)}>
+                            Close
                         </Button>
-                    </div>
-                </Modal.Body>
-            </Modal>
+                    </Modal.Footer>
+                </Modal>
 
-            {/* Sync BioTime Modal */}
-            <Modal show={showSyncModal} onHide={() => setShowSyncModal(false)} centered>
-                <Modal.Header closeButton>
-                    <Modal.Title>
-                        <IconifyIcon icon="solar:refresh-broken" className="me-2" />
-                        Sync from BioTime
-                    </Modal.Title>
-                </Modal.Header>
-                <Modal.Body>
-                    <div className="text-center">
-                        <IconifyIcon icon="solar:server-broken" className="fs-48 text-primary mb-3" />
-                        <h5>Sync Attendance Data</h5>
-                        <p className="text-muted mb-3">
-                            This will fetch and process attendance data from BioTime for:
-                        </p>
-                        <div className="bg-light rounded p-3 mb-3">
-                            <div className="row text-start">
-                                <div className="col-6">
-                                    <strong>Date:</strong>
-                                </div>
-                                <div className="col-6">
-                                    {new Date(selectedDate).toLocaleDateString('en-US', {
-                                        weekday: 'long',
-                                        year: 'numeric',
-                                        month: 'long',
-                                        day: 'numeric'
-                                    })}
-                                </div>
-                                <div className="col-6">
-                                    <strong>Company:</strong>
-                                </div>
-                                <div className="col-6">
-                                    {companies.find(c => c?.id?.toString() === selectedCompany)?.name || 'Unknown Company'}
-                                </div>
-                            </div>
-                        </div>
-                        <Alert variant="info" className="text-start">
-                            <small>
-                                <strong>Note:</strong> This process may take a few moments depending on the amount of data.
-                                Existing records will be updated with new information from BioTime.
-                            </small>
-                        </Alert>
-                    </div>
-                </Modal.Body>
-                <Modal.Footer>
-                    <Button variant="secondary" onClick={() => setShowSyncModal(false)}>
-                        Cancel
-                    </Button>
-                    <Button
-                        variant="primary"
-                        onClick={syncFromBiotime}
-                        disabled={loadingStates.sync}
-                    >
-                        {loadingStates.sync ? (
-                            <>
-                                <Spinner animation="border" size="sm" className="me-2" />
-                                Syncing...
-                            </>
-                        ) : (
-                            <>
-                                <IconifyIcon icon="solar:download-broken" className="me-1" />
-                                Start Sync
-                            </>
-                        )}
-                    </Button>
-                </Modal.Footer>
-            </Modal>
-
-            {/* Notes Modal */}
-            <Modal show={showNotesModal} onHide={() => setShowNotesModal(false)} centered>
-                <Modal.Header closeButton>
-                    <Modal.Title>
-                        <IconifyIcon icon="solar:notes-broken" className="me-2" />
-                        Attendance Notes
-                    </Modal.Title>
-                </Modal.Header>
-                <Modal.Body>
-                    <div className="p-3">
-                        <div className="border rounded p-3 bg-light">
-                            <pre className="mb-0" style={{ whiteSpace: 'pre-wrap', fontFamily: 'inherit' }}>
-                                {selectedNotes}
-                            </pre>
-                        </div>
-                    </div>
-                </Modal.Body>
-                <Modal.Footer>
-                    <Button variant="secondary" onClick={() => setShowNotesModal(false)}>
-                        Close
-                    </Button>
-                </Modal.Footer>
-            </Modal>
-            <style jsx>{`
-                .hover-card:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 4px 8px rgba(0,0,0,0.1);
-}
-            `}</style>
-        </>
+                <style jsx>{`
+                    .hover-card:hover {
+                        transform: translateY(-2px);
+                        box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+                    }
+                `}</style>
+            </>
+        </PageAccessGuard>
     );
 };
 
