@@ -4,10 +4,30 @@ import PageTitle from '@/components/PageTitle';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { Button, Card, CardBody, CardFooter, CardHeader, CardTitle, Col, Row, Form, Modal, InputGroup, Alert, Badge, Tab, Tabs } from 'react-bootstrap';
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
+import { usePagePermissions } from '@/hooks/usePermissions';
+import PageAccessGuard from '@/components/PageAccessGuard';
 
 const WorkShiftsManagementPage = () => {
     const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || 'http://127.0.0.1:8000';
     const API_TOKEN = localStorage.getItem('access_token') || '';
+
+    const {
+        permissions,
+        loading: permissionsLoading,
+        hasPermission,
+        hasAnyPermission,
+        isSuperUser
+    } = usePagePermissions('workshifts', ['view', 'create', 'update', 'delete']);
+
+    const uiPermissions = useMemo(() => ({
+        canView: hasPermission('view'),
+        canCreate: hasPermission('create'),
+        canUpdate: hasPermission('update'),
+        canDelete: hasPermission('delete'),
+        canManage: hasAnyPermission(),
+        isReadOnly: hasPermission('view') && !hasAnyPermission(['create', 'update', 'delete']),
+        isSuperUser: isSuperUser
+    }), [permissions, isSuperUser]);
 
     const [showEmployeeSelectionModal, setShowEmployeeSelectionModal] = useState(false);
     const [showAssignmentConfirmationModal, setShowAssignmentConfirmationModal] = useState(false);
@@ -649,11 +669,19 @@ const WorkShiftsManagementPage = () => {
 
     // Modal Handlers
     const handleAddClick = () => {
+        if (!uiPermissions.canCreate) {
+            showAlert('You do not have permission to create work shifts', 'warning');
+            return;
+        }
         resetForm();
         setShowAddModal(true);
     };
 
     const handleEditClick = (workshift) => {
+        if (!uiPermissions.canUpdate) {
+            showAlert('You do not have permission to edit work shifts', 'warning');
+            return;
+        }
         setSelectedWorkshift(workshift);
         const newFormData = {
             company: workshift.company || [],
@@ -756,6 +784,10 @@ const WorkShiftsManagementPage = () => {
     };
 
     const handleDeleteClick = (workshift) => {
+        if (!uiPermissions.canDelete) {
+            showAlert('You do not have permission to delete work shifts', 'warning');
+            return;
+        }
         setSelectedWorkshift(workshift);
         setShowDeleteModal(true);
     };
@@ -1162,6 +1194,29 @@ const WorkShiftsManagementPage = () => {
         );
     };
 
+    // PERMISSION LOADING CHECK
+    if (permissionsLoading) {
+        return (
+            <>
+                <PageTitle subName="Attendance Management" title="Work Shifts Management" />
+                <Row>
+                    <Col xl={12}>
+                        <Card>
+                            <CardBody className="text-center py-5">
+                                <div className="d-flex justify-content-center align-items-center">
+                                    <div className="spinner-border text-primary" role="status">
+                                        <span className="visually-hidden">Loading...</span>
+                                    </div>
+                                    <span className="ms-2">Checking permissions...</span>
+                                </div>
+                            </CardBody>
+                        </Card>
+                    </Col>
+                </Row>
+            </>
+        );
+    }
+
     // Show loading screen for initial load
     if (loadingStates.initial) {
         return (
@@ -1203,2152 +1258,2159 @@ const WorkShiftsManagementPage = () => {
     }
 
     return (
-        <>
-            <PageTitle subName="Attendance Management" title="Work Shifts Management" />
+        <PageAccessGuard featureName="workshifts" requiredAction="view">
+            <>
+                <PageTitle subName="Attendance Management" title="Work Shifts Management" />
 
-            {/* Alert */}
-            {alert.show && (
+                {/* Alert */}
+                {alert.show && (
+                    <Row>
+                        <Col xl={12}>
+                            <Alert variant={alert.type} dismissible onClose={() => setAlert({ show: false, message: '', type: '' })}>
+                                {alert.message}
+                            </Alert>
+                        </Col>
+                    </Row>
+                )}
+
                 <Row>
                     <Col xl={12}>
-                        <Alert variant={alert.type} dismissible onClose={() => setAlert({ show: false, message: '', type: '' })}>
-                            {alert.message}
-                        </Alert>
-                    </Col>
-                </Row>
-            )}
-
-            <Row>
-                <Col xl={12}>
-                    <Card>
-                        <CardHeader className="border-bottom">
-                            <div className="d-flex justify-content-between align-items-center mb-3">
-                                <CardTitle as={'h4'} className="mb-0">Work Shifts</CardTitle>
-                                <Button variant="primary" size="sm" onClick={handleAddClick}>
-                                    <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
-                                    Add Work Shift
-                                </Button>
-                            </div>
-
-                            {/* Enhanced Search and Filters */}
-                            <Row className="g-3">
-                                <Col md={4}>
-                                    <InputGroup>
-                                        <InputGroup.Text>
-                                            <IconifyIcon icon="solar:magnifer-broken" />
-                                        </InputGroup.Text>
-                                        <Form.Control
-                                            type="text"
-                                            placeholder="Search work shifts..."
-                                            value={searchTerm}
-                                            onChange={(e) => setSearchTerm(e.target.value)}
-                                        />
-                                    </InputGroup>
-                                </Col>
-                                <Col md={2}>
-                                    <Form.Select
-                                        value={companyFilter}
-                                        onChange={(e) => setCompanyFilter(e.target.value)}
-                                    >
-                                        <option value="">All Companies</option>
-                                        {filterOptions.companyNames.map(company => (
-                                            <option key={company} value={company}>{company}</option>
-                                        ))}
-                                    </Form.Select>
-                                </Col>
-                                <Col md={2}>
-                                    <Form.Select
-                                        value={departmentFilter}
-                                        onChange={(e) => setDepartmentFilter(e.target.value)}
-                                        disabled={!companyFilter}
-                                    >
-                                        <option value="">All Departments</option>
-                                        {filteredFilterDepartments.map(dept => (
-                                            <option key={dept.id} value={dept.name}>{dept.name}</option>
-                                        ))}
-                                    </Form.Select>
-                                </Col>
-                                <Col md={2}>
-                                    <Form.Select
-                                        value={locationFilter}
-                                        onChange={(e) => setLocationFilter(e.target.value)}
-                                        disabled={!companyFilter}
-                                    >
-                                        <option value="">All Locations</option>
-                                        {filteredFilterLocations.map(loc => (
-                                            <option key={loc.id} value={loc.name}>{loc.name}</option>
-                                        ))}
-                                    </Form.Select>
-                                </Col>
-                                <Col md={2}>
-                                    <Button
-                                        variant="outline-secondary"
-                                        className="w-100"
-                                        onClick={clearFilters}
-                                        disabled={!searchTerm && !companyFilter && !departmentFilter && !locationFilter}
-                                    >
-                                        <IconifyIcon icon="solar:refresh-broken" className="me-1" />
-                                        Clear
-                                    </Button>
-                                </Col>
-                            </Row>
-
-
-                            {/* Enhanced Filter Summary */}
-                            {(searchTerm || companyFilter || departmentFilter || locationFilter) && (
-                                <div className="mt-3">
-                                    <small className="text-muted">
-                                        Showing {filteredWorkshifts.length} of {workshifts.length} work shifts
-                                        {searchTerm && <span className="ms-1">• Search: "{searchTerm}"</span>}
-                                        {companyFilter && <span className="ms-1">• Company: {companyFilter}</span>}
-                                        {departmentFilter && <span className="ms-1">• Department: {departmentFilter}</span>}
-                                        {locationFilter && <span className="ms-1">• Location: {locationFilter}</span>}
-                                    </small>
-                                </div>
-                            )}
-                        </CardHeader>
-
-                        <CardBody className="p-0">
-                            {currentWorkshifts.length === 0 ? (
-                                <div className="text-center py-5">
-                                    <IconifyIcon icon="solar:clock-circle-broken" className="fs-48 text-muted mb-3" />
-                                    <h5 className="text-muted">No Work Shifts Found</h5>
-                                    <p className="text-muted mb-3">
-                                        {filteredWorkshifts.length === 0 && workshifts.length > 0
-                                            ? "Try adjusting your search or filter criteria"
-                                            : "Get started by creating work shifts for your company"
-                                        }
-                                    </p>
-                                    {filteredWorkshifts.length === 0 && workshifts.length > 0 ? (
-                                        <Button variant="outline-primary" onClick={clearFilters}>
-                                            <IconifyIcon icon="solar:refresh-broken" className="me-1" />
-                                            Clear Filters
-                                        </Button>
-                                    ) : (
-                                        <Button variant="primary" onClick={handleAddClick}>
+                        <Card>
+                            <CardHeader className="border-bottom">
+                                <div className="d-flex justify-content-between align-items-center mb-3">
+                                    <CardTitle as={'h4'} className="mb-0">Work Shifts</CardTitle>
+                                    {uiPermissions.canCreate && (
+                                        <Button variant="primary" size="sm" onClick={handleAddClick}>
                                             <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
                                             Add Work Shift
                                         </Button>
                                     )}
                                 </div>
-                            ) : (
-                                <div className="table-responsive">
-                                    <table className="table align-middle text-nowrap table-hover table-centered mb-0">
-                                        <thead className="bg-light-subtle">
-                                            <tr>
-                                                <th style={{ width: '50px' }}>#</th>
-                                                <th>Shift Name</th>
-                                                <th>Company</th>
-                                                <th>Department</th>
-                                                <th>Location</th>
-                                                <th>Time</th>
-                                                <th>Duration</th>
-                                                <th>Break</th>
-                                                <th>Grace Period</th>
-                                                <th>Late Schedule</th>
-                                                <th style={{ width: '180px' }}>Actions</th>
-                                            </tr>
-                                        </thead>
-                                        <tbody>
-                                            {currentWorkshifts.map((workshift, idx) => (
-                                                <tr key={workshift.id}>
-                                                    <td>{startIndex + idx + 1}</td>
-                                                    <td>
-                                                        <div className="d-flex align-items-center gap-2">
-                                                            <div className={`avatar-sm ${workshift.is_night_shift ? 'bg-dark' : 'bg-primary'} bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center`}>
-                                                                <IconifyIcon
-                                                                    icon={workshift.is_night_shift ? "solar:moon-broken" : "solar:sun-broken"}
-                                                                    className={`${workshift.is_night_shift ? 'text-dark' : 'text-primary'} fs-18`}
-                                                                />
-                                                            </div>
-                                                            <div>
-                                                                <span className="text-dark fw-medium fs-15">
-                                                                    {workshift.name}
-                                                                </span>
-                                                                <div className="d-flex gap-1 mt-1">
-                                                                    {workshift.flexible_hours && (
-                                                                        <Badge bg="info" className="fs-11">Flexible</Badge>
-                                                                    )}
-                                                                    {workshift.is_night_shift && (
-                                                                        <Badge bg="dark" className="fs-11">Night</Badge>
-                                                                    )}
-                                                                </div>
-                                                            </div>
-                                                        </div>
-                                                    </td>
-                                                    <td>
-                                                        <div className="d-flex flex-wrap gap-1">
-                                                            {getCompanyNames(workshift.company)?.map((company, index) => (
-                                                                <Badge key={index} bg="secondary" className="fs-11">
-                                                                    {company}
-                                                                </Badge>
-                                                            ))}
-                                                            {(!workshift.company || workshift.company.length === 0) && (
-                                                                <span className="text-muted fs-13">No companies assigned</span>
-                                                            )}
-                                                        </div>
-                                                    </td>
-                                                    <td>
-                                                        <div className="d-flex flex-wrap gap-1">
-                                                            {getDepartmentNames(workshift.department)?.map((department, index) => (
-                                                                <Badge key={index} bg="info" className="fs-11">
-                                                                    {department}
-                                                                </Badge>
-                                                            ))}
-                                                            {(!workshift.department || workshift.department.length === 0) && (
-                                                                <span className="text-muted fs-13">No departments</span>
-                                                            )}
-                                                        </div>
-                                                    </td>
-                                                    <td>
-                                                        <div className="d-flex flex-wrap gap-1">
-                                                            {getLocationNames(workshift.location)?.map((location, index) => (
-                                                                <Badge key={index} bg="success" className="fs-11">
-                                                                    {location}
-                                                                </Badge>
-                                                            ))}
-                                                            {(!workshift.location || workshift.location.length === 0) && (
-                                                                <span className="text-muted fs-13">No locations</span>
-                                                            )}
-                                                        </div>
-                                                    </td>
-                                                    <td>
-                                                        <div className="d-flex flex-column">
-                                                            <span className="fs-13 text-dark">
-                                                                {formatTime(workshift.start_time)} - {formatTime(workshift.end_time)}
-                                                            </span>
-                                                            {workshift.is_night_shift && (
-                                                                <small className="text-muted">Night Shift</small>
-                                                            )}
-                                                        </div>
-                                                    </td>
-                                                    <td>
-                                                        <Badge bg="info" className="fs-12">
-                                                            {calculateShiftDuration(workshift.start_time, workshift.end_time, workshift.is_night_shift)}
-                                                        </Badge>
-                                                    </td>
-                                                    <td>
-                                                        <Badge bg="warning" className="fs-12">
-                                                            {workshift.break_duration_minutes} min
-                                                        </Badge>
-                                                    </td>
-                                                    <td>
-                                                        <Badge bg="success" className="fs-12">
-                                                            {workshift.grace_period_minutes} min
-                                                        </Badge>
-                                                    </td>
-                                                    <td>
-                                                        <Badge bg="danger" className="fs-12">
-                                                            {workshift.repeat_late_schedule || 0}
-                                                        </Badge>
-                                                    </td>
-                                                    <td>
-                                                        <div className="d-flex gap-1">
-                                                            <Button
-                                                                variant="light"
-                                                                size="sm"
-                                                                title="View Shift"
-                                                                onClick={() => handleViewClick(workshift)}
-                                                            >
-                                                                <IconifyIcon icon="solar:eye-broken" className="align-middle fs-16" />
-                                                            </Button>
-                                                            <Button
-                                                                variant="soft-warning"
-                                                                size="sm"
-                                                                title="Assign Employees"
-                                                                onClick={() => handleEmployeeAssignmentClick(workshift)}
-                                                            >
-                                                                <IconifyIcon icon="solar:users-group-two-rounded-broken" className="align-middle fs-16" />
-                                                            </Button>
-                                                            <Button
-                                                                variant="soft-info"
-                                                                size="sm"
-                                                                title="Time Settings"
-                                                                onClick={() => handleTimeSettingsClick(workshift)}
-                                                            >
-                                                                <IconifyIcon icon="solar:clock-circle-broken" className="align-middle fs-16" />
-                                                            </Button>
-                                                            <Button
-                                                                variant="soft-primary"
-                                                                size="sm"
-                                                                title="Edit Shift"
-                                                                onClick={() => handleEditClick(workshift)}
-                                                            >
-                                                                <IconifyIcon icon="solar:pen-2-broken" className="align-middle fs-16" />
-                                                            </Button>
-                                                            <Button
-                                                                variant="soft-danger"
-                                                                size="sm"
-                                                                title="Delete Shift"
-                                                                onClick={() => handleDeleteClick(workshift)}
-                                                            >
-                                                                <IconifyIcon icon="solar:trash-bin-minimalistic-2-broken" className="align-middle fs-16" />
-                                                            </Button>
-                                                        </div>
-                                                    </td>
-                                                </tr>
+
+                                {/* Enhanced Search and Filters */}
+                                <Row className="g-3">
+                                    <Col md={4}>
+                                        <InputGroup>
+                                            <InputGroup.Text>
+                                                <IconifyIcon icon="solar:magnifer-broken" />
+                                            </InputGroup.Text>
+                                            <Form.Control
+                                                type="text"
+                                                placeholder="Search work shifts..."
+                                                value={searchTerm}
+                                                onChange={(e) => setSearchTerm(e.target.value)}
+                                            />
+                                        </InputGroup>
+                                    </Col>
+                                    <Col md={2}>
+                                        <Form.Select
+                                            value={companyFilter}
+                                            onChange={(e) => setCompanyFilter(e.target.value)}
+                                        >
+                                            <option value="">All Companies</option>
+                                            {filterOptions.companyNames.map(company => (
+                                                <option key={company} value={company}>{company}</option>
                                             ))}
-                                        </tbody>
-                                    </table>
-                                </div>
-                            )}
-                        </CardBody>
-
-                        {/* Pagination */}
-                        {totalPages > 1 && (
-                            <CardFooter>
-                                <div className="d-flex justify-content-between align-items-center">
-                                    <div className="text-muted">
-                                        Showing {startIndex + 1} to {Math.min(endIndex, filteredWorkshifts.length)} of {filteredWorkshifts.length} work shifts
-                                    </div>
-                                    <nav aria-label="Page navigation">
-                                        <ul className="pagination justify-content-end mb-0">
-                                            <li className={`page-item ${currentPage === 1 ? 'disabled' : ''}`}>
-                                                <Button
-                                                    className="page-link"
-                                                    variant="link"
-                                                    onClick={() => setCurrentPage(currentPage - 1)}
-                                                    disabled={currentPage === 1}
-                                                >
-                                                    Previous
-                                                </Button>
-                                            </li>
-
-                                            {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
-                                                let pageNum;
-                                                if (totalPages <= 5) {
-                                                    pageNum = i + 1;
-                                                } else if (currentPage <= 3) {
-                                                    pageNum = i + 1;
-                                                } else if (currentPage >= totalPages - 2) {
-                                                    pageNum = totalPages - 4 + i;
-                                                } else {
-                                                    pageNum = currentPage - 2 + i;
-                                                }
-
-                                                return (
-                                                    <li key={pageNum} className={`page-item ${currentPage === pageNum ? 'active' : ''}`}>
-                                                        <Button
-                                                            className="page-link"
-                                                            variant="link"
-                                                            onClick={() => setCurrentPage(pageNum)}
-                                                        >
-                                                            {pageNum}
-                                                        </Button>
-                                                    </li>
-                                                );
-                                            })}
-
-                                            <li className={`page-item ${currentPage === totalPages ? 'disabled' : ''}`}>
-                                                <Button
-                                                    className="page-link"
-                                                    variant="link"
-                                                    onClick={() => setCurrentPage(currentPage + 1)}
-                                                    disabled={currentPage === totalPages}
-                                                >
-                                                    Next
-                                                </Button>
-                                            </li>
-                                        </ul>
-                                    </nav>
-                                </div>
-                            </CardFooter>
-                        )}
-                    </Card>
-                </Col>
-            </Row>
-
-            {/* Employee Assignment Modal */}
-            <Modal
-                show={showEmployeeSelectionModal}
-                onHide={() => setShowEmployeeSelectionModal(false)}
-                size="xl"
-                centered
-                backdrop="static"  // Prevents closing when clicking outside
-                keyboard={false}   // Prevents closing with Escape key
-            >
-                <Modal.Header closeButton>
-                    <Modal.Title>
-                        <IconifyIcon icon="solar:users-group-two-rounded-broken" className="me-2" />
-                        Select Employees for Work Shift Assignment
-                    </Modal.Title>
-                </Modal.Header>
-                <Modal.Body style={{ maxHeight: '70vh', overflowY: 'auto' }}>
-                    {selectedWorkshift && (
-                        <div>
-                            <div className="mb-4 p-3 bg-light rounded">
-                                <h6 className="mb-1">Work Shift: {selectedWorkshift.name}</h6>
-                                <p className="text-muted mb-0">
-                                    {formatTime(selectedWorkshift.start_time)} - {formatTime(selectedWorkshift.end_time)}
-                                </p>
-                            </div>
-
-                            <Form>
-                                {/* Employee Filters */}
-                                <h6 className="mb-3">Filter Employees</h6>
-                                <Row className="mb-4">
-                                    <Col md={4}>
-                                        <Form.Group className="mb-3">
-                                            <Form.Label>Company <span className="text-danger">*</span></Form.Label>
-                                            <Form.Select
-                                                name="company_id"
-                                                value={employeeAssignmentData.company_id}
-                                                onChange={handleEmployeeAssignmentChange}
-                                            >
-                                                <option value="">Select Company</option>
-                                                {companies.map(company => (
-                                                    <option key={company.id} value={company.id}>
-                                                        {company.name}
-                                                    </option>
-                                                ))}
-                                            </Form.Select>
-                                        </Form.Group>
+                                        </Form.Select>
                                     </Col>
-                                    <Col md={4}>
-                                        <Form.Group className="mb-3">
-                                            <Form.Label>Location (Optional)</Form.Label>
-                                            <Form.Select
-                                                name="location_id"
-                                                value={employeeAssignmentData.location_id}
-                                                onChange={handleEmployeeAssignmentChange}
-                                                disabled={!employeeAssignmentData.company_id}
-                                            >
-                                                <option value="">All Locations</option>
-                                                {locations
-                                                    .filter(loc => loc.company == employeeAssignmentData.company_id)
-                                                    .map(location => (
-                                                        <option key={location.id} value={location.id}>
-                                                            {location.name}
-                                                        </option>
-                                                    ))}
-                                            </Form.Select>
-                                        </Form.Group>
+                                    <Col md={2}>
+                                        <Form.Select
+                                            value={departmentFilter}
+                                            onChange={(e) => setDepartmentFilter(e.target.value)}
+                                            disabled={!companyFilter}
+                                        >
+                                            <option value="">All Departments</option>
+                                            {filteredFilterDepartments.map(dept => (
+                                                <option key={dept.id} value={dept.name}>{dept.name}</option>
+                                            ))}
+                                        </Form.Select>
                                     </Col>
-                                    <Col md={4}>
-                                        <Form.Group className="mb-3">
-                                            <Form.Label>Department (Optional)</Form.Label>
-                                            <Form.Select
-                                                name="department_id"
-                                                value={employeeAssignmentData.department_id}
-                                                onChange={handleEmployeeAssignmentChange}
-                                                disabled={!employeeAssignmentData.company_id}
-                                            >
-                                                <option value="">All Departments</option>
-                                                {departments
-                                                    .filter(dept => dept.company == employeeAssignmentData.company_id)
-                                                    .map(department => (
-                                                        <option key={department.id} value={department.id}>
-                                                            {department.name}
-                                                        </option>
-                                                    ))}
-                                            </Form.Select>
-                                        </Form.Group>
+                                    <Col md={2}>
+                                        <Form.Select
+                                            value={locationFilter}
+                                            onChange={(e) => setLocationFilter(e.target.value)}
+                                            disabled={!companyFilter}
+                                        >
+                                            <option value="">All Locations</option>
+                                            {filteredFilterLocations.map(loc => (
+                                                <option key={loc.id} value={loc.name}>{loc.name}</option>
+                                            ))}
+                                        </Form.Select>
+                                    </Col>
+                                    <Col md={2}>
+                                        <Button
+                                            variant="outline-secondary"
+                                            className="w-100"
+                                            onClick={clearFilters}
+                                            disabled={!searchTerm && !companyFilter && !departmentFilter && !locationFilter}
+                                        >
+                                            <IconifyIcon icon="solar:refresh-broken" className="me-1" />
+                                            Clear
+                                        </Button>
                                     </Col>
                                 </Row>
 
-                                {/* Employee Search and Selection */}
-                                {employeeAssignmentData.company_id && (
-                                    <>
-                                        <div className="d-flex justify-content-between align-items-center mb-4">
-                                            <div>
-                                                <h6 className="mb-1">Available Employees</h6>
-                                                <small className="text-muted">
-                                                    {selectedEmployees.length} of {filteredEmployees.length} employees selected
-                                                </small>
-                                            </div>
-                                            <div className="d-flex gap-2">
-                                                <InputGroup style={{ width: '280px' }}>
-                                                    <InputGroup.Text className="bg-light border-end-0">
-                                                        <IconifyIcon icon="solar:magnifer-broken" className="text-muted" />
-                                                    </InputGroup.Text>
-                                                    <Form.Control
-                                                        type="text"
-                                                        placeholder="Search by name or ID..."
-                                                        value={employeeSearchTerm}
-                                                        onChange={(e) => setEmployeeSearchTerm(e.target.value)}
-                                                        className="border-start-0 ps-0"
-                                                    />
-                                                    {employeeSearchTerm && (
-                                                        <InputGroup.Text
-                                                            className="bg-light border-start-0 cursor-pointer"
-                                                            onClick={() => setEmployeeSearchTerm('')}
-                                                            style={{ cursor: 'pointer' }}
-                                                        >
-                                                            <IconifyIcon icon="solar:close-circle-broken" className="text-muted" />
-                                                        </InputGroup.Text>
-                                                    )}
-                                                </InputGroup>
-                                                <Button
-                                                    variant={selectedEmployees.length === filteredEmployees.length ? "outline-danger" : "outline-primary"}
-                                                    size="sm"
-                                                    onClick={handleSelectAllEmployees}
-                                                    className="d-flex align-items-center gap-1"
-                                                >
-                                                    <IconifyIcon
-                                                        icon={selectedEmployees.length === filteredEmployees.length
-                                                            ? "solar:close-square-broken"
-                                                            : "solar:check-square-broken"}
-                                                    />
-                                                    {selectedEmployees.length === filteredEmployees.length ? 'Deselect All' : 'Select All'}
-                                                </Button>
-                                            </div>
-                                        </div>
 
-                                        {/* Selection Summary Bar */}
-                                        {selectedEmployees.length > 0 && (
-                                            <div className="bg-primary bg-opacity-10 border border-primary rounded p-3 mb-3">
-                                                <div className="d-flex justify-content-between align-items-center">
-                                                    <div className="d-flex align-items-center gap-2">
-                                                        <div className="avatar-sm bg-primary rounded-circle d-flex align-items-center justify-content-center">
-                                                            <IconifyIcon icon="solar:users-group-rounded-broken" className="text-white fs-16" />
-                                                        </div>
-                                                        <div>
-                                                            <span className="fw-semibold text-primary">
-                                                                {selectedEmployees.length} Employee{selectedEmployees.length !== 1 ? 's' : ''} Selected
-                                                            </span>
-                                                            <br />
-                                                            <small className="text-muted">
-                                                                Ready for work shift assignment
-                                                            </small>
-                                                        </div>
-                                                    </div>
-                                                    <Button
-                                                        variant="outline-primary"
-                                                        size="sm"
-                                                        onClick={() => setSelectedEmployees([])}
-                                                    >
-                                                        Clear Selection
-                                                    </Button>
-                                                </div>
-                                            </div>
-                                        )}
+                                {/* Enhanced Filter Summary */}
+                                {(searchTerm || companyFilter || departmentFilter || locationFilter) && (
+                                    <div className="mt-3">
+                                        <small className="text-muted">
+                                            Showing {filteredWorkshifts.length} of {workshifts.length} work shifts
+                                            {searchTerm && <span className="ms-1">• Search: "{searchTerm}"</span>}
+                                            {companyFilter && <span className="ms-1">• Company: {companyFilter}</span>}
+                                            {departmentFilter && <span className="ms-1">• Department: {departmentFilter}</span>}
+                                            {locationFilter && <span className="ms-1">• Location: {locationFilter}</span>}
+                                        </small>
+                                    </div>
+                                )}
+                            </CardHeader>
 
-                                        {loadingStates.employees ? (
-                                            <div className="text-center py-5">
-                                                <div className="spinner-border text-primary mb-3" role="status">
-                                                    <span className="visually-hidden">Loading...</span>
-                                                </div>
-                                                <h6 className="text-muted">Loading employees...</h6>
-                                                <p className="text-muted mb-0">Please wait while we fetch employee data</p>
-                                            </div>
-                                        ) : filteredEmployees.length === 0 ? (
-                                            <div className="text-center py-5">
-                                                <div className="avatar-xl bg-light rounded-circle d-flex align-items-center justify-content-center mx-auto mb-3">
-                                                    <IconifyIcon icon="solar:users-group-two-rounded-broken" className="fs-48 text-muted" />
-                                                </div>
-                                                <h6 className="text-muted mb-2">No employees found</h6>
-                                                <p className="text-muted mb-3">
-                                                    {employees.length === 0
-                                                        ? "Try adjusting your filter criteria to see available employees"
-                                                        : "Try adjusting your search term or filter settings"
-                                                    }
-                                                </p>
-                                                {employeeSearchTerm && (
-                                                    <Button variant="outline-secondary" size="sm" onClick={() => setEmployeeSearchTerm('')}>
-                                                        <IconifyIcon icon="solar:refresh-broken" className="me-1" />
-                                                        Clear Search
-                                                    </Button>
-                                                )}
-                                            </div>
+                            <CardBody className="p-0">
+                                {currentWorkshifts.length === 0 ? (
+                                    <div className="text-center py-5">
+                                        <IconifyIcon icon="solar:clock-circle-broken" className="fs-48 text-muted mb-3" />
+                                        <h5 className="text-muted">No Work Shifts Found</h5>
+                                        <p className="text-muted mb-3">
+                                            {filteredWorkshifts.length === 0 && workshifts.length > 0
+                                                ? "Try adjusting your search or filter criteria"
+                                                : "Get started by creating work shifts for your company"
+                                            }
+                                        </p>
+                                        {filteredWorkshifts.length === 0 && workshifts.length > 0 ? (
+                                            <Button variant="outline-primary" onClick={clearFilters}>
+                                                <IconifyIcon icon="solar:refresh-broken" className="me-1" />
+                                                Clear Filters
+                                            </Button>
                                         ) : (
-                                            <div className="employee-list-container">
-                                                <div className="row g-3" style={{ maxHeight: '450px', overflowY: 'auto', paddingRight: '8px' }}>
-                                                    {filteredEmployees.map((emp) => {
-                                                        const isSelected = selectedEmployees.includes(emp.employee.employee_id);
-                                                        const fullName = emp.employee.employee_full_name ||
-                                                            `${emp.employee.employee_first_name || ''} ${emp.employee.employee_last_name || ''}`.trim() ||
-                                                            'Unknown Name';
-
-                                                        // Get initials for avatar
-                                                        const getInitials = (name) => {
-                                                            const names = name.split(' ');
-                                                            if (names.length >= 2) {
-                                                                return (names[0][0] + names[names.length - 1][0]).toUpperCase();
-                                                            }
-                                                            return name.substring(0, 2).toUpperCase();
-                                                        };
-
-                                                        return (
-                                                            <div key={emp.employee.employee_id} className="col-12">
-                                                                <div
-                                                                    className={`employee-card border-0 shadow-sm cursor-pointer transition-all border-light hover-shadow`}
-                                                                    onClick={() => handleEmployeeSelect(emp.employee.employee_id)}
-                                                                    style={{
-                                                                        cursor: 'pointer',
-                                                                        transition: 'all 0.2s ease',
-                                                                        border: isSelected ? '2px solid var(--bs-primary)' : '1px solid var(--bs-border-color)'
-                                                                    }}
+                                            <Button variant="primary" onClick={handleAddClick}>
+                                                <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
+                                                Add Work Shift
+                                            </Button>
+                                        )}
+                                    </div>
+                                ) : (
+                                    <div className="table-responsive">
+                                        <table className="table align-middle text-nowrap table-hover table-centered mb-0">
+                                            <thead className="bg-light-subtle">
+                                                <tr>
+                                                    <th style={{ width: '50px' }}>#</th>
+                                                    <th>Shift Name</th>
+                                                    <th>Company</th>
+                                                    <th>Department</th>
+                                                    <th>Location</th>
+                                                    <th>Time</th>
+                                                    <th>Duration</th>
+                                                    <th>Break</th>
+                                                    <th>Grace Period</th>
+                                                    <th>Late Schedule</th>
+                                                    <th style={{ width: '180px' }}>Actions</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                {currentWorkshifts.map((workshift, idx) => (
+                                                    <tr key={workshift.id}>
+                                                        <td>{startIndex + idx + 1}</td>
+                                                        <td>
+                                                            <div className="d-flex align-items-center gap-2">
+                                                                <div className={`avatar-sm ${workshift.is_night_shift ? 'bg-dark' : 'bg-primary'} bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center`}>
+                                                                    <IconifyIcon
+                                                                        icon={workshift.is_night_shift ? "solar:moon-broken" : "solar:sun-broken"}
+                                                                        className={`${workshift.is_night_shift ? 'text-dark' : 'text-primary'} fs-18`}
+                                                                    />
+                                                                </div>
+                                                                <div>
+                                                                    <span className="text-dark fw-medium fs-15">
+                                                                        {workshift.name}
+                                                                    </span>
+                                                                    <div className="d-flex gap-1 mt-1">
+                                                                        {workshift.flexible_hours && (
+                                                                            <Badge bg="info" className="fs-11">Flexible</Badge>
+                                                                        )}
+                                                                        {workshift.is_night_shift && (
+                                                                            <Badge bg="dark" className="fs-11">Night</Badge>
+                                                                        )}
+                                                                    </div>
+                                                                </div>
+                                                            </div>
+                                                        </td>
+                                                        <td>
+                                                            <div className="d-flex flex-wrap gap-1">
+                                                                {getCompanyNames(workshift.company)?.map((company, index) => (
+                                                                    <Badge key={index} bg="secondary" className="fs-11">
+                                                                        {company}
+                                                                    </Badge>
+                                                                ))}
+                                                                {(!workshift.company || workshift.company.length === 0) && (
+                                                                    <span className="text-muted fs-13">No companies assigned</span>
+                                                                )}
+                                                            </div>
+                                                        </td>
+                                                        <td>
+                                                            <div className="d-flex flex-wrap gap-1">
+                                                                {getDepartmentNames(workshift.department)?.map((department, index) => (
+                                                                    <Badge key={index} bg="info" className="fs-11">
+                                                                        {department}
+                                                                    </Badge>
+                                                                ))}
+                                                                {(!workshift.department || workshift.department.length === 0) && (
+                                                                    <span className="text-muted fs-13">No departments</span>
+                                                                )}
+                                                            </div>
+                                                        </td>
+                                                        <td>
+                                                            <div className="d-flex flex-wrap gap-1">
+                                                                {getLocationNames(workshift.location)?.map((location, index) => (
+                                                                    <Badge key={index} bg="success" className="fs-11">
+                                                                        {location}
+                                                                    </Badge>
+                                                                ))}
+                                                                {(!workshift.location || workshift.location.length === 0) && (
+                                                                    <span className="text-muted fs-13">No locations</span>
+                                                                )}
+                                                            </div>
+                                                        </td>
+                                                        <td>
+                                                            <div className="d-flex flex-column">
+                                                                <span className="fs-13 text-dark">
+                                                                    {formatTime(workshift.start_time)} - {formatTime(workshift.end_time)}
+                                                                </span>
+                                                                {workshift.is_night_shift && (
+                                                                    <small className="text-muted">Night Shift</small>
+                                                                )}
+                                                            </div>
+                                                        </td>
+                                                        <td>
+                                                            <Badge bg="info" className="fs-12">
+                                                                {calculateShiftDuration(workshift.start_time, workshift.end_time, workshift.is_night_shift)}
+                                                            </Badge>
+                                                        </td>
+                                                        <td>
+                                                            <Badge bg="warning" className="fs-12">
+                                                                {workshift.break_duration_minutes} min
+                                                            </Badge>
+                                                        </td>
+                                                        <td>
+                                                            <Badge bg="success" className="fs-12">
+                                                                {workshift.grace_period_minutes} min
+                                                            </Badge>
+                                                        </td>
+                                                        <td>
+                                                            <Badge bg="danger" className="fs-12">
+                                                                {workshift.repeat_late_schedule || 0}
+                                                            </Badge>
+                                                        </td>
+                                                        <td>
+                                                            <div className="d-flex gap-1">
+                                                                <Button
+                                                                    variant="light"
+                                                                    size="sm"
+                                                                    title="View Shift"
+                                                                    onClick={() => handleViewClick(workshift)}
                                                                 >
-                                                                    <div className="card-body p-3">
-                                                                        <div className="d-flex align-items-start gap-3">
-                                                                            {/* Selection Checkbox */}
-                                                                            <div className="mt-1">
-                                                                                <Form.Check
-                                                                                    type="checkbox"
-                                                                                    checked={isSelected}
-                                                                                    onChange={() => { }}
-                                                                                    className={`custom-checkbox ${isSelected ? 'checked' : ''}`}
-                                                                                />
-                                                                            </div>
+                                                                    <IconifyIcon icon="solar:eye-broken" className="align-middle fs-16" />
+                                                                </Button>
+                                                                <Button
+                                                                    variant="soft-warning"
+                                                                    size="sm"
+                                                                    title="Assign Employees"
+                                                                    onClick={() => handleEmployeeAssignmentClick(workshift)}
+                                                                >
+                                                                    <IconifyIcon icon="solar:users-group-two-rounded-broken" className="align-middle fs-16" />
+                                                                </Button>
+                                                                <Button
+                                                                    variant="soft-info"
+                                                                    size="sm"
+                                                                    title="Time Settings"
+                                                                    onClick={() => handleTimeSettingsClick(workshift)}
+                                                                >
+                                                                    <IconifyIcon icon="solar:clock-circle-broken" className="align-middle fs-16" />
+                                                                </Button>
+                                                                {uiPermissions.canUpdate && (
+                                                                    <Button
+                                                                        variant="soft-primary"
+                                                                        size="sm"
+                                                                        title="Edit Shift"
+                                                                        onClick={() => handleEditClick(workshift)}
+                                                                    >
+                                                                        <IconifyIcon icon="solar:pen-2-broken" className="align-middle fs-16" />
+                                                                    </Button>
+                                                                )}
+                                                                {uiPermissions.canDelete && (
+                                                                    <Button
+                                                                        variant="soft-danger"
+                                                                        size="sm"
+                                                                        title="Delete Shift"
+                                                                        onClick={() => handleDeleteClick(workshift)}
+                                                                    >
+                                                                        <IconifyIcon icon="solar:trash-bin-minimalistic-2-broken" className="align-middle fs-16" />
+                                                                    </Button>
+                                                                )}
+                                                            </div>
+                                                        </td>
+                                                    </tr>
+                                                ))}
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                )}
+                            </CardBody>
 
+                            {/* Pagination */}
+                            {totalPages > 1 && (
+                                <CardFooter>
+                                    <div className="d-flex justify-content-between align-items-center">
+                                        <div className="text-muted">
+                                            Showing {startIndex + 1} to {Math.min(endIndex, filteredWorkshifts.length)} of {filteredWorkshifts.length} work shifts
+                                        </div>
+                                        <nav aria-label="Page navigation">
+                                            <ul className="pagination justify-content-end mb-0">
+                                                <li className={`page-item ${currentPage === 1 ? 'disabled' : ''}`}>
+                                                    <Button
+                                                        className="page-link"
+                                                        variant="link"
+                                                        onClick={() => setCurrentPage(currentPage - 1)}
+                                                        disabled={currentPage === 1}
+                                                    >
+                                                        Previous
+                                                    </Button>
+                                                </li>
 
-                                                                            {/* Employee Details */}
-                                                                            <div className="flex-grow-1">
-                                                                                <div className="d-flex justify-content-between align-items-start mb-2">
-                                                                                    <div>
-                                                                                        <h6 className={`mb-1 ${isSelected ? 'text-primary' : 'text-dark'}`}>
-                                                                                            {fullName}
-                                                                                        </h6>
-                                                                                        <div className="d-flex gap-2 align-items-center">
-                                                                                            <span className="badge bg-light text-dark border">
-                                                                                                <IconifyIcon icon="solar:id-card-broken" className="me-1" />
-                                                                                                {emp.employee.employee_id}
-                                                                                            </span>
-                                                                                            {emp.employee.employee_department_name && (
-                                                                                                <span className="badge bg-info-subtle text-info border border-info-subtle">
-                                                                                                    <IconifyIcon icon="solar:buildings-2-broken" className="me-1" />
-                                                                                                    {emp.employee.employee_department_name}
-                                                                                                </span>
-                                                                                            )}
-                                                                                        </div>
-                                                                                    </div>
+                                                {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
+                                                    let pageNum;
+                                                    if (totalPages <= 5) {
+                                                        pageNum = i + 1;
+                                                    } else if (currentPage <= 3) {
+                                                        pageNum = i + 1;
+                                                    } else if (currentPage >= totalPages - 2) {
+                                                        pageNum = totalPages - 4 + i;
+                                                    } else {
+                                                        pageNum = currentPage - 2 + i;
+                                                    }
 
-                                                                                    {/* Selection Status Icon */}
-                                                                                    {isSelected && (
-                                                                                        <div className="text-primary">
-                                                                                            <IconifyIcon icon="solar:check-circle-bold" className="fs-20" />
-                                                                                        </div>
-                                                                                    )}
+                                                    return (
+                                                        <li key={pageNum} className={`page-item ${currentPage === pageNum ? 'active' : ''}`}>
+                                                            <Button
+                                                                className="page-link"
+                                                                variant="link"
+                                                                onClick={() => setCurrentPage(pageNum)}
+                                                            >
+                                                                {pageNum}
+                                                            </Button>
+                                                        </li>
+                                                    );
+                                                })}
+
+                                                <li className={`page-item ${currentPage === totalPages ? 'disabled' : ''}`}>
+                                                    <Button
+                                                        className="page-link"
+                                                        variant="link"
+                                                        onClick={() => setCurrentPage(currentPage + 1)}
+                                                        disabled={currentPage === totalPages}
+                                                    >
+                                                        Next
+                                                    </Button>
+                                                </li>
+                                            </ul>
+                                        </nav>
+                                    </div>
+                                </CardFooter>
+                            )}
+                        </Card>
+                    </Col>
+                </Row>
+
+                {/* Employee Assignment Modal */}
+                <Modal
+                    show={showEmployeeSelectionModal}
+                    onHide={() => setShowEmployeeSelectionModal(false)}
+                    size="xl"
+                    centered
+                    backdrop="static"  // Prevents closing when clicking outside
+                    keyboard={false}   // Prevents closing with Escape key
+                >
+                    <Modal.Header closeButton>
+                        <Modal.Title>
+                            <IconifyIcon icon="solar:users-group-two-rounded-broken" className="me-2" />
+                            Select Employees for Work Shift Assignment
+                        </Modal.Title>
+                    </Modal.Header>
+                    <Modal.Body style={{ maxHeight: '70vh', overflowY: 'auto' }}>
+                        {selectedWorkshift && (
+                            <div>
+                                <div className="mb-4 p-3 bg-light rounded">
+                                    <h6 className="mb-1">Work Shift: {selectedWorkshift.name}</h6>
+                                    <p className="text-muted mb-0">
+                                        {formatTime(selectedWorkshift.start_time)} - {formatTime(selectedWorkshift.end_time)}
+                                    </p>
+                                </div>
+
+                                <Form>
+                                    {/* Employee Filters */}
+                                    <h6 className="mb-3">Filter Employees</h6>
+                                    <Row className="mb-4">
+                                        <Col md={4}>
+                                            <Form.Group className="mb-3">
+                                                <Form.Label>Company <span className="text-danger">*</span></Form.Label>
+                                                <Form.Select
+                                                    name="company_id"
+                                                    value={employeeAssignmentData.company_id}
+                                                    onChange={handleEmployeeAssignmentChange}
+                                                >
+                                                    <option value="">Select Company</option>
+                                                    {companies.map(company => (
+                                                        <option key={company.id} value={company.id}>
+                                                            {company.name}
+                                                        </option>
+                                                    ))}
+                                                </Form.Select>
+                                            </Form.Group>
+                                        </Col>
+                                        <Col md={4}>
+                                            <Form.Group className="mb-3">
+                                                <Form.Label>Location (Optional)</Form.Label>
+                                                <Form.Select
+                                                    name="location_id"
+                                                    value={employeeAssignmentData.location_id}
+                                                    onChange={handleEmployeeAssignmentChange}
+                                                    disabled={!employeeAssignmentData.company_id}
+                                                >
+                                                    <option value="">All Locations</option>
+                                                    {locations
+                                                        .filter(loc => loc.company == employeeAssignmentData.company_id)
+                                                        .map(location => (
+                                                            <option key={location.id} value={location.id}>
+                                                                {location.name}
+                                                            </option>
+                                                        ))}
+                                                </Form.Select>
+                                            </Form.Group>
+                                        </Col>
+                                        <Col md={4}>
+                                            <Form.Group className="mb-3">
+                                                <Form.Label>Department (Optional)</Form.Label>
+                                                <Form.Select
+                                                    name="department_id"
+                                                    value={employeeAssignmentData.department_id}
+                                                    onChange={handleEmployeeAssignmentChange}
+                                                    disabled={!employeeAssignmentData.company_id}
+                                                >
+                                                    <option value="">All Departments</option>
+                                                    {departments
+                                                        .filter(dept => dept.company == employeeAssignmentData.company_id)
+                                                        .map(department => (
+                                                            <option key={department.id} value={department.id}>
+                                                                {department.name}
+                                                            </option>
+                                                        ))}
+                                                </Form.Select>
+                                            </Form.Group>
+                                        </Col>
+                                    </Row>
+
+                                    {/* Employee Search and Selection */}
+                                    {employeeAssignmentData.company_id && (
+                                        <>
+                                            <div className="d-flex justify-content-between align-items-center mb-4">
+                                                <div>
+                                                    <h6 className="mb-1">Available Employees</h6>
+                                                    <small className="text-muted">
+                                                        {selectedEmployees.length} of {filteredEmployees.length} employees selected
+                                                    </small>
+                                                </div>
+                                                <div className="d-flex gap-2">
+                                                    <InputGroup style={{ width: '280px' }}>
+                                                        <InputGroup.Text className="bg-light border-end-0">
+                                                            <IconifyIcon icon="solar:magnifer-broken" className="text-muted" />
+                                                        </InputGroup.Text>
+                                                        <Form.Control
+                                                            type="text"
+                                                            placeholder="Search by name or ID..."
+                                                            value={employeeSearchTerm}
+                                                            onChange={(e) => setEmployeeSearchTerm(e.target.value)}
+                                                            className="border-start-0 ps-0"
+                                                        />
+                                                        {employeeSearchTerm && (
+                                                            <InputGroup.Text
+                                                                className="bg-light border-start-0 cursor-pointer"
+                                                                onClick={() => setEmployeeSearchTerm('')}
+                                                                style={{ cursor: 'pointer' }}
+                                                            >
+                                                                <IconifyIcon icon="solar:close-circle-broken" className="text-muted" />
+                                                            </InputGroup.Text>
+                                                        )}
+                                                    </InputGroup>
+                                                    <Button
+                                                        variant={selectedEmployees.length === filteredEmployees.length ? "outline-danger" : "outline-primary"}
+                                                        size="sm"
+                                                        onClick={handleSelectAllEmployees}
+                                                        className="d-flex align-items-center gap-1"
+                                                    >
+                                                        <IconifyIcon
+                                                            icon={selectedEmployees.length === filteredEmployees.length
+                                                                ? "solar:close-square-broken"
+                                                                : "solar:check-square-broken"}
+                                                        />
+                                                        {selectedEmployees.length === filteredEmployees.length ? 'Deselect All' : 'Select All'}
+                                                    </Button>
+                                                </div>
+                                            </div>
+
+                                            {/* Selection Summary Bar */}
+                                            {selectedEmployees.length > 0 && (
+                                                <div className="bg-primary bg-opacity-10 border border-primary rounded p-3 mb-3">
+                                                    <div className="d-flex justify-content-between align-items-center">
+                                                        <div className="d-flex align-items-center gap-2">
+                                                            <div className="avatar-sm bg-primary rounded-circle d-flex align-items-center justify-content-center">
+                                                                <IconifyIcon icon="solar:users-group-rounded-broken" className="text-white fs-16" />
+                                                            </div>
+                                                            <div>
+                                                                <span className="fw-semibold text-primary">
+                                                                    {selectedEmployees.length} Employee{selectedEmployees.length !== 1 ? 's' : ''} Selected
+                                                                </span>
+                                                                <br />
+                                                                <small className="text-muted">
+                                                                    Ready for work shift assignment
+                                                                </small>
+                                                            </div>
+                                                        </div>
+                                                        <Button
+                                                            variant="outline-primary"
+                                                            size="sm"
+                                                            onClick={() => setSelectedEmployees([])}
+                                                        >
+                                                            Clear Selection
+                                                        </Button>
+                                                    </div>
+                                                </div>
+                                            )}
+
+                                            {loadingStates.employees ? (
+                                                <div className="text-center py-5">
+                                                    <div className="spinner-border text-primary mb-3" role="status">
+                                                        <span className="visually-hidden">Loading...</span>
+                                                    </div>
+                                                    <h6 className="text-muted">Loading employees...</h6>
+                                                    <p className="text-muted mb-0">Please wait while we fetch employee data</p>
+                                                </div>
+                                            ) : filteredEmployees.length === 0 ? (
+                                                <div className="text-center py-5">
+                                                    <div className="avatar-xl bg-light rounded-circle d-flex align-items-center justify-content-center mx-auto mb-3">
+                                                        <IconifyIcon icon="solar:users-group-two-rounded-broken" className="fs-48 text-muted" />
+                                                    </div>
+                                                    <h6 className="text-muted mb-2">No employees found</h6>
+                                                    <p className="text-muted mb-3">
+                                                        {employees.length === 0
+                                                            ? "Try adjusting your filter criteria to see available employees"
+                                                            : "Try adjusting your search term or filter settings"
+                                                        }
+                                                    </p>
+                                                    {employeeSearchTerm && (
+                                                        <Button variant="outline-secondary" size="sm" onClick={() => setEmployeeSearchTerm('')}>
+                                                            <IconifyIcon icon="solar:refresh-broken" className="me-1" />
+                                                            Clear Search
+                                                        </Button>
+                                                    )}
+                                                </div>
+                                            ) : (
+                                                <div className="employee-list-container">
+                                                    <div className="row g-3" style={{ maxHeight: '450px', overflowY: 'auto', paddingRight: '8px' }}>
+                                                        {filteredEmployees.map((emp) => {
+                                                            const isSelected = selectedEmployees.includes(emp.employee.employee_id);
+                                                            const fullName = emp.employee.employee_full_name ||
+                                                                `${emp.employee.employee_first_name || ''} ${emp.employee.employee_last_name || ''}`.trim() ||
+                                                                'Unknown Name';
+
+                                                            // Get initials for avatar
+                                                            const getInitials = (name) => {
+                                                                const names = name.split(' ');
+                                                                if (names.length >= 2) {
+                                                                    return (names[0][0] + names[names.length - 1][0]).toUpperCase();
+                                                                }
+                                                                return name.substring(0, 2).toUpperCase();
+                                                            };
+
+                                                            return (
+                                                                <div key={emp.employee.employee_id} className="col-12">
+                                                                    <div
+                                                                        className={`employee-card border-0 shadow-sm cursor-pointer transition-all border-light hover-shadow`}
+                                                                        onClick={() => handleEmployeeSelect(emp.employee.employee_id)}
+                                                                        style={{
+                                                                            cursor: 'pointer',
+                                                                            transition: 'all 0.2s ease',
+                                                                            border: isSelected ? '2px solid var(--bs-primary)' : '1px solid var(--bs-border-color)'
+                                                                        }}
+                                                                    >
+                                                                        <div className="card-body p-3">
+                                                                            <div className="d-flex align-items-start gap-3">
+                                                                                {/* Selection Checkbox */}
+                                                                                <div className="mt-1">
+                                                                                    <Form.Check
+                                                                                        type="checkbox"
+                                                                                        checked={isSelected}
+                                                                                        onChange={() => { }}
+                                                                                        className={`custom-checkbox ${isSelected ? 'checked' : ''}`}
+                                                                                    />
                                                                                 </div>
 
-                                                                                {/* Current Work Schedule Status */}
-                                                                                <div className="mt-2">
-                                                                                    {emp.work_schedule ? (
-                                                                                        <div className="bg-success bg-opacity-10 border border-success-subtle rounded p-2">
-                                                                                            <div className="d-flex justify-content-between align-items-start">
-                                                                                                <div className="flex-grow-1">
-                                                                                                    <div className="d-flex align-items-center gap-2 mb-1">
-                                                                                                        <IconifyIcon icon="solar:clock-circle-bold" className="text-success fs-14" />
-                                                                                                        <span className="fw-semibold text-success fs-13">
-                                                                                                            {emp.work_schedule.workshift_name}
-                                                                                                        </span>
-                                                                                                    </div>
-                                                                                                    <div className="d-flex flex-wrap gap-2 align-items-center">
-                                                                                                        <small className="text-muted">
-                                                                                                            <IconifyIcon icon="solar:calendar-broken" className="me-1" />
-                                                                                                            {emp.work_schedule.effective_from ?
-                                                                                                                new Date(emp.work_schedule.effective_from).toLocaleDateString('en-US', {
-                                                                                                                    month: 'short',
-                                                                                                                    day: 'numeric',
-                                                                                                                    year: 'numeric'
-                                                                                                                }) : 'N/A'}
-                                                                                                        </small>
-                                                                                                        <small className="text-muted">→</small>
-                                                                                                        <small className="text-muted">
-                                                                                                            {emp.work_schedule.effective_to ?
-                                                                                                                new Date(emp.work_schedule.effective_to).toLocaleDateString('en-US', {
-                                                                                                                    month: 'short',
-                                                                                                                    day: 'numeric',
-                                                                                                                    year: 'numeric'
-                                                                                                                }) : 'N/A'}
-                                                                                                        </small>
-                                                                                                    </div>
-                                                                                                </div>
-                                                                                                <div className="ms-2">
-                                                                                                    {emp.work_schedule.is_current ? (
-                                                                                                        <span className="badge bg-success">
-                                                                                                            <IconifyIcon icon="solar:check-circle-broken" className="me-1" />
-                                                                                                            Active
-                                                                                                        </span>
-                                                                                                    ) : (
-                                                                                                        <span className="badge bg-warning">
-                                                                                                            <IconifyIcon icon="solar:clock-circle-broken" className="me-1" />
-                                                                                                            Scheduled
-                                                                                                        </span>
-                                                                                                    )}
-                                                                                                </div>
+
+                                                                                {/* Employee Details */}
+                                                                                <div className="flex-grow-1">
+                                                                                    <div className="d-flex justify-content-between align-items-start mb-2">
+                                                                                        <div>
+                                                                                            <h6 className={`mb-1 ${isSelected ? 'text-primary' : 'text-dark'}`}>
+                                                                                                {fullName}
+                                                                                            </h6>
+                                                                                            <div className="d-flex gap-2 align-items-center">
+                                                                                                <span className="badge bg-light text-dark border">
+                                                                                                    <IconifyIcon icon="solar:id-card-broken" className="me-1" />
+                                                                                                    {emp.employee.employee_id}
+                                                                                                </span>
+                                                                                                {emp.employee.employee_department_name && (
+                                                                                                    <span className="badge bg-info-subtle text-info border border-info-subtle">
+                                                                                                        <IconifyIcon icon="solar:buildings-2-broken" className="me-1" />
+                                                                                                        {emp.employee.employee_department_name}
+                                                                                                    </span>
+                                                                                                )}
                                                                                             </div>
                                                                                         </div>
-                                                                                    ) : (
-                                                                                        <div className="bg-warning bg-opacity-10 border border-warning-subtle rounded p-2">
-                                                                                            <div className="d-flex align-items-center gap-2">
-                                                                                                <IconifyIcon icon="solar:danger-triangle-broken" className="text-warning fs-14" />
-                                                                                                <span className="fw-semibold text-warning fs-13">
-                                                                                                    No Active Work Shift
-                                                                                                </span>
-                                                                                                <span className="badge bg-warning ms-auto">
-                                                                                                    Unassigned
-                                                                                                </span>
+
+                                                                                        {/* Selection Status Icon */}
+                                                                                        {isSelected && (
+                                                                                            <div className="text-primary">
+                                                                                                <IconifyIcon icon="solar:check-circle-bold" className="fs-20" />
                                                                                             </div>
-                                                                                            <small className="text-muted mt-1 d-block">
-                                                                                                This employee needs a work shift assignment
-                                                                                            </small>
-                                                                                        </div>
-                                                                                    )}
+                                                                                        )}
+                                                                                    </div>
+
+                                                                                    {/* Current Work Schedule Status */}
+                                                                                    <div className="mt-2">
+                                                                                        {emp.work_schedule ? (
+                                                                                            <div className="bg-success bg-opacity-10 border border-success-subtle rounded p-2">
+                                                                                                <div className="d-flex justify-content-between align-items-start">
+                                                                                                    <div className="flex-grow-1">
+                                                                                                        <div className="d-flex align-items-center gap-2 mb-1">
+                                                                                                            <IconifyIcon icon="solar:clock-circle-bold" className="text-success fs-14" />
+                                                                                                            <span className="fw-semibold text-success fs-13">
+                                                                                                                {emp.work_schedule.workshift_name}
+                                                                                                            </span>
+                                                                                                        </div>
+                                                                                                        <div className="d-flex flex-wrap gap-2 align-items-center">
+                                                                                                            <small className="text-muted">
+                                                                                                                <IconifyIcon icon="solar:calendar-broken" className="me-1" />
+                                                                                                                {emp.work_schedule.effective_from ?
+                                                                                                                    new Date(emp.work_schedule.effective_from).toLocaleDateString('en-US', {
+                                                                                                                        month: 'short',
+                                                                                                                        day: 'numeric',
+                                                                                                                        year: 'numeric'
+                                                                                                                    }) : 'N/A'}
+                                                                                                            </small>
+                                                                                                            <small className="text-muted">→</small>
+                                                                                                            <small className="text-muted">
+                                                                                                                {emp.work_schedule.effective_to ?
+                                                                                                                    new Date(emp.work_schedule.effective_to).toLocaleDateString('en-US', {
+                                                                                                                        month: 'short',
+                                                                                                                        day: 'numeric',
+                                                                                                                        year: 'numeric'
+                                                                                                                    }) : 'N/A'}
+                                                                                                            </small>
+                                                                                                        </div>
+                                                                                                    </div>
+                                                                                                    <div className="ms-2">
+                                                                                                        {emp.work_schedule.is_current ? (
+                                                                                                            <span className="badge bg-success">
+                                                                                                                <IconifyIcon icon="solar:check-circle-broken" className="me-1" />
+                                                                                                                Active
+                                                                                                            </span>
+                                                                                                        ) : (
+                                                                                                            <span className="badge bg-warning">
+                                                                                                                <IconifyIcon icon="solar:clock-circle-broken" className="me-1" />
+                                                                                                                Scheduled
+                                                                                                            </span>
+                                                                                                        )}
+                                                                                                    </div>
+                                                                                                </div>
+                                                                                            </div>
+                                                                                        ) : (
+                                                                                            <div className="bg-warning bg-opacity-10 border border-warning-subtle rounded p-2">
+                                                                                                <div className="d-flex align-items-center gap-2">
+                                                                                                    <IconifyIcon icon="solar:danger-triangle-broken" className="text-warning fs-14" />
+                                                                                                    <span className="fw-semibold text-warning fs-13">
+                                                                                                        No Active Work Shift
+                                                                                                    </span>
+                                                                                                    <span className="badge bg-warning ms-auto">
+                                                                                                        Unassigned
+                                                                                                    </span>
+                                                                                                </div>
+                                                                                                <small className="text-muted mt-1 d-block">
+                                                                                                    This employee needs a work shift assignment
+                                                                                                </small>
+                                                                                            </div>
+                                                                                        )}
+                                                                                    </div>
                                                                                 </div>
                                                                             </div>
                                                                         </div>
                                                                     </div>
                                                                 </div>
-                                                            </div>
-                                                        );
-                                                    })}
-                                                </div>
+                                                            );
+                                                        })}
+                                                    </div>
 
-                                                {/* Results Summary Footer */}
-                                                <div className="mt-3 p-3 bg-light rounded border">
-                                                    <div className="d-flex justify-content-between align-items-center">
-                                                        <small className="text-muted">
-                                                            Showing {filteredEmployees.length} of {employees.length} employees
-                                                            {employeeSearchTerm && ` matching "${employeeSearchTerm}"`}
-                                                        </small>
-                                                        <div className="d-flex gap-2">
-                                                            <span className="badge bg-success">
-                                                                {filteredEmployees.filter(emp => emp.work_schedule?.is_current).length} Active Assignments
-                                                            </span>
-                                                            <span className="badge bg-warning">
-                                                                {filteredEmployees.filter(emp => !emp.work_schedule).length} Unassigned
-                                                            </span>
+                                                    {/* Results Summary Footer */}
+                                                    <div className="mt-3 p-3 bg-light rounded border">
+                                                        <div className="d-flex justify-content-between align-items-center">
+                                                            <small className="text-muted">
+                                                                Showing {filteredEmployees.length} of {employees.length} employees
+                                                                {employeeSearchTerm && ` matching "${employeeSearchTerm}"`}
+                                                            </small>
+                                                            <div className="d-flex gap-2">
+                                                                <span className="badge bg-success">
+                                                                    {filteredEmployees.filter(emp => emp.work_schedule?.is_current).length} Active Assignments
+                                                                </span>
+                                                                <span className="badge bg-warning">
+                                                                    {filteredEmployees.filter(emp => !emp.work_schedule).length} Unassigned
+                                                                </span>
+                                                            </div>
                                                         </div>
                                                     </div>
                                                 </div>
-                                            </div>
-                                        )}
-                                    </>
-                                )}
+                                            )}
+                                        </>
+                                    )}
 
-                            </Form>
-                        </div>
-                    )}
-                </Modal.Body>
-                <Modal.Footer>
-                    <Button variant="secondary" onClick={() => setShowEmployeeSelectionModal(false)}>
-                        Cancel
-                    </Button>
-                    <Button
-                        variant="primary"
-                        onClick={handleProceedToAssignment}
-                        disabled={selectedEmployees.length === 0 || !employeeAssignmentData.company_id}
-                    >
-                        <IconifyIcon icon="solar:arrow-right-broken" className="me-1" />
-                        Proceed with {selectedEmployees.length} Employee{selectedEmployees.length !== 1 ? 's' : ''} Selected
-                    </Button>
-                </Modal.Footer>
-            </Modal>
-            <Modal
-                show={showAssignmentConfirmationModal}
-                onHide={() => setShowAssignmentConfirmationModal(false)}
-                size="lg"
-                centered
-                backdrop="static"  // Prevents closing when clicking outside
-                keyboard={false}   // Prevents closing with Escape key
-            >
-                <Modal.Header closeButton>
-                    <Modal.Title>
-                        <IconifyIcon icon="solar:check-circle-broken" className="me-2" />
-                        Confirm Work Shift Assignment
-                    </Modal.Title>
-                </Modal.Header>
-                <Modal.Body style={{ maxHeight: '70vh', overflowY: 'auto' }}>
-                    {selectedWorkshift && (
-                        <div>
-                            {/* Work Shift Details */}
-                            <div className="mb-4 p-3 bg-primary bg-opacity-10 rounded border border-primary">
-                                <div className="d-flex align-items-center gap-3">
-                                    <div className={`avatar-md ${selectedWorkshift.is_night_shift ? 'bg-dark' : 'bg-primary'} bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center`}>
-                                        <IconifyIcon
-                                            icon={selectedWorkshift.is_night_shift ? "solar:moon-broken" : "solar:sun-broken"}
-                                            className={`${selectedWorkshift.is_night_shift ? 'text-dark' : 'text-primary'} fs-24`}
-                                        />
-                                    </div>
-                                    <div>
-                                        <h6 className="mb-1 text-primary">Work Shift: {selectedWorkshift.name}</h6>
-                                        <p className="text-muted mb-0">
-                                            {formatTime(selectedWorkshift.start_time)} - {formatTime(selectedWorkshift.end_time)}
-                                        </p>
-                                        <small className="text-muted">
-                                            Duration: {calculateShiftDuration(selectedWorkshift.start_time, selectedWorkshift.end_time, selectedWorkshift.is_night_shift)}
-                                        </small>
-                                    </div>
-                                </div>
+                                </Form>
                             </div>
-
-                            {/* Assignment Details Form */}
-                            <Form className="mb-4">
-                                <h6 className="mb-3">Assignment Details</h6>
-                                <Row>
-                                    <Col md={6}>
-                                        <Form.Group className="mb-3">
-                                            <Form.Label>Effective From <span className="text-danger">*</span></Form.Label>
-                                            <Form.Control
-                                                type="date"
-                                                name="effective_from"
-                                                value={assignmentConfirmationData.effective_from}
-                                                onChange={handleAssignmentConfirmationChange}
-                                                min={new Date().toISOString().split('T')[0]}
+                        )}
+                    </Modal.Body>
+                    <Modal.Footer>
+                        <Button variant="secondary" onClick={() => setShowEmployeeSelectionModal(false)}>
+                            Cancel
+                        </Button>
+                        <Button
+                            variant="primary"
+                            onClick={handleProceedToAssignment}
+                            disabled={selectedEmployees.length === 0 || !employeeAssignmentData.company_id}
+                        >
+                            <IconifyIcon icon="solar:arrow-right-broken" className="me-1" />
+                            Proceed with {selectedEmployees.length} Employee{selectedEmployees.length !== 1 ? 's' : ''} Selected
+                        </Button>
+                    </Modal.Footer>
+                </Modal>
+                <Modal
+                    show={showAssignmentConfirmationModal}
+                    onHide={() => setShowAssignmentConfirmationModal(false)}
+                    size="lg"
+                    centered
+                    backdrop="static"  // Prevents closing when clicking outside
+                    keyboard={false}   // Prevents closing with Escape key
+                >
+                    <Modal.Header closeButton>
+                        <Modal.Title>
+                            <IconifyIcon icon="solar:check-circle-broken" className="me-2" />
+                            Confirm Work Shift Assignment
+                        </Modal.Title>
+                    </Modal.Header>
+                    <Modal.Body style={{ maxHeight: '70vh', overflowY: 'auto' }}>
+                        {selectedWorkshift && (
+                            <div>
+                                {/* Work Shift Details */}
+                                <div className="mb-4 p-3 bg-primary bg-opacity-10 rounded border border-primary">
+                                    <div className="d-flex align-items-center gap-3">
+                                        <div className={`avatar-md ${selectedWorkshift.is_night_shift ? 'bg-dark' : 'bg-primary'} bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center`}>
+                                            <IconifyIcon
+                                                icon={selectedWorkshift.is_night_shift ? "solar:moon-broken" : "solar:sun-broken"}
+                                                className={`${selectedWorkshift.is_night_shift ? 'text-dark' : 'text-primary'} fs-24`}
                                             />
-                                        </Form.Group>
-                                    </Col>
-                                    <Col md={6}>
-                                        <Form.Group className="mb-3">
-                                            <Form.Label>Effective To <span className="text-danger">*</span></Form.Label>
-                                            <Form.Control
-                                                type="date"
-                                                name="effective_to"
-                                                value={assignmentConfirmationData.effective_to}
-                                                onChange={handleAssignmentConfirmationChange}
-                                                min={assignmentConfirmationData.effective_from || new Date().toISOString().split('T')[0]}
-                                            />
-                                        </Form.Group>
-                                    </Col>
-                                </Row>
-
-                                <Row>
-                                    <Col md={12}>
-                                        <Form.Check
-                                            type="checkbox"
-                                            name="is_current"
-                                            checked={assignmentConfirmationData.is_current}
-                                            onChange={handleAssignmentConfirmationChange}
-                                            label="Set as Current Active Schedule"
-                                            className="mb-3"
-                                        />
-                                        <Form.Text className="text-muted">
-                                            If checked, this will become the active work schedule for the selected employees.
-                                        </Form.Text>
-                                    </Col>
-                                </Row>
-                            </Form>
-
-                            <hr />
-
-                            {/* Selected Employees List */}
-                            <div className="mb-3">
-                                <div className="d-flex justify-content-between align-items-center mb-3">
-                                    <h6 className="mb-0">Selected Employees ({selectedEmployees.length})</h6>
-                                    <Button
-                                        variant="outline-secondary"
-                                        size="sm"
-                                        onClick={() => {
-                                            setShowAssignmentConfirmationModal(false);
-                                            setShowEmployeeSelectionModal(true);
-                                        }}
-                                    >
-                                        <IconifyIcon icon="solar:pen-2-broken" className="me-1" />
-                                        Modify Selection
-                                    </Button>
+                                        </div>
+                                        <div>
+                                            <h6 className="mb-1 text-primary">Work Shift: {selectedWorkshift.name}</h6>
+                                            <p className="text-muted mb-0">
+                                                {formatTime(selectedWorkshift.start_time)} - {formatTime(selectedWorkshift.end_time)}
+                                            </p>
+                                            <small className="text-muted">
+                                                Duration: {calculateShiftDuration(selectedWorkshift.start_time, selectedWorkshift.end_time, selectedWorkshift.is_night_shift)}
+                                            </small>
+                                        </div>
+                                    </div>
                                 </div>
 
-                                <div className="border rounded p-2" style={{ maxHeight: '300px', overflowY: 'auto' }}>
-                                    {selectedEmployees.map((employeeId) => {
-                                        const empData = employees.find(emp => emp.employee.employee_id === employeeId);
-                                        if (!empData) return null;
+                                {/* Assignment Details Form */}
+                                <Form className="mb-4">
+                                    <h6 className="mb-3">Assignment Details</h6>
+                                    <Row>
+                                        <Col md={6}>
+                                            <Form.Group className="mb-3">
+                                                <Form.Label>Effective From <span className="text-danger">*</span></Form.Label>
+                                                <Form.Control
+                                                    type="date"
+                                                    name="effective_from"
+                                                    value={assignmentConfirmationData.effective_from}
+                                                    onChange={handleAssignmentConfirmationChange}
+                                                    min={new Date().toISOString().split('T')[0]}
+                                                />
+                                            </Form.Group>
+                                        </Col>
+                                        <Col md={6}>
+                                            <Form.Group className="mb-3">
+                                                <Form.Label>Effective To <span className="text-danger">*</span></Form.Label>
+                                                <Form.Control
+                                                    type="date"
+                                                    name="effective_to"
+                                                    value={assignmentConfirmationData.effective_to}
+                                                    onChange={handleAssignmentConfirmationChange}
+                                                    min={assignmentConfirmationData.effective_from || new Date().toISOString().split('T')[0]}
+                                                />
+                                            </Form.Group>
+                                        </Col>
+                                    </Row>
 
-                                        const emp = empData.employee;
-                                        return (
-                                            <div key={employeeId} className="p-3 mb-2 bg-light rounded border">
-                                                <div className="d-flex justify-content-between align-items-start">
-                                                    <div className="flex-grow-1">
-                                                        <h6 className="mb-1 fs-14">
-                                                            {emp.employee_full_name ||
-                                                                `${emp.employee_first_name || ''} ${emp.employee_last_name || ''}`.trim() ||
-                                                                'Unknown Name'}
-                                                        </h6>
-                                                        <div className="d-flex gap-2 align-items-center mb-2">
-                                                            <small className="text-muted">ID: {emp.employee_id}</small>
-                                                            {emp.employee_department_name && (
-                                                                <Badge bg="info" className="fs-11">
-                                                                    {emp.employee_department_name}
-                                                                </Badge>
+                                    <Row>
+                                        <Col md={12}>
+                                            <Form.Check
+                                                type="checkbox"
+                                                name="is_current"
+                                                checked={assignmentConfirmationData.is_current}
+                                                onChange={handleAssignmentConfirmationChange}
+                                                label="Set as Current Active Schedule"
+                                                className="mb-3"
+                                            />
+                                            <Form.Text className="text-muted">
+                                                If checked, this will become the active work schedule for the selected employees.
+                                            </Form.Text>
+                                        </Col>
+                                    </Row>
+                                </Form>
+
+                                <hr />
+
+                                {/* Selected Employees List */}
+                                <div className="mb-3">
+                                    <div className="d-flex justify-content-between align-items-center mb-3">
+                                        <h6 className="mb-0">Selected Employees ({selectedEmployees.length})</h6>
+                                        <Button
+                                            variant="outline-secondary"
+                                            size="sm"
+                                            onClick={() => {
+                                                setShowAssignmentConfirmationModal(false);
+                                                setShowEmployeeSelectionModal(true);
+                                            }}
+                                        >
+                                            <IconifyIcon icon="solar:pen-2-broken" className="me-1" />
+                                            Modify Selection
+                                        </Button>
+                                    </div>
+
+                                    <div className="border rounded p-2" style={{ maxHeight: '300px', overflowY: 'auto' }}>
+                                        {selectedEmployees.map((employeeId) => {
+                                            const empData = employees.find(emp => emp.employee.employee_id === employeeId);
+                                            if (!empData) return null;
+
+                                            const emp = empData.employee;
+                                            return (
+                                                <div key={employeeId} className="p-3 mb-2 bg-light rounded border">
+                                                    <div className="d-flex justify-content-between align-items-start">
+                                                        <div className="flex-grow-1">
+                                                            <h6 className="mb-1 fs-14">
+                                                                {emp.employee_full_name ||
+                                                                    `${emp.employee_first_name || ''} ${emp.employee_last_name || ''}`.trim() ||
+                                                                    'Unknown Name'}
+                                                            </h6>
+                                                            <div className="d-flex gap-2 align-items-center mb-2">
+                                                                <small className="text-muted">ID: {emp.employee_id}</small>
+                                                                {emp.employee_department_name && (
+                                                                    <Badge bg="info" className="fs-11">
+                                                                        {emp.employee_department_name}
+                                                                    </Badge>
+                                                                )}
+                                                            </div>
+
+                                                            {/* Show current assignment that will be replaced */}
+                                                            {empData.work_schedule && (
+                                                                <div className="bg-warning bg-opacity-10 p-2 rounded border border-warning">
+                                                                    <small className="text-warning fw-semibold d-block">
+                                                                        Will replace: {empData.work_schedule.workshift_name}
+                                                                    </small>
+                                                                    <small className="text-muted">
+                                                                        Current period: {empData.work_schedule.effective_from ?
+                                                                            new Date(empData.work_schedule.effective_from).toLocaleDateString() : 'N/A'} - {empData.work_schedule.effective_to ?
+                                                                                new Date(empData.work_schedule.effective_to).toLocaleDateString() : 'N/A'}
+                                                                    </small>
+                                                                </div>
                                                             )}
                                                         </div>
-
-                                                        {/* Show current assignment that will be replaced */}
-                                                        {empData.work_schedule && (
-                                                            <div className="bg-warning bg-opacity-10 p-2 rounded border border-warning">
-                                                                <small className="text-warning fw-semibold d-block">
-                                                                    Will replace: {empData.work_schedule.workshift_name}
-                                                                </small>
-                                                                <small className="text-muted">
-                                                                    Current period: {empData.work_schedule.effective_from ?
-                                                                        new Date(empData.work_schedule.effective_from).toLocaleDateString() : 'N/A'} - {empData.work_schedule.effective_to ?
-                                                                            new Date(empData.work_schedule.effective_to).toLocaleDateString() : 'N/A'}
-                                                                </small>
-                                                            </div>
-                                                        )}
+                                                        <Button
+                                                            variant="link"
+                                                            size="sm"
+                                                            className="text-danger p-0"
+                                                            onClick={() => {
+                                                                setSelectedEmployees(prev => prev.filter(id => id !== employeeId));
+                                                            }}
+                                                            title="Remove from selection"
+                                                        >
+                                                            <IconifyIcon icon="solar:trash-bin-minimalistic-2-broken" className="fs-16" />
+                                                        </Button>
                                                     </div>
-                                                    <Button
-                                                        variant="link"
-                                                        size="sm"
-                                                        className="text-danger p-0"
-                                                        onClick={() => {
-                                                            setSelectedEmployees(prev => prev.filter(id => id !== employeeId));
-                                                        }}
-                                                        title="Remove from selection"
-                                                    >
-                                                        <IconifyIcon icon="solar:trash-bin-minimalistic-2-broken" className="fs-16" />
-                                                    </Button>
                                                 </div>
-                                            </div>
-                                        );
-                                    })}
-                                </div>
-                            </div>
-
-                            {/* Assignment Summary */}
-                            {assignmentConfirmationData.effective_from && assignmentConfirmationData.effective_to && (
-                                <div className="bg-success bg-opacity-10 p-3 rounded border border-success">
-                                    <h6 className="text-success mb-2">
-                                        <IconifyIcon icon="solar:check-circle-broken" className="me-2" />
-                                        Assignment Summary
-                                    </h6>
-                                    <div className="row">
-                                        <div className="col-md-6">
-                                            <small className="text-muted d-block">Assignment Period:</small>
-                                            <span className="fw-semibold">
-                                                {new Date(assignmentConfirmationData.effective_from).toLocaleDateString()} - {new Date(assignmentConfirmationData.effective_to).toLocaleDateString()}
-                                            </span>
-                                        </div>
-                                        <div className="col-md-6">
-                                            <small className="text-muted d-block">Status:</small>
-                                            <Badge bg={assignmentConfirmationData.is_current ? 'success' : 'secondary'}>
-                                                {assignmentConfirmationData.is_current ? 'Active Schedule' : 'Scheduled Assignment'}
-                                            </Badge>
-                                        </div>
-                                    </div>
-                                    <div className="mt-2">
-                                        <small className="text-muted d-block">Total Employees:</small>
-                                        <span className="fw-semibold">{selectedEmployees.length} employee{selectedEmployees.length !== 1 ? 's' : ''} will be assigned</span>
+                                            );
+                                        })}
                                     </div>
                                 </div>
-                            )}
-                        </div>
-                    )}
-                </Modal.Body>
-                <Modal.Footer>
-                    <Button
-                        variant="secondary"
-                        onClick={() => setShowAssignmentConfirmationModal(false)}
-                    >
-                        Cancel
-                    </Button>
-                    <Button
-                        variant="outline-primary"
-                        onClick={() => {
-                            setShowAssignmentConfirmationModal(false);
-                            setShowEmployeeSelectionModal(true);
-                        }}
-                    >
-                        <IconifyIcon icon="solar:arrow-left-broken" className="me-1" />
-                        Back to Selection
-                    </Button>
-                    <Button
-                        variant="success"
-                        onClick={handleEmployeeAssignmentSubmit}
-                        disabled={submitLoading || selectedEmployees.length === 0 || !assignmentConfirmationData.effective_from || !assignmentConfirmationData.effective_to}
-                    >
-                        {submitLoading ? (
-                            <>
-                                <div className="spinner-border spinner-border-sm me-2" role="status">
-                                    <span className="visually-hidden">Loading...</span>
-                                </div>
-                                Assigning...
-                            </>
-                        ) : (
-                            <>
-                                <IconifyIcon icon="solar:check-circle-broken" className="me-1" />
-                                Confirm Assignment ({selectedEmployees.length} Employee{selectedEmployees.length !== 1 ? 's' : ''})
-                            </>
-                        )}
-                    </Button>
-                </Modal.Footer>
-            </Modal>
 
-            {/* Add Work Shift Modal */}
-            <Modal
-                show={showAddModal}
-                onHide={() => setShowAddModal(false)}
-                size="xl"
-                centered
-                backdrop="static"
-                keyboard={false}
-            >
-                <Modal.Header closeButton>
-                    <Modal.Title>
-                        <IconifyIcon icon="solar:add-circle-broken" className="me-2" />
-                        Add Work Shift
-                    </Modal.Title>
-                </Modal.Header>
-                <Modal.Body style={{ maxHeight: '70vh', overflowY: 'auto' }}>
-                    <Tabs defaultActiveKey="basic" className="mb-3">
-                        <Tab eventKey="basic" title="Basic Information">
-                            <Form>
-                                <Row>
-                                    <Col md={12}>
-                                        <Form.Group className="mb-3">
-                                            <Form.Label>Shift Name <span className="text-danger">*</span></Form.Label>
-                                            <Form.Control
-                                                type="text"
-                                                name="name"
-                                                value={formData.name}
-                                                onChange={handleInputChange}
-                                                placeholder="e.g., Morning Shift, Night Shift"
-                                                isInvalid={!!formErrors.name}
-                                            />
-                                            <Form.Control.Feedback type="invalid">
-                                                {formErrors.name}
-                                            </Form.Control.Feedback>
-                                        </Form.Group>
-                                    </Col>
-                                </Row>
-
-                                <Row>
-                                    <Col md={6}>
-                                        <Form.Group className="mb-3">
-                                            <Form.Label>Start Time <span className="text-danger">*</span></Form.Label>
-                                            <Form.Control
-                                                type="time"
-                                                name="start_time"
-                                                value={formData.start_time}
-                                                onChange={handleInputChange}
-                                                isInvalid={!!formErrors.start_time}
-                                            />
-                                            <Form.Control.Feedback type="invalid">
-                                                {formErrors.start_time}
-                                            </Form.Control.Feedback>
-                                        </Form.Group>
-                                    </Col>
-                                    <Col md={6}>
-                                        <Form.Group className="mb-3">
-                                            <Form.Label>End Time <span className="text-danger">*</span></Form.Label>
-                                            <Form.Control
-                                                type="time"
-                                                name="end_time"
-                                                value={formData.end_time}
-                                                onChange={handleInputChange}
-                                                isInvalid={!!formErrors.end_time}
-                                            />
-                                            <Form.Control.Feedback type="invalid">
-                                                {formErrors.end_time}
-                                            </Form.Control.Feedback>
-                                        </Form.Group>
-                                    </Col>
-                                </Row>
-
-                                <Row>
-                                    <Col md={4}>
-                                        <Form.Group className="mb-3">
-                                            <Form.Label>Break Duration (minutes)</Form.Label>
-                                            <Form.Control
-                                                type="number"
-                                                name="break_duration_minutes"
-                                                value={formData.break_duration_minutes}
-                                                onChange={handleInputChange}
-                                                min="0"
-                                                isInvalid={!!formErrors.break_duration_minutes}
-                                            />
-                                            <Form.Control.Feedback type="invalid">
-                                                {formErrors.break_duration_minutes}
-                                            </Form.Control.Feedback>
-                                        </Form.Group>
-                                    </Col>
-                                    <Col md={4}>
-                                        <Form.Group className="mb-3">
-                                            <Form.Label>Grace Period (minutes)</Form.Label>
-                                            <Form.Control
-                                                type="number"
-                                                name="grace_period_minutes"
-                                                value={formData.grace_period_minutes}
-                                                onChange={handleInputChange}
-                                                min="0"
-                                                max="120"
-                                                isInvalid={!!formErrors.grace_period_minutes}
-                                            />
-                                            <Form.Control.Feedback type="invalid">
-                                                {formErrors.grace_period_minutes}
-                                            </Form.Control.Feedback>
-                                        </Form.Group>
-                                    </Col>
-                                    <Col md={4}>
-                                        <Form.Group className="mb-3">
-                                            <Form.Label>Check Late Attendence Every (e.g. 2 hours)</Form.Label>
-                                            <Form.Control
-                                                type="number"
-                                                name="repeat_late_schedule"
-                                                value={formData.repeat_late_schedule}
-                                                onChange={handleInputChange}
-                                                min="0"
-                                                isInvalid={!!formErrors.repeat_late_schedule}
-                                            />
-                                            <Form.Text className="text-muted">
-                                                0 means disabled
-                                            </Form.Text>
-                                            <Form.Control.Feedback type="invalid">
-                                                {formErrors.repeat_late_schedule}
-                                            </Form.Control.Feedback>
-                                        </Form.Group>
-                                    </Col>
-                                </Row>
-
-                                <Row>
-                                    <Col md={6}>
-                                        <Form.Check
-                                            type="checkbox"
-                                            name="flexible_hours"
-                                            checked={formData.flexible_hours}
-                                            onChange={handleInputChange}
-                                            label="Flexible Hours"
-                                            className="mb-3"
-                                        />
-                                    </Col>
-                                    <Col md={6}>
-                                        <Form.Check
-                                            type="checkbox"
-                                            name="is_night_shift"
-                                            checked={formData.is_night_shift}
-                                            onChange={handleInputChange}
-                                            label="Night Shift"
-                                            className="mb-3"
-                                        />
-                                    </Col>
-                                </Row>
-                            </Form>
-                        </Tab>
-
-                        <Tab eventKey="assignment" title="Company Assignment">
-                            <div className="mb-3">
-                                <Form.Label>Select Companies <span className="text-danger">*</span></Form.Label>
-                                <p className="text-muted mb-3">Choose companies, departments, and locations for this shift (all required)</p>
-                            </div>
-
-                            <Row>
-                                {companies.map((company) => (
-                                    <Col md={6} key={company.id} className="mb-3">
-                                        <div
-                                            className={`border rounded p-3 cursor-pointer h-100 ${formData.company?.includes(company.id)
-                                                ? 'border-primary bg-primary bg-opacity-10'
-                                                : 'border-light'
-                                                }`}
-                                            onClick={() => handleMultiSelectChange('company', company.id)}
-                                            style={{ cursor: 'pointer' }}
-                                        >
-                                            <div className="d-flex align-items-center">
-                                                <IconifyIcon icon="solar:buildings-broken" className="fs-24 me-3 text-primary" />
-                                                <div>
-                                                    <h6 className="mb-1">{company.name}</h6>
-                                                    <Form.Check
-                                                        type="checkbox"
-                                                        checked={formData.company?.includes(company.id) || false}
-                                                        onChange={() => { }}
-                                                        label="Assign to this company"
-                                                        className="text-muted"
-                                                    />
-                                                </div>
+                                {/* Assignment Summary */}
+                                {assignmentConfirmationData.effective_from && assignmentConfirmationData.effective_to && (
+                                    <div className="bg-success bg-opacity-10 p-3 rounded border border-success">
+                                        <h6 className="text-success mb-2">
+                                            <IconifyIcon icon="solar:check-circle-broken" className="me-2" />
+                                            Assignment Summary
+                                        </h6>
+                                        <div className="row">
+                                            <div className="col-md-6">
+                                                <small className="text-muted d-block">Assignment Period:</small>
+                                                <span className="fw-semibold">
+                                                    {new Date(assignmentConfirmationData.effective_from).toLocaleDateString()} - {new Date(assignmentConfirmationData.effective_to).toLocaleDateString()}
+                                                </span>
                                             </div>
-                                        </div>
-                                    </Col>
-                                ))}
-                            </Row>
-
-                            {formErrors.company && (
-                                <div className="text-danger fs-13 mt-2">{formErrors.company}</div>
-                            )}
-                        </Tab>
-
-                        <Tab eventKey="departments" title="Departments & Locations">
-                            <div className="mb-4">
-                                <div className="d-flex align-items-center mb-3">
-                                    <IconifyIcon icon="solar:info-circle-broken" className="text-info me-2" />
-                                    <span className="text-muted">Departments and locations are filtered based on selected companies</span>
-                                </div>
-
-                                {formData.company && formData.company.length === 0 && (
-                                    <Alert variant="warning" className="mb-3">
-                                        <IconifyIcon icon="solar:danger-triangle-broken" className="me-2" />
-                                        Please select at least one company first to see available departments and locations.
-                                        All three fields (Company, Department, Location) are required.
-                                    </Alert>
-                                )}
-                            </div>
-
-                            {formData.company && formData.company.length > 0 && (
-                                <Form>
-                                    {/* Departments Section */}
-                                    <div className="mb-4">
-                                        <Form.Label className="fw-semibold mb-3">
-                                            <IconifyIcon icon="solar:buildings-2-broken" className="me-2" />
-                                            Departments <span className="text-danger">*</span>
-                                        </Form.Label>
-
-                                        {filteredDepartments.length === 0 ? (
-                                            <div className="text-center py-4 border rounded bg-light">
-                                                <IconifyIcon icon="solar:buildings-2-broken" className="fs-48 text-muted mb-2" />
-                                                <p className="text-muted mb-2">No departments available for selected companies</p>
-                                                <small className="text-danger">At least one department is required</small>
-                                            </div>
-                                        ) : (
-                                            <Row>
-                                                {filteredDepartments.map((dept) => (
-                                                    <Col md={6} key={dept.id} className="mb-3">
-                                                        <div
-                                                            className={`border rounded-3 p-3 cursor-pointer transition-all ${formData.department?.includes(dept.id)
-                                                                ? 'border-primary bg-primary bg-opacity-10 shadow-sm'
-                                                                : 'border-light-subtle hover-border-primary'
-                                                                }`}
-                                                            onClick={() => handleMultiSelectChange('department', dept.id)}
-                                                            style={{ cursor: 'pointer', transition: 'all 0.2s ease' }}
-                                                        >
-                                                            <div className="d-flex align-items-center">
-                                                                <div className={`avatar-sm rounded-circle d-flex align-items-center justify-content-center me-3 ${formData.department?.includes(dept.id)
-                                                                    ? 'bg-primary text-white'
-                                                                    : 'bg-light-subtle text-primary'
-                                                                    }`}>
-                                                                    <IconifyIcon icon="solar:buildings-2-broken" className="fs-18" />
-                                                                </div>
-                                                                <div className="flex-grow-1">
-                                                                    <h6 className="mb-1 fs-14">{dept.name}</h6>
-                                                                    <div className="d-flex align-items-center">
-                                                                        <Form.Check
-                                                                            type="checkbox"
-                                                                            checked={formData.department?.includes(dept.id) || false}
-                                                                            onChange={() => { }}
-                                                                            className="me-2"
-                                                                        />
-                                                                        <small className="text-muted">
-                                                                            {companies.find(c => c.id === dept.company)?.name || 'Unknown Company'}
-                                                                        </small>
-                                                                    </div>
-                                                                </div>
-                                                                {formData.department?.includes(dept.id) && (
-                                                                    <IconifyIcon icon="solar:check-circle-bold" className="text-primary fs-20" />
-                                                                )}
-                                                            </div>
-                                                        </div>
-                                                    </Col>
-                                                ))}
-                                            </Row>
-                                        )}
-                                        {formErrors.department && (
-                                            <div className="text-danger fs-13 mt-2">{formErrors.department}</div>
-                                        )}
-                                    </div>
-
-                                    {/* Locations Section */}
-                                    <div className="mb-3">
-                                        <Form.Label className="fw-semibold mb-3">
-                                            <IconifyIcon icon="solar:map-point-broken" className="me-2" />
-                                            Locations <span className="text-danger">*</span>
-                                        </Form.Label>
-
-                                        {filteredLocations.length === 0 ? (
-                                            <div className="text-center py-4 border rounded bg-light">
-                                                <IconifyIcon icon="solar:map-point-broken" className="fs-48 text-muted mb-2" />
-                                                <p className="text-muted mb-2">No locations available for selected companies</p>
-                                                <small className="text-danger">At least one location is required</small>
-                                            </div>
-                                        ) : (
-                                            <Row>
-                                                {filteredLocations.map((loc) => (
-                                                    <Col md={6} key={loc.id} className="mb-3">
-                                                        <div
-                                                            className={`border rounded-3 p-3 cursor-pointer transition-all ${formData.location?.includes(loc.id)
-                                                                ? 'border-success bg-success bg-opacity-10 shadow-sm'
-                                                                : 'border-light-subtle hover-border-success'
-                                                                }`}
-                                                            onClick={() => handleMultiSelectChange('location', loc.id)}
-                                                            style={{ cursor: 'pointer', transition: 'all 0.2s ease' }}
-                                                        >
-                                                            <div className="d-flex align-items-center">
-                                                                <div className={`avatar-sm rounded-circle d-flex align-items-center justify-content-center me-3 ${formData.location?.includes(loc.id)
-                                                                    ? 'bg-success text-white'
-                                                                    : 'bg-light-subtle text-success'
-                                                                    }`}>
-                                                                    <IconifyIcon icon="solar:map-point-broken" className="fs-18" />
-                                                                </div>
-                                                                <div className="flex-grow-1">
-                                                                    <h6 className="mb-1 fs-14">{loc.name}</h6>
-                                                                    <div className="d-flex align-items-center">
-                                                                        <Form.Check
-                                                                            type="checkbox"
-                                                                            checked={formData.location?.includes(loc.id) || false}
-                                                                            onChange={() => { }}
-                                                                            className="me-2"
-                                                                        />
-                                                                        <small className="text-muted">
-                                                                            {companies.find(c => c.id === loc.company)?.name || 'Unknown Company'}
-                                                                        </small>
-                                                                    </div>
-                                                                </div>
-                                                                {formData.location?.includes(loc.id) && (
-                                                                    <IconifyIcon icon="solar:check-circle-bold" className="text-success fs-20" />
-                                                                )}
-                                                            </div>
-                                                        </div>
-                                                    </Col>
-                                                ))}
-                                            </Row>
-                                        )}
-                                        {formErrors.location && (
-                                            <div className="text-danger fs-13 mt-2">{formErrors.location}</div>
-                                        )}
-                                    </div>
-                                </Form>
-                            )}
-                        </Tab>
-                    </Tabs>
-                    <CompletionSummary />
-                </Modal.Body>
-                <Modal.Footer>
-                    <Button variant="secondary" onClick={() => setShowAddModal(false)}>
-                        Cancel
-                    </Button>
-                    <Button
-                        variant="primary"
-                        onClick={handleAddSubmit}
-                        disabled={submitLoading}
-                    >
-                        {submitLoading ? (
-                            <>
-                                <div className="spinner-border spinner-border-sm me-2" role="status">
-                                    <span className="visually-hidden">Loading...</span>
-                                </div>
-                                Creating...
-                            </>
-                        ) : (
-                            <>
-                                <IconifyIcon icon="solar:check-circle-broken" className="me-1" />
-                                Create Shift
-                            </>
-                        )}
-                    </Button>
-                </Modal.Footer>
-            </Modal>
-
-            {/* Edit Work Shift Modal */}
-            <Modal
-                show={showEditModal}
-                onHide={() => setShowEditModal(false)}
-                size="xl"
-                centered
-                backdrop="static"
-                keyboard={false}
-            >
-                <Modal.Header closeButton>
-                    <Modal.Title>
-                        <IconifyIcon icon="solar:pen-2-broken" className="me-2" />
-                        Edit Work Shift
-                    </Modal.Title>
-                </Modal.Header>
-                <Modal.Body style={{ maxHeight: '70vh', overflowY: 'auto' }}>
-                    <Tabs defaultActiveKey="basic" className="mb-3">
-                        <Tab eventKey="basic" title={
-                            <TabHeader
-                                eventKey="basic"
-                                isValid={tabValidationState.basic}
-                                hasError={!!(formErrors.name || formErrors.start_time || formErrors.end_time || formErrors.break_duration_minutes || formErrors.grace_period_minutes || formErrors.repeat_late_schedule)}
-                            >
-                                Basic Information
-                            </TabHeader>
-                        }>
-                            <Form>
-                                <Row>
-                                    <Col md={12}>
-                                        <Form.Group className="mb-3">
-                                            <Form.Label>Shift Name <span className="text-danger">*</span></Form.Label>
-                                            <Form.Control
-                                                type="text"
-                                                name="name"
-                                                value={formData.name}
-                                                onChange={handleInputChange}
-                                                placeholder="e.g., Morning Shift, Night Shift"
-                                                isInvalid={!!formErrors.name}
-                                            />
-                                            <Form.Control.Feedback type="invalid">
-                                                {formErrors.name}
-                                            </Form.Control.Feedback>
-                                        </Form.Group>
-                                    </Col>
-                                </Row>
-
-                                <Row>
-                                    <Col md={6}>
-                                        <Form.Group className="mb-3">
-                                            <Form.Label>Start Time <span className="text-danger">*</span></Form.Label>
-                                            <Form.Control
-                                                type="time"
-                                                name="start_time"
-                                                value={formData.start_time}
-                                                onChange={handleInputChange}
-                                                isInvalid={!!formErrors.start_time}
-                                            />
-                                            <Form.Control.Feedback type="invalid">
-                                                {formErrors.start_time}
-                                            </Form.Control.Feedback>
-                                        </Form.Group>
-                                    </Col>
-                                    <Col md={6}>
-                                        <Form.Group className="mb-3">
-                                            <Form.Label>End Time <span className="text-danger">*</span></Form.Label>
-                                            <Form.Control
-                                                type="time"
-                                                name="end_time"
-                                                value={formData.end_time}
-                                                onChange={handleInputChange}
-                                                isInvalid={!!formErrors.end_time}
-                                            />
-                                            <Form.Control.Feedback type="invalid">
-                                                {formErrors.end_time}
-                                            </Form.Control.Feedback>
-                                        </Form.Group>
-                                    </Col>
-                                </Row>
-
-                                <Row>
-                                    <Col md={4}>
-                                        <Form.Group className="mb-3">
-                                            <Form.Label>Break Duration (minutes)</Form.Label>
-                                            <Form.Control
-                                                type="number"
-                                                name="break_duration_minutes"
-                                                value={formData.break_duration_minutes}
-                                                onChange={handleInputChange}
-                                                min="0"
-                                                isInvalid={!!formErrors.break_duration_minutes}
-                                            />
-                                            <Form.Control.Feedback type="invalid">
-                                                {formErrors.break_duration_minutes}
-                                            </Form.Control.Feedback>
-                                        </Form.Group>
-                                    </Col>
-                                    <Col md={4}>
-                                        <Form.Group className="mb-3">
-                                            <Form.Label>Grace Period (minutes)</Form.Label>
-                                            <Form.Control
-                                                type="number"
-                                                name="grace_period_minutes"
-                                                value={formData.grace_period_minutes}
-                                                onChange={handleInputChange}
-                                                min="0"
-                                                max="120"
-                                                isInvalid={!!formErrors.grace_period_minutes}
-                                            />
-                                            <Form.Control.Feedback type="invalid">
-                                                {formErrors.grace_period_minutes}
-                                            </Form.Control.Feedback>
-                                        </Form.Group>
-                                    </Col>
-                                    <Col md={4}>
-                                        <Form.Group className="mb-3">
-                                            <Form.Label>Check Late Attendence Every (e.g. 2 hours)</Form.Label>
-                                            <Form.Control
-                                                type="number"
-                                                name="repeat_late_schedule"
-                                                value={formData.repeat_late_schedule}
-                                                onChange={handleInputChange}
-                                                min="0"
-                                                isInvalid={!!formErrors.repeat_late_schedule}
-                                            />
-                                            <Form.Text className="text-muted">
-                                                0 means disabled
-                                            </Form.Text>
-                                            <Form.Control.Feedback type="invalid">
-                                                {formErrors.repeat_late_schedule}
-                                            </Form.Control.Feedback>
-                                        </Form.Group>
-                                    </Col>
-                                </Row>
-
-                                <Row>
-                                    <Col md={6}>
-                                        <Form.Check
-                                            type="checkbox"
-                                            name="flexible_hours"
-                                            checked={formData.flexible_hours}
-                                            onChange={handleInputChange}
-                                            label="Flexible Hours"
-                                            className="mb-3"
-                                        />
-                                    </Col>
-                                    <Col md={6}>
-                                        <Form.Check
-                                            type="checkbox"
-                                            name="is_night_shift"
-                                            checked={formData.is_night_shift}
-                                            onChange={handleInputChange}
-                                            label="Night Shift"
-                                            className="mb-3"
-                                        />
-                                    </Col>
-                                </Row>
-                            </Form>
-                        </Tab>
-
-                        {/* Same Company Assignment and Departments tabs as Add modal */}
-                        <Tab eventKey="assignment" title={
-                            <TabHeader
-                                eventKey="assignment"
-                                isValid={tabValidationState.assignment}
-                                hasError={!!formErrors.company}
-                            >
-                                Company Assignment
-                            </TabHeader>
-                        }>
-                            {/* Same content as Add modal */}
-                            <div className="mb-3">
-                                <Form.Label>Select Companies <span className="text-danger">*</span></Form.Label>
-                                <p className="text-muted mb-3">Choose companies, departments, and locations for this shift (all required)</p>
-                            </div>
-
-                            <Row>
-                                {companies.map((company) => (
-                                    <Col md={6} key={company.id} className="mb-3">
-                                        <div
-                                            className={`border rounded p-3 cursor-pointer h-100 ${formData.company?.includes(company.id)
-                                                ? 'border-primary bg-primary bg-opacity-10'
-                                                : 'border-light'
-                                                }`}
-                                            onClick={() => handleMultiSelectChange('company', company.id)}
-                                            style={{ cursor: 'pointer' }}
-                                        >
-                                            <div className="d-flex align-items-center">
-                                                <IconifyIcon icon="solar:buildings-broken" className="fs-24 me-3 text-primary" />
-                                                <div>
-                                                    <h6 className="mb-1">{company.name}</h6>
-                                                    <Form.Check
-                                                        type="checkbox"
-                                                        checked={formData.company?.includes(company.id) || false}
-                                                        onChange={() => { }}
-                                                        label="Assign to this company"
-                                                        className="text-muted"
-                                                    />
-                                                </div>
-                                            </div>
-                                        </div>
-                                    </Col>
-                                ))}
-                            </Row>
-
-                            {formErrors.company && (
-                                <div className="text-danger fs-13 mt-2">{formErrors.company}</div>
-                            )}
-                        </Tab>
-
-                        <Tab eventKey="departments" title={
-                            <TabHeader
-                                eventKey="departments"
-                                isValid={tabValidationState.departments}
-                                hasError={!!(formErrors.department || formErrors.location)}
-                            >
-                                Departments & Locations
-                            </TabHeader>
-                        }>
-                            {/* Same content as Add modal - departments and locations section */}
-                            <div className="mb-4">
-                                <div className="d-flex align-items-center mb-3">
-                                    <IconifyIcon icon="solar:info-circle-broken" className="text-info me-2" />
-                                    <span className="text-muted">Departments and locations are filtered based on selected companies</span>
-                                </div>
-
-                                {formData.company && formData.company.length === 0 && (
-                                    <Alert variant="warning" className="mb-3">
-                                        <IconifyIcon icon="solar:danger-triangle-broken" className="me-2" />
-                                        Please select at least one company first to see available departments and locations.
-                                        All three fields (Company, Department, Location) are required.
-                                    </Alert>
-                                )}
-                            </div>
-
-                            {formData.company && formData.company.length > 0 && (
-                                <Form>
-                                    {/* Same departments and locations content as Add modal */}
-                                    <div className="mb-4">
-                                        <Form.Label className="fw-semibold mb-3">
-                                            <IconifyIcon icon="solar:buildings-2-broken" className="me-2" />
-                                            Departments <span className="text-danger">*</span>
-                                        </Form.Label>
-
-                                        {filteredDepartments.length === 0 ? (
-                                            <div className="text-center py-4 border rounded bg-light">
-                                                <IconifyIcon icon="solar:buildings-2-broken" className="fs-48 text-muted mb-2" />
-                                                <p className="text-muted mb-2">No departments available for selected companies</p>
-                                                <small className="text-danger">At least one department is required</small>
-                                            </div>
-                                        ) : (
-                                            <Row>
-                                                {filteredDepartments.map((dept) => (
-                                                    <Col md={6} key={dept.id} className="mb-3">
-                                                        <div
-                                                            className={`border rounded-3 p-3 cursor-pointer transition-all ${formData.department?.includes(dept.id)
-                                                                ? 'border-primary bg-primary bg-opacity-10 shadow-sm'
-                                                                : 'border-light-subtle hover-border-primary'
-                                                                }`}
-                                                            onClick={() => handleMultiSelectChange('department', dept.id)}
-                                                            style={{ cursor: 'pointer', transition: 'all 0.2s ease' }}
-                                                        >
-                                                            <div className="d-flex align-items-center">
-                                                                <div className={`avatar-sm rounded-circle d-flex align-items-center justify-content-center me-3 ${formData.department?.includes(dept.id)
-                                                                    ? 'bg-primary text-white'
-                                                                    : 'bg-light-subtle text-primary'
-                                                                    }`}>
-                                                                    <IconifyIcon icon="solar:buildings-2-broken" className="fs-18" />
-                                                                </div>
-                                                                <div className="flex-grow-1">
-                                                                    <h6 className="mb-1 fs-14">{dept.name}</h6>
-                                                                    <div className="d-flex align-items-center">
-                                                                        <Form.Check
-                                                                            type="checkbox"
-                                                                            checked={formData.department?.includes(dept.id) || false}
-                                                                            onChange={() => { }}
-                                                                            className="me-2"
-                                                                        />
-                                                                        <small className="text-muted">
-                                                                            {companies.find(c => c.id === dept.company)?.name || 'Unknown Company'}
-                                                                        </small>
-                                                                    </div>
-                                                                </div>
-                                                                {formData.department?.includes(dept.id) && (
-                                                                    <IconifyIcon icon="solar:check-circle-bold" className="text-primary fs-20" />
-                                                                )}
-                                                            </div>
-                                                        </div>
-                                                    </Col>
-                                                ))}
-                                            </Row>
-                                        )}
-                                        {formErrors.department && (
-                                            <div className="text-danger fs-13 mt-2">{formErrors.department}</div>
-                                        )}
-                                    </div>
-
-                                    <div className="mb-3">
-                                        <Form.Label className="fw-semibold mb-3">
-                                            <IconifyIcon icon="solar:map-point-broken" className="me-2" />
-                                            Locations <span className="text-danger">*</span>
-                                        </Form.Label>
-
-                                        {filteredLocations.length === 0 ? (
-                                            <div className="text-center py-4 border rounded bg-light">
-                                                <IconifyIcon icon="solar:map-point-broken" className="fs-48 text-muted mb-2" />
-                                                <p className="text-muted mb-2">No locations available for selected companies</p>
-                                                <small className="text-danger">At least one location is required</small>
-                                            </div>
-                                        ) : (
-                                            <Row>
-                                                {filteredLocations.map((loc) => (
-                                                    <Col md={6} key={loc.id} className="mb-3">
-                                                        <div
-                                                            className={`border rounded-3 p-3 cursor-pointer transition-all ${formData.location?.includes(loc.id)
-                                                                ? 'border-success bg-success bg-opacity-10 shadow-sm'
-                                                                : 'border-light-subtle hover-border-success'
-                                                                }`}
-                                                            onClick={() => handleMultiSelectChange('location', loc.id)}
-                                                            style={{ cursor: 'pointer', transition: 'all 0.2s ease' }}
-                                                        >
-                                                            <div className="d-flex align-items-center">
-                                                                <div className={`avatar-sm rounded-circle d-flex align-items-center justify-content-center me-3 ${formData.location?.includes(loc.id)
-                                                                    ? 'bg-success text-white'
-                                                                    : 'bg-light-subtle text-success'
-                                                                    }`}>
-                                                                    <IconifyIcon icon="solar:map-point-broken" className="fs-18" />
-                                                                </div>
-                                                                <div className="flex-grow-1">
-                                                                    <h6 className="mb-1 fs-14">{loc.name}</h6>
-                                                                    <div className="d-flex align-items-center">
-                                                                        <Form.Check
-                                                                            type="checkbox"
-                                                                            checked={formData.location?.includes(loc.id) || false}
-                                                                            onChange={() => { }}
-                                                                            className="me-2"
-                                                                        />
-                                                                        <small className="text-muted">
-                                                                            {companies.find(c => c.id === loc.company)?.name || 'Unknown Company'}
-                                                                        </small>
-                                                                    </div>
-                                                                </div>
-                                                                {formData.location?.includes(loc.id) && (
-                                                                    <IconifyIcon icon="solar:check-circle-bold" className="text-success fs-20" />
-                                                                )}
-                                                            </div>
-                                                        </div>
-                                                    </Col>
-                                                ))}
-                                            </Row>
-                                        )}
-                                        {formErrors.location && (
-                                            <div className="text-danger fs-13 mt-2">{formErrors.location}</div>
-                                        )}
-                                    </div>
-                                </Form>
-                            )}
-                        </Tab>
-                    </Tabs>
-                    <CompletionSummary />
-                </Modal.Body>
-                <Modal.Footer>
-                    <Button variant="secondary" onClick={() => setShowEditModal(false)}>
-                        Cancel
-                    </Button>
-                    <Button
-                        variant="primary"
-                        onClick={handleEditSubmit}
-                        disabled={submitLoading}
-                    >
-                        {submitLoading ? (
-                            <>
-                                <div className="spinner-border spinner-border-sm me-2" role="status">
-                                    <span className="visually-hidden">Loading...</span>
-                                </div>
-                                Updating...
-                            </>
-                        ) : (
-                            <>
-                                <IconifyIcon icon="solar:check-circle-broken" className="me-1" />
-                                Update Shift
-                            </>
-                        )}
-                    </Button>
-                </Modal.Footer>
-            </Modal>
-
-            {/* Time Settings Modal */}
-            <Modal
-                show={showTimeSettingsModal}
-                onHide={() => setShowTimeSettingsModal(false)}
-                size="lg"
-                centered
-                backdrop="static"
-                keyboard={false}
-            >
-                <Modal.Header closeButton>
-                    <Modal.Title>
-                        <IconifyIcon icon="solar:clock-circle-broken" className="me-2" />
-                        Update Time Settings
-                    </Modal.Title>
-                </Modal.Header>
-                <Modal.Body>
-                    {selectedWorkshift && (
-                        <div>
-                            <div className="mb-3">
-                                <label className="form-label fw-semibold">Shift Name</label>
-                                <p className="text-muted mb-0">{selectedWorkshift.name}</p>
-                            </div>
-
-                            <Form>
-                                <Row>
-                                    <Col md={6}>
-                                        <Form.Group className="mb-3">
-                                            <Form.Label>Start Time</Form.Label>
-                                            <Form.Control
-                                                type="time"
-                                                name="start_time"
-                                                value={timeSettingsData.start_time}
-                                                onChange={handleTimeSettingsChange}
-                                            />
-                                        </Form.Group>
-                                    </Col>
-                                    <Col md={6}>
-                                        <Form.Group className="mb-3">
-                                            <Form.Label>End Time</Form.Label>
-                                            <Form.Control
-                                                type="time"
-                                                name="end_time"
-                                                value={timeSettingsData.end_time}
-                                                onChange={handleTimeSettingsChange}
-                                            />
-                                        </Form.Group>
-                                    </Col>
-                                </Row>
-
-                                <Row>
-                                    <Col md={4}>
-                                        <Form.Group className="mb-3">
-                                            <Form.Label>Break Duration (minutes)</Form.Label>
-                                            <Form.Control
-                                                type="number"
-                                                name="break_duration_minutes"
-                                                value={timeSettingsData.break_duration_minutes}
-                                                onChange={handleTimeSettingsChange}
-                                                min="0"
-                                            />
-                                        </Form.Group>
-                                    </Col>
-                                    <Col md={4}>
-                                        <Form.Group className="mb-3">
-                                            <Form.Label>Grace Period (minutes)</Form.Label>
-                                            <Form.Control
-                                                type="number"
-                                                name="grace_period_minutes"
-                                                value={timeSettingsData.grace_period_minutes}
-                                                onChange={handleTimeSettingsChange}
-                                                min="0"
-                                                max="120"
-                                            />
-                                        </Form.Group>
-                                    </Col>
-                                    <Col md={4}>
-                                        <Form.Group className="mb-3">
-                                            <Form.Label>Repeat Late Schedule</Form.Label>
-                                            <Form.Control
-                                                type="number"
-                                                name="repeat_late_schedule"
-                                                value={timeSettingsData.repeat_late_schedule}
-                                                onChange={handleTimeSettingsChange}
-                                                min="0"
-                                            />
-                                            <Form.Text className="text-muted">
-                                                Consecutive late arrivals allowed
-                                            </Form.Text>
-                                        </Form.Group>
-                                    </Col>
-                                </Row>
-
-                                <Row>
-                                    <Col md={6}>
-                                        <Form.Check
-                                            type="checkbox"
-                                            name="flexible_hours"
-                                            checked={timeSettingsData.flexible_hours}
-                                            onChange={handleTimeSettingsChange}
-                                            label="Flexible Hours"
-                                            className="mb-3"
-                                        />
-                                    </Col>
-                                    <Col md={6}>
-                                        <Form.Check
-                                            type="checkbox"
-                                            name="is_night_shift"
-                                            checked={timeSettingsData.is_night_shift}
-                                            onChange={handleTimeSettingsChange}
-                                            label="Night Shift"
-                                            className="mb-3"
-                                        />
-                                    </Col>
-                                </Row>
-                            </Form>
-
-                            {timeSettingsData.start_time && timeSettingsData.end_time && (
-                                <div className="bg-light p-3 rounded mt-3">
-                                    <label className="form-label fw-semibold">Preview</label>
-                                    <div className="row">
-                                        <div className="col-md-6">
-                                            <small className="text-muted">Time Range:</small>
-                                            <div>
-                                                <code className="text-primary">
-                                                    {formatTime(timeSettingsData.start_time)} - {formatTime(timeSettingsData.end_time)}
-                                                </code>
-                                            </div>
-                                        </div>
-                                        <div className="col-md-6">
-                                            <small className="text-muted">Duration:</small>
-                                            <div>
-                                                <Badge bg="info" className="fs-12">
-                                                    {calculateShiftDuration(timeSettingsData.start_time, timeSettingsData.end_time, timeSettingsData.is_night_shift)}
+                                            <div className="col-md-6">
+                                                <small className="text-muted d-block">Status:</small>
+                                                <Badge bg={assignmentConfirmationData.is_current ? 'success' : 'secondary'}>
+                                                    {assignmentConfirmationData.is_current ? 'Active Schedule' : 'Scheduled Assignment'}
                                                 </Badge>
                                             </div>
                                         </div>
-                                    </div>
-                                </div>
-                            )}
-                        </div>
-                    )}
-                </Modal.Body>
-                <Modal.Footer>
-                    <Button variant="secondary" onClick={() => setShowTimeSettingsModal(false)}>
-                        Cancel
-                    </Button>
-                    <Button
-                        variant="primary"
-                        onClick={handleTimeSettingsSubmit}
-                        disabled={submitLoading}
-                    >
-                        {submitLoading ? (
-                            <>
-                                <div className="spinner-border spinner-border-sm me-2" role="status">
-                                    <span className="visually-hidden">Loading...</span>
-                                </div>
-                                Updating...
-                            </>
-                        ) : (
-                            <>
-                                <IconifyIcon icon="solar:check-circle-broken" className="me-1" />
-                                Update Time Settings
-                            </>
-                        )}
-                    </Button>
-                </Modal.Footer>
-            </Modal>
-
-            {/* View Work Shift Modal */}
-            <Modal
-                show={showViewModal}
-                onHide={() => setShowViewModal(false)}
-                size="lg"
-                centered
-                backdrop="static"
-                keyboard={false}
-            >
-                <Modal.Header closeButton>
-                    <Modal.Title>
-                        <IconifyIcon icon="solar:eye-broken" className="me-2" />
-                        Work Shift Details
-                    </Modal.Title>
-                </Modal.Header>
-                <Modal.Body>
-                    {selectedWorkshift && (
-                        <div>
-                            <div className="text-center mb-4">
-                                <div className={`avatar-xl ${selectedWorkshift.is_night_shift ? 'bg-dark' : 'bg-primary'} bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center mx-auto mb-3`}>
-                                    <IconifyIcon
-                                        icon={selectedWorkshift.is_night_shift ? "solar:moon-broken" : "solar:sun-broken"}
-                                        className={`${selectedWorkshift.is_night_shift ? 'text-dark' : 'text-primary'} fs-48`}
-                                    />
-                                </div>
-                                <h4 className="mb-1">{selectedWorkshift.name}</h4>
-                                <p className="text-muted mb-0">
-                                    {formatTime(selectedWorkshift.start_time)} - {formatTime(selectedWorkshift.end_time)}
-                                </p>
-                            </div>
-
-                            <Row>
-                                <Col md={6}>
-                                    <div className="mb-3">
-                                        <label className="form-label fw-semibold">Duration</label>
-                                        <p className="mb-0">
-                                            <Badge bg="info" className="fs-12">
-                                                {calculateShiftDuration(selectedWorkshift.start_time, selectedWorkshift.end_time, selectedWorkshift.is_night_shift)}
-                                            </Badge>
-                                        </p>
-                                    </div>
-                                </Col>
-                                <Col md={6}>
-                                    <div className="mb-3">
-                                        <label className="form-label fw-semibold">Break Duration</label>
-                                        <p className="mb-0">
-                                            <Badge bg="warning" className="fs-12">
-                                                {selectedWorkshift.break_duration_minutes} minutes
-                                            </Badge>
-                                        </p>
-                                    </div>
-                                </Col>
-                            </Row>
-
-                            <Row>
-                                <Col md={4}>
-                                    <div className="mb-3">
-                                        <label className="form-label fw-semibold">Grace Period</label>
-                                        <p className="mb-0">
-                                            <Badge bg="success" className="fs-12">
-                                                {selectedWorkshift.grace_period_minutes} minutes
-                                            </Badge>
-                                        </p>
-                                    </div>
-                                </Col>
-                                <Col md={4}>
-                                    <div className="mb-3">
-                                        <label className="form-label fw-semibold">Late Schedule</label>
-                                        <p className="mb-0">
-                                            <Badge bg="danger" className="fs-12">
-                                                {selectedWorkshift.repeat_late_schedule || 0} times
-                                            </Badge>
-                                        </p>
-                                    </div>
-                                </Col>
-                                <Col md={4}>
-                                    <div className="mb-3">
-                                        <label className="form-label fw-semibold">Shift Type</label>
-                                        <div className="d-flex flex-wrap gap-1">
-                                            {selectedWorkshift.is_night_shift && (
-                                                <Badge bg="dark" className="fs-12">Night Shift</Badge>
-                                            )}
-                                            {selectedWorkshift.flexible_hours && (
-                                                <Badge bg="info" className="fs-12">Flexible Hours</Badge>
-                                            )}
-                                            {!selectedWorkshift.is_night_shift && !selectedWorkshift.flexible_hours && (
-                                                <Badge bg="primary" className="fs-12">Regular Shift</Badge>
-                                            )}
+                                        <div className="mt-2">
+                                            <small className="text-muted d-block">Total Employees:</small>
+                                            <span className="fw-semibold">{selectedEmployees.length} employee{selectedEmployees.length !== 1 ? 's' : ''} will be assigned</span>
                                         </div>
                                     </div>
-                                </Col>
-                            </Row>
-
-                            <div className="mb-3">
-                                <label className="form-label fw-semibold">Assigned Companies</label>
-                                <div className="d-flex flex-wrap gap-2">
-                                    {getCompanyNames(selectedWorkshift.company)?.map((company, index) => (
-                                        <Badge key={index} bg="secondary" className="fs-12">
-                                            {company}
-                                        </Badge>
-                                    )) || <span className="text-muted">None assigned</span>}
-                                </div>
+                                )}
                             </div>
+                        )}
+                    </Modal.Body>
+                    <Modal.Footer>
+                        <Button
+                            variant="secondary"
+                            onClick={() => setShowAssignmentConfirmationModal(false)}
+                        >
+                            Cancel
+                        </Button>
+                        <Button
+                            variant="outline-primary"
+                            onClick={() => {
+                                setShowAssignmentConfirmationModal(false);
+                                setShowEmployeeSelectionModal(true);
+                            }}
+                        >
+                            <IconifyIcon icon="solar:arrow-left-broken" className="me-1" />
+                            Back to Selection
+                        </Button>
+                        <Button
+                            variant="success"
+                            onClick={handleEmployeeAssignmentSubmit}
+                            disabled={submitLoading || selectedEmployees.length === 0 || !assignmentConfirmationData.effective_from || !assignmentConfirmationData.effective_to}
+                        >
+                            {submitLoading ? (
+                                <>
+                                    <div className="spinner-border spinner-border-sm me-2" role="status">
+                                        <span className="visually-hidden">Loading...</span>
+                                    </div>
+                                    Assigning...
+                                </>
+                            ) : (
+                                <>
+                                    <IconifyIcon icon="solar:check-circle-broken" className="me-1" />
+                                    Confirm Assignment ({selectedEmployees.length} Employee{selectedEmployees.length !== 1 ? 's' : ''})
+                                </>
+                            )}
+                        </Button>
+                    </Modal.Footer>
+                </Modal>
 
-                            <div className="mb-3">
-                                <label className="form-label fw-semibold">Departments</label>
-                                <div className="d-flex flex-wrap gap-2">
-                                    {getDepartmentNames(selectedWorkshift.department)?.length > 0 ? (
-                                        getDepartmentNames(selectedWorkshift.department).map((dept, index) => (
-                                            <Badge key={index} bg="info" className="fs-12">
-                                                {dept}
-                                            </Badge>
-                                        ))
-                                    ) : (
-                                        <span className="text-muted">None assigned</span>
+                {/* Add Work Shift Modal */}
+                <Modal
+                    show={showAddModal}
+                    onHide={() => setShowAddModal(false)}
+                    size="xl"
+                    centered
+                    backdrop="static"
+                    keyboard={false}
+                >
+                    <Modal.Header closeButton>
+                        <Modal.Title>
+                            <IconifyIcon icon="solar:add-circle-broken" className="me-2" />
+                            Add Work Shift
+                        </Modal.Title>
+                    </Modal.Header>
+                    <Modal.Body style={{ maxHeight: '70vh', overflowY: 'auto' }}>
+                        <Tabs defaultActiveKey="basic" className="mb-3">
+                            <Tab eventKey="basic" title="Basic Information">
+                                <Form>
+                                    <Row>
+                                        <Col md={12}>
+                                            <Form.Group className="mb-3">
+                                                <Form.Label>Shift Name <span className="text-danger">*</span></Form.Label>
+                                                <Form.Control
+                                                    type="text"
+                                                    name="name"
+                                                    value={formData.name}
+                                                    onChange={handleInputChange}
+                                                    placeholder="e.g., Morning Shift, Night Shift"
+                                                    isInvalid={!!formErrors.name}
+                                                />
+                                                <Form.Control.Feedback type="invalid">
+                                                    {formErrors.name}
+                                                </Form.Control.Feedback>
+                                            </Form.Group>
+                                        </Col>
+                                    </Row>
+
+                                    <Row>
+                                        <Col md={6}>
+                                            <Form.Group className="mb-3">
+                                                <Form.Label>Start Time <span className="text-danger">*</span></Form.Label>
+                                                <Form.Control
+                                                    type="time"
+                                                    name="start_time"
+                                                    value={formData.start_time}
+                                                    onChange={handleInputChange}
+                                                    isInvalid={!!formErrors.start_time}
+                                                />
+                                                <Form.Control.Feedback type="invalid">
+                                                    {formErrors.start_time}
+                                                </Form.Control.Feedback>
+                                            </Form.Group>
+                                        </Col>
+                                        <Col md={6}>
+                                            <Form.Group className="mb-3">
+                                                <Form.Label>End Time <span className="text-danger">*</span></Form.Label>
+                                                <Form.Control
+                                                    type="time"
+                                                    name="end_time"
+                                                    value={formData.end_time}
+                                                    onChange={handleInputChange}
+                                                    isInvalid={!!formErrors.end_time}
+                                                />
+                                                <Form.Control.Feedback type="invalid">
+                                                    {formErrors.end_time}
+                                                </Form.Control.Feedback>
+                                            </Form.Group>
+                                        </Col>
+                                    </Row>
+
+                                    <Row>
+                                        <Col md={4}>
+                                            <Form.Group className="mb-3">
+                                                <Form.Label>Break Duration (minutes)</Form.Label>
+                                                <Form.Control
+                                                    type="number"
+                                                    name="break_duration_minutes"
+                                                    value={formData.break_duration_minutes}
+                                                    onChange={handleInputChange}
+                                                    min="0"
+                                                    isInvalid={!!formErrors.break_duration_minutes}
+                                                />
+                                                <Form.Control.Feedback type="invalid">
+                                                    {formErrors.break_duration_minutes}
+                                                </Form.Control.Feedback>
+                                            </Form.Group>
+                                        </Col>
+                                        <Col md={4}>
+                                            <Form.Group className="mb-3">
+                                                <Form.Label>Grace Period (minutes)</Form.Label>
+                                                <Form.Control
+                                                    type="number"
+                                                    name="grace_period_minutes"
+                                                    value={formData.grace_period_minutes}
+                                                    onChange={handleInputChange}
+                                                    min="0"
+                                                    max="120"
+                                                    isInvalid={!!formErrors.grace_period_minutes}
+                                                />
+                                                <Form.Control.Feedback type="invalid">
+                                                    {formErrors.grace_period_minutes}
+                                                </Form.Control.Feedback>
+                                            </Form.Group>
+                                        </Col>
+                                        <Col md={4}>
+                                            <Form.Group className="mb-3">
+                                                <Form.Label>Check Late Attendence Every (e.g. 2 hours)</Form.Label>
+                                                <Form.Control
+                                                    type="number"
+                                                    name="repeat_late_schedule"
+                                                    value={formData.repeat_late_schedule}
+                                                    onChange={handleInputChange}
+                                                    min="0"
+                                                    isInvalid={!!formErrors.repeat_late_schedule}
+                                                />
+                                                <Form.Text className="text-muted">
+                                                    0 means disabled
+                                                </Form.Text>
+                                                <Form.Control.Feedback type="invalid">
+                                                    {formErrors.repeat_late_schedule}
+                                                </Form.Control.Feedback>
+                                            </Form.Group>
+                                        </Col>
+                                    </Row>
+
+                                    <Row>
+                                        <Col md={6}>
+                                            <Form.Check
+                                                type="checkbox"
+                                                name="flexible_hours"
+                                                checked={formData.flexible_hours}
+                                                onChange={handleInputChange}
+                                                label="Flexible Hours"
+                                                className="mb-3"
+                                            />
+                                        </Col>
+                                        <Col md={6}>
+                                            <Form.Check
+                                                type="checkbox"
+                                                name="is_night_shift"
+                                                checked={formData.is_night_shift}
+                                                onChange={handleInputChange}
+                                                label="Night Shift"
+                                                className="mb-3"
+                                            />
+                                        </Col>
+                                    </Row>
+                                </Form>
+                            </Tab>
+
+                            <Tab eventKey="assignment" title="Company Assignment">
+                                <div className="mb-3">
+                                    <Form.Label>Select Companies <span className="text-danger">*</span></Form.Label>
+                                    <p className="text-muted mb-3">Choose companies, departments, and locations for this shift (all required)</p>
+                                </div>
+
+                                <Row>
+                                    {companies.map((company) => (
+                                        <Col md={6} key={company.id} className="mb-3">
+                                            <div
+                                                className={`border rounded p-3 cursor-pointer h-100 ${formData.company?.includes(company.id)
+                                                    ? 'border-primary bg-primary bg-opacity-10'
+                                                    : 'border-light'
+                                                    }`}
+                                                onClick={() => handleMultiSelectChange('company', company.id)}
+                                                style={{ cursor: 'pointer' }}
+                                            >
+                                                <div className="d-flex align-items-center">
+                                                    <IconifyIcon icon="solar:buildings-broken" className="fs-24 me-3 text-primary" />
+                                                    <div>
+                                                        <h6 className="mb-1">{company.name}</h6>
+                                                        <Form.Check
+                                                            type="checkbox"
+                                                            checked={formData.company?.includes(company.id) || false}
+                                                            onChange={() => { }}
+                                                            label="Assign to this company"
+                                                            className="text-muted"
+                                                        />
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </Col>
+                                    ))}
+                                </Row>
+
+                                {formErrors.company && (
+                                    <div className="text-danger fs-13 mt-2">{formErrors.company}</div>
+                                )}
+                            </Tab>
+
+                            <Tab eventKey="departments" title="Departments & Locations">
+                                <div className="mb-4">
+                                    <div className="d-flex align-items-center mb-3">
+                                        <IconifyIcon icon="solar:info-circle-broken" className="text-info me-2" />
+                                        <span className="text-muted">Departments and locations are filtered based on selected companies</span>
+                                    </div>
+
+                                    {formData.company && formData.company.length === 0 && (
+                                        <Alert variant="warning" className="mb-3">
+                                            <IconifyIcon icon="solar:danger-triangle-broken" className="me-2" />
+                                            Please select at least one company first to see available departments and locations.
+                                            All three fields (Company, Department, Location) are required.
+                                        </Alert>
                                     )}
                                 </div>
-                            </div>
 
-                            <div className="mb-3">
-                                <label className="form-label fw-semibold">Locations</label>
-                                <div className="d-flex flex-wrap gap-2">
-                                    {getLocationNames(selectedWorkshift.location)?.length > 0 ? (
-                                        getLocationNames(selectedWorkshift.location).map((location, index) => (
-                                            <Badge key={index} bg="warning" className="fs-12">
-                                                {location}
-                                            </Badge>
-                                        ))
-                                    ) : (
-                                        <span className="text-muted">None assigned</span>
+                                {formData.company && formData.company.length > 0 && (
+                                    <Form>
+                                        {/* Departments Section */}
+                                        <div className="mb-4">
+                                            <Form.Label className="fw-semibold mb-3">
+                                                <IconifyIcon icon="solar:buildings-2-broken" className="me-2" />
+                                                Departments <span className="text-danger">*</span>
+                                            </Form.Label>
+
+                                            {filteredDepartments.length === 0 ? (
+                                                <div className="text-center py-4 border rounded bg-light">
+                                                    <IconifyIcon icon="solar:buildings-2-broken" className="fs-48 text-muted mb-2" />
+                                                    <p className="text-muted mb-2">No departments available for selected companies</p>
+                                                    <small className="text-danger">At least one department is required</small>
+                                                </div>
+                                            ) : (
+                                                <Row>
+                                                    {filteredDepartments.map((dept) => (
+                                                        <Col md={6} key={dept.id} className="mb-3">
+                                                            <div
+                                                                className={`border rounded-3 p-3 cursor-pointer transition-all ${formData.department?.includes(dept.id)
+                                                                    ? 'border-primary bg-primary bg-opacity-10 shadow-sm'
+                                                                    : 'border-light-subtle hover-border-primary'
+                                                                    }`}
+                                                                onClick={() => handleMultiSelectChange('department', dept.id)}
+                                                                style={{ cursor: 'pointer', transition: 'all 0.2s ease' }}
+                                                            >
+                                                                <div className="d-flex align-items-center">
+                                                                    <div className={`avatar-sm rounded-circle d-flex align-items-center justify-content-center me-3 ${formData.department?.includes(dept.id)
+                                                                        ? 'bg-primary text-white'
+                                                                        : 'bg-light-subtle text-primary'
+                                                                        }`}>
+                                                                        <IconifyIcon icon="solar:buildings-2-broken" className="fs-18" />
+                                                                    </div>
+                                                                    <div className="flex-grow-1">
+                                                                        <h6 className="mb-1 fs-14">{dept.name}</h6>
+                                                                        <div className="d-flex align-items-center">
+                                                                            <Form.Check
+                                                                                type="checkbox"
+                                                                                checked={formData.department?.includes(dept.id) || false}
+                                                                                onChange={() => { }}
+                                                                                className="me-2"
+                                                                            />
+                                                                            <small className="text-muted">
+                                                                                {companies.find(c => c.id === dept.company)?.name || 'Unknown Company'}
+                                                                            </small>
+                                                                        </div>
+                                                                    </div>
+                                                                    {formData.department?.includes(dept.id) && (
+                                                                        <IconifyIcon icon="solar:check-circle-bold" className="text-primary fs-20" />
+                                                                    )}
+                                                                </div>
+                                                            </div>
+                                                        </Col>
+                                                    ))}
+                                                </Row>
+                                            )}
+                                            {formErrors.department && (
+                                                <div className="text-danger fs-13 mt-2">{formErrors.department}</div>
+                                            )}
+                                        </div>
+
+                                        {/* Locations Section */}
+                                        <div className="mb-3">
+                                            <Form.Label className="fw-semibold mb-3">
+                                                <IconifyIcon icon="solar:map-point-broken" className="me-2" />
+                                                Locations <span className="text-danger">*</span>
+                                            </Form.Label>
+
+                                            {filteredLocations.length === 0 ? (
+                                                <div className="text-center py-4 border rounded bg-light">
+                                                    <IconifyIcon icon="solar:map-point-broken" className="fs-48 text-muted mb-2" />
+                                                    <p className="text-muted mb-2">No locations available for selected companies</p>
+                                                    <small className="text-danger">At least one location is required</small>
+                                                </div>
+                                            ) : (
+                                                <Row>
+                                                    {filteredLocations.map((loc) => (
+                                                        <Col md={6} key={loc.id} className="mb-3">
+                                                            <div
+                                                                className={`border rounded-3 p-3 cursor-pointer transition-all ${formData.location?.includes(loc.id)
+                                                                    ? 'border-success bg-success bg-opacity-10 shadow-sm'
+                                                                    : 'border-light-subtle hover-border-success'
+                                                                    }`}
+                                                                onClick={() => handleMultiSelectChange('location', loc.id)}
+                                                                style={{ cursor: 'pointer', transition: 'all 0.2s ease' }}
+                                                            >
+                                                                <div className="d-flex align-items-center">
+                                                                    <div className={`avatar-sm rounded-circle d-flex align-items-center justify-content-center me-3 ${formData.location?.includes(loc.id)
+                                                                        ? 'bg-success text-white'
+                                                                        : 'bg-light-subtle text-success'
+                                                                        }`}>
+                                                                        <IconifyIcon icon="solar:map-point-broken" className="fs-18" />
+                                                                    </div>
+                                                                    <div className="flex-grow-1">
+                                                                        <h6 className="mb-1 fs-14">{loc.name}</h6>
+                                                                        <div className="d-flex align-items-center">
+                                                                            <Form.Check
+                                                                                type="checkbox"
+                                                                                checked={formData.location?.includes(loc.id) || false}
+                                                                                onChange={() => { }}
+                                                                                className="me-2"
+                                                                            />
+                                                                            <small className="text-muted">
+                                                                                {companies.find(c => c.id === loc.company)?.name || 'Unknown Company'}
+                                                                            </small>
+                                                                        </div>
+                                                                    </div>
+                                                                    {formData.location?.includes(loc.id) && (
+                                                                        <IconifyIcon icon="solar:check-circle-bold" className="text-success fs-20" />
+                                                                    )}
+                                                                </div>
+                                                            </div>
+                                                        </Col>
+                                                    ))}
+                                                </Row>
+                                            )}
+                                            {formErrors.location && (
+                                                <div className="text-danger fs-13 mt-2">{formErrors.location}</div>
+                                            )}
+                                        </div>
+                                    </Form>
+                                )}
+                            </Tab>
+                        </Tabs>
+                        <CompletionSummary />
+                    </Modal.Body>
+                    <Modal.Footer>
+                        <Button variant="secondary" onClick={() => setShowAddModal(false)}>
+                            Cancel
+                        </Button>
+                        <Button
+                            variant="primary"
+                            onClick={handleAddSubmit}
+                            disabled={submitLoading}
+                        >
+                            {submitLoading ? (
+                                <>
+                                    <div className="spinner-border spinner-border-sm me-2" role="status">
+                                        <span className="visually-hidden">Loading...</span>
+                                    </div>
+                                    Creating...
+                                </>
+                            ) : (
+                                <>
+                                    <IconifyIcon icon="solar:check-circle-broken" className="me-1" />
+                                    Create Shift
+                                </>
+                            )}
+                        </Button>
+                    </Modal.Footer>
+                </Modal>
+
+                {/* Edit Work Shift Modal */}
+                <Modal
+                    show={showEditModal}
+                    onHide={() => setShowEditModal(false)}
+                    size="xl"
+                    centered
+                    backdrop="static"
+                    keyboard={false}
+                >
+                    <Modal.Header closeButton>
+                        <Modal.Title>
+                            <IconifyIcon icon="solar:pen-2-broken" className="me-2" />
+                            Edit Work Shift
+                        </Modal.Title>
+                    </Modal.Header>
+                    <Modal.Body style={{ maxHeight: '70vh', overflowY: 'auto' }}>
+                        <Tabs defaultActiveKey="basic" className="mb-3">
+                            <Tab eventKey="basic" title={
+                                <TabHeader
+                                    eventKey="basic"
+                                    isValid={tabValidationState.basic}
+                                    hasError={!!(formErrors.name || formErrors.start_time || formErrors.end_time || formErrors.break_duration_minutes || formErrors.grace_period_minutes || formErrors.repeat_late_schedule)}
+                                >
+                                    Basic Information
+                                </TabHeader>
+                            }>
+                                <Form>
+                                    <Row>
+                                        <Col md={12}>
+                                            <Form.Group className="mb-3">
+                                                <Form.Label>Shift Name <span className="text-danger">*</span></Form.Label>
+                                                <Form.Control
+                                                    type="text"
+                                                    name="name"
+                                                    value={formData.name}
+                                                    onChange={handleInputChange}
+                                                    placeholder="e.g., Morning Shift, Night Shift"
+                                                    isInvalid={!!formErrors.name}
+                                                />
+                                                <Form.Control.Feedback type="invalid">
+                                                    {formErrors.name}
+                                                </Form.Control.Feedback>
+                                            </Form.Group>
+                                        </Col>
+                                    </Row>
+
+                                    <Row>
+                                        <Col md={6}>
+                                            <Form.Group className="mb-3">
+                                                <Form.Label>Start Time <span className="text-danger">*</span></Form.Label>
+                                                <Form.Control
+                                                    type="time"
+                                                    name="start_time"
+                                                    value={formData.start_time}
+                                                    onChange={handleInputChange}
+                                                    isInvalid={!!formErrors.start_time}
+                                                />
+                                                <Form.Control.Feedback type="invalid">
+                                                    {formErrors.start_time}
+                                                </Form.Control.Feedback>
+                                            </Form.Group>
+                                        </Col>
+                                        <Col md={6}>
+                                            <Form.Group className="mb-3">
+                                                <Form.Label>End Time <span className="text-danger">*</span></Form.Label>
+                                                <Form.Control
+                                                    type="time"
+                                                    name="end_time"
+                                                    value={formData.end_time}
+                                                    onChange={handleInputChange}
+                                                    isInvalid={!!formErrors.end_time}
+                                                />
+                                                <Form.Control.Feedback type="invalid">
+                                                    {formErrors.end_time}
+                                                </Form.Control.Feedback>
+                                            </Form.Group>
+                                        </Col>
+                                    </Row>
+
+                                    <Row>
+                                        <Col md={4}>
+                                            <Form.Group className="mb-3">
+                                                <Form.Label>Break Duration (minutes)</Form.Label>
+                                                <Form.Control
+                                                    type="number"
+                                                    name="break_duration_minutes"
+                                                    value={formData.break_duration_minutes}
+                                                    onChange={handleInputChange}
+                                                    min="0"
+                                                    isInvalid={!!formErrors.break_duration_minutes}
+                                                />
+                                                <Form.Control.Feedback type="invalid">
+                                                    {formErrors.break_duration_minutes}
+                                                </Form.Control.Feedback>
+                                            </Form.Group>
+                                        </Col>
+                                        <Col md={4}>
+                                            <Form.Group className="mb-3">
+                                                <Form.Label>Grace Period (minutes)</Form.Label>
+                                                <Form.Control
+                                                    type="number"
+                                                    name="grace_period_minutes"
+                                                    value={formData.grace_period_minutes}
+                                                    onChange={handleInputChange}
+                                                    min="0"
+                                                    max="120"
+                                                    isInvalid={!!formErrors.grace_period_minutes}
+                                                />
+                                                <Form.Control.Feedback type="invalid">
+                                                    {formErrors.grace_period_minutes}
+                                                </Form.Control.Feedback>
+                                            </Form.Group>
+                                        </Col>
+                                        <Col md={4}>
+                                            <Form.Group className="mb-3">
+                                                <Form.Label>Check Late Attendence Every (e.g. 2 hours)</Form.Label>
+                                                <Form.Control
+                                                    type="number"
+                                                    name="repeat_late_schedule"
+                                                    value={formData.repeat_late_schedule}
+                                                    onChange={handleInputChange}
+                                                    min="0"
+                                                    isInvalid={!!formErrors.repeat_late_schedule}
+                                                />
+                                                <Form.Text className="text-muted">
+                                                    0 means disabled
+                                                </Form.Text>
+                                                <Form.Control.Feedback type="invalid">
+                                                    {formErrors.repeat_late_schedule}
+                                                </Form.Control.Feedback>
+                                            </Form.Group>
+                                        </Col>
+                                    </Row>
+
+                                    <Row>
+                                        <Col md={6}>
+                                            <Form.Check
+                                                type="checkbox"
+                                                name="flexible_hours"
+                                                checked={formData.flexible_hours}
+                                                onChange={handleInputChange}
+                                                label="Flexible Hours"
+                                                className="mb-3"
+                                            />
+                                        </Col>
+                                        <Col md={6}>
+                                            <Form.Check
+                                                type="checkbox"
+                                                name="is_night_shift"
+                                                checked={formData.is_night_shift}
+                                                onChange={handleInputChange}
+                                                label="Night Shift"
+                                                className="mb-3"
+                                            />
+                                        </Col>
+                                    </Row>
+                                </Form>
+                            </Tab>
+
+                            {/* Same Company Assignment and Departments tabs as Add modal */}
+                            <Tab eventKey="assignment" title={
+                                <TabHeader
+                                    eventKey="assignment"
+                                    isValid={tabValidationState.assignment}
+                                    hasError={!!formErrors.company}
+                                >
+                                    Company Assignment
+                                </TabHeader>
+                            }>
+                                {/* Same content as Add modal */}
+                                <div className="mb-3">
+                                    <Form.Label>Select Companies <span className="text-danger">*</span></Form.Label>
+                                    <p className="text-muted mb-3">Choose companies, departments, and locations for this shift (all required)</p>
+                                </div>
+
+                                <Row>
+                                    {companies.map((company) => (
+                                        <Col md={6} key={company.id} className="mb-3">
+                                            <div
+                                                className={`border rounded p-3 cursor-pointer h-100 ${formData.company?.includes(company.id)
+                                                    ? 'border-primary bg-primary bg-opacity-10'
+                                                    : 'border-light'
+                                                    }`}
+                                                onClick={() => handleMultiSelectChange('company', company.id)}
+                                                style={{ cursor: 'pointer' }}
+                                            >
+                                                <div className="d-flex align-items-center">
+                                                    <IconifyIcon icon="solar:buildings-broken" className="fs-24 me-3 text-primary" />
+                                                    <div>
+                                                        <h6 className="mb-1">{company.name}</h6>
+                                                        <Form.Check
+                                                            type="checkbox"
+                                                            checked={formData.company?.includes(company.id) || false}
+                                                            onChange={() => { }}
+                                                            label="Assign to this company"
+                                                            className="text-muted"
+                                                        />
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </Col>
+                                    ))}
+                                </Row>
+
+                                {formErrors.company && (
+                                    <div className="text-danger fs-13 mt-2">{formErrors.company}</div>
+                                )}
+                            </Tab>
+
+                            <Tab eventKey="departments" title={
+                                <TabHeader
+                                    eventKey="departments"
+                                    isValid={tabValidationState.departments}
+                                    hasError={!!(formErrors.department || formErrors.location)}
+                                >
+                                    Departments & Locations
+                                </TabHeader>
+                            }>
+                                {/* Same content as Add modal - departments and locations section */}
+                                <div className="mb-4">
+                                    <div className="d-flex align-items-center mb-3">
+                                        <IconifyIcon icon="solar:info-circle-broken" className="text-info me-2" />
+                                        <span className="text-muted">Departments and locations are filtered based on selected companies</span>
+                                    </div>
+
+                                    {formData.company && formData.company.length === 0 && (
+                                        <Alert variant="warning" className="mb-3">
+                                            <IconifyIcon icon="solar:danger-triangle-broken" className="me-2" />
+                                            Please select at least one company first to see available departments and locations.
+                                            All three fields (Company, Department, Location) are required.
+                                        </Alert>
                                     )}
                                 </div>
+
+                                {formData.company && formData.company.length > 0 && (
+                                    <Form>
+                                        {/* Same departments and locations content as Add modal */}
+                                        <div className="mb-4">
+                                            <Form.Label className="fw-semibold mb-3">
+                                                <IconifyIcon icon="solar:buildings-2-broken" className="me-2" />
+                                                Departments <span className="text-danger">*</span>
+                                            </Form.Label>
+
+                                            {filteredDepartments.length === 0 ? (
+                                                <div className="text-center py-4 border rounded bg-light">
+                                                    <IconifyIcon icon="solar:buildings-2-broken" className="fs-48 text-muted mb-2" />
+                                                    <p className="text-muted mb-2">No departments available for selected companies</p>
+                                                    <small className="text-danger">At least one department is required</small>
+                                                </div>
+                                            ) : (
+                                                <Row>
+                                                    {filteredDepartments.map((dept) => (
+                                                        <Col md={6} key={dept.id} className="mb-3">
+                                                            <div
+                                                                className={`border rounded-3 p-3 cursor-pointer transition-all ${formData.department?.includes(dept.id)
+                                                                    ? 'border-primary bg-primary bg-opacity-10 shadow-sm'
+                                                                    : 'border-light-subtle hover-border-primary'
+                                                                    }`}
+                                                                onClick={() => handleMultiSelectChange('department', dept.id)}
+                                                                style={{ cursor: 'pointer', transition: 'all 0.2s ease' }}
+                                                            >
+                                                                <div className="d-flex align-items-center">
+                                                                    <div className={`avatar-sm rounded-circle d-flex align-items-center justify-content-center me-3 ${formData.department?.includes(dept.id)
+                                                                        ? 'bg-primary text-white'
+                                                                        : 'bg-light-subtle text-primary'
+                                                                        }`}>
+                                                                        <IconifyIcon icon="solar:buildings-2-broken" className="fs-18" />
+                                                                    </div>
+                                                                    <div className="flex-grow-1">
+                                                                        <h6 className="mb-1 fs-14">{dept.name}</h6>
+                                                                        <div className="d-flex align-items-center">
+                                                                            <Form.Check
+                                                                                type="checkbox"
+                                                                                checked={formData.department?.includes(dept.id) || false}
+                                                                                onChange={() => { }}
+                                                                                className="me-2"
+                                                                            />
+                                                                            <small className="text-muted">
+                                                                                {companies.find(c => c.id === dept.company)?.name || 'Unknown Company'}
+                                                                            </small>
+                                                                        </div>
+                                                                    </div>
+                                                                    {formData.department?.includes(dept.id) && (
+                                                                        <IconifyIcon icon="solar:check-circle-bold" className="text-primary fs-20" />
+                                                                    )}
+                                                                </div>
+                                                            </div>
+                                                        </Col>
+                                                    ))}
+                                                </Row>
+                                            )}
+                                            {formErrors.department && (
+                                                <div className="text-danger fs-13 mt-2">{formErrors.department}</div>
+                                            )}
+                                        </div>
+
+                                        <div className="mb-3">
+                                            <Form.Label className="fw-semibold mb-3">
+                                                <IconifyIcon icon="solar:map-point-broken" className="me-2" />
+                                                Locations <span className="text-danger">*</span>
+                                            </Form.Label>
+
+                                            {filteredLocations.length === 0 ? (
+                                                <div className="text-center py-4 border rounded bg-light">
+                                                    <IconifyIcon icon="solar:map-point-broken" className="fs-48 text-muted mb-2" />
+                                                    <p className="text-muted mb-2">No locations available for selected companies</p>
+                                                    <small className="text-danger">At least one location is required</small>
+                                                </div>
+                                            ) : (
+                                                <Row>
+                                                    {filteredLocations.map((loc) => (
+                                                        <Col md={6} key={loc.id} className="mb-3">
+                                                            <div
+                                                                className={`border rounded-3 p-3 cursor-pointer transition-all ${formData.location?.includes(loc.id)
+                                                                    ? 'border-success bg-success bg-opacity-10 shadow-sm'
+                                                                    : 'border-light-subtle hover-border-success'
+                                                                    }`}
+                                                                onClick={() => handleMultiSelectChange('location', loc.id)}
+                                                                style={{ cursor: 'pointer', transition: 'all 0.2s ease' }}
+                                                            >
+                                                                <div className="d-flex align-items-center">
+                                                                    <div className={`avatar-sm rounded-circle d-flex align-items-center justify-content-center me-3 ${formData.location?.includes(loc.id)
+                                                                        ? 'bg-success text-white'
+                                                                        : 'bg-light-subtle text-success'
+                                                                        }`}>
+                                                                        <IconifyIcon icon="solar:map-point-broken" className="fs-18" />
+                                                                    </div>
+                                                                    <div className="flex-grow-1">
+                                                                        <h6 className="mb-1 fs-14">{loc.name}</h6>
+                                                                        <div className="d-flex align-items-center">
+                                                                            <Form.Check
+                                                                                type="checkbox"
+                                                                                checked={formData.location?.includes(loc.id) || false}
+                                                                                onChange={() => { }}
+                                                                                className="me-2"
+                                                                            />
+                                                                            <small className="text-muted">
+                                                                                {companies.find(c => c.id === loc.company)?.name || 'Unknown Company'}
+                                                                            </small>
+                                                                        </div>
+                                                                    </div>
+                                                                    {formData.location?.includes(loc.id) && (
+                                                                        <IconifyIcon icon="solar:check-circle-bold" className="text-success fs-20" />
+                                                                    )}
+                                                                </div>
+                                                            </div>
+                                                        </Col>
+                                                    ))}
+                                                </Row>
+                                            )}
+                                            {formErrors.location && (
+                                                <div className="text-danger fs-13 mt-2">{formErrors.location}</div>
+                                            )}
+                                        </div>
+                                    </Form>
+                                )}
+                            </Tab>
+                        </Tabs>
+                        <CompletionSummary />
+                    </Modal.Body>
+                    <Modal.Footer>
+                        <Button variant="secondary" onClick={() => setShowEditModal(false)}>
+                            Cancel
+                        </Button>
+                        <Button
+                            variant="primary"
+                            onClick={handleEditSubmit}
+                            disabled={submitLoading}
+                        >
+                            {submitLoading ? (
+                                <>
+                                    <div className="spinner-border spinner-border-sm me-2" role="status">
+                                        <span className="visually-hidden">Loading...</span>
+                                    </div>
+                                    Updating...
+                                </>
+                            ) : (
+                                <>
+                                    <IconifyIcon icon="solar:check-circle-broken" className="me-1" />
+                                    Update Shift
+                                </>
+                            )}
+                        </Button>
+                    </Modal.Footer>
+                </Modal>
+
+                {/* Time Settings Modal */}
+                <Modal
+                    show={showTimeSettingsModal}
+                    onHide={() => setShowTimeSettingsModal(false)}
+                    size="lg"
+                    centered
+                    backdrop="static"
+                    keyboard={false}
+                >
+                    <Modal.Header closeButton>
+                        <Modal.Title>
+                            <IconifyIcon icon="solar:clock-circle-broken" className="me-2" />
+                            Update Time Settings
+                        </Modal.Title>
+                    </Modal.Header>
+                    <Modal.Body>
+                        {selectedWorkshift && (
+                            <div>
+                                <div className="mb-3">
+                                    <label className="form-label fw-semibold">Shift Name</label>
+                                    <p className="text-muted mb-0">{selectedWorkshift.name}</p>
+                                </div>
+
+                                <Form>
+                                    <Row>
+                                        <Col md={6}>
+                                            <Form.Group className="mb-3">
+                                                <Form.Label>Start Time</Form.Label>
+                                                <Form.Control
+                                                    type="time"
+                                                    name="start_time"
+                                                    value={timeSettingsData.start_time}
+                                                    onChange={handleTimeSettingsChange}
+                                                />
+                                            </Form.Group>
+                                        </Col>
+                                        <Col md={6}>
+                                            <Form.Group className="mb-3">
+                                                <Form.Label>End Time</Form.Label>
+                                                <Form.Control
+                                                    type="time"
+                                                    name="end_time"
+                                                    value={timeSettingsData.end_time}
+                                                    onChange={handleTimeSettingsChange}
+                                                />
+                                            </Form.Group>
+                                        </Col>
+                                    </Row>
+
+                                    <Row>
+                                        <Col md={4}>
+                                            <Form.Group className="mb-3">
+                                                <Form.Label>Break Duration (minutes)</Form.Label>
+                                                <Form.Control
+                                                    type="number"
+                                                    name="break_duration_minutes"
+                                                    value={timeSettingsData.break_duration_minutes}
+                                                    onChange={handleTimeSettingsChange}
+                                                    min="0"
+                                                />
+                                            </Form.Group>
+                                        </Col>
+                                        <Col md={4}>
+                                            <Form.Group className="mb-3">
+                                                <Form.Label>Grace Period (minutes)</Form.Label>
+                                                <Form.Control
+                                                    type="number"
+                                                    name="grace_period_minutes"
+                                                    value={timeSettingsData.grace_period_minutes}
+                                                    onChange={handleTimeSettingsChange}
+                                                    min="0"
+                                                    max="120"
+                                                />
+                                            </Form.Group>
+                                        </Col>
+                                        <Col md={4}>
+                                            <Form.Group className="mb-3">
+                                                <Form.Label>Repeat Late Schedule</Form.Label>
+                                                <Form.Control
+                                                    type="number"
+                                                    name="repeat_late_schedule"
+                                                    value={timeSettingsData.repeat_late_schedule}
+                                                    onChange={handleTimeSettingsChange}
+                                                    min="0"
+                                                />
+                                                <Form.Text className="text-muted">
+                                                    Consecutive late arrivals allowed
+                                                </Form.Text>
+                                            </Form.Group>
+                                        </Col>
+                                    </Row>
+
+                                    <Row>
+                                        <Col md={6}>
+                                            <Form.Check
+                                                type="checkbox"
+                                                name="flexible_hours"
+                                                checked={timeSettingsData.flexible_hours}
+                                                onChange={handleTimeSettingsChange}
+                                                label="Flexible Hours"
+                                                className="mb-3"
+                                            />
+                                        </Col>
+                                        <Col md={6}>
+                                            <Form.Check
+                                                type="checkbox"
+                                                name="is_night_shift"
+                                                checked={timeSettingsData.is_night_shift}
+                                                onChange={handleTimeSettingsChange}
+                                                label="Night Shift"
+                                                className="mb-3"
+                                            />
+                                        </Col>
+                                    </Row>
+                                </Form>
+
+                                {timeSettingsData.start_time && timeSettingsData.end_time && (
+                                    <div className="bg-light p-3 rounded mt-3">
+                                        <label className="form-label fw-semibold">Preview</label>
+                                        <div className="row">
+                                            <div className="col-md-6">
+                                                <small className="text-muted">Time Range:</small>
+                                                <div>
+                                                    <code className="text-primary">
+                                                        {formatTime(timeSettingsData.start_time)} - {formatTime(timeSettingsData.end_time)}
+                                                    </code>
+                                                </div>
+                                            </div>
+                                            <div className="col-md-6">
+                                                <small className="text-muted">Duration:</small>
+                                                <div>
+                                                    <Badge bg="info" className="fs-12">
+                                                        {calculateShiftDuration(timeSettingsData.start_time, timeSettingsData.end_time, timeSettingsData.is_night_shift)}
+                                                    </Badge>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                )}
                             </div>
-
-                            <Row>
-                                <Col md={6}>
-                                    <div className="mb-3">
-                                        <label className="form-label fw-semibold">Created At</label>
-                                        <p className="text-muted mb-0">
-                                            {selectedWorkshift.created_at ?
-                                                new Date(selectedWorkshift.created_at).toLocaleDateString('en-US', {
-                                                    day: '2-digit',
-                                                    month: 'long',
-                                                    year: 'numeric'
-                                                }) :
-                                                'Unknown'
-                                            }
-                                        </p>
+                        )}
+                    </Modal.Body>
+                    <Modal.Footer>
+                        <Button variant="secondary" onClick={() => setShowTimeSettingsModal(false)}>
+                            Cancel
+                        </Button>
+                        <Button
+                            variant="primary"
+                            onClick={handleTimeSettingsSubmit}
+                            disabled={submitLoading}
+                        >
+                            {submitLoading ? (
+                                <>
+                                    <div className="spinner-border spinner-border-sm me-2" role="status">
+                                        <span className="visually-hidden">Loading...</span>
                                     </div>
-                                </Col>
-                                <Col md={6}>
-                                    <div className="mb-3">
-                                        <label className="form-label fw-semibold">Last Updated</label>
-                                        <p className="text-muted mb-0">
-                                            {selectedWorkshift.updated_at ?
-                                                new Date(selectedWorkshift.updated_at).toLocaleDateString('en-US', {
-                                                    day: '2-digit',
-                                                    month: 'long',
-                                                    year: 'numeric'
-                                                }) :
-                                                'Unknown'
-                                            }
-                                        </p>
-                                    </div>
-                                </Col>
-                            </Row>
-                        </div>
-                    )}
-                </Modal.Body>
-                <Modal.Footer>
-                    <Button variant="secondary" onClick={() => setShowViewModal(false)}>
-                        Close
-                    </Button>
-                    <Button
-                        variant="warning"
-                        onClick={() => {
-                            setShowViewModal(false);
-                            handleEmployeeAssignmentClick(selectedWorkshift);
-                        }}
-                        className="me-2"
-                    >
-                        <IconifyIcon icon="solar:users-group-two-rounded-broken" className="me-1" />
-                        Assign Employees
-                    </Button>
-                    <Button
-                        variant="info"
-                        onClick={() => {
-                            setShowViewModal(false);
-                            handleTimeSettingsClick(selectedWorkshift);
-                        }}
-                        className="me-2"
-                    >
-                        <IconifyIcon icon="solar:clock-circle-broken" className="me-1" />
-                        Time Settings
-                    </Button>
-                    <Button
-                        variant="primary"
-                        onClick={() => {
-                            setShowViewModal(false);
-                            handleEditClick(selectedWorkshift);
-                        }}
-                    >
-                        <IconifyIcon icon="solar:pen-2-broken" className="me-1" />
-                        Edit Shift
-                    </Button>
-                </Modal.Footer>
-            </Modal>
+                                    Updating...
+                                </>
+                            ) : (
+                                <>
+                                    <IconifyIcon icon="solar:check-circle-broken" className="me-1" />
+                                    Update Time Settings
+                                </>
+                            )}
+                        </Button>
+                    </Modal.Footer>
+                </Modal>
 
-            {/* Delete Confirmation Modal */}
-            <Modal
-                show={showDeleteModal}
-                onHide={() => setShowDeleteModal(false)}
-                centered
-                backdrop="static"
-                keyboard={false}
-            >
-                <Modal.Header closeButton>
-                    <Modal.Title className="text-danger">
-                        <IconifyIcon icon="solar:danger-circle-broken" className="me-2" />
-                        Confirm Delete
-                    </Modal.Title>
-                </Modal.Header>
-                <Modal.Body>
-                    {selectedWorkshift && (
-                        <div>
-                            <p className="mb-3">Are you sure you want to delete this work shift? This action cannot be undone.</p>
-                            <div className="bg-light p-3 rounded">
-                                <div className="d-flex align-items-center gap-3">
-                                    <div className={`avatar-md ${selectedWorkshift.is_night_shift ? 'bg-dark' : 'bg-primary'} bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center`}>
+                {/* View Work Shift Modal */}
+                <Modal
+                    show={showViewModal}
+                    onHide={() => setShowViewModal(false)}
+                    size="lg"
+                    centered
+                    backdrop="static"
+                    keyboard={false}
+                >
+                    <Modal.Header closeButton>
+                        <Modal.Title>
+                            <IconifyIcon icon="solar:eye-broken" className="me-2" />
+                            Work Shift Details
+                        </Modal.Title>
+                    </Modal.Header>
+                    <Modal.Body>
+                        {selectedWorkshift && (
+                            <div>
+                                <div className="text-center mb-4">
+                                    <div className={`avatar-xl ${selectedWorkshift.is_night_shift ? 'bg-dark' : 'bg-primary'} bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center mx-auto mb-3`}>
                                         <IconifyIcon
                                             icon={selectedWorkshift.is_night_shift ? "solar:moon-broken" : "solar:sun-broken"}
-                                            className={`${selectedWorkshift.is_night_shift ? 'text-dark' : 'text-primary'} fs-24`}
+                                            className={`${selectedWorkshift.is_night_shift ? 'text-dark' : 'text-primary'} fs-48`}
                                         />
                                     </div>
-                                    <div>
-                                        <h6 className="mb-1">{selectedWorkshift.name}</h6>
-                                        <p className="text-muted mb-0">
-                                            {formatTime(selectedWorkshift.start_time)} - {formatTime(selectedWorkshift.end_time)}
-                                        </p>
+                                    <h4 className="mb-1">{selectedWorkshift.name}</h4>
+                                    <p className="text-muted mb-0">
+                                        {formatTime(selectedWorkshift.start_time)} - {formatTime(selectedWorkshift.end_time)}
+                                    </p>
+                                </div>
+
+                                <Row>
+                                    <Col md={6}>
+                                        <div className="mb-3">
+                                            <label className="form-label fw-semibold">Duration</label>
+                                            <p className="mb-0">
+                                                <Badge bg="info" className="fs-12">
+                                                    {calculateShiftDuration(selectedWorkshift.start_time, selectedWorkshift.end_time, selectedWorkshift.is_night_shift)}
+                                                </Badge>
+                                            </p>
+                                        </div>
+                                    </Col>
+                                    <Col md={6}>
+                                        <div className="mb-3">
+                                            <label className="form-label fw-semibold">Break Duration</label>
+                                            <p className="mb-0">
+                                                <Badge bg="warning" className="fs-12">
+                                                    {selectedWorkshift.break_duration_minutes} minutes
+                                                </Badge>
+                                            </p>
+                                        </div>
+                                    </Col>
+                                </Row>
+
+                                <Row>
+                                    <Col md={4}>
+                                        <div className="mb-3">
+                                            <label className="form-label fw-semibold">Grace Period</label>
+                                            <p className="mb-0">
+                                                <Badge bg="success" className="fs-12">
+                                                    {selectedWorkshift.grace_period_minutes} minutes
+                                                </Badge>
+                                            </p>
+                                        </div>
+                                    </Col>
+                                    <Col md={4}>
+                                        <div className="mb-3">
+                                            <label className="form-label fw-semibold">Late Schedule</label>
+                                            <p className="mb-0">
+                                                <Badge bg="danger" className="fs-12">
+                                                    {selectedWorkshift.repeat_late_schedule || 0} times
+                                                </Badge>
+                                            </p>
+                                        </div>
+                                    </Col>
+                                    <Col md={4}>
+                                        <div className="mb-3">
+                                            <label className="form-label fw-semibold">Shift Type</label>
+                                            <div className="d-flex flex-wrap gap-1">
+                                                {selectedWorkshift.is_night_shift && (
+                                                    <Badge bg="dark" className="fs-12">Night Shift</Badge>
+                                                )}
+                                                {selectedWorkshift.flexible_hours && (
+                                                    <Badge bg="info" className="fs-12">Flexible Hours</Badge>
+                                                )}
+                                                {!selectedWorkshift.is_night_shift && !selectedWorkshift.flexible_hours && (
+                                                    <Badge bg="primary" className="fs-12">Regular Shift</Badge>
+                                                )}
+                                            </div>
+                                        </div>
+                                    </Col>
+                                </Row>
+
+                                <div className="mb-3">
+                                    <label className="form-label fw-semibold">Assigned Companies</label>
+                                    <div className="d-flex flex-wrap gap-2">
+                                        {getCompanyNames(selectedWorkshift.company)?.map((company, index) => (
+                                            <Badge key={index} bg="secondary" className="fs-12">
+                                                {company}
+                                            </Badge>
+                                        )) || <span className="text-muted">None assigned</span>}
+                                    </div>
+                                </div>
+
+                                <div className="mb-3">
+                                    <label className="form-label fw-semibold">Departments</label>
+                                    <div className="d-flex flex-wrap gap-2">
+                                        {getDepartmentNames(selectedWorkshift.department)?.length > 0 ? (
+                                            getDepartmentNames(selectedWorkshift.department).map((dept, index) => (
+                                                <Badge key={index} bg="info" className="fs-12">
+                                                    {dept}
+                                                </Badge>
+                                            ))
+                                        ) : (
+                                            <span className="text-muted">None assigned</span>
+                                        )}
+                                    </div>
+                                </div>
+
+                                <div className="mb-3">
+                                    <label className="form-label fw-semibold">Locations</label>
+                                    <div className="d-flex flex-wrap gap-2">
+                                        {getLocationNames(selectedWorkshift.location)?.length > 0 ? (
+                                            getLocationNames(selectedWorkshift.location).map((location, index) => (
+                                                <Badge key={index} bg="warning" className="fs-12">
+                                                    {location}
+                                                </Badge>
+                                            ))
+                                        ) : (
+                                            <span className="text-muted">None assigned</span>
+                                        )}
+                                    </div>
+                                </div>
+
+                                <Row>
+                                    <Col md={6}>
+                                        <div className="mb-3">
+                                            <label className="form-label fw-semibold">Created At</label>
+                                            <p className="text-muted mb-0">
+                                                {selectedWorkshift.created_at ?
+                                                    new Date(selectedWorkshift.created_at).toLocaleDateString('en-US', {
+                                                        day: '2-digit',
+                                                        month: 'long',
+                                                        year: 'numeric'
+                                                    }) :
+                                                    'Unknown'
+                                                }
+                                            </p>
+                                        </div>
+                                    </Col>
+                                    <Col md={6}>
+                                        <div className="mb-3">
+                                            <label className="form-label fw-semibold">Last Updated</label>
+                                            <p className="text-muted mb-0">
+                                                {selectedWorkshift.updated_at ?
+                                                    new Date(selectedWorkshift.updated_at).toLocaleDateString('en-US', {
+                                                        day: '2-digit',
+                                                        month: 'long',
+                                                        year: 'numeric'
+                                                    }) :
+                                                    'Unknown'
+                                                }
+                                            </p>
+                                        </div>
+                                    </Col>
+                                </Row>
+                            </div>
+                        )}
+                    </Modal.Body>
+                    <Modal.Footer>
+                        <Button variant="secondary" onClick={() => setShowViewModal(false)}>
+                            Close
+                        </Button>
+                        <Button
+                            variant="warning"
+                            onClick={() => {
+                                setShowViewModal(false);
+                                handleEmployeeAssignmentClick(selectedWorkshift);
+                            }}
+                            className="me-2"
+                        >
+                            <IconifyIcon icon="solar:users-group-two-rounded-broken" className="me-1" />
+                            Assign Employees
+                        </Button>
+                        <Button
+                            variant="info"
+                            onClick={() => {
+                                setShowViewModal(false);
+                                handleTimeSettingsClick(selectedWorkshift);
+                            }}
+                            className="me-2"
+                        >
+                            <IconifyIcon icon="solar:clock-circle-broken" className="me-1" />
+                            Time Settings
+                        </Button>
+                        <Button
+                            variant="primary"
+                            onClick={() => {
+                                setShowViewModal(false);
+                                handleEditClick(selectedWorkshift);
+                            }}
+                        >
+                            <IconifyIcon icon="solar:pen-2-broken" className="me-1" />
+                            Edit Shift
+                        </Button>
+                    </Modal.Footer>
+                </Modal>
+
+                {/* Delete Confirmation Modal */}
+                <Modal
+                    show={showDeleteModal}
+                    onHide={() => setShowDeleteModal(false)}
+                    centered
+                    backdrop="static"
+                    keyboard={false}
+                >
+                    <Modal.Header closeButton>
+                        <Modal.Title className="text-danger">
+                            <IconifyIcon icon="solar:danger-circle-broken" className="me-2" />
+                            Confirm Delete
+                        </Modal.Title>
+                    </Modal.Header>
+                    <Modal.Body>
+                        {selectedWorkshift && (
+                            <div>
+                                <p className="mb-3">Are you sure you want to delete this work shift? This action cannot be undone.</p>
+                                <div className="bg-light p-3 rounded">
+                                    <div className="d-flex align-items-center gap-3">
+                                        <div className={`avatar-md ${selectedWorkshift.is_night_shift ? 'bg-dark' : 'bg-primary'} bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center`}>
+                                            <IconifyIcon
+                                                icon={selectedWorkshift.is_night_shift ? "solar:moon-broken" : "solar:sun-broken"}
+                                                className={`${selectedWorkshift.is_night_shift ? 'text-dark' : 'text-primary'} fs-24`}
+                                            />
+                                        </div>
+                                        <div>
+                                            <h6 className="mb-1">{selectedWorkshift.name}</h6>
+                                            <p className="text-muted mb-0">
+                                                {formatTime(selectedWorkshift.start_time)} - {formatTime(selectedWorkshift.end_time)}
+                                            </p>
+                                        </div>
                                     </div>
                                 </div>
                             </div>
-                        </div>
-                    )}
-                </Modal.Body>
-                <Modal.Footer>
-                    <Button variant="secondary" onClick={() => setShowDeleteModal(false)}>
-                        Cancel
-                    </Button>
-                    <Button
-                        variant="danger"
-                        onClick={handleDeleteConfirm}
-                        disabled={submitLoading}
-                    >
-                        {submitLoading ? (
-                            <>
-                                <div className="spinner-border spinner-border-sm me-2" role="status">
-                                    <span className="visually-hidden">Loading...</span>
-                                </div>
-                                Deleting...
-                            </>
-                        ) : (
-                            <>
-                                <IconifyIcon icon="solar:trash-bin-minimalistic-2-broken" className="me-1" />
-                                Delete Shift
-                            </>
                         )}
-                    </Button>
-                </Modal.Footer>
-            </Modal>
+                    </Modal.Body>
+                    <Modal.Footer>
+                        <Button variant="secondary" onClick={() => setShowDeleteModal(false)}>
+                            Cancel
+                        </Button>
+                        <Button
+                            variant="danger"
+                            onClick={handleDeleteConfirm}
+                            disabled={submitLoading}
+                        >
+                            {submitLoading ? (
+                                <>
+                                    <div className="spinner-border spinner-border-sm me-2" role="status">
+                                        <span className="visually-hidden">Loading...</span>
+                                    </div>
+                                    Deleting...
+                                </>
+                            ) : (
+                                <>
+                                    <IconifyIcon icon="solar:trash-bin-minimalistic-2-broken" className="me-1" />
+                                    Delete Shift
+                                </>
+                            )}
+                        </Button>
+                    </Modal.Footer>
+                </Modal>
 
-            <style jsx>{`
+                <style jsx>{`
                 .employee-list-container {
                     position: relative;
                 }
@@ -3616,7 +3678,7 @@ const WorkShiftsManagementPage = () => {
                 }
             `}</style>
 
-            <style jsx>{`
+                <style jsx>{`
                 .hover-border-primary:hover {
                     border-color: #0d6efd !important;
                 }
@@ -3633,7 +3695,8 @@ const WorkShiftsManagementPage = () => {
                     cursor: pointer;
                 }
             `}</style>
-        </>
+            </>
+        </PageAccessGuard>
     );
 };
 

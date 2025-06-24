@@ -122,12 +122,12 @@ const EmployeeWorkSchedule = ({ employeeId, scheduleData, hasSchedule }) => {
                         </div>
 
                         {/* Quick Actions */}
-                        <div className="mt-3 d-grid gap-2">
+                        {/* <div className="mt-3 d-grid gap-2">
                             <Button variant="outline-primary" size="sm">
                                 <IconifyIcon icon="solar:calendar-add-broken" className="me-1" />
                                 Schedule Change
                             </Button>
-                        </div>
+                        </div> */}
                     </div>
                 ) : (
                     <div className="text-center py-4">

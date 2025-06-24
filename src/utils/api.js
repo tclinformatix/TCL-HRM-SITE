@@ -120,6 +120,11 @@ export const authUtils = {
         localStorage.removeItem('refresh_token');
         localStorage.removeItem('pending_user_id');
         localStorage.removeItem('reset_user_id');
+        localStorage.removeItem('super_user');
+        localStorage.removeItem('employee_id');
+        localStorage.removeItem('company_id');
+        localStorage.removeItem('user_id');
+        localStorage.removeItem('username');
 
         // Redirect to login
         window.location.href = '/auth/sign-in';
@@ -130,5 +135,10 @@ export const authUtils = {
         localStorage.removeItem('refresh_token');
         localStorage.removeItem('pending_user_id');
         localStorage.removeItem('reset_user_id');
+        localStorage.removeItem('super_user');
+        localStorage.removeItem('employee_id');
+        localStorage.removeItem('company_id');
+        localStorage.removeItem('user_id');
+        localStorage.removeItem('username');
     }
 };

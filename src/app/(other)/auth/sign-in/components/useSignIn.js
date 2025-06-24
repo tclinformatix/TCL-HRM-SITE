@@ -72,6 +72,37 @@ const useSignIn = () => {
         localStorage.setItem('access_token', result.access);
         localStorage.setItem('refresh_token', result.refresh);
 
+        if (result.super_user) {
+          localStorage.setItem('super_user', result.super_user);
+        }
+
+        // Store user information
+        if (result.user) {
+          // Store employee_id if available
+          if (result.user.employee_id) {
+            localStorage.setItem('employee_id', result.user.employee_id);
+          }
+
+          // Store company_id if available (check multiple possible locations)
+          const companyId = result.user.company_id || result.company_id || result.user.company?.id;
+          if (companyId) {
+            localStorage.setItem('company_id', companyId);
+          }
+
+          // Store user_id for reference
+          if (result.user.id) {
+            localStorage.setItem('user_id', result.user.id);
+          }
+
+          // Store username for reference
+          if (result.user.username) {
+            localStorage.setItem('username', result.user.username);
+          }
+
+          // Store entire user object as JSON for easy access
+          localStorage.setItem('user_data', JSON.stringify(result.user));
+        }
+
         // Clear any pending verification
         localStorage.removeItem('pending_user_id');
 
@@ -83,7 +114,7 @@ const useSignIn = () => {
 
         // Redirect to dashboard or intended page
         setTimeout(() => {
-          push(redirectTo);
+          window.location.href = redirectTo;
         }, 1000);
 
       } else if (response.status === 401) {

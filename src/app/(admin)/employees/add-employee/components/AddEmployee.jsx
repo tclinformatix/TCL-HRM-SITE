@@ -504,7 +504,7 @@ const AddEmployee = ({ setFormData, setPhotoPreview, setCompletedTabs, companies
 
   // Handle cancel navigation using window.location.href
   const handleCancel = () => {
-    window.location.href = '/employees/list';
+    window.location.href = '/employees/employee-list';
   };
 
   const formatDate = (dateString) => {

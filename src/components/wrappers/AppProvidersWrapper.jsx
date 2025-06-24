@@ -10,6 +10,7 @@ const LayoutProvider = dynamic(() => import('@/context/useLayoutContext').then(m
   ssr: false
 });
 import { NotificationProvider } from '@/context/useNotificationContext';
+import { MenuPermissionProvider } from '@/context/MenuPermissionContext';
 
 const AppProvidersWrapper = ({ children }) => {
   const handleChangeTitle = () => {
@@ -24,30 +25,25 @@ const AppProvidersWrapper = ({ children }) => {
       const nextSplashElement = document.querySelector('#__next_splash');
       const splashScreenElement = document.querySelector('#splash-screen');
 
-      // Check immediately if children exist
       if (nextSplashElement?.hasChildNodes()) {
         splashScreenElement?.classList.add('remove');
       }
 
-      // Set up MutationObserver to watch for DOM changes
       if (nextSplashElement) {
         const observer = new MutationObserver((mutations) => {
           mutations.forEach((mutation) => {
             if (mutation.type === 'childList' && mutation.addedNodes.length > 0) {
               splashScreenElement?.classList.add('remove');
-              // Optionally disconnect after first trigger if you only need it once
               observer.disconnect();
             }
           });
         });
 
-        // Start observing
         observer.observe(nextSplashElement, {
           childList: true,
           subtree: true
         });
 
-        // Cleanup function to disconnect observer
         return () => {
           observer.disconnect();
         };
@@ -65,7 +61,9 @@ const AppProvidersWrapper = ({ children }) => {
     <SessionProvider>
       <LayoutProvider>
         <NotificationProvider>
-          {children}
+          <MenuPermissionProvider>
+            {children}
+          </MenuPermissionProvider>
           <ToastContainer theme="colored" />
         </NotificationProvider>
       </LayoutProvider>
