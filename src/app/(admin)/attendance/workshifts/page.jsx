@@ -704,6 +704,10 @@ const WorkShiftsManagementPage = () => {
     };
 
     const handleEmployeeAssignmentClick = (workshift) => {
+        if (!uiPermissions.canUpdate) {
+            showAlert('You do not have permission to assign employee', 'warning');
+            return;
+        }
         setSelectedWorkshift(workshift);
         setEmployeeAssignmentData(prev => ({
             ...prev,
@@ -793,6 +797,10 @@ const WorkShiftsManagementPage = () => {
     };
 
     const handleTimeSettingsClick = (workshift) => {
+        if (!uiPermissions.canUpdate) {
+            showAlert('You do not have permission to edit time settings', 'warning');
+            return;
+        }
         setSelectedWorkshift(workshift);
         setTimeSettingsData({
             start_time: workshift.start_time || '',
@@ -1509,22 +1517,26 @@ const WorkShiftsManagementPage = () => {
                                                                 >
                                                                     <IconifyIcon icon="solar:eye-broken" className="align-middle fs-16" />
                                                                 </Button>
-                                                                <Button
-                                                                    variant="soft-warning"
-                                                                    size="sm"
-                                                                    title="Assign Employees"
-                                                                    onClick={() => handleEmployeeAssignmentClick(workshift)}
-                                                                >
-                                                                    <IconifyIcon icon="solar:users-group-two-rounded-broken" className="align-middle fs-16" />
-                                                                </Button>
-                                                                <Button
-                                                                    variant="soft-info"
-                                                                    size="sm"
-                                                                    title="Time Settings"
-                                                                    onClick={() => handleTimeSettingsClick(workshift)}
-                                                                >
-                                                                    <IconifyIcon icon="solar:clock-circle-broken" className="align-middle fs-16" />
-                                                                </Button>
+                                                                {uiPermissions.canUpdate && (
+                                                                    <Button
+                                                                        variant="soft-warning"
+                                                                        size="sm"
+                                                                        title="Assign Employees"
+                                                                        onClick={() => handleEmployeeAssignmentClick(workshift)}
+                                                                    >
+                                                                        <IconifyIcon icon="solar:users-group-two-rounded-broken" className="align-middle fs-16" />
+                                                                    </Button>
+                                                                )}
+                                                                {uiPermissions.canUpdate && (
+                                                                    <Button
+                                                                        variant="soft-info"
+                                                                        size="sm"
+                                                                        title="Time Settings"
+                                                                        onClick={() => handleTimeSettingsClick(workshift)}
+                                                                    >
+                                                                        <IconifyIcon icon="solar:clock-circle-broken" className="align-middle fs-16" />
+                                                                    </Button>
+                                                                )}
                                                                 {uiPermissions.canUpdate && (
                                                                     <Button
                                                                         variant="soft-primary"
@@ -3312,38 +3324,44 @@ const WorkShiftsManagementPage = () => {
                         <Button variant="secondary" onClick={() => setShowViewModal(false)}>
                             Close
                         </Button>
-                        <Button
-                            variant="warning"
-                            onClick={() => {
-                                setShowViewModal(false);
-                                handleEmployeeAssignmentClick(selectedWorkshift);
-                            }}
-                            className="me-2"
-                        >
-                            <IconifyIcon icon="solar:users-group-two-rounded-broken" className="me-1" />
-                            Assign Employees
-                        </Button>
-                        <Button
-                            variant="info"
-                            onClick={() => {
-                                setShowViewModal(false);
-                                handleTimeSettingsClick(selectedWorkshift);
-                            }}
-                            className="me-2"
-                        >
-                            <IconifyIcon icon="solar:clock-circle-broken" className="me-1" />
-                            Time Settings
-                        </Button>
-                        <Button
-                            variant="primary"
-                            onClick={() => {
-                                setShowViewModal(false);
-                                handleEditClick(selectedWorkshift);
-                            }}
-                        >
-                            <IconifyIcon icon="solar:pen-2-broken" className="me-1" />
-                            Edit Shift
-                        </Button>
+                        {uiPermissions.canUpdate && (
+                            <Button
+                                variant="warning"
+                                onClick={() => {
+                                    setShowViewModal(false);
+                                    handleEmployeeAssignmentClick(selectedWorkshift);
+                                }}
+                                className="me-2"
+                            >
+                                <IconifyIcon icon="solar:users-group-two-rounded-broken" className="me-1" />
+                                Assign Employees
+                            </Button>
+                        )}
+                        {uiPermissions.canUpdate && (
+                            <Button
+                                variant="info"
+                                onClick={() => {
+                                    setShowViewModal(false);
+                                    handleTimeSettingsClick(selectedWorkshift);
+                                }}
+                                className="me-2"
+                            >
+                                <IconifyIcon icon="solar:clock-circle-broken" className="me-1" />
+                                Time Settings
+                            </Button>
+                        )}
+                        {uiPermissions.canUpdate && (
+                            <Button
+                                variant="primary"
+                                onClick={() => {
+                                    setShowViewModal(false);
+                                    handleEditClick(selectedWorkshift);
+                                }}
+                            >
+                                <IconifyIcon icon="solar:pen-2-broken" className="me-1" />
+                                Edit Shift
+                            </Button>
+                        )}
                     </Modal.Footer>
                 </Modal>
 
