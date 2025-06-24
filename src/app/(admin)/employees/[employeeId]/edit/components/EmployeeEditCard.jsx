@@ -3,9 +3,20 @@
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import Image from 'next/image';
 import Link from 'next/link';
-import { Button, Card, CardBody, Col, Row } from 'react-bootstrap';
+import { Button, Card, CardBody, Col, Row, Badge, Alert } from 'react-bootstrap';
 
-const EmployeeEditCard = ({ formData, photoPreview, completedTabs, originalEmployee, companies = [], departments = [], designations = [], locations = [] }) => {
+const EmployeeEditCard = ({
+    formData,
+    photoPreview,
+    completedTabs,
+    originalEmployee,
+    companies = [],
+    departments = [],
+    designations = [],
+    locations = [],
+    // ✅ PERMISSIONS: Accept permissions prop
+    uiPermissions = { canView: false, canUpdate: false, canDelete: false, isReadOnly: true }
+}) => {
     // Build full name from form data or fallback to original employee data
     const getFullName = () => {
         const parts = [
@@ -73,7 +84,7 @@ const EmployeeEditCard = ({ formData, photoPreview, completedTabs, originalEmplo
         return Math.round((completedCount / totalTabs) * 100);
     };
 
-    // Get tab status
+    // Get tab status with permission context
     const getTabStatus = (tabKey) => {
         if (completedTabs?.[tabKey]) {
             return { label: 'Complete', class: 'bg-success text-white' };
@@ -82,6 +93,10 @@ const EmployeeEditCard = ({ formData, photoPreview, completedTabs, originalEmplo
         const hasData = checkTabHasData(tabKey);
         if (hasData) {
             return { label: 'In Progress', class: 'bg-warning text-dark' };
+        }
+        // ✅ PERMISSIONS: Show different status for read-only mode
+        if (uiPermissions.isReadOnly) {
+            return { label: 'View Only', class: 'bg-info text-white' };
         }
         return { label: 'Not Started', class: 'bg-danger text-white' };
     };
@@ -146,7 +161,6 @@ const EmployeeEditCard = ({ formData, photoPreview, completedTabs, originalEmplo
     // Count uploaded files
     const getDocumentCount = () => {
         let count = 0;
-        // if (photoPreview || originalEmployee?.employee_photo) count++;
 
         // Count existing documents from original employee
         if (originalEmployee?.educational_information) {
@@ -188,6 +202,18 @@ const EmployeeEditCard = ({ formData, photoPreview, completedTabs, originalEmplo
         <Col xl={3} lg={12}>
             <Card className="overflow-hidden">
                 <CardBody>
+                    {/* ✅ PERMISSIONS: Permission indicator header */}
+                    {uiPermissions.isReadOnly && (
+                        <div className="mb-3">
+                            <Alert variant="warning" className="py-2 mb-2">
+                                <small>
+                                    <IconifyIcon icon="solar:eye-broken" className="me-1" />
+                                    <strong>Read-Only Mode</strong> - You can view but not edit this employee's data
+                                </small>
+                            </Alert>
+                        </div>
+                    )}
+
                     <div className="rounded position-relative" style={{ height: '80px' }}>
                         {photoPreview ? (
                             <Image
@@ -216,10 +242,17 @@ const EmployeeEditCard = ({ formData, photoPreview, completedTabs, originalEmplo
                     <div className="mt-5 pt-3 ms-1">
                         <div className="d-flex justify-content-between align-items-center mb-3">
                             <h4 className="mb-0 text-dark fw-semibold">{getFullName()}</h4>
-                            <div>
+                            <div className="d-flex flex-column gap-1">
                                 <span className={`badge fs-12 px-2 py-1 ${getStatusBadgeClass(employeeStatus)}`}>
                                     {employeeStatus}
                                 </span>
+                                {/* ✅ PERMISSIONS: Permission badge */}
+                                {uiPermissions.isReadOnly && (
+                                    <span className="badge bg-warning text-dark fs-11">
+                                        <IconifyIcon icon="solar:eye-broken" className="me-1" />
+                                        Read-Only
+                                    </span>
+                                )}
                             </div>
                         </div>
 
@@ -248,7 +281,9 @@ const EmployeeEditCard = ({ formData, photoPreview, completedTabs, originalEmplo
                             <Col lg={4}>
                                 <p className="fw-medium mb-2">Status</p>
                                 <h5 className="mb-0 fw-semibold text-dark">
-                                    {getCompletionPercentage() === 100 ? 'Complete' : 'Updating'}
+                                    {/* ✅ PERMISSIONS: Status based on permissions */}
+                                    {uiPermissions.isReadOnly ? 'Viewing' :
+                                        getCompletionPercentage() === 100 ? 'Complete' : 'Updating'}
                                 </h5>
                             </Col>
                         </Row>
@@ -371,13 +406,34 @@ const EmployeeEditCard = ({ formData, photoPreview, completedTabs, originalEmplo
                             </div>
                         </div>
 
+                        {/* ✅ PERMISSIONS: Enhanced footer with permission-aware messaging */}
                         <div className="mt-4 pt-3 border-top">
                             <div className="d-grid gap-2">
-                                <div className="text-center mt-2">
+                                {/* ✅ PERMISSIONS: Permission summary */}
+                                <div className="text-center">
+                                    <small className="text-muted d-block mb-2">Your Permissions:</small>
+                                    <div className="d-flex justify-content-center gap-1 mb-3">
+                                        <span className={`badge fs-11 ${uiPermissions.canView ? 'bg-success' : 'bg-secondary'}`}>
+                                            View
+                                        </span>
+                                        <span className={`badge fs-11 ${uiPermissions.canUpdate ? 'bg-success' : 'bg-secondary'}`}>
+                                            Edit
+                                        </span>
+                                        <span className={`badge fs-11 ${uiPermissions.canDelete ? 'bg-success' : 'bg-secondary'}`}>
+                                            Delete
+                                        </span>
+                                    </div>
+                                </div>
+
+                                <div className="text-center">
                                     <small className="text-muted">
-                                        {getCompletionPercentage() === 100
-                                            ? 'All sections completed! Employee profile is up to date.'
-                                            : `Update remaining sections to complete profile (${getCompletionPercentage()}% done)`
+                                        {uiPermissions.isReadOnly ?
+                                            'You have read-only access to this employee\'s data.' :
+                                            uiPermissions.canUpdate ?
+                                                getCompletionPercentage() === 100
+                                                    ? 'All sections completed! Employee profile is up to date.'
+                                                    : `Update remaining sections to complete profile (${getCompletionPercentage()}% done)`
+                                                : 'You can view this employee\'s data but cannot make changes.'
                                         }
                                     </small>
                                 </div>

@@ -10,9 +10,16 @@ const EmployeeProfileCard = ({
     companies = [],
     departments = [],
     designations = [],
-    locations = []
+    locations = [],
+    // ✅ PERMISSIONS: Accept permissions prop
+    uiPermissions = { canView: false, canUpdate: false, canDelete: false, isReadOnly: true }
 }) => {
     if (!employee) return null;
+
+    // ✅ PERMISSIONS: Helper function to show permission alerts
+    const showPermissionAlert = (action) => {
+        alert(`You do not have permission to ${action} employees`);
+    };
 
     const getStatusBadgeClass = (status) => {
         switch (status) {
@@ -138,6 +145,15 @@ const EmployeeProfileCard = ({
         return 'Not Set';
     };
 
+    // ✅ PERMISSIONS: Handle edit employee with permission check
+    const handleEditEmployee = () => {
+        if (!uiPermissions.canUpdate) {
+            showPermissionAlert('edit');
+            return;
+        }
+        // Navigation will be handled by the Link component
+    };
+
     return (
         <Card className="mb-3">
             <CardBody>
@@ -173,15 +189,52 @@ const EmployeeProfileCard = ({
                     </div>
                 </div>
 
-                {/* Action Buttons */}
+                {/* ✅ PERMISSIONS: Action Buttons with permission checks */}
                 <div className="d-flex flex-wrap align-items-start justify-content-between gap-3 mt-3">
                     <div>
-                        <Link href={`/employees/${employee.employee_id}/edit`}>
-                            <Button variant="primary" className="me-2">
+                        {uiPermissions.canUpdate ? (
+                            <Link href={`/employees/${employee.employee_id}/edit`}>
+                                <Button variant="primary" className="me-2">
+                                    <IconifyIcon icon="solar:pen-2-broken" className="me-1" />
+                                    Edit Employee
+                                </Button>
+                            </Link>
+                        ) : (
+                            <Button
+                                variant="outline-secondary"
+                                className="me-2"
+                                disabled
+                                title="You don't have permission to edit employees"
+                                onClick={() => showPermissionAlert('edit')}
+                            >
                                 <IconifyIcon icon="solar:pen-2-broken" className="me-1" />
                                 Edit Employee
                             </Button>
-                        </Link>
+                        )}
+
+                        {/* ✅ PERMISSIONS: Additional action buttons can be added here */}
+                        {uiPermissions.canDelete && (
+                            <Button variant="outline-danger" size="sm">
+                                <IconifyIcon icon="solar:trash-bin-minimalistic-2-broken" className="me-1" />
+                                Delete
+                            </Button>
+                        )}
+                    </div>
+
+                    {/* ✅ PERMISSIONS: Permission indicator */}
+                    <div className="text-end">
+                        <small className="text-muted d-block">Your Access Level:</small>
+                        <div className="d-flex gap-1">
+                            <span className={`badge fs-11 ${uiPermissions.canView ? 'bg-success' : 'bg-secondary'}`}>
+                                View
+                            </span>
+                            <span className={`badge fs-11 ${uiPermissions.canUpdate ? 'bg-success' : 'bg-secondary'}`}>
+                                Edit
+                            </span>
+                            <span className={`badge fs-11 ${uiPermissions.canDelete ? 'bg-success' : 'bg-secondary'}`}>
+                                Delete
+                            </span>
+                        </div>
                     </div>
                 </div>
 
@@ -227,6 +280,7 @@ const EmployeeProfileCard = ({
                         <p className="mb-0">{getAppointmentLocation()}</p>
                     </Col>
                 </Row>
+
                 {/* Additional Personal Information */}
                 {employee.personal_information && (
                     <Row className="my-4">
@@ -293,7 +347,19 @@ const EmployeeProfileCard = ({
                     </>
                 )}
 
-
+                {/* ✅ PERMISSIONS: Permission-based notice */}
+                {uiPermissions.isReadOnly && (
+                    <Row className="my-4">
+                        <Col lg={12}>
+                            <div className="alert alert-warning py-2">
+                                <small>
+                                    <IconifyIcon icon="solar:info-circle-broken" className="me-1" />
+                                    You have read-only access to this employee's information.
+                                </small>
+                            </div>
+                        </Col>
+                    </Row>
+                )}
             </CardBody>
         </Card>
     );
