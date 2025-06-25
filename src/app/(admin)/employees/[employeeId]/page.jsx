@@ -19,14 +19,14 @@ const EmployeeDetailsPage = () => {
     const router = useRouter();
     const employeeId = params.employeeId;
 
-    // ✅ PERMISSIONS: Hook for employee-management permissions
+    // ✅ PERMISSIONS: Hook for employee-list permissions
     const {
         permissions,
         loading: permissionsLoading,
         hasPermission,
         hasAnyPermission,
         isSuperUser
-    } = usePagePermissions('employee-management', ['view', 'update', 'delete']);
+    } = usePagePermissions('employee-list', ['view', 'update', 'delete']);
 
     // ✅ PERMISSIONS: UI permissions object
     const uiPermissions = useMemo(() => ({
@@ -73,7 +73,6 @@ const EmployeeDetailsPage = () => {
             fetchEmployeeDetails();
         } else if (!permissionsLoading && !uiPermissions.canView) {
             setLoading(false);
-            setError('You do not have permission to view employee details');
         }
     }, [employeeId, permissionsLoading, uiPermissions.canView]);
 
@@ -255,7 +254,7 @@ const EmployeeDetailsPage = () => {
     if (error) {
         return (
             // ✅ PERMISSIONS: Still wrap with PageAccessGuard for consistent behavior
-            <PageAccessGuard featureName="employee-management" requiredAction="view">
+            <PageAccessGuard featureName="employee-list" requiredAction="view">
                 <>
                     <PageTitle subName="Employee Management" title="Employee Details" />
                     <Row>
@@ -288,7 +287,7 @@ const EmployeeDetailsPage = () => {
 
     if (!employeeData) {
         return (
-            <PageAccessGuard featureName="employee-management" requiredAction="view">
+            <PageAccessGuard featureName="employee-list" requiredAction="view">
                 <>
                     <PageTitle subName="Employee Management" title="Employee Details" />
                     <Row>
@@ -315,35 +314,10 @@ const EmployeeDetailsPage = () => {
 
     return (
         // ✅ PERMISSIONS: PageAccessGuard wrapper
-        <PageAccessGuard featureName="employee-management" requiredAction="view">
+        <PageAccessGuard featureName="employee-list" requiredAction="view">
             <>
                 <PageTitle subName="Employee Management" title="Employee Details" />
 
-                {/* ✅ PERMISSIONS: Read-only access alert */}
-                {uiPermissions.isReadOnly && (
-                    <Row>
-                        <Col xl={12}>
-                            <Alert variant="warning" className="d-flex align-items-center">
-                                <IconifyIcon icon="solar:eye-broken" className="me-2" />
-                                You have read-only access to this employee's data. You cannot edit or delete this employee.
-                            </Alert>
-                        </Col>
-                    </Row>
-                )}
-
-                {/* ✅ PERMISSIONS: Limited permissions alert */}
-                {!uiPermissions.isReadOnly && (!uiPermissions.canUpdate || !uiPermissions.canDelete) && (
-                    <Row>
-                        <Col xl={12}>
-                            <Alert variant="info" className="d-flex align-items-center">
-                                <IconifyIcon icon="solar:info-circle-broken" className="me-2" />
-                                Limited permissions:
-                                {!uiPermissions.canUpdate && <span className="ms-1">Cannot edit this employee.</span>}
-                                {!uiPermissions.canDelete && <span className="ms-1">Cannot delete this employee.</span>}
-                            </Alert>
-                        </Col>
-                    </Row>
-                )}
 
                 {/* Data Completion Alert - Enhanced with permission context */}
                 {completionStats.completionPercentage < 100 && (
@@ -358,13 +332,8 @@ const EmployeeDetailsPage = () => {
                                     )}
                                 </div>
                                 {/* ✅ PERMISSIONS: Complete Profile button with permission check */}
-                                {uiPermissions.canUpdate ? (
+                                {uiPermissions.canUpdate && (
                                     <Button variant="outline-warning" size="sm" onClick={handleEditEmployee}>
-                                        <IconifyIcon icon="solar:pen-2-broken" className="me-1" />
-                                        Complete Profile
-                                    </Button>
-                                ) : (
-                                    <Button variant="outline-secondary" size="sm" disabled title="No permission to edit">
                                         <IconifyIcon icon="solar:pen-2-broken" className="me-1" />
                                         Complete Profile
                                     </Button>
@@ -439,13 +408,8 @@ const EmployeeDetailsPage = () => {
 
                                 {/* ✅ PERMISSIONS: Action buttons with permission checks */}
                                 <div className="mt-4 d-grid gap-2">
-                                    {uiPermissions.canUpdate ? (
+                                    {uiPermissions.canUpdate && (
                                         <Button variant="outline-primary" onClick={handleEditEmployee}>
-                                            <IconifyIcon icon="solar:pen-2-broken" className="me-1" />
-                                            Edit Employee
-                                        </Button>
-                                    ) : (
-                                        <Button variant="outline-secondary" disabled title="No permission to edit">
                                             <IconifyIcon icon="solar:pen-2-broken" className="me-1" />
                                             Edit Employee
                                         </Button>
@@ -455,27 +419,6 @@ const EmployeeDetailsPage = () => {
                                         <IconifyIcon icon="solar:arrow-left-broken" className="me-1" />
                                         Back to List
                                     </Button>
-                                </div>
-
-                                {/* ✅ PERMISSIONS: Permission summary */}
-                                <div className="mt-3 pt-3 border-top">
-                                    <h6 className="mb-2">Your Permissions:</h6>
-                                    <div className="d-flex flex-wrap gap-1">
-                                        <span className={`badge fs-11 ${uiPermissions.canView ? 'bg-success' : 'bg-secondary'}`}>
-                                            View
-                                        </span>
-                                        <span className={`badge fs-11 ${uiPermissions.canUpdate ? 'bg-success' : 'bg-secondary'}`}>
-                                            Edit
-                                        </span>
-                                        <span className={`badge fs-11 ${uiPermissions.canDelete ? 'bg-success' : 'bg-secondary'}`}>
-                                            Delete
-                                        </span>
-                                        {uiPermissions.isSuperUser && (
-                                            <span className="badge fs-11 bg-warning text-dark">
-                                                Super User
-                                            </span>
-                                        )}
-                                    </div>
                                 </div>
                             </CardBody>
                         </Card>

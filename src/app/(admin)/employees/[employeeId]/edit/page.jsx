@@ -15,14 +15,14 @@ const EmployeeEditPage = () => {
     const params = useParams();
     const employeeId = params.employeeId;
 
-    // ✅ PERMISSIONS: Hook for employee-management permissions
+    // ✅ PERMISSIONS: Hook for employee-list permissions
     const {
         permissions,
         loading: permissionsLoading,
         hasPermission,
         hasAnyPermission,
         isSuperUser
-    } = usePagePermissions('employee-management', ['view', 'update']);
+    } = usePagePermissions('employee-list', ['view', 'update']);
 
     // ✅ PERMISSIONS: UI permissions object
     const uiPermissions = useMemo(() => ({
@@ -61,7 +61,6 @@ const EmployeeEditPage = () => {
                 fetchAllData();
             } else {
                 setLoading(false);
-                setError('You do not have permission to view employee data');
             }
         }
     }, [employeeId, permissionsLoading, uiPermissions.canView]);
@@ -191,7 +190,7 @@ const EmployeeEditPage = () => {
     if (error) {
         return (
             // ✅ PERMISSIONS: Still wrap with PageAccessGuard for consistent behavior
-            <PageAccessGuard featureName="employee-management" requiredAction="view">
+            <PageAccessGuard featureName="employee-list" requiredAction="view">
                 <>
                     <PageTitle title="Edit Employee" subName="Employee Management" />
                     <Row>
@@ -201,14 +200,6 @@ const EmployeeEditPage = () => {
                                     <IconifyIcon icon="solar:danger-circle-broken" className="me-2" />
                                     <strong>Error:</strong> {error}
                                 </div>
-                                {uiPermissions.canView && (
-                                    <button
-                                        className="btn btn-outline-danger btn-sm"
-                                        onClick={handleRetry}
-                                    >
-                                        Retry
-                                    </button>
-                                )}
                             </Alert>
                         </Col>
                     </Row>
@@ -219,7 +210,7 @@ const EmployeeEditPage = () => {
 
     if (!originalEmployee) {
         return (
-            <PageAccessGuard featureName="employee-management" requiredAction="view">
+            <PageAccessGuard featureName="employee-list" requiredAction="view">
                 <>
                     <PageTitle title="Edit Employee" subName="Employee Management" />
                     <Row>
@@ -237,45 +228,9 @@ const EmployeeEditPage = () => {
 
     return (
         // ✅ PERMISSIONS: PageAccessGuard wrapper
-        <PageAccessGuard featureName="employee-management" requiredAction="view">
+        <PageAccessGuard featureName="employee-list" requiredAction="view">
             <>
                 <PageTitle title={`Edit Employee - ${getEmployeeName()}`} subName="Employee Management" />
-
-                {/* ✅ PERMISSIONS: Read-only access alert */}
-                {uiPermissions.isReadOnly && (
-                    <Row>
-                        <Col lg={12}>
-                            <Alert variant="warning" className="d-flex align-items-center">
-                                <IconifyIcon icon="solar:eye-broken" className="me-2" />
-                                You have read-only access to this employee's data. You cannot make any changes.
-                            </Alert>
-                        </Col>
-                    </Row>
-                )}
-
-                {/* ✅ PERMISSIONS: No update permission alert */}
-                {uiPermissions.canView && !uiPermissions.canUpdate && (
-                    <Row>
-                        <Col lg={12}>
-                            <Alert variant="danger" className="d-flex align-items-center">
-                                <IconifyIcon icon="solar:shield-cross-broken" className="me-2" />
-                                <strong>Access Denied:</strong> You do not have permission to edit employees. You can only view the data.
-                            </Alert>
-                        </Col>
-                    </Row>
-                )}
-
-                {/* ✅ PERMISSIONS: Update permission confirmation */}
-                {uiPermissions.canUpdate && (
-                    <Row>
-                        <Col lg={12}>
-                            <Alert variant="success" className="d-flex align-items-center">
-                                <IconifyIcon icon="solar:check-circle-broken" className="me-2" />
-                                You have permission to edit this employee's information.
-                            </Alert>
-                        </Col>
-                    </Row>
-                )}
 
                 {/* Main Content */}
                 <Row>

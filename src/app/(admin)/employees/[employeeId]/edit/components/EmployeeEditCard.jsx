@@ -94,10 +94,7 @@ const EmployeeEditCard = ({
         if (hasData) {
             return { label: 'In Progress', class: 'bg-warning text-dark' };
         }
-        // ✅ PERMISSIONS: Show different status for read-only mode
-        if (uiPermissions.isReadOnly) {
-            return { label: 'View Only', class: 'bg-info text-white' };
-        }
+
         return { label: 'Not Started', class: 'bg-danger text-white' };
     };
 
@@ -202,17 +199,6 @@ const EmployeeEditCard = ({
         <Col xl={3} lg={12}>
             <Card className="overflow-hidden">
                 <CardBody>
-                    {/* ✅ PERMISSIONS: Permission indicator header */}
-                    {uiPermissions.isReadOnly && (
-                        <div className="mb-3">
-                            <Alert variant="warning" className="py-2 mb-2">
-                                <small>
-                                    <IconifyIcon icon="solar:eye-broken" className="me-1" />
-                                    <strong>Read-Only Mode</strong> - You can view but not edit this employee's data
-                                </small>
-                            </Alert>
-                        </div>
-                    )}
 
                     <div className="rounded position-relative" style={{ height: '80px' }}>
                         {photoPreview ? (
@@ -246,13 +232,6 @@ const EmployeeEditCard = ({
                                 <span className={`badge fs-12 px-2 py-1 ${getStatusBadgeClass(employeeStatus)}`}>
                                     {employeeStatus}
                                 </span>
-                                {/* ✅ PERMISSIONS: Permission badge */}
-                                {uiPermissions.isReadOnly && (
-                                    <span className="badge bg-warning text-dark fs-11">
-                                        <IconifyIcon icon="solar:eye-broken" className="me-1" />
-                                        Read-Only
-                                    </span>
-                                )}
                             </div>
                         </div>
 
@@ -409,31 +388,11 @@ const EmployeeEditCard = ({
                         {/* ✅ PERMISSIONS: Enhanced footer with permission-aware messaging */}
                         <div className="mt-4 pt-3 border-top">
                             <div className="d-grid gap-2">
-                                {/* ✅ PERMISSIONS: Permission summary */}
-                                <div className="text-center">
-                                    <small className="text-muted d-block mb-2">Your Permissions:</small>
-                                    <div className="d-flex justify-content-center gap-1 mb-3">
-                                        <span className={`badge fs-11 ${uiPermissions.canView ? 'bg-success' : 'bg-secondary'}`}>
-                                            View
-                                        </span>
-                                        <span className={`badge fs-11 ${uiPermissions.canUpdate ? 'bg-success' : 'bg-secondary'}`}>
-                                            Edit
-                                        </span>
-                                        <span className={`badge fs-11 ${uiPermissions.canDelete ? 'bg-success' : 'bg-secondary'}`}>
-                                            Delete
-                                        </span>
-                                    </div>
-                                </div>
-
                                 <div className="text-center">
                                     <small className="text-muted">
-                                        {uiPermissions.isReadOnly ?
-                                            'You have read-only access to this employee\'s data.' :
-                                            uiPermissions.canUpdate ?
-                                                getCompletionPercentage() === 100
-                                                    ? 'All sections completed! Employee profile is up to date.'
-                                                    : `Update remaining sections to complete profile (${getCompletionPercentage()}% done)`
-                                                : 'You can view this employee\'s data but cannot make changes.'
+                                        {getCompletionPercentage() === 100
+                                            ? 'All sections completed! Employee profile is up to date.'
+                                            : `Update remaining sections to complete profile (${getCompletionPercentage()}% done)`
                                         }
                                     </small>
                                 </div>
