@@ -5,6 +5,8 @@ import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { Button, Card, CardBody, CardFooter, CardHeader, CardTitle, Col, Row, Form, Modal, InputGroup, Alert, Badge, Tab, Tabs } from 'react-bootstrap';
 import { useState, useEffect, useMemo } from 'react';
 import BaseURL from '@/components/BaseURL';
+import { usePagePermissions } from '@/hooks/usePermissions';
+import PageAccessGuard from '@/components/PageAccessGuard';
 
 const EmployeeIDSettingsManagementPage = () => {
     const API_BASE_URL = BaseURL;
@@ -63,6 +65,29 @@ const EmployeeIDSettingsManagementPage = () => {
     });
     const [generatedID, setGeneratedID] = useState('');
 
+    // ✅ PERMISSIONS: Hook for employee ID settings permissions
+    const {
+        permissions,
+        loading: permissionsLoading,
+        hasPermission,
+        hasAnyPermission,
+        isSuperUser
+    } = usePagePermissions('employee-id-settings', ['view', 'create', 'update', 'delete', 'analysis', 'generate', 'preview']);
+
+    // ✅ PERMISSIONS: UI permissions object
+    const uiPermissions = useMemo(() => ({
+        canView: hasPermission('view'),
+        canCreate: hasPermission('create'),
+        canUpdate: hasPermission('update'),
+        canDelete: hasPermission('delete'),
+        canAnalyze: hasPermission('analysis'),
+        canGenerate: hasPermission('generate'),
+        canPreview: hasPermission('preview'),
+        canManage: hasAnyPermission(['create', 'update', 'delete', 'analysis', 'generate', 'preview']),
+        isReadOnly: hasPermission('view') && !hasAnyPermission(['create', 'update', 'delete', 'analysis', 'generate', 'preview']),
+        isSuperUser: isSuperUser
+    }), [permissions, isSuperUser]);
+
     // Constants
     const ID_FORMAT_CHOICES = [
         { value: '{company_prefix}{location_prefix}{department_prefix}{id_number}', label: 'All Prefixes + Number' },
@@ -92,11 +117,17 @@ const EmployeeIDSettingsManagementPage = () => {
     ];
 
     useEffect(() => {
-        fetchSettings();
-        fetchCompanies();
-        fetchLocations();
-        fetchDepartments();
-    }, []);
+        if (!permissionsLoading && uiPermissions.canView) {
+            console.log('✅ User has view permission, loading employee ID settings...');
+            fetchSettings();
+            fetchCompanies();
+            fetchLocations();
+            fetchDepartments();
+        } else if (!permissionsLoading && !uiPermissions.canView) {
+            console.log('❌ User does not have view permission, skipping data load');
+            setLoading(false);
+        }
+    }, [permissionsLoading, uiPermissions.canView]);
 
     // API Functions
     const fetchSettings = async () => {
@@ -340,11 +371,19 @@ const EmployeeIDSettingsManagementPage = () => {
 
     // Modal Handlers
     const handleAddClick = () => {
+        if (!uiPermissions.canCreate) {
+            showAlert('You do not have permission to create employee ID settings', 'warning');
+            return;
+        }
         resetForm();
         setShowAddModal(true);
     };
 
     const handleEditClick = (settings) => {
+        if (!uiPermissions.canUpdate) {
+            showAlert('You do not have permission to update employee ID settings', 'warning');
+            return;
+        }
         setSelectedSettings(settings);
         setFormData({
             company: settings.company || '',
@@ -371,6 +410,10 @@ const EmployeeIDSettingsManagementPage = () => {
     };
 
     const handleDeleteClick = (settings) => {
+        if (!uiPermissions.canDelete) {
+            showAlert('You do not have permission to delete employee ID settings', 'warning');
+            return;
+        }
         setSelectedSettings(settings);
         setShowDeleteModal(true);
     };
@@ -573,6 +616,29 @@ const EmployeeIDSettingsManagementPage = () => {
         return { companyNames };
     }, [settings]);
 
+    // PERMISSIONS: Permission loading check
+    if (permissionsLoading) {
+        return (
+            <>
+                <PageTitle subName="Company Management" title="Employee ID Settings Management" />
+                <Row>
+                    <Col xl={12}>
+                        <Card>
+                            <CardBody className="text-center py-5">
+                                <div className="d-flex justify-content-center align-items-center">
+                                    <div className="spinner-border text-primary" role="status">
+                                        <span className="visually-hidden">Loading...</span>
+                                    </div>
+                                    <span className="ms-2">Checking permissions...</span>
+                                </div>
+                            </CardBody>
+                        </Card>
+                    </Col>
+                </Row>
+            </>
+        );
+    }
+
     if (loading) {
         return (
             <>
@@ -616,10 +682,12 @@ const EmployeeIDSettingsManagementPage = () => {
                         <CardHeader className="border-bottom">
                             <div className="d-flex justify-content-between align-items-center mb-3">
                                 <CardTitle as={'h4'} className="mb-0">Employee ID Settings</CardTitle>
-                                <Button variant="primary" size="sm" onClick={handleAddClick}>
-                                    <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
-                                    Add Settings
-                                </Button>
+                                {uiPermissions.canCreate && (
+                                    <Button variant="primary" size="sm" onClick={handleAddClick}>
+                                        <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
+                                        Add Settings
+                                    </Button>
+                                )}
                             </div>
 
                             {/* Search and Filters */}
@@ -690,10 +758,15 @@ const EmployeeIDSettingsManagementPage = () => {
                                             Clear Filters
                                         </Button>
                                     ) : (
-                                        <Button variant="primary" onClick={handleAddClick}>
-                                            <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
-                                            Add Settings
-                                        </Button>
+                                        <>
+                                            {uiPermissions.canCreate && (
+                                                <Button variant="primary" onClick={handleAddClick}>
+                                                    <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
+                                                    Add Settings
+                                                </Button>
+                                            )}
+                                        </>
+
                                     )}
                                 </div>
                             ) : (
@@ -770,46 +843,56 @@ const EmployeeIDSettingsManagementPage = () => {
                                                             >
                                                                 <IconifyIcon icon="solar:eye-broken" className="align-middle fs-16" />
                                                             </Button>
-                                                            <Button
-                                                                variant="soft-info"
-                                                                size="sm"
-                                                                title="Preview ID"
-                                                                onClick={() => handlePreviewClick(setting)}
-                                                            >
-                                                                <IconifyIcon icon="solar:document-text-broken" className="align-middle fs-16" />
-                                                            </Button>
-                                                            <Button
-                                                                variant="soft-warning"
-                                                                size="sm"
-                                                                title="Analysis"
-                                                                onClick={() => handleAnalysisClick(setting)}
-                                                            >
-                                                                <IconifyIcon icon="solar:chart-2-broken" className="align-middle fs-16" />
-                                                            </Button>
-                                                            <Button
-                                                                variant="soft-success"
-                                                                size="sm"
-                                                                title="Generate ID"
-                                                                onClick={() => handleGenerateClick(setting)}
-                                                            >
-                                                                <IconifyIcon icon="solar:add-circle-broken" className="align-middle fs-16" />
-                                                            </Button>
-                                                            <Button
-                                                                variant="soft-primary"
-                                                                size="sm"
-                                                                title="Edit Settings"
-                                                                onClick={() => handleEditClick(setting)}
-                                                            >
-                                                                <IconifyIcon icon="solar:pen-2-broken" className="align-middle fs-16" />
-                                                            </Button>
-                                                            <Button
-                                                                variant="soft-danger"
-                                                                size="sm"
-                                                                title="Delete Settings"
-                                                                onClick={() => handleDeleteClick(setting)}
-                                                            >
-                                                                <IconifyIcon icon="solar:trash-bin-minimalistic-2-broken" className="align-middle fs-16" />
-                                                            </Button>
+                                                            {uiPermissions.canPreview && (
+                                                                <Button
+                                                                    variant="soft-info"
+                                                                    size="sm"
+                                                                    title="Preview ID"
+                                                                    onClick={() => handlePreviewClick(setting)}
+                                                                >
+                                                                    <IconifyIcon icon="solar:document-text-broken" className="align-middle fs-16" />
+                                                                </Button>
+                                                            )}
+                                                            {uiPermissions.canAnalyze && (
+                                                                <Button
+                                                                    variant="soft-warning"
+                                                                    size="sm"
+                                                                    title="Analysis"
+                                                                    onClick={() => handleAnalysisClick(setting)}
+                                                                >
+                                                                    <IconifyIcon icon="solar:chart-2-broken" className="align-middle fs-16" />
+                                                                </Button>
+                                                            )}
+                                                            {uiPermissions.canGenerate && (
+                                                                <Button
+                                                                    variant="soft-success"
+                                                                    size="sm"
+                                                                    title="Generate ID"
+                                                                    onClick={() => handleGenerateClick(setting)}
+                                                                >
+                                                                    <IconifyIcon icon="solar:add-circle-broken" className="align-middle fs-16" />
+                                                                </Button>
+                                                            )}
+                                                            {uiPermissions.canUpdate && (
+                                                                <Button
+                                                                    variant="soft-primary"
+                                                                    size="sm"
+                                                                    title="Edit Settings"
+                                                                    onClick={() => handleEditClick(setting)}
+                                                                >
+                                                                    <IconifyIcon icon="solar:pen-2-broken" className="align-middle fs-16" />
+                                                                </Button>
+                                                            )}
+                                                            {uiPermissions.canDelete && (
+                                                                <Button
+                                                                    variant="soft-danger"
+                                                                    size="sm"
+                                                                    title="Delete Settings"
+                                                                    onClick={() => handleDeleteClick(setting)}
+                                                                >
+                                                                    <IconifyIcon icon="solar:trash-bin-minimalistic-2-broken" className="align-middle fs-16" />
+                                                                </Button>
+                                                            )}
                                                         </div>
                                                     </td>
                                                 </tr>
@@ -1754,16 +1837,18 @@ const EmployeeIDSettingsManagementPage = () => {
                     <Button variant="secondary" onClick={() => setShowAnalysisModal(false)}>
                         Close
                     </Button>
-                    <Button
-                        variant="primary"
-                        onClick={() => {
-                            setShowAnalysisModal(false);
-                            handleEditClick(selectedSettings);
-                        }}
-                    >
-                        <IconifyIcon icon="solar:pen-2-broken" className="me-1" />
-                        Edit Settings
-                    </Button>
+                    {uiPermissions.canUpdate && (
+                        <Button
+                            variant="primary"
+                            onClick={() => {
+                                setShowAnalysisModal(false);
+                                handleEditClick(selectedSettings);
+                            }}
+                        >
+                            <IconifyIcon icon="solar:pen-2-broken" className="me-1" />
+                            Edit Settings
+                        </Button>
+                    )}
                 </Modal.Footer>
             </Modal>
 
@@ -1988,16 +2073,18 @@ const EmployeeIDSettingsManagementPage = () => {
                     <Button variant="secondary" onClick={() => setShowViewModal(false)}>
                         Close
                     </Button>
-                    <Button
-                        variant="primary"
-                        onClick={() => {
-                            setShowViewModal(false);
-                            handleEditClick(selectedSettings);
-                        }}
-                    >
-                        <IconifyIcon icon="solar:pen-2-broken" className="me-1" />
-                        Edit Settings
-                    </Button>
+                    {uiPermissions.canUpdate && (
+                        <Button
+                            variant="primary"
+                            onClick={() => {
+                                setShowViewModal(false);
+                                handleEditClick(selectedSettings);
+                            }}
+                        >
+                            <IconifyIcon icon="solar:pen-2-broken" className="me-1" />
+                            Edit Settings
+                        </Button>
+                    )}
                 </Modal.Footer>
             </Modal>
 
