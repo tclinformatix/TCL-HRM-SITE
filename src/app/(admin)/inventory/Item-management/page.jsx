@@ -220,22 +220,44 @@ const ItemManagementPage = () => {
 
     const validateForm = () => {
         const errors = {};
+        
+        // Name validation
         if (!formData.name || formData.name.trim().length < 2) {
             errors.name = 'Item name is required and must be at least 2 characters long';
         }
-        if (!formData.store) errors.store = 'Store is required';
-        if (!formData.category) errors.category = 'Category is required';
+        
+        // Store validation
+        if (!formData.store) {
+            errors.store = 'Store is required';
+        } else if (isNaN(parseInt(formData.store))) {
+            errors.store = 'Invalid store selected';
+        }
+        
+        // Category validation
+        if (!formData.category) {
+            errors.category = 'Category is required';
+        } else if (isNaN(parseInt(formData.category))) {
+            errors.category = 'Invalid category selected';
+        }
         
         // Handle number validation properly
         const totalQty = formData.total_quantity === '' ? 0 : Number(formData.total_quantity);
         const availableQty = formData.quantity_available === '' ? 0 : Number(formData.quantity_available);
         
-        if (totalQty < 0) errors.total_quantity = 'Total quantity cannot be negative';
-        if (availableQty < 0) errors.quantity_available = 'Available quantity cannot be negative';
-        if (availableQty > totalQty) {
+        // Quantity validation
+        if (isNaN(totalQty) || totalQty < 0) {
+            errors.total_quantity = 'Total quantity must be a valid non-negative number';
+        }
+        
+        if (isNaN(availableQty) || availableQty < 0) {
+            errors.quantity_available = 'Available quantity must be a valid non-negative number';
+        }
+        
+        if (!isNaN(totalQty) && !isNaN(availableQty) && availableQty > totalQty) {
             errors.quantity_available = 'Available quantity cannot exceed total quantity';
         }
         
+        console.log('Form validation errors:', errors); // Debug log
         setFormErrors(errors);
         return Object.keys(errors).length === 0;
     };
@@ -308,6 +330,7 @@ const ItemManagementPage = () => {
                 }
             } else {
                 const errorData = await response.json();
+                console.error('Create item validation errors:', errorData);
                 if (errorData.errors) {
                     setFormErrors(errorData.errors);
                 }
@@ -366,6 +389,7 @@ const ItemManagementPage = () => {
                 }
             } else {
                 const errorData = await response.json();
+                console.error('Update item validation errors:', errorData);
                 if (errorData.errors) {
                     setFormErrors(errorData.errors);
                 }
@@ -680,8 +704,9 @@ const ItemManagementPage = () => {
                             {!storeFilter ? (
                                 <div className="text-center py-5">
                                     <IconifyIcon icon="solar:shop-broken" className="fs-48 text-muted mb-3" />
-                                    <h5 className="text-muted">Select a Store</h5>
-                                    <p className="text-muted mb-0">Please select a store to view and manage items</p>
+                                    <h5 className="text-muted">Select a Store to View Items</h5>
+                                    <p className="text-muted mb-3">Please select a store to view and manage existing items.</p>
+                                    <p className="text-muted mb-0">You can also create new items directly by clicking the "Add Item" button above.</p>
                                 </div>
                             ) : currentItems.length === 0 ? (
                                 <div className="text-center py-5">
@@ -990,6 +1015,7 @@ const ItemManagementPage = () => {
                                         onChange={handleInputChange}
                                         min="0"
                                         isInvalid={!!formErrors.total_quantity}
+                                        placeholder="0"
                                     />
                                     <Form.Control.Feedback type="invalid">{formErrors.total_quantity}</Form.Control.Feedback>
                                 </Form.Group>
@@ -1162,6 +1188,7 @@ const ItemManagementPage = () => {
                                         onChange={handleInputChange}
                                         min="0"
                                         isInvalid={!!formErrors.total_quantity}
+                                        placeholder="0"
                                     />
                                     <Form.Control.Feedback type="invalid">{formErrors.total_quantity}</Form.Control.Feedback>
                                 </Form.Group>
@@ -1175,10 +1202,12 @@ const ItemManagementPage = () => {
                                         value={formData.quantity_available}
                                         onChange={handleInputChange}
                                         min="0"
-                                        max={formData.total_quantity}
+                                        max={formData.total_quantity || undefined}
                                         isInvalid={!!formErrors.quantity_available}
+                                        placeholder="0"
                                     />
                                     <Form.Control.Feedback type="invalid">{formErrors.quantity_available}</Form.Control.Feedback>
+                                    <Form.Text className="text-muted">Cannot exceed total quantity</Form.Text>
                                 </Form.Group>
                             </Col>
                         </Row>
