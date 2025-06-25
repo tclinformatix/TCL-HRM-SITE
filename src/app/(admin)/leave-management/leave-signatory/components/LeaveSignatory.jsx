@@ -4,9 +4,10 @@ import PageTitle from '@/components/PageTitle';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { Button, Card, CardBody, CardFooter, CardHeader, CardTitle, Col, Row, Form, Modal, InputGroup, Alert, Badge, Tab, Tabs } from 'react-bootstrap';
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
+import BaseURL from '@/components/BaseURL';
 
 const LeaveSignatoryComponent = () => {
-    const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || 'http://127.0.0.1:8000';
+    const API_BASE_URL = BaseURL;
 
     // Cache refs for API data
     const employeesCache = useRef(null);

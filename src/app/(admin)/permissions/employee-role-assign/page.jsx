@@ -8,9 +8,10 @@ import {
     OverlayTrigger, Tooltip, ListGroup
 } from 'react-bootstrap';
 import { useState, useEffect, useCallback, useRef } from 'react';
+import BaseURL from '@/components/BaseURL';
 
 const UserRoleAssignmentPage = () => {
-    const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || 'http://127.0.0.1:8000';
+    const API_BASE_URL = BaseURL;
     const API_TOKEN = localStorage.getItem('access_token') || '';
 
     // Cache refs for API data
@@ -84,8 +85,8 @@ const UserRoleAssignmentPage = () => {
     const [selectedUserRole, setSelectedUserRole] = useState(null);
     const [userRoleHistory, setUserRoleHistory] = useState([]);
     const [pendingChanges, setPendingChanges] = useState({
-    toAssign: [], 
-    toRemove: [] 
+        toAssign: [],
+        toRemove: []
     });
 
     // Filtered data
@@ -113,11 +114,11 @@ const UserRoleAssignmentPage = () => {
     };
 
     const handleDragStart = (e, employee, source) => {
-    e.dataTransfer.setData('text/plain', JSON.stringify({
-        employee: employee,
-        source: source // 'assigned' or 'unassigned'
-    }));
-    e.dataTransfer.effectAllowed = 'move';
+        e.dataTransfer.setData('text/plain', JSON.stringify({
+            employee: employee,
+            source: source // 'assigned' or 'unassigned'
+        }));
+        e.dataTransfer.effectAllowed = 'move';
     };
 
     const handleDragOver = (e) => {
@@ -136,7 +137,7 @@ const UserRoleAssignmentPage = () => {
             // Move from unassigned to assigned
             setUnassignedEmployees(prev => prev.filter(emp => emp.employee.id !== employee.id));
             setAssignedEmployees(prev => [...prev, { employee: employee, assignedRole: null, userRoleId: null, isActive: false }]);
-            
+
             // Track change
             setPendingChanges(prev => ({
                 toAssign: [...prev.toAssign.filter(emp => emp.id !== employee.id), employee],
@@ -148,7 +149,7 @@ const UserRoleAssignmentPage = () => {
             const assignedEmp = assignedEmployees.find(emp => emp.employee.id === employee.id);
             setAssignedEmployees(prev => prev.filter(emp => emp.employee.id !== employee.id));
             setUnassignedEmployees(prev => [...prev, { employee: employee, assignedRole: null, userRoleId: null, isActive: false }]);
-            
+
             // Track change
             setPendingChanges(prev => ({
                 toAssign: prev.toAssign.filter(emp => emp.id !== employee.id),
@@ -172,7 +173,7 @@ const UserRoleAssignmentPage = () => {
 
         try {
             updateLoadingState('saving', true);
-            
+
             // Process removals first
             for (const employee of pendingChanges.toRemove) {
                 if (employee.userRoleId) {
@@ -204,12 +205,12 @@ const UserRoleAssignmentPage = () => {
             }
 
             showAlert('Role assignments updated successfully!', 'success');
-            
+
             // Refresh data and reset changes
             await fetchUserRoles();
             setPendingChanges({ toAssign: [], toRemove: [] });
             setHasChanges(false);
-            
+
             // Close the modal after successful save
             setShowRoleAssignmentModal(false);
 
@@ -445,7 +446,7 @@ const UserRoleAssignmentPage = () => {
         userRoles.forEach(userRole => {
             if (userRole.is_active && userRole.roles_names && userRole.roles_names.length > 0) {
                 // Match userRole.username with employee.employee_id or employee.id
-                let employee = 
+                let employee =
                     employees.find(emp => emp.employee_id === userRole.username) ||
                     employees.find(emp => emp.id === userRole.username) ||
                     employees.find(emp => emp.employee_id?.toString() === userRole.username?.toString()) ||
@@ -500,13 +501,13 @@ const UserRoleAssignmentPage = () => {
     const assignRoleToEmployee = useCallback(async (employeeId, roleId) => {
         try {
             updateLoadingState('saving', true);
-            
+
             // Find the employee to get the correct user ID for the API
             const employee = employees.find(emp => emp.id === employeeId);
             if (!employee) {
                 throw new Error('Employee not found');
             }
-            
+
             // Use employee_id (which matches userRole.username) as user_id for the API call
             const payload = {
                 user_id: employee.employee_id, // This should match the username field
@@ -674,7 +675,7 @@ const UserRoleAssignmentPage = () => {
                 setShowDeleteModal(false);
                 setSelectedUserRole(null);
                 await fetchUserRoles();
-                
+
                 // Update the modal data immediately if role assignment modal is open
                 if (selectedRole) {
                     setTimeout(() => {
@@ -1556,7 +1557,7 @@ const UserRoleAssignmentPage = () => {
                                             </h6>
                                         </CardHeader>
                                         <CardBody>
-                                            <div 
+                                            <div
                                                 style={{ maxHeight: '350px', overflowY: 'auto', minHeight: '200px' }}
                                                 onDragOver={handleDragOver}
                                                 onDrop={(e) => handleDrop(e, 'assigned')}
@@ -1571,8 +1572,8 @@ const UserRoleAssignmentPage = () => {
                                                 ) : (
                                                     <ListGroup>
                                                         {filteredAssignedEmployees.map(empData => (
-                                                            <ListGroup.Item 
-                                                                key={empData.employee.id} 
+                                                            <ListGroup.Item
+                                                                key={empData.employee.id}
                                                                 className="d-flex align-items-center p-3 draggable-item"
                                                                 draggable
                                                                 onDragStart={(e) => handleDragStart(e, empData.employee, 'assigned')}
@@ -1628,7 +1629,7 @@ const UserRoleAssignmentPage = () => {
                                             </h6>
                                         </CardHeader>
                                         <CardBody>
-                                            <div 
+                                            <div
                                                 style={{ maxHeight: '350px', overflowY: 'auto', minHeight: '200px' }}
                                                 onDragOver={handleDragOver}
                                                 onDrop={(e) => handleDrop(e, 'unassigned')}
@@ -1643,8 +1644,8 @@ const UserRoleAssignmentPage = () => {
                                                 ) : (
                                                     <ListGroup>
                                                         {filteredUnassignedEmployees.map(empData => (
-                                                            <ListGroup.Item 
-                                                                key={empData.employee.id} 
+                                                            <ListGroup.Item
+                                                                key={empData.employee.id}
                                                                 className="d-flex align-items-center p-3 draggable-item"
                                                                 draggable
                                                                 onDragStart={(e) => handleDragStart(e, empData.employee, 'unassigned')}

@@ -333,9 +333,7 @@ const EmployeeAddCard = ({
               <div className="d-grid gap-2">
                 <div className="text-center mt-2">
                   <small className="text-muted">
-                    {uiPermissions.isReadOnly ? (
-                      'Cannot create employees'
-                    ) : getCompletionPercentage() === 100 ? (
+                    {getCompletionPercentage() === 100 ? (
                       'All sections completed! Ready to submit.'
                     ) : (
                       `Complete all required sections to enable preview (${getCompletionPercentage()}% done)`

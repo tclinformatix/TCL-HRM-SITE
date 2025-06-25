@@ -10,9 +10,10 @@ import {
 import { useState, useEffect, useMemo } from 'react';
 import { usePagePermissions } from '@/hooks/usePermissions';
 import PageAccessGuard from '@/components/PageAccessGuard';
+import BaseURL from '@/components/BaseURL';
 
 const AttendanceRegularizationPage = () => {
-    const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || 'http://127.0.0.1:8000';
+    const API_BASE_URL = BaseURL;
     const API_TOKEN = localStorage.getItem('access_token') || '';
 
     // ✅ PERMISSIONS: Hook for attendance-regularization permissions

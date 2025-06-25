@@ -8,9 +8,10 @@ import {
     OverlayTrigger, Tooltip, Dropdown
 } from 'react-bootstrap';
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
+import BaseURL from '@/components/BaseURL';
 
 const RolePermissionsPage = () => {
-    const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || 'http://127.0.0.1:8000';
+    const API_BASE_URL = BaseURL;
     const API_TOKEN = localStorage.getItem('access_token') || '';
 
     // Cache refs for API data
@@ -443,7 +444,7 @@ const RolePermissionsPage = () => {
         if (!shouldShowFeature(feature)) return null;
 
         const featurePermissions = getFeaturePermissions(feature.id);
-        
+
         if (featurePermissions.length === 0) return null;
 
         return (
@@ -468,7 +469,7 @@ const RolePermissionsPage = () => {
                                 )}
                             </div>
                             {selectedRole && (
-                                <div 
+                                <div
                                     className="cursor-pointer"
                                     onClick={() => {
                                         if (isAssigned) {
@@ -480,10 +481,10 @@ const RolePermissionsPage = () => {
                                     }}
                                     title={isAssigned ? "Click to remove" : (isSelected ? "Click to deselect" : "Click to select")}
                                 >
-                                <IconifyIcon 
-                                    icon={isAssigned ? "mdi:check" : (isSelected ? "mdi:check" : "mdi:close")} 
-                                    className={`fs-20 ${isAssigned ? 'text-success' : (isSelected ? 'text-success' : 'text-danger')}`}
-                                />
+                                    <IconifyIcon
+                                        icon={isAssigned ? "mdi:check" : (isSelected ? "mdi:check" : "mdi:close")}
+                                        className={`fs-20 ${isAssigned ? 'text-success' : (isSelected ? 'text-success' : 'text-danger')}`}
+                                    />
                                 </div>
                             )}
                         </div>
@@ -533,7 +534,7 @@ const RolePermissionsPage = () => {
                                             <div>
                                                 <h5 className="mb-1 fw-semibold">{feature.description}</h5>
                                                 {feature.description && (
-                                                    <small className="text-muted">{}</small>
+                                                    <small className="text-muted">{ }</small>
                                                 )}
                                             </div>
                                         </div>
@@ -560,18 +561,18 @@ const RolePermissionsPage = () => {
                                         </div>
                                     </div>
                                 </CardHeader>
-                                {(selectedRole && getFeaturePermissions(feature.id).length > 0) || 
+                                {(selectedRole && getFeaturePermissions(feature.id).length > 0) ||
                                     (feature.children?.length > 0 && expandedFeatures.has(feature.id)) ? (
-                                        <CardBody className="py-2">
-                                            {selectedRole && renderFeaturePermissions(feature)}
+                                    <CardBody className="py-2">
+                                        {selectedRole && renderFeaturePermissions(feature)}
 
-                                            {feature.children?.length > 0 && expandedFeatures.has(feature.id) && (
-                                                <div className="mt-3 ps-3 border-start border-2">
-                                                    {renderFeatureTree(feature.children)}
-                                                </div>
-                                            )}
-                                        </CardBody>
-                                    ) : null}
+                                        {feature.children?.length > 0 && expandedFeatures.has(feature.id) && (
+                                            <div className="mt-3 ps-3 border-start border-2">
+                                                {renderFeatureTree(feature.children)}
+                                            </div>
+                                        )}
+                                    </CardBody>
+                                ) : null}
                             </Card>
                         </div>
                     );

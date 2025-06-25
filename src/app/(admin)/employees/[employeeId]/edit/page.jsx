@@ -10,6 +10,7 @@ import { getEmployeeDetailById } from '@/helpers/employeeData';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { usePagePermissions } from '@/hooks/usePermissions';
 import PageAccessGuard from '@/components/PageAccessGuard';
+import BaseURL from '@/components/BaseURL';
 
 const EmployeeEditPage = () => {
     const params = useParams();
@@ -50,7 +51,7 @@ const EmployeeEditPage = () => {
     const [locations, setLocations] = useState([]);
 
     // API Configuration
-    const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || 'http://127.0.0.1:8000';
+    const API_BASE_URL = BaseURL;
     const API_TOKEN = localStorage.getItem('access_token') || '';
 
     // Fetch employee data and dropdown data on component mount

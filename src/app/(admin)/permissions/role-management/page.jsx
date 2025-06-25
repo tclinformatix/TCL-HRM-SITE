@@ -8,9 +8,10 @@ import {
     OverlayTrigger, Tooltip, Dropdown
 } from 'react-bootstrap';
 import { useState, useEffect, useCallback, useRef } from 'react';
+import BaseURL from '@/components/BaseURL';
 
 const RoleManagementPage = () => {
-    const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || 'http://127.0.0.1:8000';
+    const API_BASE_URL = BaseURL;
     const API_TOKEN = localStorage.getItem('access_token') || '';
 
     // Cache refs for API data

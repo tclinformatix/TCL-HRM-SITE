@@ -8,9 +8,10 @@ import {
     Table, OverlayTrigger, Tooltip, Dropdown
 } from 'react-bootstrap';
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
+import BaseURL from '@/components/BaseURL';
 
 const EmployeePermissionPage = () => {
-    const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || 'http://127.0.0.1:8000';
+    const API_BASE_URL = BaseURL;
     const API_TOKEN = localStorage.getItem('access_token') || '';
 
     // Cache refs for API data
@@ -483,7 +484,7 @@ const EmployeePermissionPage = () => {
 
         // Check if user has any of the actions for this permission's feature
         return permission.actions_detail?.some(action => {
-            return userPermissions.some(up => 
+            return userPermissions.some(up =>
                 up.permission_type === 'GRANT' &&
                 up.feature === permission.feature_name &&
                 up.action === action.name &&
@@ -542,14 +543,14 @@ const EmployeePermissionPage = () => {
 
         featurePermissions.forEach(permission => {
             permission.actions_detail?.forEach(action => {
-                const hasUserPermission = userPermissions.some(up => 
+                const hasUserPermission = userPermissions.some(up =>
                     up.feature === permission.feature_name &&
                     up.action === action.name &&
                     up.company_id.toString() === selectedCompany
                 );
-                
+
                 if (hasUserPermission) {
-                    const userPerm = userPermissions.find(up => 
+                    const userPerm = userPermissions.find(up =>
                         up.feature === permission.feature_name &&
                         up.action === action.name &&
                         up.company_id.toString() === selectedCompany
@@ -577,7 +578,7 @@ const EmployeePermissionPage = () => {
         return permissions
             .filter(permission => {
                 return permission.actions_detail?.some(action => {
-                    return userPermissions.some(up => 
+                    return userPermissions.some(up =>
                         up.permission_type === 'GRANT' &&
                         up.feature === permission.feature_name &&
                         up.action === action.name &&
@@ -737,7 +738,7 @@ const EmployeePermissionPage = () => {
         if (!shouldShowFeature(feature)) return null;
 
         const featurePermissions = getFeaturePermissions(feature.id);
-        
+
         if (featurePermissions.length === 0) return null;
 
         return (
@@ -762,7 +763,7 @@ const EmployeePermissionPage = () => {
                                 )}
                             </div>
                             {selectedEmployee && (
-                                <div 
+                                <div
                                     className="cursor-pointer"
                                     onClick={() => {
                                         if (isAssigned) {
@@ -774,8 +775,8 @@ const EmployeePermissionPage = () => {
                                     }}
                                     title={isAssigned ? "Click to remove" : (isSelected ? "Click to deselect" : "Click to select")}
                                 >
-                                    <IconifyIcon 
-                                        icon={isAssigned ? "mdi:check" : (isSelected ? "mdi:check" : "mdi:close")} 
+                                    <IconifyIcon
+                                        icon={isAssigned ? "mdi:check" : (isSelected ? "mdi:check" : "mdi:close")}
                                         className={`fs-20 ${isAssigned ? 'text-success' : (isSelected ? 'text-success' : 'text-danger')}`}
                                     />
                                 </div>
@@ -827,7 +828,7 @@ const EmployeePermissionPage = () => {
                                             <div>
                                                 <h5 className="mb-1 fw-semibold">{feature.description}</h5>
                                                 {feature.description && (
-                                                    <small className="text-muted">{}</small>
+                                                    <small className="text-muted">{ }</small>
                                                 )}
                                             </div>
                                         </div>
@@ -853,8 +854,8 @@ const EmployeePermissionPage = () => {
                                         </div>
                                     </div>
                                 </CardHeader>
-                                {(selectedEmployee && getFeaturePermissions(feature.id).length > 0) || 
-                                (feature.children?.length > 0 && expandedFeatures.has(feature.id)) ? (
+                                {(selectedEmployee && getFeaturePermissions(feature.id).length > 0) ||
+                                    (feature.children?.length > 0 && expandedFeatures.has(feature.id)) ? (
                                     <CardBody className="py-2">
                                         {selectedEmployee && renderFeaturePermissions(feature)}
 
@@ -889,15 +890,15 @@ const EmployeePermissionPage = () => {
     }, [getFilteredFeatures]);
 
     const assignedPermissionsCount = useMemo(() => {
-        return userPermissions.filter(up => 
-            up.permission_type === 'GRANT' && 
+        return userPermissions.filter(up =>
+            up.permission_type === 'GRANT' &&
             up.company_id.toString() === selectedCompany
         ).length;
     }, [userPermissions, selectedCompany]);
 
     const deniedPermissionsCount = useMemo(() => {
-        return userPermissions.filter(up => 
-            up.permission_type === 'DENY' && 
+        return userPermissions.filter(up =>
+            up.permission_type === 'DENY' &&
             up.company_id.toString() === selectedCompany
         ).length;
     }, [userPermissions, selectedCompany]);

@@ -7,6 +7,7 @@ import { Col, Row, Alert } from 'react-bootstrap';
 import { useState, useEffect, useMemo } from 'react';
 import { usePagePermissions } from '@/hooks/usePermissions';
 import PageAccessGuard from '@/components/PageAccessGuard';
+import BaseURL from '@/components/BaseURL';
 
 const EmployeeAddPage = () => {
   // ✅ PERMISSIONS: Hook for add-employee permissions
@@ -39,7 +40,7 @@ const EmployeeAddPage = () => {
   const [locations, setLocations] = useState([]);
 
   // API Configuration
-  const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || 'http://127.0.0.1:8000';
+  const API_BASE_URL = BaseURL;
   const API_TOKEN = localStorage.getItem('access_token') || '';
 
   // ✅ PERMISSIONS: Modified initial data loading with permission check
