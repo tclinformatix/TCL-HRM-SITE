@@ -50,6 +50,9 @@ const CompanyDepartmentManagementPage = () => {
     const [employeeSearchTerm, setEmployeeSearchTerm] = useState('');
     const [employeeStatusFilter, setEmployeeStatusFilter] = useState('Active');
     const [assignmentLoading, setAssignmentLoading] = useState(false);
+    const [employeesLoading, setEmployeesLoading] = useState(false);
+    const [alreadyAssignedEmployees, setAlreadyAssignedEmployees] = useState([]);
+    const [loadingDepartmentEmployees, setLoadingDepartmentEmployees] = useState(false);
 
     // Filtered locations based on selected company
     const [filteredLocations, setFilteredLocations] = useState([]);
@@ -62,7 +65,7 @@ const CompanyDepartmentManagementPage = () => {
         fetchCompanies();
         fetchLocations();
         fetchDepartmentTypes();
-        fetchEmployees();
+        // Removed fetchEmployees() - now loaded on demand
     }, []);
 
     // Filter locations when company changes
@@ -168,9 +171,10 @@ const CompanyDepartmentManagementPage = () => {
         }
     };
 
-    const fetchEmployees = async () => {
+    const fetchEmployeesForCompany = async (companyId) => {
         try {
-            const response = await fetch(`${API_BASE_URL}/api/employee/employees/fetch-all/`, {
+            setEmployeesLoading(true);
+            const response = await fetch(`${API_BASE_URL}/api/employee/employees/fetch-all/?company_id=${companyId}`, {
                 method: 'GET',
                 headers: {
                     'Content-Type': 'application/json',
@@ -183,12 +187,41 @@ const CompanyDepartmentManagementPage = () => {
                 setEmployees(data);
                 // Debug: Log employee data structure
                 if (data.length > 0) {
-                    console.log('Employee data structure:', data[0]);
-                    console.log('Total employees loaded:', data.length);
+                    console.log('Employee data structure for company:', data[0]);
+                    console.log('Total employees loaded for company:', data.length);
                 }
             }
         } catch (error) {
-            console.error('Error fetching employees:', error);
+            console.error('Error fetching employees for company:', error);
+            setEmployees([]); // Reset employees on error
+        } finally {
+            setEmployeesLoading(false);
+        }
+    };
+
+    const fetchDepartmentEmployees = async (departmentId) => {
+        try {
+            setLoadingDepartmentEmployees(true);
+            const response = await fetch(`${API_BASE_URL}/api/business_company/company-department/${departmentId}/get-department-employees/`, {
+                method: 'GET',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${API_TOKEN}`,
+                },
+            });
+
+            if (response.ok) {
+                const data = await response.json();
+                const assignedIds = data.employees.map(emp => emp.employee_id);
+                setAlreadyAssignedEmployees(assignedIds);
+                // Pre-select already assigned employees
+                setSelectedEmployees(prev => [...new Set([...prev, ...assignedIds])]);
+            }
+        } catch (error) {
+            console.error('Error fetching department employees:', error);
+            setAlreadyAssignedEmployees([]);
+        } finally {
+            setLoadingDepartmentEmployees(false);
         }
     };
 
@@ -293,8 +326,6 @@ const CompanyDepartmentManagementPage = () => {
         return response.json();
     };
 
-
-
     // Helper Functions
     const showAlert = (message, type) => {
         setAlert({ show: true, message, type });
@@ -323,7 +354,10 @@ const CompanyDepartmentManagementPage = () => {
         setEmployeeSearchTerm('');
         setEmployeeStatusFilter('Active');
         setAvailableDesignations([]);
-        setSelectedDepartment(null);
+        setEmployees([]);
+        setEmployeesLoading(false);
+        setAlreadyAssignedEmployees([]);
+        setLoadingDepartmentEmployees(false);
     };
 
     const validateForm = () => {
@@ -372,11 +406,27 @@ const CompanyDepartmentManagementPage = () => {
         setShowDeleteModal(true);
     };
 
-    const handleAssignClick = (department) => {
-        setSelectedDepartment(department);
+    const handleAssignClick = async (department) => {
+        // Reset form first (but don't clear selectedDepartment)
         resetAssignmentForm();
-        fetchAvailableDesignations(department.id);
+
+        // Then set the selected department
+        setSelectedDepartment(department);
+
+        // Show modal immediately
         setShowAssignModal(true);
+
+        // Fetch data in parallel
+        const promises = [
+            fetchAvailableDesignations(department.id),
+            fetchDepartmentEmployees(department.id)
+        ];
+
+        if (department.company) {
+            promises.push(fetchEmployeesForCompany(department.company));
+        }
+
+        await Promise.all(promises);
     };
 
     // Form Handlers
@@ -418,6 +468,11 @@ const CompanyDepartmentManagementPage = () => {
     };
 
     const handleEmployeeSelection = (employeeId) => {
+        // Prevent deselection of already assigned employees
+        if (alreadyAssignedEmployees.includes(employeeId)) {
+            return; // Don't allow deselection of already assigned employees
+        }
+
         setSelectedEmployees(prev => {
             if (prev.includes(employeeId)) {
                 return prev.filter(id => id !== employeeId);
@@ -428,13 +483,23 @@ const CompanyDepartmentManagementPage = () => {
     };
 
     const handleSelectAllEmployees = (filteredEmployeeList) => {
-        const allIds = filteredEmployeeList.map(emp => emp.employee_id || emp.id);
-        const allSelected = allIds.every(id => selectedEmployees.includes(id));
+        const allIds = filteredEmployeeList.map(emp => emp.employee_id); // Use actual field name
+        const selectableIds = allIds.filter(id => !alreadyAssignedEmployees.includes(id));
+        const alreadyAssignedInList = allIds.filter(id => alreadyAssignedEmployees.includes(id));
 
-        if (allSelected) {
-            setSelectedEmployees(prev => prev.filter(id => !allIds.includes(id)));
+        const allSelectableSelected = selectableIds.every(id => selectedEmployees.includes(id));
+
+        if (allSelectableSelected) {
+            // Deselect all selectable, keep already assigned
+            setSelectedEmployees(prev => [
+                ...prev.filter(id => !selectableIds.includes(id)),
+                ...alreadyAssignedInList
+            ]);
         } else {
-            setSelectedEmployees(prev => [...new Set([...prev, ...allIds])]);
+            // Select all selectable, keep already assigned
+            setSelectedEmployees(prev => [
+                ...new Set([...prev, ...selectableIds, ...alreadyAssignedInList])
+            ]);
         }
     };
 
@@ -488,15 +553,17 @@ const CompanyDepartmentManagementPage = () => {
     };
 
     const handleAssignSubmit = async () => {
-        if (selectedEmployees.length === 0) {
-            showAlert('Please select at least one employee', 'warning');
+        const newEmployeesToAssign = selectedEmployees.filter(id => !alreadyAssignedEmployees.includes(id));
+
+        if (newEmployeesToAssign.length === 0) {
+            showAlert('Please select at least one new employee to assign', 'warning');
             return;
         }
 
         setAssignmentLoading(true);
         try {
             const result = await assignEmployeesToDepartment(
-                selectedEmployees,
+                newEmployeesToAssign,
                 selectedDepartment.id,
                 selectedDesignation || null,
                 selectedDepartment.company || null
@@ -508,7 +575,7 @@ const CompanyDepartmentManagementPage = () => {
             if (result.summary) {
                 const { successfully_assigned, total_requested } = result.summary;
                 if (successfully_assigned === total_requested) {
-                    showAlert(`Successfully assigned ${successfully_assigned} employees to ${selectedDepartment.name}`, 'success');
+                    showAlert(`Successfully assigned ${successfully_assigned} new employees to ${selectedDepartment.name}`, 'success');
                 } else {
                     showAlert(`Partially successful: ${successfully_assigned} of ${total_requested} employees assigned`, 'warning');
                 }
@@ -548,103 +615,67 @@ const CompanyDepartmentManagementPage = () => {
 
     // Filter employees for assignment
     const filteredEmployeesForAssignment = useMemo(() => {
-        if (!selectedDepartment) return [];
+        if (!selectedDepartment) {
+            console.log('No selected department');
+            return [];
+        }
 
         console.log('Filtering employees...', {
             totalEmployees: employees.length,
             searchTerm: employeeSearchTerm,
             statusFilter: employeeStatusFilter,
-            selectedDepartment: selectedDepartment
+            selectedDepartment: selectedDepartment,
+            departmentCompany: selectedDepartment.company
         });
 
+        // If no employees loaded yet, return empty
+        if (employees.length === 0) {
+            console.log('No employees loaded yet');
+            return [];
+        }
+
         const filtered = employees.filter(employee => {
-            // Handle multiple possible field name variations
-            const firstName = (
-                employee.employee_first_name ||
-                employee.first_name ||
-                employee.firstName ||
-                ''
-            ).toString().toLowerCase();
-
-            const lastName = (
-                employee.employee_last_name ||
-                employee.last_name ||
-                employee.lastName ||
-                ''
-            ).toString().toLowerCase();
-
-            const employeeId = (
-                employee.employee_id ||
-                employee.id ||
-                employee.emp_id ||
-                ''
-            ).toString().toLowerCase();
-
+            // Search logic
+            const firstName = (employee.employee_first_name || '').toString().toLowerCase();
+            const lastName = (employee.employee_last_name || '').toString().toLowerCase();
+            const employeeId = (employee.employee_id || '').toString().toLowerCase();
             const fullName = `${firstName} ${lastName}`.toLowerCase().trim();
             const searchTerm = employeeSearchTerm.toLowerCase().trim();
 
-            // Search logic - more flexible
             const matchesSearch = searchTerm === '' ||
                 fullName.includes(searchTerm) ||
                 firstName.includes(searchTerm) ||
                 lastName.includes(searchTerm) ||
                 employeeId.includes(searchTerm);
 
-            // Status filtering - handle multiple variations
-            const employeeStatus = (
-                employee.employee_status ||
-                employee.status ||
-                employee.emp_status ||
-                'Active'
-            ).toString();
-
+            // Status filtering
+            const employeeStatus = employee.employee_status || 'Active';
             const matchesStatus = employeeStatusFilter === 'All' ||
-                employeeStatus === employeeStatusFilter ||
-                (employeeStatusFilter === 'Active' && !employeeStatus) || // Default to Active if no status
-                employeeStatus.toLowerCase() === employeeStatusFilter.toLowerCase();
+                employeeStatus === employeeStatusFilter;
 
-            // Company filtering - more flexible, temporarily relaxed
-            const employeeCompany = employee.employee_company ||
-                employee.employee_company_id ||
-                employee.company ||
-                employee.company_id ||
-                employee.companyId;
+            // Company filtering
+            const employeeCompany = employee.employee_company; // Company ID (number)
+            const departmentCompany = selectedDepartment.company; // Company ID (number)
 
-            const departmentCompany = selectedDepartment.company ||
-                selectedDepartment.company_id ||
-                selectedDepartment.companyId;
+            const matchesCompany = employeeCompany === departmentCompany;
 
-            // Relax company matching for debugging - if no clear company info, include the employee
-            const matchesCompany = !departmentCompany ||
-                !employeeCompany ||
-                employeeCompany == departmentCompany ||
-                employeeCompany === departmentCompany;
+            console.log(`Employee ${employeeId}:`, {
+                employeeCompany,
+                departmentCompany,
+                matchesCompany,
+                matchesSearch,
+                matchesStatus,
+                finalResult: matchesSearch && matchesStatus && matchesCompany
+            });
 
-            const result = matchesSearch && matchesStatus && matchesCompany;
-
-            // Debug logging for first few employees when searching
-            if (searchTerm && filtered.length < 5) {
-                console.log('Employee filter debug:', {
-                    employee: `${firstName} ${lastName} (${employeeId})`,
-                    searchTerm,
-                    matchesSearch,
-                    matchesStatus,
-                    matchesCompany,
-                    result,
-                    employeeStatus,
-                    employeeCompany,
-                    departmentCompany,
-                    fullEmployeeObject: employee
-                });
-            }
-
-            return result;
+            return matchesSearch && matchesStatus && matchesCompany;
         });
 
-        console.log('Filtered employees result:', {
+        console.log('Final filtered result:', {
             filteredCount: filtered.length,
-            searchTerm: employeeSearchTerm,
-            sampleEmployee: filtered[0] || 'No employees found'
+            totalEmployees: employees.length,
+            firstEmployee: employees[0],
+            selectedDepartment: selectedDepartment
         });
 
         return filtered;
@@ -1003,7 +1034,10 @@ const CompanyDepartmentManagementPage = () => {
             </Row>
 
             {/* Employee Assignment Modal */}
-            <Modal show={showAssignModal} onHide={() => setShowAssignModal(false)} size="xl" centered>
+            <Modal show={showAssignModal} onHide={() => {
+                setShowAssignModal(false);
+                setSelectedDepartment(null); // Clear it here instead
+            }} size="xl" centered>
                 <Modal.Header closeButton>
                     <Modal.Title>
                         <IconifyIcon icon="solar:users-group-two-rounded-broken" className="me-2" />
@@ -1013,7 +1047,7 @@ const CompanyDepartmentManagementPage = () => {
                 <Modal.Body style={{ maxHeight: '70vh', overflowY: 'auto' }}>
                     {/* Employee Search and Filters */}
                     <Row className="mb-3">
-                        <Col md={4}>
+                        <Col md={6}>
                             <InputGroup>
                                 <InputGroup.Text>
                                     <IconifyIcon icon="solar:magnifer-broken" />
@@ -1026,7 +1060,7 @@ const CompanyDepartmentManagementPage = () => {
                                 />
                             </InputGroup>
                         </Col>
-                        <Col md={3}>
+                        <Col md={6}>
                             <Form.Select
                                 value={employeeStatusFilter}
                                 onChange={(e) => setEmployeeStatusFilter(e.target.value)}
@@ -1036,7 +1070,7 @@ const CompanyDepartmentManagementPage = () => {
                                 <option value="All">All Employees</option>
                             </Form.Select>
                         </Col>
-                        <Col md={3}>
+                        {/* <Col md={3}>
                             <Form.Select
                                 value={selectedDesignation}
                                 onChange={(e) => setSelectedDesignation(e.target.value)}
@@ -1049,12 +1083,12 @@ const CompanyDepartmentManagementPage = () => {
                                     </option>
                                 ))}
                             </Form.Select>
-                        </Col>
-                        <Col md={2}>
+                        </Col> */}
+                        {/* <Col md={2}>
                             <div className="text-muted small">
-                                {selectedEmployees.length} selected
+                                {selectedEmployees.filter(id => !alreadyAssignedEmployees.includes(id)).length} new selected
                             </div>
-                        </Col>
+                        </Col> */}
                     </Row>
 
                     {/* Select All Checkbox */}
@@ -1063,64 +1097,99 @@ const CompanyDepartmentManagementPage = () => {
                             <Form.Check
                                 type="checkbox"
                                 id="select-all-employees"
-                                label={`Select All (${filteredEmployeesForAssignment.length} employees)`}
-                                checked={filteredEmployeesForAssignment.every(emp => selectedEmployees.includes(emp.employee_id || emp.id))}
+                                label={`Select All Available (${filteredEmployeesForAssignment.filter(emp => !alreadyAssignedEmployees.includes(emp.employee_id)).length} selectable, ${alreadyAssignedEmployees.length} already assigned)`}
+                                checked={
+                                    filteredEmployeesForAssignment
+                                        .filter(emp => !alreadyAssignedEmployees.includes(emp.employee_id))
+                                        .every(emp => selectedEmployees.includes(emp.employee_id))
+                                }
                                 onChange={() => handleSelectAllEmployees(filteredEmployeesForAssignment)}
                             />
                         </div>
                     )}
 
                     {/* Employees List */}
-                    {filteredEmployeesForAssignment.length === 0 ? (
+                    {(employeesLoading || loadingDepartmentEmployees) ? (
+                        <div className="text-center py-4">
+                            <div className="spinner-border text-primary" role="status">
+                                <span className="visually-hidden">Loading...</span>
+                            </div>
+                            <p className="text-muted mt-2">
+                                {loadingDepartmentEmployees
+                                    ? `Loading current department employees...`
+                                    : `Loading employees for ${selectedDepartment?.company_name || 'company'}...`
+                                }
+                            </p>
+                        </div>
+                    ) : filteredEmployeesForAssignment.length === 0 ? (
                         <div className="text-center py-4">
                             <IconifyIcon icon="solar:users-group-rounded-broken" className="fs-48 text-muted mb-3" />
                             <h5 className="text-muted">No Employees Found</h5>
                             <p className="text-muted">
                                 {employeeSearchTerm || employeeStatusFilter !== 'Active'
                                     ? "Try adjusting your search or filter criteria"
-                                    : "No employees available for assignment"
+                                    : `No employees available in ${selectedDepartment?.company_name || 'this company'}`
                                 }
                             </p>
                         </div>
                     ) : (
                         <div className="row">
                             {filteredEmployeesForAssignment.map((employee) => {
-                                // Handle multiple possible field name variations
-                                const firstName = employee.employee_first_name || employee.first_name || employee.firstName || '';
-                                const lastName = employee.employee_last_name || employee.last_name || employee.lastName || '';
-                                const employeeId = employee.employee_id || employee.id || employee.emp_id || '';
-                                const status = employee.employee_status || employee.status || employee.emp_status || 'Active';
-                                const designationName = employee.employee_designation_name ||
-                                    employee.designation_name ||
-                                    employee.designation ||
-                                    (employee.employee_designation && employee.employee_designation.title) || '';
-                                const departmentName = employee.employee_department_name ||
-                                    employee.department_name ||
-                                    employee.department ||
-                                    (employee.employee_department && employee.employee_department.name) || '';
-                                const companyName = employee.employee_company_name ||
-                                    employee.company_name ||
-                                    employee.company ||
-                                    (employee.employee_company && employee.employee_company.name) || '';
+                                const firstName = employee.employee_first_name || '';
+                                const lastName = employee.employee_last_name || '';
+                                const employeeId = employee.employee_id || '';
+                                const status = employee.employee_status || 'Active';
+                                const designationName = employee.employee_designation_name || '';
+                                const departmentName = employee.employee_department_name || '';
+                                const companyName = employee.employee_company_name || '';
+
+                                const isAlreadyAssigned = alreadyAssignedEmployees.includes(employeeId);
+                                const isSelected = selectedEmployees.includes(employeeId);
 
                                 return (
                                     <div key={employeeId} className="col-md-6 col-lg-4 mb-3">
-                                        <div className={`card h-100 ${selectedEmployees.includes(employeeId) ? 'border-primary bg-primary bg-opacity-10' : ''}`}>
+                                        <div
+                                            className={`card h-100 ${isSelected ? 'border-primary bg-primary bg-opacity-10' : ''} ${isAlreadyAssigned ? 'border-success' : ''} ${!isAlreadyAssigned ? 'cursor-pointer' : ''}`}
+                                            onClick={() => handleEmployeeSelection(employeeId)}
+                                            style={{
+                                                cursor: isAlreadyAssigned ? 'not-allowed' : 'pointer',
+                                                transition: 'all 0.2s ease'
+                                            }}
+                                            onMouseEnter={(e) => {
+                                                if (!isAlreadyAssigned) {
+                                                    e.target.style.transform = 'translateY(-2px)';
+                                                    e.target.style.boxShadow = '0 4px 12px rgba(0,0,0,0.15)';
+                                                }
+                                            }}
+                                            onMouseLeave={(e) => {
+                                                if (!isAlreadyAssigned) {
+                                                    e.target.style.transform = 'translateY(0)';
+                                                    e.target.style.boxShadow = '';
+                                                }
+                                            }}
+                                        >
                                             <div className="card-body">
                                                 <div className="d-flex align-items-start gap-3">
                                                     <Form.Check
                                                         type="checkbox"
                                                         id={`employee-${employeeId}`}
-                                                        checked={selectedEmployees.includes(employeeId)}
-                                                        onChange={() => handleEmployeeSelection(employeeId)}
+                                                        checked={isSelected}
+                                                        onChange={() => { }} // Empty onChange since div handles the click
                                                         className="mt-1"
+                                                        disabled={isAlreadyAssigned}
+                                                        style={{ pointerEvents: 'none' }} // Prevent checkbox from intercepting clicks
                                                     />
                                                     <div className="avatar-sm bg-primary bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center flex-shrink-0">
                                                         <IconifyIcon icon="solar:user-broken" className="text-primary fs-18" />
                                                     </div>
                                                     <div className="flex-grow-1">
-                                                        <h6 className="mb-1">
+                                                        <h6 className="mb-1 d-flex align-items-center gap-2">
                                                             {firstName} {lastName}
+                                                            {isAlreadyAssigned && (
+                                                                <Badge bg="success" className="fs-11">
+                                                                    Already in Dept
+                                                                </Badge>
+                                                            )}
                                                         </h6>
                                                         <p className="text-muted mb-1 fs-12">ID: {employeeId}</p>
                                                         <div className="d-flex align-items-center gap-2 mb-2">
@@ -1163,7 +1232,7 @@ const CompanyDepartmentManagementPage = () => {
                     <Button
                         variant="primary"
                         onClick={handleAssignSubmit}
-                        disabled={assignmentLoading || selectedEmployees.length === 0}
+                        disabled={assignmentLoading || selectedEmployees.filter(id => !alreadyAssignedEmployees.includes(id)).length === 0}
                     >
                         {assignmentLoading ? (
                             <>
@@ -1175,7 +1244,7 @@ const CompanyDepartmentManagementPage = () => {
                         ) : (
                             <>
                                 <IconifyIcon icon="solar:check-circle-broken" className="me-1" />
-                                Assign {selectedEmployees.length} Employee{selectedEmployees.length !== 1 ? 's' : ''}
+                                Assign {selectedEmployees.filter(id => !alreadyAssignedEmployees.includes(id)).length} New Employee{selectedEmployees.filter(id => !alreadyAssignedEmployees.includes(id)).length !== 1 ? 's' : ''}
                                 {selectedDesignation && ' with Designation'}
                             </>
                         )}
@@ -1688,6 +1757,24 @@ const CompanyDepartmentManagementPage = () => {
                     </Button>
                 </Modal.Footer>
             </Modal>
+            <style jsx>{`
+
+.employee-card-selectable {
+    transition: all 0.2s ease;
+    cursor: pointer;
+}
+
+.employee-card-selectable:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+}
+
+.employee-card-disabled {
+    cursor: not-allowed;
+    opacity: 0.7;
+}
+
+            `}</style>
         </>
     );
 };

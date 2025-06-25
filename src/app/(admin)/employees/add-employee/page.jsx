@@ -4,9 +4,28 @@ import PageTitle from '@/components/PageTitle';
 import EmployeeAddCard from './components/EmployeeAddCard';
 import AddEmployee from './components/AddEmployee';
 import { Col, Row, Alert } from 'react-bootstrap';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
+import { usePagePermissions } from '@/hooks/usePermissions';
+import PageAccessGuard from '@/components/PageAccessGuard';
 
 const EmployeeAddPage = () => {
+  // ✅ PERMISSIONS: Hook for add-employee permissions
+  const {
+    permissions,
+    loading: permissionsLoading,
+    hasPermission,
+    hasAnyPermission,
+    isSuperUser
+  } = usePagePermissions('add-employee', ['view', 'create']);
+
+  // ✅ PERMISSIONS: UI permissions object
+  const uiPermissions = useMemo(() => ({
+    canView: hasPermission('view'),
+    canCreate: hasPermission('create'),
+    isReadOnly: hasPermission('view') && !hasPermission('create'),
+    isSuperUser: isSuperUser
+  }), [permissions, isSuperUser]);
+
   const [formData, setFormData] = useState({});
   const [photoPreview, setPhotoPreview] = useState('');
   const [completedTabs, setCompletedTabs] = useState({});
@@ -23,10 +42,16 @@ const EmployeeAddPage = () => {
   const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || 'http://127.0.0.1:8000';
   const API_TOKEN = localStorage.getItem('access_token') || '';
 
-  // Fetch dropdown data on component mount
+  // ✅ PERMISSIONS: Modified initial data loading with permission check
   useEffect(() => {
-    fetchDropdownData();
-  }, []);
+    if (!permissionsLoading && uiPermissions.canView) {
+      console.log('✅ User has view permission, loading form data...');
+      fetchDropdownData();
+    } else if (!permissionsLoading && !uiPermissions.canView) {
+      console.log('❌ User does not have view permission, skipping data load');
+      setIsLoading(false);
+    }
+  }, [permissionsLoading, uiPermissions.canView]);
 
   const fetchDropdownData = async () => {
     try {
@@ -99,95 +124,132 @@ const EmployeeAddPage = () => {
     fetchDropdownData();
   };
 
-  return (
-    <>
-      <PageTitle title="Add Employee" subName="Employee Management" />
-
-      {/* Loading State */}
-      {isLoading && (
+  // ✅ PERMISSIONS: Permission loading check
+  if (permissionsLoading) {
+    return (
+      <>
+        <PageTitle title="Add Employee" subName="Employee Management" />
         <Row>
           <Col lg={12}>
             <Alert variant="info" className="d-flex align-items-center">
               <div className="spinner-border spinner-border-sm me-2" role="status" />
-              Loading form data...
+              Checking permissions...
             </Alert>
           </Col>
         </Row>
-      )}
+      </>
+    );
+  }
 
-      {/* Error State */}
-      {error && !isLoading && (
-        <Row>
-          <Col lg={12}>
-            <Alert variant="danger" className="d-flex justify-content-between align-items-center">
-              <div>
-                <strong>Error:</strong> {error}
-              </div>
-              <button
-                className="btn btn-outline-danger btn-sm"
-                onClick={handleRetry}
-              >
-                Retry
-              </button>
-            </Alert>
-          </Col>
-        </Row>
-      )}
+  return (
+    // ✅ PERMISSIONS: PageAccessGuard wrapper
+    <PageAccessGuard featureName="add-employee" requiredAction="view">
+      <>
+        <PageTitle title="Add Employee" subName="Employee Management" />
 
-      {/* Main Content - Only show when not loading and no error */}
-      {!isLoading && !error && (
-        <Row>
-          {/* <EmployeeAddCard
-            formData={formData}
-            photoPreview={photoPreview}
-            completedTabs={completedTabs}
-            companies={companies}
-            departments={departments}
-            designations={designations}
-            locations={locations} // Now properly passed
-          /> */}
-          <Col xl={12} lg={12}>
-            <AddEmployee
-              setFormData={setFormData}
-              setPhotoPreview={setPhotoPreview}
-              setCompletedTabs={setCompletedTabs}
+        {/* ✅ PERMISSIONS: Read-only access alert */}
+        {uiPermissions.isReadOnly && (
+          <Row>
+            <Col lg={12}>
+              <Alert variant="warning" className="d-flex align-items-center">
+                <i className="fas fa-eye me-2"></i>
+                You can view the employee form but cannot create new employees.
+              </Alert>
+            </Col>
+          </Row>
+        )}
+
+        {/* Loading State */}
+        {isLoading && (
+          <Row>
+            <Col lg={12}>
+              <Alert variant="info" className="d-flex align-items-center">
+                <div className="spinner-border spinner-border-sm me-2" role="status" />
+                Loading form data...
+              </Alert>
+            </Col>
+          </Row>
+        )}
+
+        {/* Error State */}
+        {error && !isLoading && (
+          <Row>
+            <Col lg={12}>
+              <Alert variant="danger" className="d-flex justify-content-between align-items-center">
+                <div>
+                  <strong>Error:</strong> {error}
+                </div>
+                <button
+                  className="btn btn-outline-danger btn-sm"
+                  onClick={handleRetry}
+                >
+                  Retry
+                </button>
+              </Alert>
+            </Col>
+          </Row>
+        )}
+
+        {/* Main Content - Only show when not loading and no error */}
+        {!isLoading && !error && (
+          <Row>
+            {/* <EmployeeAddCard
+              formData={formData}
+              photoPreview={photoPreview}
+              completedTabs={completedTabs}
               companies={companies}
               departments={departments}
               designations={designations}
               locations={locations}
-            />
-          </Col>
-        </Row>
-      )}
+            /> */}
+            <Col xl={12} lg={12}>
+              <AddEmployee
+                setFormData={setFormData}
+                setPhotoPreview={setPhotoPreview}
+                setCompletedTabs={setCompletedTabs}
+                companies={companies}
+                departments={departments}
+                designations={designations}
+                locations={locations}
+                // ✅ PERMISSIONS: Pass permissions to child component
+                uiPermissions={uiPermissions}
+              />
+            </Col>
+          </Row>
+        )}
 
-      {/* Fallback Content - Show basic form even if dropdown data fails */}
-      {!isLoading && error && (
-        <Row>
-          <Col xl={3} lg={12}>
-            <div className="card">
-              <div className="card-body text-center">
-                <div className="avatar-xl bg-light rounded-circle mx-auto mb-3 d-flex align-items-center justify-content-center">
-                  <i className="fas fa-user text-muted" style={{ fontSize: '2rem' }}></i>
+        {/* Fallback Content - Show basic form even if dropdown data fails */}
+        {!isLoading && error && (
+          <Row>
+            <Col xl={3} lg={12}>
+              <div className="card">
+                <div className="card-body text-center">
+                  <div className="avatar-xl bg-light rounded-circle mx-auto mb-3 d-flex align-items-center justify-content-center">
+                    <i className="fas fa-user text-muted" style={{ fontSize: '2rem' }}></i>
+                  </div>
+                  <h5>New Employee</h5>
+                  <p className="text-muted">Form data loading failed</p>
+                  {uiPermissions.isReadOnly && (
+                    <small className="text-warning">Read-only access</small>
+                  )}
                 </div>
-                <h5>New Employee</h5>
-                <p className="text-muted">Form data loading failed</p>
               </div>
-            </div>
-          </Col>
-          <Col xl={9} lg={12}>
-            <div className="card">
-              <div className="card-body">
-                <h4>Employee Form Unavailable</h4>
-                <p>There was an error loading the employee form. Please check your connection and try again.</p>
-                <button className="btn btn-primary" onClick={handleRetry}>
-                  Retry Loading Form
-                </button>
+            </Col>
+            <Col xl={9} lg={12}>
+              <div className="card">
+                <div className="card-body">
+                  <h4>Employee Form Unavailable</h4>
+                  <p>There was an error loading the employee form. Please check your connection and try again.</p>
+                  <button className="btn btn-primary" onClick={handleRetry}>
+                    Retry Loading Form
+                  </button>
+                </div>
               </div>
-            </div>
-          </Col>
-        </Row>
-      )}
-    </>
+            </Col>
+          </Row>
+        )}
+      </>
+    </PageAccessGuard>
   );
 };
 

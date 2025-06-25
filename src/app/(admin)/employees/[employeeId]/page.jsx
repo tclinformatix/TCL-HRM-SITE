@@ -8,14 +8,34 @@ import EmployeeInformationTabs from './components/EmployeeInformationTabs';
 import EmployeeWorkSchedule from './components/EmployeeWorkSchedule';
 import EmployeeDocuments from './components/EmployeeDocuments';
 import { Card, CardBody, Col, Row, Alert, Button } from 'react-bootstrap';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
+import { usePagePermissions } from '@/hooks/usePermissions';
+import PageAccessGuard from '@/components/PageAccessGuard';
 
 const EmployeeDetailsPage = () => {
     const params = useParams();
     const router = useRouter();
     const employeeId = params.employeeId;
+
+    // ✅ PERMISSIONS: Hook for employee-management permissions
+    const {
+        permissions,
+        loading: permissionsLoading,
+        hasPermission,
+        hasAnyPermission,
+        isSuperUser
+    } = usePagePermissions('employee-management', ['view', 'update', 'delete']);
+
+    // ✅ PERMISSIONS: UI permissions object
+    const uiPermissions = useMemo(() => ({
+        canView: hasPermission('view'),
+        canUpdate: hasPermission('update'),
+        canDelete: hasPermission('delete'),
+        isReadOnly: hasPermission('view') && !hasPermission('update') && !hasPermission('delete'),
+        isSuperUser: isSuperUser
+    }), [permissions, isSuperUser]);
 
     // Main state
     const [employeeData, setEmployeeData] = useState(null);
@@ -48,10 +68,14 @@ const EmployeeDetailsPage = () => {
     const API_TOKEN = localStorage.getItem('access_token') || '';
 
     useEffect(() => {
-        if (employeeId) {
+        // ✅ PERMISSIONS: Only fetch data if user has view permission
+        if (employeeId && !permissionsLoading && uiPermissions.canView) {
             fetchEmployeeDetails();
+        } else if (!permissionsLoading && !uiPermissions.canView) {
+            setLoading(false);
+            setError('You do not have permission to view employee details');
         }
-    }, [employeeId]);
+    }, [employeeId, permissionsLoading, uiPermissions.canView]);
 
     const fetchEmployeeDetails = async () => {
         try {
@@ -155,7 +179,13 @@ const EmployeeDetailsPage = () => {
         fetchEmployeeDetails();
     };
 
+    // ✅ PERMISSIONS: Handle edit employee with permission check
     const handleEditEmployee = () => {
+        if (!uiPermissions.canUpdate) {
+            setError('You do not have permission to edit employees');
+            setTimeout(() => setError(''), 3000);
+            return;
+        }
         router.push(`/employees/${employeeId}/edit`);
     };
 
@@ -178,6 +208,27 @@ const EmployeeDetailsPage = () => {
                 .map(([key]) => key.replace('_', ' ').replace(/\b\w/g, l => l.toUpperCase()))
         };
     };
+
+    // ✅ PERMISSIONS: Permission loading check
+    if (permissionsLoading) {
+        return (
+            <>
+                <PageTitle subName="Employee Management" title="Employee Details" />
+                <Row>
+                    <Col xl={12}>
+                        <Card>
+                            <CardBody className="text-center py-5">
+                                <Alert variant="info" className="d-flex align-items-center justify-content-center">
+                                    <div className="spinner-border spinner-border-sm me-2" role="status" />
+                                    Checking permissions...
+                                </Alert>
+                            </CardBody>
+                        </Card>
+                    </Col>
+                </Row>
+            </>
+        );
+    }
 
     if (loading) {
         return (
@@ -203,156 +254,235 @@ const EmployeeDetailsPage = () => {
 
     if (error) {
         return (
-            <>
-                <PageTitle subName="Employee Management" title="Employee Details" />
-                <Row>
-                    <Col xl={12}>
-                        <Card>
-                            <CardBody className="text-center py-5">
-                                <IconifyIcon icon="solar:danger-circle-broken" className="fs-48 text-danger mb-3" />
-                                <h5 className="text-danger">Error Loading Employee</h5>
-                                <p className="text-muted mb-3">{error}</p>
-                                <div className="d-flex gap-2 justify-content-center">
-                                    <Button variant="primary" onClick={handleRetry}>
-                                        <IconifyIcon icon="solar:refresh-broken" className="me-1" />
-                                        Try Again
-                                    </Button>
-                                    <Button variant="outline-secondary" onClick={handleBackToList}>
-                                        <IconifyIcon icon="solar:arrow-left-broken" className="me-1" />
-                                        Back to List
-                                    </Button>
-                                </div>
-                            </CardBody>
-                        </Card>
-                    </Col>
-                </Row>
-            </>
+            // ✅ PERMISSIONS: Still wrap with PageAccessGuard for consistent behavior
+            <PageAccessGuard featureName="employee-management" requiredAction="view">
+                <>
+                    <PageTitle subName="Employee Management" title="Employee Details" />
+                    <Row>
+                        <Col xl={12}>
+                            <Card>
+                                <CardBody className="text-center py-5">
+                                    <IconifyIcon icon="solar:danger-circle-broken" className="fs-48 text-danger mb-3" />
+                                    <h5 className="text-danger">Error Loading Employee</h5>
+                                    <p className="text-muted mb-3">{error}</p>
+                                    <div className="d-flex gap-2 justify-content-center">
+                                        {uiPermissions.canView && (
+                                            <Button variant="primary" onClick={handleRetry}>
+                                                <IconifyIcon icon="solar:refresh-broken" className="me-1" />
+                                                Try Again
+                                            </Button>
+                                        )}
+                                        <Button variant="outline-secondary" onClick={handleBackToList}>
+                                            <IconifyIcon icon="solar:arrow-left-broken" className="me-1" />
+                                            Back to List
+                                        </Button>
+                                    </div>
+                                </CardBody>
+                            </Card>
+                        </Col>
+                    </Row>
+                </>
+            </PageAccessGuard>
         );
     }
 
     if (!employeeData) {
         return (
-            <>
-                <PageTitle subName="Employee Management" title="Employee Details" />
-                <Row>
-                    <Col xl={12}>
-                        <Card>
-                            <CardBody className="text-center py-5">
-                                <IconifyIcon icon="solar:user-broken" className="fs-48 text-muted mb-3" />
-                                <h5 className="text-muted">Employee Not Found</h5>
-                                <p className="text-muted mb-3">The employee with ID "{employeeId}" could not be found.</p>
-                                <Button variant="outline-secondary" onClick={handleBackToList}>
-                                    <IconifyIcon icon="solar:arrow-left-broken" className="me-1" />
-                                    Back to List
-                                </Button>
-                            </CardBody>
-                        </Card>
-                    </Col>
-                </Row>
-            </>
+            <PageAccessGuard featureName="employee-management" requiredAction="view">
+                <>
+                    <PageTitle subName="Employee Management" title="Employee Details" />
+                    <Row>
+                        <Col xl={12}>
+                            <Card>
+                                <CardBody className="text-center py-5">
+                                    <IconifyIcon icon="solar:user-broken" className="fs-48 text-muted mb-3" />
+                                    <h5 className="text-muted">Employee Not Found</h5>
+                                    <p className="text-muted mb-3">The employee with ID "{employeeId}" could not be found.</p>
+                                    <Button variant="outline-secondary" onClick={handleBackToList}>
+                                        <IconifyIcon icon="solar:arrow-left-broken" className="me-1" />
+                                        Back to List
+                                    </Button>
+                                </CardBody>
+                            </Card>
+                        </Col>
+                    </Row>
+                </>
+            </PageAccessGuard>
         );
     }
 
     const completionStats = calculateCompletionStats();
 
     return (
-        <>
-            <PageTitle subName="Employee Management" title="Employee Details" />
+        // ✅ PERMISSIONS: PageAccessGuard wrapper
+        <PageAccessGuard featureName="employee-management" requiredAction="view">
+            <>
+                <PageTitle subName="Employee Management" title="Employee Details" />
 
-            {/* Data Completion Alert */}
-            {completionStats.completionPercentage < 100 && (
-                <Row>
-                    <Col xl={12}>
-                        <Alert variant="warning" className="d-flex justify-content-between align-items-center">
-                            <div>
+                {/* ✅ PERMISSIONS: Read-only access alert */}
+                {uiPermissions.isReadOnly && (
+                    <Row>
+                        <Col xl={12}>
+                            <Alert variant="warning" className="d-flex align-items-center">
+                                <IconifyIcon icon="solar:eye-broken" className="me-2" />
+                                You have read-only access to this employee's data. You cannot edit or delete this employee.
+                            </Alert>
+                        </Col>
+                    </Row>
+                )}
+
+                {/* ✅ PERMISSIONS: Limited permissions alert */}
+                {!uiPermissions.isReadOnly && (!uiPermissions.canUpdate || !uiPermissions.canDelete) && (
+                    <Row>
+                        <Col xl={12}>
+                            <Alert variant="info" className="d-flex align-items-center">
                                 <IconifyIcon icon="solar:info-circle-broken" className="me-2" />
-                                <strong>Profile Incomplete:</strong> This employee's profile is {completionStats.completionPercentage}% complete.
-                                {completionStats.missingSections.length > 0 && (
-                                    <span> Missing: {completionStats.missingSections.join(', ')}</span>
+                                Limited permissions:
+                                {!uiPermissions.canUpdate && <span className="ms-1">Cannot edit this employee.</span>}
+                                {!uiPermissions.canDelete && <span className="ms-1">Cannot delete this employee.</span>}
+                            </Alert>
+                        </Col>
+                    </Row>
+                )}
+
+                {/* Data Completion Alert - Enhanced with permission context */}
+                {completionStats.completionPercentage < 100 && (
+                    <Row>
+                        <Col xl={12}>
+                            <Alert variant="warning" className="d-flex justify-content-between align-items-center">
+                                <div>
+                                    <IconifyIcon icon="solar:info-circle-broken" className="me-2" />
+                                    <strong>Profile Incomplete:</strong> This employee's profile is {completionStats.completionPercentage}% complete.
+                                    {completionStats.missingSections.length > 0 && (
+                                        <span> Missing: {completionStats.missingSections.join(', ')}</span>
+                                    )}
+                                </div>
+                                {/* ✅ PERMISSIONS: Complete Profile button with permission check */}
+                                {uiPermissions.canUpdate ? (
+                                    <Button variant="outline-warning" size="sm" onClick={handleEditEmployee}>
+                                        <IconifyIcon icon="solar:pen-2-broken" className="me-1" />
+                                        Complete Profile
+                                    </Button>
+                                ) : (
+                                    <Button variant="outline-secondary" size="sm" disabled title="No permission to edit">
+                                        <IconifyIcon icon="solar:pen-2-broken" className="me-1" />
+                                        Complete Profile
+                                    </Button>
                                 )}
-                            </div>
-                            <Button variant="outline-warning" size="sm" onClick={handleEditEmployee}>
-                                <IconifyIcon icon="solar:pen-2-broken" className="me-1" />
-                                Complete Profile
-                            </Button>
-                        </Alert>
+                            </Alert>
+                        </Col>
+                    </Row>
+                )}
+
+                <Row>
+                    <Col xl={8} lg={12}>
+                        {/* Employee Profile Section with lookup data - Pass permissions */}
+                        <EmployeeProfileCard
+                            employee={employeeData}
+                            companies={companies}
+                            departments={departments}
+                            designations={designations}
+                            locations={locations}
+                            uiPermissions={uiPermissions}
+                        />
+
+                        {/* Stats Cards */}
+                        <EmployeeStatsCards employee={employeeData} />
+
+                        {/* Detailed Information Tabs */}
+                        <EmployeeInformationTabs employee={employeeData} />
+                    </Col>
+
+                    <Col xl={4} lg={12}>
+                        {/* Work Schedule Widget - Only show if we have data or if it's expected */}
+                        <EmployeeWorkSchedule
+                            employeeId={employeeId}
+                            scheduleData={workScheduleData}
+                            hasSchedule={dataAvailability.work_schedule}
+                        />
+
+                        {/* Documents */}
+                        <EmployeeDocuments employee={employeeData} />
+
+                        {/* Data Summary Card - Enhanced with permissions */}
+                        <Card>
+                            <CardBody>
+                                <h5 className="mb-3">
+                                    <IconifyIcon icon="solar:database-broken" className="me-2" />
+                                    Data Summary
+                                </h5>
+
+                                <div className="d-flex justify-content-between align-items-center mb-3">
+                                    <span>Total Profile Completion</span>
+                                    <span className="badge bg-primary">{completionStats.completionPercentage}%</span>
+                                </div>
+
+                                <div className="d-flex justify-content-between align-items-center mb-3">
+                                    <span>Completed Sections</span>
+                                    <span>{completionStats.completedSections}/{completionStats.totalSections}</span>
+                                </div>
+
+                                <h6 className="mt-4 mb-2">Available Information:</h6>
+                                <div className="d-flex flex-wrap gap-2">
+                                    {Object.entries(dataAvailability).map(([key, available]) => {
+                                        const label = key.replace('_', ' ').replace(/\b\w/g, l => l.toUpperCase());
+                                        return (
+                                            <span
+                                                key={key}
+                                                className={`badge fs-11 ${available ? 'bg-success' : 'bg-secondary'}`}
+                                            >
+                                                {label}
+                                            </span>
+                                        );
+                                    })}
+                                </div>
+
+                                {/* ✅ PERMISSIONS: Action buttons with permission checks */}
+                                <div className="mt-4 d-grid gap-2">
+                                    {uiPermissions.canUpdate ? (
+                                        <Button variant="outline-primary" onClick={handleEditEmployee}>
+                                            <IconifyIcon icon="solar:pen-2-broken" className="me-1" />
+                                            Edit Employee
+                                        </Button>
+                                    ) : (
+                                        <Button variant="outline-secondary" disabled title="No permission to edit">
+                                            <IconifyIcon icon="solar:pen-2-broken" className="me-1" />
+                                            Edit Employee
+                                        </Button>
+                                    )}
+
+                                    <Button variant="outline-secondary" onClick={handleBackToList}>
+                                        <IconifyIcon icon="solar:arrow-left-broken" className="me-1" />
+                                        Back to List
+                                    </Button>
+                                </div>
+
+                                {/* ✅ PERMISSIONS: Permission summary */}
+                                <div className="mt-3 pt-3 border-top">
+                                    <h6 className="mb-2">Your Permissions:</h6>
+                                    <div className="d-flex flex-wrap gap-1">
+                                        <span className={`badge fs-11 ${uiPermissions.canView ? 'bg-success' : 'bg-secondary'}`}>
+                                            View
+                                        </span>
+                                        <span className={`badge fs-11 ${uiPermissions.canUpdate ? 'bg-success' : 'bg-secondary'}`}>
+                                            Edit
+                                        </span>
+                                        <span className={`badge fs-11 ${uiPermissions.canDelete ? 'bg-success' : 'bg-secondary'}`}>
+                                            Delete
+                                        </span>
+                                        {uiPermissions.isSuperUser && (
+                                            <span className="badge fs-11 bg-warning text-dark">
+                                                Super User
+                                            </span>
+                                        )}
+                                    </div>
+                                </div>
+                            </CardBody>
+                        </Card>
                     </Col>
                 </Row>
-            )}
-
-            <Row>
-                <Col xl={8} lg={12}>
-                    {/* Employee Profile Section with lookup data */}
-                    <EmployeeProfileCard
-                        employee={employeeData}
-                        companies={companies}
-                        departments={departments}
-                        designations={designations}
-                        locations={locations}
-                    />
-
-                    {/* Stats Cards */}
-                    <EmployeeStatsCards employee={employeeData} />
-
-                    {/* Detailed Information Tabs */}
-                    <EmployeeInformationTabs employee={employeeData} />
-                </Col>
-
-                <Col xl={4} lg={12}>
-                    {/* Work Schedule Widget - Only show if we have data or if it's expected */}
-                    <EmployeeWorkSchedule
-                        employeeId={employeeId}
-                        scheduleData={workScheduleData}
-                        hasSchedule={dataAvailability.work_schedule}
-                    />
-
-                    {/* Documents */}
-                    <EmployeeDocuments employee={employeeData} />
-
-                    {/* Data Summary Card */}
-                    <Card>
-                        <CardBody>
-                            <h5 className="mb-3">
-                                <IconifyIcon icon="solar:database-broken" className="me-2" />
-                                Data Summary
-                            </h5>
-
-                            <div className="d-flex justify-content-between align-items-center mb-3">
-                                <span>Total Profile Completion</span>
-                                <span className="badge bg-primary">{completionStats.completionPercentage}%</span>
-                            </div>
-
-                            <div className="d-flex justify-content-between align-items-center mb-3">
-                                <span>Completed Sections</span>
-                                <span>{completionStats.completedSections}/{completionStats.totalSections}</span>
-                            </div>
-
-                            <h6 className="mt-4 mb-2">Available Information:</h6>
-                            <div className="d-flex flex-wrap gap-2">
-                                {Object.entries(dataAvailability).map(([key, available]) => {
-                                    const label = key.replace('_', ' ').replace(/\b\w/g, l => l.toUpperCase());
-                                    return (
-                                        <span
-                                            key={key}
-                                            className={`badge fs-11 ${available ? 'bg-success' : 'bg-secondary'}`}
-                                        >
-                                            {label}
-                                        </span>
-                                    );
-                                })}
-                            </div>
-
-                            <div className="mt-4 d-grid">
-                                <Button variant="outline-primary" onClick={handleEditEmployee}>
-                                    <IconifyIcon icon="solar:pen-2-broken" className="me-1" />
-                                    Edit Employee
-                                </Button>
-                            </div>
-                        </CardBody>
-                    </Card>
-                </Col>
-            </Row>
-        </>
+            </>
+        </PageAccessGuard>
     );
 };
 

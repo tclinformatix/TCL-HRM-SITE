@@ -8,10 +8,33 @@ import {
     Table, Spinner, OverlayTrigger, Tooltip, ButtonGroup
 } from 'react-bootstrap';
 import { useState, useEffect, useMemo } from 'react';
+import { usePagePermissions } from '@/hooks/usePermissions';
+import PageAccessGuard from '@/components/PageAccessGuard';
 
 const AttendanceRegularizationPage = () => {
     const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || 'http://127.0.0.1:8000';
     const API_TOKEN = localStorage.getItem('access_token') || '';
+
+    // ✅ PERMISSIONS: Hook for attendance-regularization permissions
+    const {
+        permissions,
+        loading: permissionsLoading,
+        hasPermission,
+        hasAnyPermission,
+        isSuperUser
+    } = usePagePermissions('attendance-regularization', ['view', 'create', 'update', 'approve', 'reject']);
+
+    // ✅ PERMISSIONS: UI permissions object
+    const uiPermissions = useMemo(() => ({
+        canView: hasPermission('view'),
+        canCreate: hasPermission('create'),
+        canUpdate: hasPermission('update'),
+        canApprove: hasPermission('approve'),
+        canReject: hasPermission('reject'),
+        canManage: hasAnyPermission(['approve', 'reject']),
+        isReadOnly: hasPermission('view') && !hasAnyPermission(['create', 'update', 'approve', 'reject']),
+        isSuperUser: isSuperUser
+    }), [permissions, isSuperUser]);
 
     // State Management
     const [pendingRequests, setPendingRequests] = useState([]);
@@ -37,7 +60,6 @@ const AttendanceRegularizationPage = () => {
     const [activeTab, setActiveTab] = useState('pending');
     const [currentPage, setCurrentPage] = useState(1);
     const [itemsPerPage] = useState(10);
-    const [userRole, setUserRole] = useState('admin'); // admin or employee
 
     // Modal States
     const [showCreateModal, setShowCreateModal] = useState(false);
@@ -78,22 +100,29 @@ const AttendanceRegularizationPage = () => {
         my_requests: 0
     });
 
+    // ✅ PERMISSIONS: Modified initial data loading with permission check
     useEffect(() => {
-        fetchInitialData();
-    }, []);
+        if (!permissionsLoading && uiPermissions.canView) {
+            console.log('✅ User has view permission, loading initial data...');
+            fetchInitialData();
+        } else if (!permissionsLoading && !uiPermissions.canView) {
+            console.log('❌ User does not have view permission, skipping data load');
+            setLoading(false);
+        }
+    }, [permissionsLoading, uiPermissions.canView]);
 
     useEffect(() => {
-        if (selectedCompany) {
+        if (selectedCompany && uiPermissions.canView) {
             fetchPendingRequests();
             fetchRequestHistory();
         }
-    }, [selectedCompany, selectedDepartment, selectedEmployee, dateFrom, dateTo]);
+    }, [selectedCompany, selectedDepartment, selectedEmployee, dateFrom, dateTo, uiPermissions.canView]);
 
     useEffect(() => {
-        if (activeTab === 'create' && selectedCompany) {
+        if (activeTab === 'create' && selectedCompany && uiPermissions.canCreate) {
             fetchAttendanceRecordsForRegularization();
         }
-    }, [activeTab, selectedCompany, selectedDate]);
+    }, [activeTab, selectedCompany, selectedDate, uiPermissions.canCreate]);
 
     // API Functions
     const fetchInitialData = async () => {
@@ -276,7 +305,13 @@ const AttendanceRegularizationPage = () => {
         }
     };
 
+    // ✅ PERMISSIONS: Protected create function
     const createRegularizationRequest = async () => {
+        if (!uiPermissions.canCreate) {
+            showAlert('You do not have permission to create regularization requests', 'warning');
+            return;
+        }
+
         try {
             setActionLoading(true);
             const response = await fetch(
@@ -310,7 +345,13 @@ const AttendanceRegularizationPage = () => {
         }
     };
 
+    // ✅ PERMISSIONS: Protected update function
     const updateRegularizationRequest = async () => {
+        if (!uiPermissions.canUpdate) {
+            showAlert('You do not have permission to update regularization requests', 'warning');
+            return;
+        }
+
         try {
             setActionLoading(true);
             const response = await fetch(
@@ -343,7 +384,20 @@ const AttendanceRegularizationPage = () => {
         }
     };
 
+    // ✅ PERMISSIONS: Protected approval function
     const approveOrRejectRequest = async () => {
+        const isApprove = approvalFormData.action === 'approved';
+
+        if (isApprove && !uiPermissions.canApprove) {
+            showAlert('You do not have permission to approve regularization requests', 'warning');
+            return;
+        }
+
+        if (!isApprove && !uiPermissions.canReject) {
+            showAlert('You do not have permission to reject regularization requests', 'warning');
+            return;
+        }
+
         try {
             setActionLoading(true);
             const response = await fetch(
@@ -477,8 +531,13 @@ const AttendanceRegularizationPage = () => {
         return colors[status] || 'light';
     };
 
-    // Modal Handlers
+    // ✅ PERMISSIONS: Protected modal handlers
     const handleCreateRequest = (attendanceRecord) => {
+        if (!uiPermissions.canCreate) {
+            showAlert('You do not have permission to create regularization requests', 'warning');
+            return;
+        }
+
         setSelectedAttendanceRecord(attendanceRecord);
         setCreateFormData({
             attendance_record_id: attendanceRecord.id,
@@ -496,6 +555,11 @@ const AttendanceRegularizationPage = () => {
     };
 
     const handleEditRequest = (request) => {
+        if (!uiPermissions.canUpdate) {
+            showAlert('You do not have permission to edit regularization requests', 'warning');
+            return;
+        }
+
         setSelectedRequest(request);
         setEditFormData({
             requested_check_in_time: request.requested_check_in_time ?
@@ -508,6 +572,18 @@ const AttendanceRegularizationPage = () => {
     };
 
     const handleApprovalAction = (request, action) => {
+        const isApprove = action === 'approved';
+
+        if (isApprove && !uiPermissions.canApprove) {
+            showAlert('You do not have permission to approve regularization requests', 'warning');
+            return;
+        }
+
+        if (!isApprove && !uiPermissions.canReject) {
+            showAlert('You do not have permission to reject regularization requests', 'warning');
+            return;
+        }
+
         setSelectedRequest(request);
         setApprovalFormData({
             action: action,
@@ -519,6 +595,15 @@ const AttendanceRegularizationPage = () => {
     const handleViewDetails = (request) => {
         setSelectedRequest(request);
         setShowDetailsModal(true);
+    };
+
+    // ✅ PERMISSIONS: Protected tab handler
+    const handleCreateTabClick = () => {
+        if (!uiPermissions.canCreate) {
+            showAlert('You do not have permission to create regularization requests', 'warning');
+            return;
+        }
+        setActiveTab('create');
     };
 
     // Filter Logic
@@ -551,6 +636,29 @@ const AttendanceRegularizationPage = () => {
 
     const { currentItems, totalPages, totalItems, startIndex, endIndex } = getCurrentData();
 
+    // PERMISSIONS: Permission loading check
+    if (permissionsLoading) {
+        return (
+            <>
+                <PageTitle subName="Attendance Management" title="Regularization Requests" />
+                <Row>
+                    <Col xl={12}>
+                        <Card>
+                            <CardBody className="text-center py-5">
+                                <div className="d-flex justify-content-center align-items-center">
+                                    <div className="spinner-border text-primary" role="status">
+                                        <span className="visually-hidden">Loading...</span>
+                                    </div>
+                                    <span className="ms-2">Checking permissions...</span>
+                                </div>
+                            </CardBody>
+                        </Card>
+                    </Col>
+                </Row>
+            </>
+        );
+    }
+
     if (loading) {
         return (
             <>
@@ -570,473 +678,489 @@ const AttendanceRegularizationPage = () => {
     }
 
     return (
-        <>
-            <PageTitle subName="Attendance Management" title="Regularization Requests" />
+        // ✅ PERMISSIONS: PageAccessGuard wrapper
+        <PageAccessGuard featureName="attendance-regularization-request" requiredAction="view">
+            <>
+                <PageTitle subName="Attendance Management" title="Regularization Requests" />
 
-            {/* Alert */}
-            {alert.show && (
-                <Row>
-                    <Col xl={12}>
-                        <Alert variant={alert.type} dismissible onClose={() => setAlert({ show: false, message: '', type: '' })}>
-                            {alert.message}
-                        </Alert>
+                {/* Alert */}
+                {alert.show && (
+                    <Row>
+                        <Col xl={12}>
+                            <Alert variant={alert.type} dismissible onClose={() => setAlert({ show: false, message: '', type: '' })}>
+                                {alert.message}
+                            </Alert>
+                        </Col>
+                    </Row>
+                )}
+
+                {/* Summary Cards */}
+                <Row className="mb-4">
+                    <Col xl={3} md={6}>
+                        <Card className="bg-warning bg-opacity-10 border-warning">
+                            <CardBody>
+                                <div className="d-flex align-items-center">
+                                    <div className="avatar-sm bg-warning rounded-circle d-flex align-items-center justify-content-center me-3">
+                                        <IconifyIcon icon="solar:clock-circle-broken" className="text-white fs-18" />
+                                    </div>
+                                    <div>
+                                        <h4 className="mb-0">{summaryData.total_pending}</h4>
+                                        <p className="text-muted mb-0">Pending Requests</p>
+                                    </div>
+                                </div>
+                            </CardBody>
+                        </Card>
+                    </Col>
+                    <Col xl={3} md={6}>
+                        <Card className="bg-success bg-opacity-10 border-success">
+                            <CardBody>
+                                <div className="d-flex align-items-center">
+                                    <div className="avatar-sm bg-success rounded-circle d-flex align-items-center justify-content-center me-3">
+                                        <IconifyIcon icon="solar:check-circle-broken" className="text-white fs-18" />
+                                    </div>
+                                    <div>
+                                        <h4 className="mb-0">{summaryData.total_approved}</h4>
+                                        <p className="text-muted mb-0">Approved</p>
+                                    </div>
+                                </div>
+                            </CardBody>
+                        </Card>
+                    </Col>
+                    <Col xl={3} md={6}>
+                        <Card className="bg-danger bg-opacity-10 border-danger">
+                            <CardBody>
+                                <div className="d-flex align-items-center">
+                                    <div className="avatar-sm bg-danger rounded-circle d-flex align-items-center justify-content-center me-3">
+                                        <IconifyIcon icon="solar:close-circle-broken" className="text-white fs-18" />
+                                    </div>
+                                    <div>
+                                        <h4 className="mb-0">{summaryData.total_rejected}</h4>
+                                        <p className="text-muted mb-0">Rejected</p>
+                                    </div>
+                                </div>
+                            </CardBody>
+                        </Card>
+                    </Col>
+                    <Col xl={3} md={6}>
+                        <Card className="bg-info bg-opacity-10 border-info">
+                            <CardBody>
+                                <div className="d-flex align-items-center">
+                                    <div className="avatar-sm bg-info rounded-circle d-flex align-items-center justify-content-center me-3">
+                                        <IconifyIcon icon="solar:document-text-broken" className="text-white fs-18" />
+                                    </div>
+                                    <div>
+                                        <h4 className="mb-0">{summaryData.total_pending + summaryData.total_approved + summaryData.total_rejected}</h4>
+                                        <p className="text-muted mb-0">Total Requests</p>
+                                    </div>
+                                </div>
+                            </CardBody>
+                        </Card>
                     </Col>
                 </Row>
-            )}
 
-            {/* Summary Cards */}
-            <Row className="mb-4">
-                <Col xl={3} md={6}>
-                    <Card className="bg-warning bg-opacity-10 border-warning">
-                        <CardBody>
-                            <div className="d-flex align-items-center">
-                                <div className="avatar-sm bg-warning rounded-circle d-flex align-items-center justify-content-center me-3">
-                                    <IconifyIcon icon="solar:clock-circle-broken" className="text-white fs-18" />
-                                </div>
-                                <div>
-                                    <h4 className="mb-0">{summaryData.total_pending}</h4>
-                                    <p className="text-muted mb-0">Pending Requests</p>
-                                </div>
-                            </div>
-                        </CardBody>
-                    </Card>
-                </Col>
-                <Col xl={3} md={6}>
-                    <Card className="bg-success bg-opacity-10 border-success">
-                        <CardBody>
-                            <div className="d-flex align-items-center">
-                                <div className="avatar-sm bg-success rounded-circle d-flex align-items-center justify-content-center me-3">
-                                    <IconifyIcon icon="solar:check-circle-broken" className="text-white fs-18" />
-                                </div>
-                                <div>
-                                    <h4 className="mb-0">{summaryData.total_approved}</h4>
-                                    <p className="text-muted mb-0">Approved</p>
-                                </div>
-                            </div>
-                        </CardBody>
-                    </Card>
-                </Col>
-                <Col xl={3} md={6}>
-                    <Card className="bg-danger bg-opacity-10 border-danger">
-                        <CardBody>
-                            <div className="d-flex align-items-center">
-                                <div className="avatar-sm bg-danger rounded-circle d-flex align-items-center justify-content-center me-3">
-                                    <IconifyIcon icon="solar:close-circle-broken" className="text-white fs-18" />
-                                </div>
-                                <div>
-                                    <h4 className="mb-0">{summaryData.total_rejected}</h4>
-                                    <p className="text-muted mb-0">Rejected</p>
-                                </div>
-                            </div>
-                        </CardBody>
-                    </Card>
-                </Col>
-                <Col xl={3} md={6}>
-                    <Card className="bg-info bg-opacity-10 border-info">
-                        <CardBody>
-                            <div className="d-flex align-items-center">
-                                <div className="avatar-sm bg-info rounded-circle d-flex align-items-center justify-content-center me-3">
-                                    <IconifyIcon icon="solar:document-text-broken" className="text-white fs-18" />
-                                </div>
-                                <div>
-                                    <h4 className="mb-0">{summaryData.total_pending + summaryData.total_approved + summaryData.total_rejected}</h4>
-                                    <p className="text-muted mb-0">Total Requests</p>
-                                </div>
-                            </div>
-                        </CardBody>
-                    </Card>
-                </Col>
-            </Row>
-
-            {/* Main Content */}
-            <Row>
-                <Col xl={12}>
-                    <Card>
-                        <CardHeader className="border-bottom">
-                            <div className="d-flex justify-content-between align-items-center mb-3">
-                                <CardTitle as={'h4'} className="mb-0">
-                                    Attendance Regularization
-                                </CardTitle>
-                                <div className="d-flex gap-2">
-                                    <Button
-                                        variant="primary"
-                                        size="sm"
-                                        onClick={() => setActiveTab('create')}
-                                    >
-                                        <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
-                                        New Request
-                                    </Button>
-                                </div>
-                            </div>
-
-                            {/* Filters */}
-                            <Row className="g-3 mb-3">
-                                <Col md={2}>
-                                    <Form.Group>
-                                        <Form.Label className="small">Company</Form.Label>
-                                        <Form.Select
-                                            value={selectedCompany}
-                                            onChange={(e) => setSelectedCompany(e.target.value)}
-                                        >
-                                            <option value="">Select Company</option>
-                                            {companies.map(company => (
-                                                <option key={company.id} value={company.id}>
-                                                    {company.name}
-                                                </option>
-                                            ))}
-                                        </Form.Select>
-                                    </Form.Group>
-                                </Col>
-                                <Col md={2}>
-                                    <Form.Group>
-                                        <Form.Label className="small">Department</Form.Label>
-                                        <Form.Select
-                                            value={selectedDepartment}
-                                            onChange={(e) => setSelectedDepartment(e.target.value)}
-                                        >
-                                            <option value="">All Departments</option>
-                                            {departments.map(dept => (
-                                                <option key={dept.id} value={dept.id}>
-                                                    {dept.name}
-                                                </option>
-                                            ))}
-                                        </Form.Select>
-                                    </Form.Group>
-                                </Col>
-                                <Col md={2}>
-                                    <Form.Group>
-                                        <Form.Label className="small">Employee</Form.Label>
-                                        <Form.Select
-                                            value={selectedEmployee}
-                                            onChange={(e) => setSelectedEmployee(e.target.value)}
-                                        >
-                                            <option value="">All Employees</option>
-                                            {employees.map(emp => (
-                                                <option key={emp.employee_id} value={emp.employee_id}>
-                                                    {emp.employee_first_name} {emp.employee_last_name}
-                                                </option>
-                                            ))}
-                                        </Form.Select>
-                                    </Form.Group>
-                                </Col>
-                                <Col md={2}>
-                                    <Form.Group>
-                                        <Form.Label className="small">From Date</Form.Label>
-                                        <Form.Control
-                                            type="date"
-                                            value={dateFrom}
-                                            onChange={(e) => setDateFrom(e.target.value)}
-                                        />
-                                    </Form.Group>
-                                </Col>
-                                <Col md={2}>
-                                    <Form.Group>
-                                        <Form.Label className="small">To Date</Form.Label>
-                                        <Form.Control
-                                            type="date"
-                                            value={dateTo}
-                                            onChange={(e) => setDateTo(e.target.value)}
-                                        />
-                                    </Form.Group>
-                                </Col>
-                                <Col md={2}>
-                                    <Form.Group>
-                                        <Form.Label className="small">Search</Form.Label>
-                                        <InputGroup>
-                                            <InputGroup.Text>
-                                                <IconifyIcon icon="solar:magnifer-broken" />
-                                            </InputGroup.Text>
-                                            <Form.Control
-                                                type="text"
-                                                placeholder="Search employee..."
-                                                value={searchTerm}
-                                                onChange={(e) => setSearchTerm(e.target.value)}
-                                            />
-                                        </InputGroup>
-                                    </Form.Group>
-                                </Col>
-                            </Row>
-
-                            {/* Tabs */}
-                            <Tabs
-                                activeKey={activeTab}
-                                onSelect={(key) => {
-                                    setActiveTab(key);
-                                    setCurrentPage(1);
-                                }}
-                                className="mb-3"
-                            >
-                                <Tab
-                                    eventKey="pending"
-                                    title={
-                                        <span>
-                                            <IconifyIcon icon="solar:clock-circle-broken" className="me-1" />
-                                            Pending Requests ({summaryData.total_pending})
-                                        </span>
-                                    }
-                                />
-                                <Tab
-                                    eventKey="history"
-                                    title={
-                                        <span>
-                                            <IconifyIcon icon="solar:history-broken" className="me-1" />
-                                            Request History
-                                        </span>
-                                    }
-                                />
-                                <Tab
-                                    eventKey="create"
-                                    title={
-                                        <span>
-                                            <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
-                                            Create Request
-                                        </span>
-                                    }
-                                />
-                            </Tabs>
-                        </CardHeader>
-
-                        <CardBody className="p-0">
-                            {activeTab === 'create' ? (
-                                <div className="p-4">
-                                    <div className="mb-4">
-                                        <h5>Select Date to Create Regularization Request</h5>
-                                        <p className="text-muted">Choose a date to view attendance records that need regularization</p>
-
-                                        <Row className="g-3">
-                                            <Col md={3}>
-                                                <Form.Group>
-                                                    <Form.Label>Date</Form.Label>
-                                                    <Form.Control
-                                                        type="date"
-                                                        value={selectedDate}
-                                                        onChange={(e) => setSelectedDate(e.target.value)}
-                                                        max={new Date().toISOString().split('T')[0]}
-                                                    />
-                                                </Form.Group>
-                                            </Col>
-                                            <Col md={9} className="d-flex align-items-end">
-                                                <Button
-                                                    variant="primary"
-                                                    onClick={fetchAttendanceRecordsForRegularization}
-                                                    disabled={!selectedDate || !selectedCompany}
-                                                >
-                                                    <IconifyIcon icon="solar:search-broken" className="me-1" />
-                                                    Load Attendance Records
-                                                </Button>
-                                            </Col>
-                                        </Row>
+                {/* Main Content */}
+                <Row>
+                    <Col xl={12}>
+                        <Card>
+                            <CardHeader className="border-bottom">
+                                <div className="d-flex justify-content-between align-items-center mb-3">
+                                    <CardTitle as={'h4'} className="mb-0">
+                                        Attendance Regularization
+                                    </CardTitle>
+                                    <div className="d-flex gap-2">
+                                        {/* ✅ PERMISSIONS: Protected New Request Button */}
+                                        {uiPermissions.canCreate && (
+                                            <Button
+                                                variant="primary"
+                                                size="sm"
+                                                onClick={handleCreateTabClick}
+                                            >
+                                                <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
+                                                New Request
+                                            </Button>
+                                        )}
                                     </div>
+                                </div>
 
-                                    {attendanceRecords.length > 0 ? (
-                                        <div>
-                                            <h6>Attendance Records Available for Regularization</h6>
+                                {/* Filters */}
+                                <Row className="g-3 mb-3">
+                                    <Col md={2}>
+                                        <Form.Group>
+                                            <Form.Label className="small">Company</Form.Label>
+                                            <Form.Select
+                                                value={selectedCompany}
+                                                onChange={(e) => setSelectedCompany(e.target.value)}
+                                            >
+                                                <option value="">Select Company</option>
+                                                {companies.map(company => (
+                                                    <option key={company.id} value={company.id}>
+                                                        {company.name}
+                                                    </option>
+                                                ))}
+                                            </Form.Select>
+                                        </Form.Group>
+                                    </Col>
+                                    <Col md={2}>
+                                        <Form.Group>
+                                            <Form.Label className="small">Department</Form.Label>
+                                            <Form.Select
+                                                value={selectedDepartment}
+                                                onChange={(e) => setSelectedDepartment(e.target.value)}
+                                            >
+                                                <option value="">All Departments</option>
+                                                {departments.map(dept => (
+                                                    <option key={dept.id} value={dept.id}>
+                                                        {dept.name}
+                                                    </option>
+                                                ))}
+                                            </Form.Select>
+                                        </Form.Group>
+                                    </Col>
+                                    <Col md={2}>
+                                        <Form.Group>
+                                            <Form.Label className="small">Employee</Form.Label>
+                                            <Form.Select
+                                                value={selectedEmployee}
+                                                onChange={(e) => setSelectedEmployee(e.target.value)}
+                                            >
+                                                <option value="">All Employees</option>
+                                                {employees.map(emp => (
+                                                    <option key={emp.employee_id} value={emp.employee_id}>
+                                                        {emp.employee_first_name} {emp.employee_last_name}
+                                                    </option>
+                                                ))}
+                                            </Form.Select>
+                                        </Form.Group>
+                                    </Col>
+                                    <Col md={2}>
+                                        <Form.Group>
+                                            <Form.Label className="small">From Date</Form.Label>
+                                            <Form.Control
+                                                type="date"
+                                                value={dateFrom}
+                                                onChange={(e) => setDateFrom(e.target.value)}
+                                            />
+                                        </Form.Group>
+                                    </Col>
+                                    <Col md={2}>
+                                        <Form.Group>
+                                            <Form.Label className="small">To Date</Form.Label>
+                                            <Form.Control
+                                                type="date"
+                                                value={dateTo}
+                                                onChange={(e) => setDateTo(e.target.value)}
+                                            />
+                                        </Form.Group>
+                                    </Col>
+                                    <Col md={2}>
+                                        <Form.Group>
+                                            <Form.Label className="small">Search</Form.Label>
+                                            <InputGroup>
+                                                <InputGroup.Text>
+                                                    <IconifyIcon icon="solar:magnifer-broken" />
+                                                </InputGroup.Text>
+                                                <Form.Control
+                                                    type="text"
+                                                    placeholder="Search employee..."
+                                                    value={searchTerm}
+                                                    onChange={(e) => setSearchTerm(e.target.value)}
+                                                />
+                                            </InputGroup>
+                                        </Form.Group>
+                                    </Col>
+                                </Row>
+
+                                {/* Tabs */}
+                                <Tabs
+                                    activeKey={activeTab}
+                                    onSelect={(key) => {
+                                        if (key === 'create' && !uiPermissions.canCreate) {
+                                            showAlert('You do not have permission to create regularization requests', 'warning');
+                                            return;
+                                        }
+                                        setActiveTab(key);
+                                        setCurrentPage(1);
+                                    }}
+                                    className="mb-3"
+                                >
+                                    <Tab
+                                        eventKey="pending"
+                                        title={
+                                            <span>
+                                                <IconifyIcon icon="solar:clock-circle-broken" className="me-1" />
+                                                Pending Requests ({summaryData.total_pending})
+                                            </span>
+                                        }
+                                    />
+                                    <Tab
+                                        eventKey="history"
+                                        title={
+                                            <span>
+                                                <IconifyIcon icon="solar:history-broken" className="me-1" />
+                                                Request History
+                                            </span>
+                                        }
+                                    />
+                                    {/* ✅ PERMISSIONS: Only show Create tab if user has create permission */}
+                                    {uiPermissions.canCreate && (
+                                        <Tab
+                                            eventKey="create"
+                                            title={
+                                                <span>
+                                                    <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
+                                                    Create Request
+                                                </span>
+                                            }
+                                        />
+                                    )}
+                                </Tabs>
+                            </CardHeader>
+
+                            <CardBody className="p-0">
+                                {activeTab === 'create' ? (
+                                    <div className="p-4">
+                                        <div className="mb-4">
+                                            <h5>Select Date to Create Regularization Request</h5>
+                                            <p className="text-muted">Choose a date to view attendance records that need regularization</p>
+
+                                            <Row className="g-3">
+                                                <Col md={3}>
+                                                    <Form.Group>
+                                                        <Form.Label>Date</Form.Label>
+                                                        <Form.Control
+                                                            type="date"
+                                                            value={selectedDate}
+                                                            onChange={(e) => setSelectedDate(e.target.value)}
+                                                            max={new Date().toISOString().split('T')[0]}
+                                                        />
+                                                    </Form.Group>
+                                                </Col>
+                                                <Col md={9} className="d-flex align-items-end">
+                                                    <Button
+                                                        variant="primary"
+                                                        onClick={fetchAttendanceRecordsForRegularization}
+                                                        disabled={!selectedDate || !selectedCompany}
+                                                    >
+                                                        <IconifyIcon icon="solar:search-broken" className="me-1" />
+                                                        Load Attendance Records
+                                                    </Button>
+                                                </Col>
+                                            </Row>
+                                        </div>
+
+                                        {attendanceRecords.length > 0 ? (
+                                            <div>
+                                                <h6>Attendance Records Available for Regularization</h6>
+                                                <div className="table-responsive">
+                                                    <Table className="align-middle text-nowrap table-hover mb-0">
+                                                        <thead className="bg-light-subtle">
+                                                            <tr>
+                                                                <th>Employee</th>
+                                                                <th>Check In</th>
+                                                                <th>Check Out</th>
+                                                                <th>Status</th>
+                                                                <th>Work Hours</th>
+                                                                <th>Actions</th>
+                                                            </tr>
+                                                        </thead>
+                                                        <tbody>
+                                                            {attendanceRecords.map((record, idx) => (
+                                                                <tr key={record.id}>
+                                                                    <td>
+                                                                        <div className="d-flex align-items-center">
+                                                                            <div className="avatar-sm bg-light rounded-circle d-flex align-items-center justify-content-center me-2">
+                                                                                <IconifyIcon icon="solar:user-broken" className="text-muted" />
+                                                                            </div>
+                                                                            <div>
+                                                                                <span className="fw-medium">{record.employee_name}</span>
+                                                                                <br />
+                                                                                <small className="text-muted">ID: {record.employee}</small>
+                                                                            </div>
+                                                                        </div>
+                                                                    </td>
+                                                                    <td>
+                                                                        <div className="d-flex align-items-center">
+                                                                            <IconifyIcon icon="solar:login-2-broken" className="text-success me-1" />
+                                                                            {formatTime(record.check_in_time)}
+                                                                        </div>
+                                                                    </td>
+                                                                    <td>
+                                                                        <div className="d-flex align-items-center">
+                                                                            <IconifyIcon icon="solar:logout-2-broken" className="text-danger me-1" />
+                                                                            {formatTime(record.check_out_time)}
+                                                                        </div>
+                                                                    </td>
+                                                                    <td>
+                                                                        <Badge bg={getAttendanceStatusColor(record.status)} className="fs-12">
+                                                                            {record.status}
+                                                                        </Badge>
+                                                                    </td>
+                                                                    <td>
+                                                                        <Badge bg="info" className="fs-12">
+                                                                            {record.workhours ? `${parseFloat(record.workhours).toFixed(1)}h` : '--'}
+                                                                        </Badge>
+                                                                    </td>
+                                                                    <td>
+                                                                        <Button
+                                                                            variant="primary"
+                                                                            size="sm"
+                                                                            onClick={() => handleCreateRequest(record)}
+                                                                        >
+                                                                            <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
+                                                                            Request Regularization
+                                                                        </Button>
+                                                                    </td>
+                                                                </tr>
+                                                            ))}
+                                                        </tbody>
+                                                    </Table>
+                                                </div>
+                                            </div>
+                                        ) : selectedDate && selectedCompany ? (
+                                            <div className="text-center py-5">
+                                                <IconifyIcon icon="solar:check-circle-broken" className="fs-48 text-success mb-3" />
+                                                <h5 className="text-muted">No Records Need Regularization</h5>
+                                                <p className="text-muted">All attendance records for {selectedDate} are already complete or regularized.</p>
+                                            </div>
+                                        ) : (
+                                            <div className="text-center py-5">
+                                                <IconifyIcon icon="solar:calendar-broken" className="fs-48 text-muted mb-3" />
+                                                <h5 className="text-muted">Select Date and Company</h5>
+                                                <p className="text-muted">Please select a date and company to view attendance records.</p>
+                                            </div>
+                                        )}
+                                    </div>
+                                ) : (
+                                    <>
+                                        {currentItems.length === 0 ? (
+                                            <div className="text-center py-5">
+                                                <IconifyIcon icon="solar:document-broken" className="fs-48 text-muted mb-3" />
+                                                <h5 className="text-muted">
+                                                    {activeTab === 'pending' ? 'No Pending Requests' : 'No Request History'}
+                                                </h5>
+                                                <p className="text-muted mb-3">
+                                                    {activeTab === 'pending'
+                                                        ? "All requests have been processed"
+                                                        : "No regularization requests found"
+                                                    }
+                                                </p>
+                                            </div>
+                                        ) : (
                                             <div className="table-responsive">
                                                 <Table className="align-middle text-nowrap table-hover mb-0">
                                                     <thead className="bg-light-subtle">
                                                         <tr>
+                                                            <th style={{ width: '50px' }}>#</th>
                                                             <th>Employee</th>
-                                                            <th>Check In</th>
-                                                            <th>Check Out</th>
+                                                            <th>Date</th>
+                                                            <th>Requested Times</th>
+                                                            <th>Current Times</th>
                                                             <th>Status</th>
-                                                            <th>Work Hours</th>
+                                                            <th>Created</th>
                                                             <th>Actions</th>
                                                         </tr>
                                                     </thead>
                                                     <tbody>
-                                                        {attendanceRecords.map((record, idx) => (
-                                                            <tr key={record.id}>
+                                                        {currentItems.map((request, idx) => (
+                                                            <tr key={request.id}>
+                                                                <td>{startIndex + idx + 1}</td>
                                                                 <td>
                                                                     <div className="d-flex align-items-center">
                                                                         <div className="avatar-sm bg-light rounded-circle d-flex align-items-center justify-content-center me-2">
                                                                             <IconifyIcon icon="solar:user-broken" className="text-muted" />
                                                                         </div>
                                                                         <div>
-                                                                            <span className="fw-medium">{record.employee_name}</span>
+                                                                            <span className="fw-medium">{request.employee_name}</span>
                                                                             <br />
-                                                                            <small className="text-muted">ID: {record.employee}</small>
+                                                                            <small className="text-muted">ID: {request.employee}</small>
                                                                         </div>
                                                                     </div>
                                                                 </td>
                                                                 <td>
-                                                                    <div className="d-flex align-items-center">
-                                                                        <IconifyIcon icon="solar:login-2-broken" className="text-success me-1" />
-                                                                        {formatTime(record.check_in_time)}
-                                                                    </div>
-                                                                </td>
-                                                                <td>
-                                                                    <div className="d-flex align-items-center">
-                                                                        <IconifyIcon icon="solar:logout-2-broken" className="text-danger me-1" />
-                                                                        {formatTime(record.check_out_time)}
-                                                                    </div>
-                                                                </td>
-                                                                <td>
-                                                                    <Badge bg={getAttendanceStatusColor(record.status)} className="fs-12">
-                                                                        {record.status}
-                                                                    </Badge>
-                                                                </td>
-                                                                <td>
-                                                                    <Badge bg="info" className="fs-12">
-                                                                        {record.workhours ? `${parseFloat(record.workhours).toFixed(1)}h` : '--'}
-                                                                    </Badge>
-                                                                </td>
-                                                                <td>
-                                                                    <Button
-                                                                        variant="primary"
-                                                                        size="sm"
-                                                                        onClick={() => handleCreateRequest(record)}
-                                                                    >
-                                                                        <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
-                                                                        Request Regularization
-                                                                    </Button>
-                                                                </td>
-                                                            </tr>
-                                                        ))}
-                                                    </tbody>
-                                                </Table>
-                                            </div>
-                                        </div>
-                                    ) : selectedDate && selectedCompany ? (
-                                        <div className="text-center py-5">
-                                            <IconifyIcon icon="solar:check-circle-broken" className="fs-48 text-success mb-3" />
-                                            <h5 className="text-muted">No Records Need Regularization</h5>
-                                            <p className="text-muted">All attendance records for {selectedDate} are already complete or regularized.</p>
-                                        </div>
-                                    ) : (
-                                        <div className="text-center py-5">
-                                            <IconifyIcon icon="solar:calendar-broken" className="fs-48 text-muted mb-3" />
-                                            <h5 className="text-muted">Select Date and Company</h5>
-                                            <p className="text-muted">Please select a date and company to view attendance records.</p>
-                                        </div>
-                                    )}
-                                </div>
-                            ) : (
-                                <>
-                                    {currentItems.length === 0 ? (
-                                        <div className="text-center py-5">
-                                            <IconifyIcon icon="solar:document-broken" className="fs-48 text-muted mb-3" />
-                                            <h5 className="text-muted">
-                                                {activeTab === 'pending' ? 'No Pending Requests' : 'No Request History'}
-                                            </h5>
-                                            <p className="text-muted mb-3">
-                                                {activeTab === 'pending'
-                                                    ? "All requests have been processed"
-                                                    : "No regularization requests found"
-                                                }
-                                            </p>
-                                        </div>
-                                    ) : (
-                                        <div className="table-responsive">
-                                            <Table className="align-middle text-nowrap table-hover mb-0">
-                                                <thead className="bg-light-subtle">
-                                                    <tr>
-                                                        <th style={{ width: '50px' }}>#</th>
-                                                        <th>Employee</th>
-                                                        <th>Date</th>
-                                                        <th>Requested Times</th>
-                                                        <th>Current Times</th>
-                                                        <th>Status</th>
-                                                        <th>Created</th>
-                                                        <th>Actions</th>
-                                                    </tr>
-                                                </thead>
-                                                <tbody>
-                                                    {currentItems.map((request, idx) => (
-                                                        <tr key={request.id}>
-                                                            <td>{startIndex + idx + 1}</td>
-                                                            <td>
-                                                                <div className="d-flex align-items-center">
-                                                                    <div className="avatar-sm bg-light rounded-circle d-flex align-items-center justify-content-center me-2">
-                                                                        <IconifyIcon icon="solar:user-broken" className="text-muted" />
-                                                                    </div>
                                                                     <div>
-                                                                        <span className="fw-medium">{request.employee_name}</span>
+                                                                        <span className="fw-medium">{request.date}</span>
                                                                         <br />
-                                                                        <small className="text-muted">ID: {request.employee}</small>
+                                                                        <small className="text-muted">
+                                                                            {new Date(request.date).toLocaleDateString('en-US', { weekday: 'short' })}
+                                                                        </small>
                                                                     </div>
-                                                                </div>
-                                                            </td>
-                                                            <td>
-                                                                <div>
-                                                                    <span className="fw-medium">{request.date}</span>
-                                                                    <br />
+                                                                </td>
+                                                                <td>
+                                                                    <div className="text-success">
+                                                                        <small>
+                                                                            <IconifyIcon icon="solar:login-2-broken" className="me-1" />
+                                                                            {formatDateTime(request.requested_check_in_time)}
+                                                                        </small>
+                                                                        <br />
+                                                                        <small>
+                                                                            <IconifyIcon icon="solar:logout-2-broken" className="me-1" />
+                                                                            {formatDateTime(request.requested_check_out_time)}
+                                                                        </small>
+                                                                    </div>
+                                                                </td>
+                                                                <td>
+                                                                    <div className="text-muted">
+                                                                        <small>
+                                                                            <IconifyIcon icon="solar:login-2-broken" className="me-1" />
+                                                                            {request?.check_in_time ?
+                                                                                format12Time(request.check_in_time) : '--'
+                                                                            }
+                                                                        </small>
+                                                                        <br />
+                                                                        <small>
+                                                                            <IconifyIcon icon="solar:logout-2-broken" className="me-1" />
+                                                                            {request?.check_out_time ?
+                                                                                format12Time(request.check_out_time) : '--'
+                                                                            }
+                                                                        </small>
+                                                                    </div>
+                                                                </td>
+                                                                <td>
+                                                                    <Badge bg={getStatusColor(request.status)} className="fs-12">
+                                                                        {request.status}
+                                                                    </Badge>
+                                                                </td>
+                                                                <td>
                                                                     <small className="text-muted">
-                                                                        {new Date(request.date).toLocaleDateString('en-US', { weekday: 'short' })}
+                                                                        {formatDateTime(request.created_at)}
                                                                     </small>
-                                                                </div>
-                                                            </td>
-                                                            <td>
-                                                                <div className="text-success">
-                                                                    <small>
-                                                                        <IconifyIcon icon="solar:login-2-broken" className="me-1" />
-                                                                        {formatDateTime(request.requested_check_in_time)}
-                                                                    </small>
-                                                                    <br />
-                                                                    <small>
-                                                                        <IconifyIcon icon="solar:logout-2-broken" className="me-1" />
-                                                                        {formatDateTime(request.requested_check_out_time)}
-                                                                    </small>
-                                                                </div>
-                                                            </td>
-                                                            <td>
-                                                                <div className="text-muted">
-                                                                    <small>
-                                                                        <IconifyIcon icon="solar:login-2-broken" className="me-1" />
-                                                                        {request?.check_in_time ?
-                                                                            format12Time(request.check_in_time) : '--'
-                                                                        }
-                                                                    </small>
-                                                                    <br />
-                                                                    <small>
-                                                                        <IconifyIcon icon="solar:logout-2-broken" className="me-1" />
-                                                                        {request?.check_out_time ?
-                                                                            format12Time(request.check_out_time) : '--'
-                                                                        }
-                                                                    </small>
-                                                                </div>
-                                                            </td>
-                                                            <td>
-                                                                <Badge bg={getStatusColor(request.status)} className="fs-12">
-                                                                    {request.status}
-                                                                </Badge>
-                                                            </td>
-                                                            <td>
-                                                                <small className="text-muted">
-                                                                    {formatDateTime(request.created_at)}
-                                                                </small>
-                                                            </td>
-                                                            <td>
-                                                                <div className="d-flex gap-1">
-                                                                    <OverlayTrigger
-                                                                        placement="top"
-                                                                        overlay={<Tooltip>View Details</Tooltip>}
-                                                                    >
-                                                                        <Button
-                                                                            variant="soft-info"
-                                                                            size="sm"
-                                                                            onClick={() => handleViewDetails(request)}
+                                                                </td>
+                                                                <td>
+                                                                    <div className="d-flex gap-1">
+                                                                        {/* ✅ ALWAYS SHOW: View Details Button */}
+                                                                        <OverlayTrigger
+                                                                            placement="top"
+                                                                            overlay={<Tooltip>View Details</Tooltip>}
                                                                         >
-                                                                            <IconifyIcon icon="solar:eye-broken" className="fs-16" />
-                                                                        </Button>
-                                                                    </OverlayTrigger>
-
-                                                                    {request.status === 'pending' && (
-                                                                        <>
-                                                                            <OverlayTrigger
-                                                                                placement="top"
-                                                                                overlay={<Tooltip>Edit Request</Tooltip>}
+                                                                            <Button
+                                                                                variant="soft-info"
+                                                                                size="sm"
+                                                                                onClick={() => handleViewDetails(request)}
                                                                             >
-                                                                                <Button
-                                                                                    variant="soft-primary"
-                                                                                    size="sm"
-                                                                                    onClick={() => handleEditRequest(request)}
-                                                                                >
-                                                                                    <IconifyIcon icon="solar:pen-2-broken" className="fs-16" />
-                                                                                </Button>
-                                                                            </OverlayTrigger>
+                                                                                <IconifyIcon icon="solar:eye-broken" className="fs-16" />
+                                                                            </Button>
+                                                                        </OverlayTrigger>
 
-                                                                            {userRole === 'admin' && (
-                                                                                <>
+                                                                        {request.status === 'pending' && (
+                                                                            <>
+                                                                                {/* ✅ PERMISSIONS: Protected Edit Button */}
+                                                                                {uiPermissions.canUpdate && (
+                                                                                    <OverlayTrigger
+                                                                                        placement="top"
+                                                                                        overlay={<Tooltip>Edit Request</Tooltip>}
+                                                                                    >
+                                                                                        <Button
+                                                                                            variant="soft-primary"
+                                                                                            size="sm"
+                                                                                            onClick={() => handleEditRequest(request)}
+                                                                                        >
+                                                                                            <IconifyIcon icon="solar:pen-2-broken" className="fs-16" />
+                                                                                        </Button>
+                                                                                    </OverlayTrigger>
+                                                                                )}
+
+                                                                                {/* ✅ PERMISSIONS: Protected Approve Button */}
+                                                                                {uiPermissions.canApprove && (
                                                                                     <OverlayTrigger
                                                                                         placement="top"
                                                                                         overlay={<Tooltip>Approve</Tooltip>}
@@ -1049,6 +1173,10 @@ const AttendanceRegularizationPage = () => {
                                                                                             <IconifyIcon icon="solar:check-circle-broken" className="fs-16" />
                                                                                         </Button>
                                                                                     </OverlayTrigger>
+                                                                                )}
+
+                                                                                {/* ✅ PERMISSIONS: Protected Reject Button */}
+                                                                                {uiPermissions.canReject && (
                                                                                     <OverlayTrigger
                                                                                         placement="top"
                                                                                         overlay={<Tooltip>Reject</Tooltip>}
@@ -1061,617 +1189,594 @@ const AttendanceRegularizationPage = () => {
                                                                                             <IconifyIcon icon="solar:close-circle-broken" className="fs-16" />
                                                                                         </Button>
                                                                                     </OverlayTrigger>
-                                                                                </>
-                                                                                // <Dropdown>
-                                                                                //     <Dropdown.Toggle
-                                                                                //         as={Button}
-                                                                                //         variant="soft-success"
-                                                                                //         size="sm"
-                                                                                //         className="dropdown-toggle-split"
-                                                                                //     >
-                                                                                //         <IconifyIcon icon="solar:check-circle-broken" className="fs-16" />
-                                                                                //     </Dropdown.Toggle>
-                                                                                //     <Dropdown.Menu>
-                                                                                //         <Dropdown.Item
-                                                                                //             onClick={() => handleApprovalAction(request, 'approved')}
-                                                                                //             className="text-success"
-                                                                                //         >
-                                                                                //             <IconifyIcon icon="solar:check-circle-broken" className="me-2" />
-                                                                                //             Approve
-                                                                                //         </Dropdown.Item>
-                                                                                //         <Dropdown.Item
-                                                                                //             onClick={() => handleApprovalAction(request, 'rejected')}
-                                                                                //             className="text-danger"
-                                                                                //         >
-                                                                                //             <IconifyIcon icon="solar:close-circle-broken" className="me-2" />
-                                                                                //             Reject
-                                                                                //         </Dropdown.Item>
-                                                                                //     </Dropdown.Menu>
-                                                                                // </Dropdown>
-                                                                            )}
-                                                                        </>
-                                                                    )}
-                                                                </div>
-                                                            </td>
-                                                        </tr>
-                                                    ))}
-                                                </tbody>
-                                            </Table>
+                                                                                )}
+                                                                            </>
+                                                                        )}
+                                                                    </div>
+                                                                </td>
+                                                            </tr>
+                                                        ))}
+                                                    </tbody>
+                                                </Table>
+                                            </div>
+                                        )}
+                                    </>
+                                )}
+                            </CardBody>
+
+                            {/* Pagination */}
+                            {totalPages > 1 && activeTab !== 'create' && (
+                                <CardFooter>
+                                    <div className="d-flex justify-content-between align-items-center">
+                                        <div className="text-muted">
+                                            Showing {startIndex + 1} to {Math.min(endIndex, totalItems)} of {totalItems} requests
                                         </div>
-                                    )}
+                                        <nav>
+                                            <ul className="pagination justify-content-end mb-0">
+                                                <li className={`page-item ${currentPage === 1 ? 'disabled' : ''}`}>
+                                                    <Button
+                                                        className="page-link"
+                                                        variant="link"
+                                                        onClick={() => setCurrentPage(currentPage - 1)}
+                                                        disabled={currentPage === 1}
+                                                    >
+                                                        Previous
+                                                    </Button>
+                                                </li>
+
+                                                {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
+                                                    let pageNum;
+                                                    if (totalPages <= 5) {
+                                                        pageNum = i + 1;
+                                                    } else if (currentPage <= 3) {
+                                                        pageNum = i + 1;
+                                                    } else if (currentPage >= totalPages - 2) {
+                                                        pageNum = totalPages - 4 + i;
+                                                    } else {
+                                                        pageNum = currentPage - 2 + i;
+                                                    }
+
+                                                    return (
+                                                        <li key={pageNum} className={`page-item ${currentPage === pageNum ? 'active' : ''}`}>
+                                                            <Button
+                                                                className="page-link"
+                                                                variant="link"
+                                                                onClick={() => setCurrentPage(pageNum)}
+                                                            >
+                                                                {pageNum}
+                                                            </Button>
+                                                        </li>
+                                                    );
+                                                })}
+
+                                                <li className={`page-item ${currentPage === totalPages ? 'disabled' : ''}`}>
+                                                    <Button
+                                                        className="page-link"
+                                                        variant="link"
+                                                        onClick={() => setCurrentPage(currentPage + 1)}
+                                                        disabled={currentPage === totalPages}
+                                                    >
+                                                        Next
+                                                    </Button>
+                                                </li>
+                                            </ul>
+                                        </nav>
+                                    </div>
+                                </CardFooter>
+                            )}
+                        </Card>
+                    </Col>
+                </Row>
+
+                {/* Create Regularization Request Modal */}
+                <Modal show={showCreateModal} onHide={() => setShowCreateModal(false)} size="lg" centered>
+                    <Modal.Header closeButton>
+                        <Modal.Title>
+                            <IconifyIcon icon="solar:add-circle-broken" className="me-2" />
+                            Create Regularization Request
+                        </Modal.Title>
+                    </Modal.Header>
+                    <Modal.Body>
+                        {selectedAttendanceRecord && (
+                            <div>
+                                <div className="mb-4">
+                                    <h6>Employee Information</h6>
+                                    <div className="bg-light rounded p-3">
+                                        <div className="row">
+                                            <div className="col-6">
+                                                <strong>Name:</strong>
+                                            </div>
+                                            <div className="col-6">
+                                                {selectedAttendanceRecord.employee_name}
+                                            </div>
+                                            <div className="col-6">
+                                                <strong>Employee ID:</strong>
+                                            </div>
+                                            <div className="col-6">
+                                                {selectedAttendanceRecord.employee}
+                                            </div>
+                                            <div className="col-6">
+                                                <strong>Date:</strong>
+                                            </div>
+                                            <div className="col-6">
+                                                {selectedDate}
+                                            </div>
+                                            <div className="col-6">
+                                                <strong>Current Status:</strong>
+                                            </div>
+                                            <div className="col-6">
+                                                <Badge bg={getAttendanceStatusColor(selectedAttendanceRecord.status)}>
+                                                    {selectedAttendanceRecord.status}
+                                                </Badge>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <Form>
+                                    <Row>
+                                        <Col md={6}>
+                                            <Form.Group className="mb-3">
+                                                <Form.Label>Requested Check-in Time</Form.Label>
+                                                <Form.Control
+                                                    type="datetime-local"
+                                                    value={createFormData.requested_check_in_time}
+                                                    onChange={(e) => setCreateFormData(prev => ({
+                                                        ...prev,
+                                                        requested_check_in_time: e.target.value
+                                                    }))}
+                                                />
+                                            </Form.Group>
+                                        </Col>
+                                        <Col md={6}>
+                                            <Form.Group className="mb-3">
+                                                <Form.Label>Requested Check-out Time</Form.Label>
+                                                <Form.Control
+                                                    type="datetime-local"
+                                                    value={createFormData.requested_check_out_time}
+                                                    onChange={(e) => setCreateFormData(prev => ({
+                                                        ...prev,
+                                                        requested_check_out_time: e.target.value
+                                                    }))}
+                                                />
+                                            </Form.Group>
+                                        </Col>
+                                    </Row>
+
+                                    <Form.Group className="mb-3">
+                                        <Form.Label>Reason for Regularization <span className="text-danger">*</span></Form.Label>
+                                        <Form.Control
+                                            as="textarea"
+                                            rows={4}
+                                            placeholder="Please provide a detailed reason for this regularization request..."
+                                            value={createFormData.reason}
+                                            onChange={(e) => setCreateFormData(prev => ({
+                                                ...prev,
+                                                reason: e.target.value
+                                            }))}
+                                        />
+                                        <Form.Text className="text-muted">
+                                            Please provide a clear explanation for why this attendance needs to be regularized.
+                                        </Form.Text>
+                                    </Form.Group>
+                                </Form>
+                            </div>
+                        )}
+                    </Modal.Body>
+                    <Modal.Footer>
+                        <Button variant="secondary" onClick={() => setShowCreateModal(false)}>
+                            Cancel
+                        </Button>
+                        <Button
+                            variant="primary"
+                            onClick={createRegularizationRequest}
+                            disabled={actionLoading || !createFormData.reason.trim()}
+                        >
+                            {actionLoading ? (
+                                <>
+                                    <Spinner animation="border" size="sm" className="me-2" />
+                                    Creating...
+                                </>
+                            ) : (
+                                <>
+                                    <IconifyIcon icon="solar:check-circle-broken" className="me-1" />
+                                    Submit Request
                                 </>
                             )}
-                        </CardBody>
+                        </Button>
+                    </Modal.Footer>
+                </Modal>
 
-                        {/* Pagination */}
-                        {totalPages > 1 && activeTab !== 'create' && (
-                            <CardFooter>
-                                <div className="d-flex justify-content-between align-items-center">
-                                    <div className="text-muted">
-                                        Showing {startIndex + 1} to {Math.min(endIndex, totalItems)} of {totalItems} requests
-                                    </div>
-                                    <nav>
-                                        <ul className="pagination justify-content-end mb-0">
-                                            <li className={`page-item ${currentPage === 1 ? 'disabled' : ''}`}>
-                                                <Button
-                                                    className="page-link"
-                                                    variant="link"
-                                                    onClick={() => setCurrentPage(currentPage - 1)}
-                                                    disabled={currentPage === 1}
-                                                >
-                                                    Previous
-                                                </Button>
-                                            </li>
-
-                                            {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
-                                                let pageNum;
-                                                if (totalPages <= 5) {
-                                                    pageNum = i + 1;
-                                                } else if (currentPage <= 3) {
-                                                    pageNum = i + 1;
-                                                } else if (currentPage >= totalPages - 2) {
-                                                    pageNum = totalPages - 4 + i;
-                                                } else {
-                                                    pageNum = currentPage - 2 + i;
-                                                }
-
-                                                return (
-                                                    <li key={pageNum} className={`page-item ${currentPage === pageNum ? 'active' : ''}`}>
-                                                        <Button
-                                                            className="page-link"
-                                                            variant="link"
-                                                            onClick={() => setCurrentPage(pageNum)}
-                                                        >
-                                                            {pageNum}
-                                                        </Button>
-                                                    </li>
-                                                );
-                                            })}
-
-                                            <li className={`page-item ${currentPage === totalPages ? 'disabled' : ''}`}>
-                                                <Button
-                                                    className="page-link"
-                                                    variant="link"
-                                                    onClick={() => setCurrentPage(currentPage + 1)}
-                                                    disabled={currentPage === totalPages}
-                                                >
-                                                    Next
-                                                </Button>
-                                            </li>
-                                        </ul>
-                                    </nav>
-                                </div>
-                            </CardFooter>
-                        )}
-                    </Card>
-                </Col>
-            </Row>
-
-            {/* Create Regularization Request Modal */}
-            <Modal show={showCreateModal} onHide={() => setShowCreateModal(false)} size="lg" centered>
-                <Modal.Header closeButton>
-                    <Modal.Title>
-                        <IconifyIcon icon="solar:add-circle-broken" className="me-2" />
-                        Create Regularization Request
-                    </Modal.Title>
-                </Modal.Header>
-                <Modal.Body>
-                    {selectedAttendanceRecord && (
-                        <div>
-                            <div className="mb-4">
-                                <h6>Employee Information</h6>
-                                <div className="bg-light rounded p-3">
-                                    <div className="row">
-                                        <div className="col-6">
-                                            <strong>Name:</strong>
-                                        </div>
-                                        <div className="col-6">
-                                            {selectedAttendanceRecord.employee_name}
-                                        </div>
-                                        <div className="col-6">
-                                            <strong>Employee ID:</strong>
-                                        </div>
-                                        <div className="col-6">
-                                            {selectedAttendanceRecord.employee}
-                                        </div>
-                                        <div className="col-6">
-                                            <strong>Date:</strong>
-                                        </div>
-                                        <div className="col-6">
-                                            {selectedDate}
-                                        </div>
-                                        <div className="col-6">
-                                            <strong>Current Status:</strong>
-                                        </div>
-                                        <div className="col-6">
-                                            <Badge bg={getAttendanceStatusColor(selectedAttendanceRecord.status)}>
-                                                {selectedAttendanceRecord.status}
-                                            </Badge>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <Form>
-                                <Row>
-                                    <Col md={6}>
-                                        <Form.Group className="mb-3">
-                                            <Form.Label>Requested Check-in Time</Form.Label>
-                                            <Form.Control
-                                                type="datetime-local"
-                                                value={createFormData.requested_check_in_time}
-                                                onChange={(e) => setCreateFormData(prev => ({
-                                                    ...prev,
-                                                    requested_check_in_time: e.target.value
-                                                }))}
-                                            />
-                                        </Form.Group>
-                                    </Col>
-                                    <Col md={6}>
-                                        <Form.Group className="mb-3">
-                                            <Form.Label>Requested Check-out Time</Form.Label>
-                                            <Form.Control
-                                                type="datetime-local"
-                                                value={createFormData.requested_check_out_time}
-                                                onChange={(e) => setCreateFormData(prev => ({
-                                                    ...prev,
-                                                    requested_check_out_time: e.target.value
-                                                }))}
-                                            />
-                                        </Form.Group>
-                                    </Col>
-                                </Row>
-
-                                <Form.Group className="mb-3">
-                                    <Form.Label>Reason for Regularization <span className="text-danger">*</span></Form.Label>
-                                    <Form.Control
-                                        as="textarea"
-                                        rows={4}
-                                        placeholder="Please provide a detailed reason for this regularization request..."
-                                        value={createFormData.reason}
-                                        onChange={(e) => setCreateFormData(prev => ({
-                                            ...prev,
-                                            reason: e.target.value
-                                        }))}
-                                    />
-                                    <Form.Text className="text-muted">
-                                        Please provide a clear explanation for why this attendance needs to be regularized.
-                                    </Form.Text>
-                                </Form.Group>
-                            </Form>
-                        </div>
-                    )}
-                </Modal.Body>
-                <Modal.Footer>
-                    <Button variant="secondary" onClick={() => setShowCreateModal(false)}>
-                        Cancel
-                    </Button>
-                    <Button
-                        variant="primary"
-                        onClick={createRegularizationRequest}
-                        disabled={actionLoading || !createFormData.reason.trim()}
-                    >
-                        {actionLoading ? (
-                            <>
-                                <Spinner animation="border" size="sm" className="me-2" />
-                                Creating...
-                            </>
-                        ) : (
-                            <>
-                                <IconifyIcon icon="solar:check-circle-broken" className="me-1" />
-                                Submit Request
-                            </>
-                        )}
-                    </Button>
-                </Modal.Footer>
-            </Modal>
-
-            {/* Edit Request Modal */}
-            <Modal show={showEditModal} onHide={() => setShowEditModal(false)} size="lg" centered>
-                <Modal.Header closeButton>
-                    <Modal.Title>
-                        <IconifyIcon icon="solar:pen-2-broken" className="me-2" />
-                        Edit Regularization Request
-                    </Modal.Title>
-                </Modal.Header>
-                <Modal.Body>
-                    {selectedRequest && (
-                        <div>
-                            <div className="mb-4">
-                                <h6>Request Information</h6>
-                                <div className="bg-light rounded p-3">
-                                    <div className="row">
-                                        <div className="col-6">
-                                            <strong>Employee:</strong>
-                                        </div>
-                                        <div className="col-6">
-                                            {selectedRequest.employee_name}
-                                        </div>
-                                        <div className="col-6">
-                                            <strong>Date:</strong>
-                                        </div>
-                                        <div className="col-6">
-                                            {selectedRequest.date}
-                                        </div>
-                                        <div className="col-6">
-                                            <strong>Status:</strong>
-                                        </div>
-                                        <div className="col-6">
-                                            <Badge bg={getStatusColor(selectedRequest.status)}>
-                                                {selectedRequest.status}
-                                            </Badge>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <Form>
-                                <Row>
-                                    <Col md={6}>
-                                        <Form.Group className="mb-3">
-                                            <Form.Label>Requested Check-in Time</Form.Label>
-                                            <Form.Control
-                                                type="datetime-local"
-                                                value={editFormData.requested_check_in_time}
-                                                onChange={(e) => setEditFormData(prev => ({
-                                                    ...prev,
-                                                    requested_check_in_time: e.target.value
-                                                }))}
-                                            />
-                                        </Form.Group>
-                                    </Col>
-                                    <Col md={6}>
-                                        <Form.Group className="mb-3">
-                                            <Form.Label>Requested Check-out Time</Form.Label>
-                                            <Form.Control
-                                                type="datetime-local"
-                                                value={editFormData.requested_check_out_time}
-                                                onChange={(e) => setEditFormData(prev => ({
-                                                    ...prev,
-                                                    requested_check_out_time: e.target.value
-                                                }))}
-                                            />
-                                        </Form.Group>
-                                    </Col>
-                                </Row>
-
-                                <Form.Group className="mb-3">
-                                    <Form.Label>Reason for Regularization</Form.Label>
-                                    <Form.Control
-                                        as="textarea"
-                                        rows={4}
-                                        placeholder="Update your reason for this regularization request..."
-                                        value={editFormData.reason}
-                                        onChange={(e) => setEditFormData(prev => ({
-                                            ...prev,
-                                            reason: e.target.value
-                                        }))}
-                                    />
-                                </Form.Group>
-                            </Form>
-                        </div>
-                    )}
-                </Modal.Body>
-                <Modal.Footer>
-                    <Button variant="secondary" onClick={() => setShowEditModal(false)}>
-                        Cancel
-                    </Button>
-                    <Button
-                        variant="primary"
-                        onClick={updateRegularizationRequest}
-                        disabled={actionLoading}
-                    >
-                        {actionLoading ? (
-                            <>
-                                <Spinner animation="border" size="sm" className="me-2" />
-                                Updating...
-                            </>
-                        ) : (
-                            <>
-                                <IconifyIcon icon="solar:check-circle-broken" className="me-1" />
-                                Update Request
-                            </>
-                        )}
-                    </Button>
-                </Modal.Footer>
-            </Modal>
-
-            {/* Approval Modal */}
-            <Modal show={showApprovalModal} onHide={() => setShowApprovalModal(false)} centered>
-                <Modal.Header closeButton>
-                    <Modal.Title className={approvalFormData.action === 'approved' ? 'text-success' : 'text-danger'}>
-                        <IconifyIcon
-                            icon={approvalFormData.action === 'approved' ? "solar:check-circle-broken" : "solar:close-circle-broken"}
-                            className="me-2"
-                        />
-                        {approvalFormData.action === 'approved' ? 'Approve' : 'Reject'} Request
-                    </Modal.Title>
-                </Modal.Header>
-                <Modal.Body>
-                    {selectedRequest && (
-                        <div>
-                            <div className="mb-3">
-                                <h6>Request Details</h6>
-                                <div className="bg-light rounded p-3">
-                                    <div className="row">
-                                        <div className="col-6">
-                                            <strong>Employee:</strong>
-                                        </div>
-                                        <div className="col-6">
-                                            {selectedRequest.employee_name}
-                                        </div>
-                                        <div className="col-6">
-                                            <strong>Date:</strong>
-                                        </div>
-                                        <div className="col-6">
-                                            {selectedRequest.date}
-                                        </div>
-                                        <div className="col-6">
-                                            <strong>Requested Times:</strong>
-                                        </div>
-                                        <div className="col-6">
-                                            <small>
-                                                In: {formatDateTime(selectedRequest.requested_check_in_time)}<br />
-                                                Out: {formatDateTime(selectedRequest.requested_check_out_time)}
-                                            </small>
-                                        </div>
-                                        <div className="col-12 mt-2">
-                                            <strong>Reason:</strong>
-                                            <p className="text-muted mb-0 mt-1">{selectedRequest.reason}</p>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <Form>
-                                <Form.Group className="mb-3">
-                                    <Form.Label>
-                                        {approvalFormData.action === 'approved' ? 'Approval' : 'Rejection'} Comments
-                                    </Form.Label>
-                                    <Form.Control
-                                        as="textarea"
-                                        rows={3}
-                                        placeholder={`Add your comments for ${approvalFormData.action === 'approved' ? 'approving' : 'rejecting'} this request...`}
-                                        value={approvalFormData.reviewer_comments}
-                                        onChange={(e) => setApprovalFormData(prev => ({
-                                            ...prev,
-                                            reviewer_comments: e.target.value
-                                        }))}
-                                    />
-                                </Form.Group>
-                            </Form>
-
-                            {approvalFormData.action === 'approved' && (
-                                <Alert variant="info">
-                                    <IconifyIcon icon="solar:info-circle-broken" className="me-2" />
-                                    Approving this request will automatically update the attendance record with the requested times and mark it as regularized.
-                                </Alert>
-                            )}
-                        </div>
-                    )}
-                </Modal.Body>
-                <Modal.Footer>
-                    <Button variant="secondary" onClick={() => setShowApprovalModal(false)}>
-                        Cancel
-                    </Button>
-                    <Button
-                        variant={approvalFormData.action === 'approved' ? 'success' : 'danger'}
-                        onClick={approveOrRejectRequest}
-                        disabled={actionLoading}
-                    >
-                        {actionLoading ? (
-                            <>
-                                <Spinner animation="border" size="sm" className="me-2" />
-                                Processing...
-                            </>
-                        ) : (
-                            <>
-                                <IconifyIcon
-                                    icon={approvalFormData.action === 'approved' ? "solar:check-circle-broken" : "solar:close-circle-broken"}
-                                    className="me-1"
-                                />
-                                {approvalFormData.action === 'approved' ? 'Approve' : 'Reject'} Request
-                            </>
-                        )}
-                    </Button>
-                </Modal.Footer>
-            </Modal>
-
-            {/* Details Modal */}
-            <Modal show={showDetailsModal} onHide={() => setShowDetailsModal(false)} size="lg" centered>
-                <Modal.Header closeButton>
-                    <Modal.Title>
-                        <IconifyIcon icon="solar:document-text-broken" className="me-2" />
-                        Request Details
-                    </Modal.Title>
-                </Modal.Header>
-                <Modal.Body>
-                    {selectedRequest && (
-                        <div>
-                            <div className="text-center mb-4">
-                                <div className={`avatar-xl ${getStatusColor(selectedRequest.status) === 'success' ? 'bg-success' :
-                                    getStatusColor(selectedRequest.status) === 'danger' ? 'bg-danger' : 'bg-warning'} bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center mx-auto mb-3`}>
-                                    <IconifyIcon
-                                        icon={selectedRequest.status === 'approved' ? "solar:check-circle-broken" :
-                                            selectedRequest.status === 'rejected' ? "solar:close-circle-broken" : "solar:clock-circle-broken"}
-                                        className={`${getStatusColor(selectedRequest.status) === 'success' ? 'text-success' :
-                                            getStatusColor(selectedRequest.status) === 'danger' ? 'text-danger' : 'text-warning'} fs-48`}
-                                    />
-                                </div>
-                                <h5 className="mb-1">Regularization Request</h5>
-                                <Badge bg={getStatusColor(selectedRequest.status)} className="fs-12">
-                                    {selectedRequest.status.toUpperCase()}
-                                </Badge>
-                            </div>
-
-                            <Row>
-                                <Col md={6}>
-                                    <div className="mb-3">
-                                        <label className="form-label fw-semibold">Employee</label>
-                                        <p className="mb-0">{selectedRequest.employee_name}</p>
-                                        <small className="text-muted">ID: {selectedRequest.employee}</small>
-                                    </div>
-                                </Col>
-                                <Col md={6}>
-                                    <div className="mb-3">
-                                        <label className="form-label fw-semibold">Date</label>
-                                        <p className="mb-0">{selectedRequest.date}</p>
-                                        <small className="text-muted">
-                                            {new Date(selectedRequest.date).toLocaleDateString('en-US', {
-                                                weekday: 'long',
-                                                year: 'numeric',
-                                                month: 'long',
-                                                day: 'numeric'
-                                            })}
-                                        </small>
-                                    </div>
-                                </Col>
-                            </Row>
-
-                            <Row>
-                                <Col md={6}>
-                                    <div className="mb-3">
-                                        <label className="form-label fw-semibold">Requested Check-in</label>
-                                        <p className="mb-0 text-success">
-                                            <IconifyIcon icon="solar:login-2-broken" className="me-1" />
-                                            {formatDateTime(selectedRequest.requested_check_in_time)}
-                                        </p>
-                                    </div>
-                                </Col>
-                                <Col md={6}>
-                                    <div className="mb-3">
-                                        <label className="form-label fw-semibold">Requested Check-out</label>
-                                        <p className="mb-0 text-success">
-                                            <IconifyIcon icon="solar:logout-2-broken" className="me-1" />
-                                            {formatDateTime(selectedRequest.requested_check_out_time)}
-                                        </p>
-                                    </div>
-                                </Col>
-                            </Row>
-
-                            <div className="mb-3">
-                                <label className="form-label fw-semibold">Reason</label>
-                                <div className="bg-light rounded p-3">
-                                    <p className="mb-0">{selectedRequest.reason}</p>
-                                </div>
-                            </div>
-
-                            <Row>
-                                <Col md={6}>
-                                    <div className="mb-3">
-                                        <label className="form-label fw-semibold">Created At</label>
-                                        <p className="text-muted mb-0">
-                                            {formatDateTime(selectedRequest.created_at)}
-                                        </p>
-                                    </div>
-                                </Col>
-                                <Col md={6}>
-                                    <div className="mb-3">
-                                        <label className="form-label fw-semibold">Last Updated</label>
-                                        <p className="text-muted mb-0">
-                                            {formatDateTime(selectedRequest.updated_at)}
-                                        </p>
-                                    </div>
-                                </Col>
-                            </Row>
-
-                            {selectedRequest.status !== 'pending' && (
-                                <div className="mb-3">
-                                    <label className="form-label fw-semibold">Review Comments</label>
+                {/* Edit Request Modal */}
+                <Modal show={showEditModal} onHide={() => setShowEditModal(false)} size="lg" centered>
+                    <Modal.Header closeButton>
+                        <Modal.Title>
+                            <IconifyIcon icon="solar:pen-2-broken" className="me-2" />
+                            Edit Regularization Request
+                        </Modal.Title>
+                    </Modal.Header>
+                    <Modal.Body>
+                        {selectedRequest && (
+                            <div>
+                                <div className="mb-4">
+                                    <h6>Request Information</h6>
                                     <div className="bg-light rounded p-3">
-                                        <p className="mb-1">
-                                            {selectedRequest.reviewer_comments || 'No comments provided'}
-                                        </p>
-                                        {selectedRequest.reviewed_at && (
-                                            <small className="text-muted">
-                                                Reviewed on {formatDateTime(selectedRequest.reviewed_at)}
-                                            </small>
-                                        )}
+                                        <div className="row">
+                                            <div className="col-6">
+                                                <strong>Employee:</strong>
+                                            </div>
+                                            <div className="col-6">
+                                                {selectedRequest.employee_name}
+                                            </div>
+                                            <div className="col-6">
+                                                <strong>Date:</strong>
+                                            </div>
+                                            <div className="col-6">
+                                                {selectedRequest.date}
+                                            </div>
+                                            <div className="col-6">
+                                                <strong>Status:</strong>
+                                            </div>
+                                            <div className="col-6">
+                                                <Badge bg={getStatusColor(selectedRequest.status)}>
+                                                    {selectedRequest.status}
+                                                </Badge>
+                                            </div>
+                                        </div>
                                     </div>
                                 </div>
-                            )}
 
-                            {/* Current vs Requested Comparison */}
-                            <div className="bg-light rounded p-3">
-                                <h6 className="mb-3">Attendance Comparison</h6>
-                                <div className="row">
-                                    <div className="col-md-6">
-                                        <h6 className="text-muted mb-2">Current Times</h6>
-                                        <div className="mb-2">
-                                            <small className="text-muted">Check-in:</small><br />
-                                            <span className="text-danger">
-                                                {selectedRequest.attendance_record?.check_in_time ?
-                                                    formatDateTime(selectedRequest.attendance_record.check_in_time) : 'Not recorded'
-                                                }
-                                            </span>
-                                        </div>
-                                        <div>
-                                            <small className="text-muted">Check-out:</small><br />
-                                            <span className="text-danger">
-                                                {selectedRequest.attendance_record?.check_out_time ?
-                                                    formatDateTime(selectedRequest.attendance_record.check_out_time) : 'Not recorded'
-                                                }
-                                            </span>
+                                <Form>
+                                    <Row>
+                                        <Col md={6}>
+                                            <Form.Group className="mb-3">
+                                                <Form.Label>Requested Check-in Time</Form.Label>
+                                                <Form.Control
+                                                    type="datetime-local"
+                                                    value={editFormData.requested_check_in_time}
+                                                    onChange={(e) => setEditFormData(prev => ({
+                                                        ...prev,
+                                                        requested_check_in_time: e.target.value
+                                                    }))}
+                                                />
+                                            </Form.Group>
+                                        </Col>
+                                        <Col md={6}>
+                                            <Form.Group className="mb-3">
+                                                <Form.Label>Requested Check-out Time</Form.Label>
+                                                <Form.Control
+                                                    type="datetime-local"
+                                                    value={editFormData.requested_check_out_time}
+                                                    onChange={(e) => setEditFormData(prev => ({
+                                                        ...prev,
+                                                        requested_check_out_time: e.target.value
+                                                    }))}
+                                                />
+                                            </Form.Group>
+                                        </Col>
+                                    </Row>
+
+                                    <Form.Group className="mb-3">
+                                        <Form.Label>Reason for Regularization</Form.Label>
+                                        <Form.Control
+                                            as="textarea"
+                                            rows={4}
+                                            placeholder="Update your reason for this regularization request..."
+                                            value={editFormData.reason}
+                                            onChange={(e) => setEditFormData(prev => ({
+                                                ...prev,
+                                                reason: e.target.value
+                                            }))}
+                                        />
+                                    </Form.Group>
+                                </Form>
+                            </div>
+                        )}
+                    </Modal.Body>
+                    <Modal.Footer>
+                        <Button variant="secondary" onClick={() => setShowEditModal(false)}>
+                            Cancel
+                        </Button>
+                        <Button
+                            variant="primary"
+                            onClick={updateRegularizationRequest}
+                            disabled={actionLoading}
+                        >
+                            {actionLoading ? (
+                                <>
+                                    <Spinner animation="border" size="sm" className="me-2" />
+                                    Updating...
+                                </>
+                            ) : (
+                                <>
+                                    <IconifyIcon icon="solar:check-circle-broken" className="me-1" />
+                                    Update Request
+                                </>
+                            )}
+                        </Button>
+                    </Modal.Footer>
+                </Modal>
+
+                {/* Approval Modal */}
+                <Modal show={showApprovalModal} onHide={() => setShowApprovalModal(false)} centered>
+                    <Modal.Header closeButton>
+                        <Modal.Title className={approvalFormData.action === 'approved' ? 'text-success' : 'text-danger'}>
+                            <IconifyIcon
+                                icon={approvalFormData.action === 'approved' ? "solar:check-circle-broken" : "solar:close-circle-broken"}
+                                className="me-2"
+                            />
+                            {approvalFormData.action === 'approved' ? 'Approve' : 'Reject'} Request
+                        </Modal.Title>
+                    </Modal.Header>
+                    <Modal.Body>
+                        {selectedRequest && (
+                            <div>
+                                <div className="mb-3">
+                                    <h6>Request Details</h6>
+                                    <div className="bg-light rounded p-3">
+                                        <div className="row">
+                                            <div className="col-6">
+                                                <strong>Employee:</strong>
+                                            </div>
+                                            <div className="col-6">
+                                                {selectedRequest.employee_name}
+                                            </div>
+                                            <div className="col-6">
+                                                <strong>Date:</strong>
+                                            </div>
+                                            <div className="col-6">
+                                                {selectedRequest.date}
+                                            </div>
+                                            <div className="col-6">
+                                                <strong>Requested Times:</strong>
+                                            </div>
+                                            <div className="col-6">
+                                                <small>
+                                                    In: {formatDateTime(selectedRequest.requested_check_in_time)}<br />
+                                                    Out: {formatDateTime(selectedRequest.requested_check_out_time)}
+                                                </small>
+                                            </div>
+                                            <div className="col-12 mt-2">
+                                                <strong>Reason:</strong>
+                                                <p className="text-muted mb-0 mt-1">{selectedRequest.reason}</p>
+                                            </div>
                                         </div>
                                     </div>
-                                    <div className="col-md-6">
-                                        <h6 className="text-muted mb-2">Requested Times</h6>
-                                        <div className="mb-2">
-                                            <small className="text-muted">Check-in:</small><br />
-                                            <span className="text-success">
-                                                {formatDateTime(selectedRequest.requested_check_in_time)}
-                                            </span>
+                                </div>
+
+                                <Form>
+                                    <Form.Group className="mb-3">
+                                        <Form.Label>
+                                            {approvalFormData.action === 'approved' ? 'Approval' : 'Rejection'} Comments
+                                        </Form.Label>
+                                        <Form.Control
+                                            as="textarea"
+                                            rows={3}
+                                            placeholder={`Add your comments for ${approvalFormData.action === 'approved' ? 'approving' : 'rejecting'} this request...`}
+                                            value={approvalFormData.reviewer_comments}
+                                            onChange={(e) => setApprovalFormData(prev => ({
+                                                ...prev,
+                                                reviewer_comments: e.target.value
+                                            }))}
+                                        />
+                                    </Form.Group>
+                                </Form>
+
+                                {approvalFormData.action === 'approved' && (
+                                    <Alert variant="info">
+                                        <IconifyIcon icon="solar:info-circle-broken" className="me-2" />
+                                        Approving this request will automatically update the attendance record with the requested times and mark it as regularized.
+                                    </Alert>
+                                )}
+                            </div>
+                        )}
+                    </Modal.Body>
+                    <Modal.Footer>
+                        <Button variant="secondary" onClick={() => setShowApprovalModal(false)}>
+                            Cancel
+                        </Button>
+                        <Button
+                            variant={approvalFormData.action === 'approved' ? 'success' : 'danger'}
+                            onClick={approveOrRejectRequest}
+                            disabled={actionLoading}
+                        >
+                            {actionLoading ? (
+                                <>
+                                    <Spinner animation="border" size="sm" className="me-2" />
+                                    Processing...
+                                </>
+                            ) : (
+                                <>
+                                    <IconifyIcon
+                                        icon={approvalFormData.action === 'approved' ? "solar:check-circle-broken" : "solar:close-circle-broken"}
+                                        className="me-1"
+                                    />
+                                    {approvalFormData.action === 'approved' ? 'Approve' : 'Reject'} Request
+                                </>
+                            )}
+                        </Button>
+                    </Modal.Footer>
+                </Modal>
+
+                {/* Details Modal */}
+                <Modal show={showDetailsModal} onHide={() => setShowDetailsModal(false)} size="lg" centered>
+                    <Modal.Header closeButton>
+                        <Modal.Title>
+                            <IconifyIcon icon="solar:document-text-broken" className="me-2" />
+                            Request Details
+                        </Modal.Title>
+                    </Modal.Header>
+                    <Modal.Body>
+                        {selectedRequest && (
+                            <div>
+                                <div className="text-center mb-4">
+                                    <div className={`avatar-xl ${getStatusColor(selectedRequest.status) === 'success' ? 'bg-success' :
+                                        getStatusColor(selectedRequest.status) === 'danger' ? 'bg-danger' : 'bg-warning'} bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center mx-auto mb-3`}>
+                                        <IconifyIcon
+                                            icon={selectedRequest.status === 'approved' ? "solar:check-circle-broken" :
+                                                selectedRequest.status === 'rejected' ? "solar:close-circle-broken" : "solar:clock-circle-broken"}
+                                            className={`${getStatusColor(selectedRequest.status) === 'success' ? 'text-success' :
+                                                getStatusColor(selectedRequest.status) === 'danger' ? 'text-danger' : 'text-warning'} fs-48`}
+                                        />
+                                    </div>
+                                    <h5 className="mb-1">Regularization Request</h5>
+                                    <Badge bg={getStatusColor(selectedRequest.status)} className="fs-12">
+                                        {selectedRequest.status.toUpperCase()}
+                                    </Badge>
+                                </div>
+
+                                <Row>
+                                    <Col md={6}>
+                                        <div className="mb-3">
+                                            <label className="form-label fw-semibold">Employee</label>
+                                            <p className="mb-0">{selectedRequest.employee_name}</p>
+                                            <small className="text-muted">ID: {selectedRequest.employee}</small>
                                         </div>
-                                        <div>
-                                            <small className="text-muted">Check-out:</small><br />
-                                            <span className="text-success">
+                                    </Col>
+                                    <Col md={6}>
+                                        <div className="mb-3">
+                                            <label className="form-label fw-semibold">Date</label>
+                                            <p className="mb-0">{selectedRequest.date}</p>
+                                            <small className="text-muted">
+                                                {new Date(selectedRequest.date).toLocaleDateString('en-US', {
+                                                    weekday: 'long',
+                                                    year: 'numeric',
+                                                    month: 'long',
+                                                    day: 'numeric'
+                                                })}
+                                            </small>
+                                        </div>
+                                    </Col>
+                                </Row>
+
+                                <Row>
+                                    <Col md={6}>
+                                        <div className="mb-3">
+                                            <label className="form-label fw-semibold">Requested Check-in</label>
+                                            <p className="mb-0 text-success">
+                                                <IconifyIcon icon="solar:login-2-broken" className="me-1" />
+                                                {formatDateTime(selectedRequest.requested_check_in_time)}
+                                            </p>
+                                        </div>
+                                    </Col>
+                                    <Col md={6}>
+                                        <div className="mb-3">
+                                            <label className="form-label fw-semibold">Requested Check-out</label>
+                                            <p className="mb-0 text-success">
+                                                <IconifyIcon icon="solar:logout-2-broken" className="me-1" />
                                                 {formatDateTime(selectedRequest.requested_check_out_time)}
-                                            </span>
+                                            </p>
+                                        </div>
+                                    </Col>
+                                </Row>
+
+                                <div className="mb-3">
+                                    <label className="form-label fw-semibold">Reason</label>
+                                    <div className="bg-light rounded p-3">
+                                        <p className="mb-0">{selectedRequest.reason}</p>
+                                    </div>
+                                </div>
+
+                                <Row>
+                                    <Col md={6}>
+                                        <div className="mb-3">
+                                            <label className="form-label fw-semibold">Created At</label>
+                                            <p className="text-muted mb-0">
+                                                {formatDateTime(selectedRequest.created_at)}
+                                            </p>
+                                        </div>
+                                    </Col>
+                                    <Col md={6}>
+                                        <div className="mb-3">
+                                            <label className="form-label fw-semibold">Last Updated</label>
+                                            <p className="text-muted mb-0">
+                                                {formatDateTime(selectedRequest.updated_at)}
+                                            </p>
+                                        </div>
+                                    </Col>
+                                </Row>
+
+                                {selectedRequest.status !== 'pending' && (
+                                    <div className="mb-3">
+                                        <label className="form-label fw-semibold">Review Comments</label>
+                                        <div className="bg-light rounded p-3">
+                                            <p className="mb-1">
+                                                {selectedRequest.reviewer_comments || 'No comments provided'}
+                                            </p>
+                                            {selectedRequest.reviewed_at && (
+                                                <small className="text-muted">
+                                                    Reviewed on {formatDateTime(selectedRequest.reviewed_at)}
+                                                </small>
+                                            )}
+                                        </div>
+                                    </div>
+                                )}
+
+                                {/* Current vs Requested Comparison */}
+                                <div className="bg-light rounded p-3">
+                                    <h6 className="mb-3">Attendance Comparison</h6>
+                                    <div className="row">
+                                        <div className="col-md-6">
+                                            <h6 className="text-muted mb-2">Current Times</h6>
+                                            <div className="mb-2">
+                                                <small className="text-muted">Check-in:</small><br />
+                                                <span className="text-danger">
+                                                    {selectedRequest.attendance_record?.check_in_time ?
+                                                        formatDateTime(selectedRequest.attendance_record.check_in_time) : 'Not recorded'
+                                                    }
+                                                </span>
+                                            </div>
+                                            <div>
+                                                <small className="text-muted">Check-out:</small><br />
+                                                <span className="text-danger">
+                                                    {selectedRequest.attendance_record?.check_out_time ?
+                                                        formatDateTime(selectedRequest.attendance_record.check_out_time) : 'Not recorded'
+                                                    }
+                                                </span>
+                                            </div>
+                                        </div>
+                                        <div className="col-md-6">
+                                            <h6 className="text-muted mb-2">Requested Times</h6>
+                                            <div className="mb-2">
+                                                <small className="text-muted">Check-in:</small><br />
+                                                <span className="text-success">
+                                                    {formatDateTime(selectedRequest.requested_check_in_time)}
+                                                </span>
+                                            </div>
+                                            <div>
+                                                <small className="text-muted">Check-out:</small><br />
+                                                <span className="text-success">
+                                                    {formatDateTime(selectedRequest.requested_check_out_time)}
+                                                </span>
+                                            </div>
                                         </div>
                                     </div>
                                 </div>
                             </div>
-                        </div>
-                    )}
-                </Modal.Body>
-                <Modal.Footer>
-                    <Button variant="secondary" onClick={() => setShowDetailsModal(false)}>
-                        Close
-                    </Button>
-                    {selectedRequest && selectedRequest.status === 'pending' && (
-                        <div className="d-flex gap-2">
-                            <Button
-                                variant="outline-primary"
-                                onClick={() => {
-                                    setShowDetailsModal(false);
-                                    handleEditRequest(selectedRequest);
-                                }}
-                            >
-                                <IconifyIcon icon="solar:pen-2-broken" className="me-1" />
-                                Edit Request
-                            </Button>
-                            {userRole === 'admin' && (
-                                <>
+                        )}
+                    </Modal.Body>
+                    <Modal.Footer>
+                        <Button variant="secondary" onClick={() => setShowDetailsModal(false)}>
+                            Close
+                        </Button>
+                        {selectedRequest && selectedRequest.status === 'pending' && (
+                            <div className="d-flex gap-2">
+                                {/* ✅ PERMISSIONS: Protected Edit Button in Details Modal */}
+                                {uiPermissions.canUpdate && (
+                                    <Button
+                                        variant="outline-primary"
+                                        onClick={() => {
+                                            setShowDetailsModal(false);
+                                            handleEditRequest(selectedRequest);
+                                        }}
+                                    >
+                                        <IconifyIcon icon="solar:pen-2-broken" className="me-1" />
+                                        Edit Request
+                                    </Button>
+                                )}
+
+                                {/* ✅ PERMISSIONS: Protected Approve Button in Details Modal */}
+                                {uiPermissions.canApprove && (
                                     <Button
                                         variant="success"
                                         onClick={() => {
@@ -1682,6 +1787,10 @@ const AttendanceRegularizationPage = () => {
                                         <IconifyIcon icon="solar:check-circle-broken" className="me-1" />
                                         Approve
                                     </Button>
+                                )}
+
+                                {/* ✅ PERMISSIONS: Protected Reject Button in Details Modal */}
+                                {uiPermissions.canReject && (
                                     <Button
                                         variant="danger"
                                         onClick={() => {
@@ -1692,13 +1801,13 @@ const AttendanceRegularizationPage = () => {
                                         <IconifyIcon icon="solar:close-circle-broken" className="me-1" />
                                         Reject
                                     </Button>
-                                </>
-                            )}
-                        </div>
-                    )}
-                </Modal.Footer>
-            </Modal>
-        </>
+                                )}
+                            </div>
+                        )}
+                    </Modal.Footer>
+                </Modal>
+            </>
+        </PageAccessGuard>
     );
 };
 

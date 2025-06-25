@@ -17,11 +17,21 @@ import {
   createEmployeeBankInfo
 } from '@/helpers/employeeData';
 import { yupResolver } from '@hookform/resolvers/yup';
-import { Button, Card, CardBody, CardHeader, CardTitle, Col, Row, Nav, Tab, Alert, Form, InputGroup } from 'react-bootstrap';
+import { Button, Card, CardBody, CardHeader, CardTitle, Col, Row, Nav, Tab, Alert, Form, InputGroup, Badge } from 'react-bootstrap';
 import Image from 'next/image';
 import * as yup from 'yup';
 
-const AddEmployee = ({ setFormData, setPhotoPreview, setCompletedTabs, companies = [], departments = [], designations = [], locations = [] }) => {
+const AddEmployee = ({
+  setFormData,
+  setPhotoPreview,
+  setCompletedTabs,
+  companies = [],
+  departments = [],
+  designations = [],
+  locations = [],
+  // ✅ PERMISSIONS: Accept permissions prop
+  uiPermissions = { canView: false, canCreate: false, isReadOnly: true }
+}) => {
   const [activeTab, setActiveTab] = useState('basic');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -175,6 +185,12 @@ const AddEmployee = ({ setFormData, setPhotoPreview, setCompletedTabs, companies
     }
   });
 
+  // ✅ PERMISSIONS: Helper function to show permission alerts
+  const showPermissionAlert = (action) => {
+    setError(`You do not have permission to ${action} employees`);
+    setTimeout(() => setError(''), 3000);
+  };
+
   // Employee ID generation function
   const generateEmployeeID = async (locationId, departmentId = '') => {
     try {
@@ -226,8 +242,13 @@ const AddEmployee = ({ setFormData, setPhotoPreview, setCompletedTabs, companies
     }
   };
 
-  // Manual regenerate employee ID
+  // ✅ PERMISSIONS: Manual regenerate employee ID with permission check
   const handleManualGenerateEmployeeId = async () => {
+    if (uiPermissions.isReadOnly) {
+      showPermissionAlert('generate employee IDs for');
+      return;
+    }
+
     const selectedCompany = watch('employee_company');
     const selectedLocation = watch('employee_appointment_location') || watch('employee_working_location');
     const selectedDepartment = watch('employee_department');
@@ -255,8 +276,13 @@ const AddEmployee = ({ setFormData, setPhotoPreview, setCompletedTabs, companies
     }
   };
 
-  // Handle manual employee ID changes
+  // ✅ PERMISSIONS: Handle manual employee ID changes with permission check
   const handleEmployeeIdChange = (value) => {
+    if (uiPermissions.isReadOnly) {
+      showPermissionAlert('modify employee IDs for');
+      return;
+    }
+
     if (value !== generatedId) {
       setIsIdManuallyChanged(true);
     }
@@ -364,7 +390,7 @@ const AddEmployee = ({ setFormData, setPhotoPreview, setCompletedTabs, companies
   useEffect(() => {
     const primaryLocation = selectedAppointmentLocation || selectedWorkingLocation;
 
-    if (selectedCompany && primaryLocation && !isIdManuallyChanged) {
+    if (selectedCompany && primaryLocation && !isIdManuallyChanged && !uiPermissions.isReadOnly) {
       console.log('Auto-generating employee ID for:', {
         company: selectedCompany,
         location: primaryLocation,
@@ -373,7 +399,7 @@ const AddEmployee = ({ setFormData, setPhotoPreview, setCompletedTabs, companies
 
       handleAutoGenerateEmployeeId(selectedCompany, primaryLocation, selectedDepartment);
     }
-  }, [selectedCompany, selectedAppointmentLocation, selectedWorkingLocation, selectedDepartment]);
+  }, [selectedCompany, selectedAppointmentLocation, selectedWorkingLocation, selectedDepartment, uiPermissions.isReadOnly]);
 
   // Company selection handler - filters locations and departments
   useEffect(() => {
@@ -404,7 +430,7 @@ const AddEmployee = ({ setFormData, setPhotoPreview, setCompletedTabs, companies
     }
 
     // Reset dependent fields when company changes (but not on initial load)
-    if (selectedCompany) {
+    if (selectedCompany && !uiPermissions.isReadOnly) {
       console.log('Resetting dependent fields for company change');
       setValue('employee_appointment_location', '');
       setValue('employee_working_location', '');
@@ -416,7 +442,7 @@ const AddEmployee = ({ setFormData, setPhotoPreview, setCompletedTabs, companies
       setGeneratedId('');
       setValue('employee_id', '');
     }
-  }, [selectedCompany, locations, departments, setValue]);
+  }, [selectedCompany, locations, departments, setValue, uiPermissions.isReadOnly]);
 
   // Department selection handler - filters designations
   useEffect(() => {
@@ -443,10 +469,10 @@ const AddEmployee = ({ setFormData, setPhotoPreview, setCompletedTabs, companies
     }
 
     // Reset designation when department changes
-    if (selectedDepartment) {
+    if (selectedDepartment && !uiPermissions.isReadOnly) {
       setValue('employee_designation', '');
     }
-  }, [selectedCompany, selectedDepartment, designations, setValue]);
+  }, [selectedCompany, selectedDepartment, designations, setValue, uiPermissions.isReadOnly]);
 
   // Main form data update handler
   useEffect(() => {
@@ -466,8 +492,13 @@ const AddEmployee = ({ setFormData, setPhotoPreview, setCompletedTabs, companies
     }
   }, [watchedFields, setFormData, setCompletedTabs]);
 
-  // File handling functions
+  // ✅ PERMISSIONS: File handling functions with permission checks
   const handlePhotoChange = (e) => {
+    if (uiPermissions.isReadOnly) {
+      showPermissionAlert('upload photos for');
+      return;
+    }
+
     const file = e.target.files[0];
     if (file) {
       if (file.size > 5 * 1024 * 1024) { // 5MB limit
@@ -491,6 +522,11 @@ const AddEmployee = ({ setFormData, setPhotoPreview, setCompletedTabs, companies
   };
 
   const handleFileChange = (fieldName, file) => {
+    if (uiPermissions.isReadOnly) {
+      showPermissionAlert('upload files for');
+      return;
+    }
+
     if (file && file.size > 10 * 1024 * 1024) { // 10MB limit for documents
       setError(`${fieldName} file size must be less than 10MB`);
       return;
@@ -530,8 +566,14 @@ const AddEmployee = ({ setFormData, setPhotoPreview, setCompletedTabs, companies
     return `${year}-${month}-${day}`;
   };
 
-  // Form submission
+  // ✅ PERMISSIONS: Form submission with permission check
   const onSubmit = async (data) => {
+    // Check create permission
+    if (!uiPermissions.canCreate) {
+      showPermissionAlert('create');
+      return;
+    }
+
     try {
       setLoading(true);
       setError('');
@@ -713,6 +755,7 @@ const AddEmployee = ({ setFormData, setPhotoPreview, setCompletedTabs, companies
                 {...field}
                 className="form-control"
                 id="employee_company"
+                disabled={uiPermissions.isReadOnly}
               >
                 <option value="">Select Company</option>
                 {companies.map(company => (
@@ -747,6 +790,7 @@ const AddEmployee = ({ setFormData, setPhotoPreview, setCompletedTabs, companies
                 {...field}
                 className="form-control"
                 id="employee_appointment_location"
+                disabled={uiPermissions.isReadOnly}
               >
                 <option value="">Select Location</option>
                 {filteredLocations.map(location => (
@@ -777,6 +821,7 @@ const AddEmployee = ({ setFormData, setPhotoPreview, setCompletedTabs, companies
                 {...field}
                 className="form-control"
                 id="employee_working_location"
+                disabled={uiPermissions.isReadOnly}
               >
                 <option value="">Select Location</option>
                 {filteredLocations.map(location => (
@@ -804,6 +849,7 @@ const AddEmployee = ({ setFormData, setPhotoPreview, setCompletedTabs, companies
                 {...field}
                 className="form-control"
                 id="employee_department"
+                disabled={uiPermissions.isReadOnly}
               >
                 <option value="">Select Department</option>
                 {filteredDepartments.map(department => (
@@ -834,6 +880,7 @@ const AddEmployee = ({ setFormData, setPhotoPreview, setCompletedTabs, companies
                 {...field}
                 className="form-control"
                 id="employee_designation"
+                disabled={uiPermissions.isReadOnly}
               >
                 <option value="">Select Designation</option>
                 {filteredDesignations.map(designation => (
@@ -855,7 +902,7 @@ const AddEmployee = ({ setFormData, setPhotoPreview, setCompletedTabs, companies
         </div>
       </Col>
 
-      {/* Employee ID with Auto-Generation */}
+      {/* ✅ PERMISSIONS: Employee ID with Auto-Generation and permission checks */}
       <Col lg={6}>
         <div className="mb-3">
           <label htmlFor="employee_id" className="form-label">Employee ID *</label>
@@ -869,6 +916,7 @@ const AddEmployee = ({ setFormData, setPhotoPreview, setCompletedTabs, companies
                   type="text"
                   placeholder="Will be auto-generated"
                   className={errors.employee_id ? 'is-invalid' : ''}
+                  disabled={uiPermissions.isReadOnly}
                   onChange={(e) => {
                     field.onChange(e.target.value);
                     handleEmployeeIdChange(e.target.value);
@@ -879,8 +927,8 @@ const AddEmployee = ({ setFormData, setPhotoPreview, setCompletedTabs, companies
             <Button
               variant="outline-primary"
               onClick={handleManualGenerateEmployeeId}
-              disabled={isGeneratingId || !selectedCompany || (!selectedAppointmentLocation && !selectedWorkingLocation)}
-              title="Generate new employee ID"
+              disabled={isGeneratingId || !selectedCompany || (!selectedAppointmentLocation && !selectedWorkingLocation) || uiPermissions.isReadOnly}
+              title={uiPermissions.isReadOnly ? "Read-only access" : "Generate new employee ID"}
             >
               {isGeneratingId ? (
                 <div className="spinner-border spinner-border-sm" role="status">
@@ -934,6 +982,7 @@ const AddEmployee = ({ setFormData, setPhotoPreview, setCompletedTabs, companies
                 {...field}
                 className="form-control"
                 id="employee_status"
+                disabled={uiPermissions.isReadOnly}
               >
                 <option value="Active">Active</option>
                 <option value="Inactive">Inactive</option>
@@ -956,6 +1005,7 @@ const AddEmployee = ({ setFormData, setPhotoPreview, setCompletedTabs, companies
             placeholder="Enter First Name"
             label="First Name *"
             error={errors.employee_first_name?.message}
+            disabled={uiPermissions.isReadOnly}
           />
         </div>
       </Col>
@@ -966,6 +1016,7 @@ const AddEmployee = ({ setFormData, setPhotoPreview, setCompletedTabs, companies
             name="employee_middle_name"
             placeholder="Enter Middle Name"
             label="Middle Name"
+            disabled={uiPermissions.isReadOnly}
           />
         </div>
       </Col>
@@ -977,6 +1028,7 @@ const AddEmployee = ({ setFormData, setPhotoPreview, setCompletedTabs, companies
             placeholder="Enter Last Name"
             label="Last Name *"
             error={errors.employee_last_name?.message}
+            disabled={uiPermissions.isReadOnly}
           />
         </div>
       </Col>
@@ -989,6 +1041,7 @@ const AddEmployee = ({ setFormData, setPhotoPreview, setCompletedTabs, companies
             name="employee_hiring_date"
             type="date"
             label="Hiring Date"
+            disabled={uiPermissions.isReadOnly}
           />
         </div>
       </Col>
@@ -999,6 +1052,7 @@ const AddEmployee = ({ setFormData, setPhotoPreview, setCompletedTabs, companies
             name="employee_joining_date"
             type="date"
             label="Joining Date"
+            disabled={uiPermissions.isReadOnly}
           />
         </div>
       </Col>
@@ -1009,11 +1063,12 @@ const AddEmployee = ({ setFormData, setPhotoPreview, setCompletedTabs, companies
             name="employee_termination_date"
             type="date"
             label="Termination Date (if applicable)"
+            disabled={uiPermissions.isReadOnly}
           />
         </div>
       </Col>
 
-      {/* Photo Upload */}
+      {/* ✅ PERMISSIONS: Photo Upload with permission check */}
       <Col lg={12}>
         <div className="mb-3">
           <label htmlFor="employee_photo" className="form-label">Employee Photo</label>
@@ -1022,9 +1077,11 @@ const AddEmployee = ({ setFormData, setPhotoPreview, setCompletedTabs, companies
             id="employee_photo"
             accept="image/*"
             onChange={handlePhotoChange}
+            disabled={uiPermissions.isReadOnly}
           />
           <Form.Text className="text-muted">
             Upload employee photo (Max 5MB, JPG/PNG)
+            {uiPermissions.isReadOnly && <span className="text-warning"> - Read-only mode</span>}
           </Form.Text>
         </div>
         {localPhotoPreview && (
@@ -1059,6 +1116,7 @@ const AddEmployee = ({ setFormData, setPhotoPreview, setCompletedTabs, companies
                 {...field}
                 className="form-control"
                 id="employee_gender"
+                disabled={uiPermissions.isReadOnly}
               >
                 <option value="male">Male</option>
                 <option value="female">Female</option>
@@ -1077,6 +1135,7 @@ const AddEmployee = ({ setFormData, setPhotoPreview, setCompletedTabs, companies
             type="date"
             label="Date of Birth *"
             error={errors.employee_date_of_birth?.message}
+            disabled={uiPermissions.isReadOnly}
           />
         </div>
       </Col>
@@ -1088,6 +1147,7 @@ const AddEmployee = ({ setFormData, setPhotoPreview, setCompletedTabs, companies
             placeholder="Father's Name"
             label="Father's Name *"
             error={errors.employee_fathers_name?.message}
+            disabled={uiPermissions.isReadOnly}
           />
         </div>
       </Col>
@@ -1099,6 +1159,7 @@ const AddEmployee = ({ setFormData, setPhotoPreview, setCompletedTabs, companies
             placeholder="Mother's Name"
             label="Mother's Name *"
             error={errors.employee_mothers_name?.message}
+            disabled={uiPermissions.isReadOnly}
           />
         </div>
       </Col>
@@ -1113,6 +1174,7 @@ const AddEmployee = ({ setFormData, setPhotoPreview, setCompletedTabs, companies
                 {...field}
                 className="form-control"
                 id="employee_marital_status"
+                disabled={uiPermissions.isReadOnly}
               >
                 <option value="Single">Single</option>
                 <option value="Married">Married</option>
@@ -1131,6 +1193,7 @@ const AddEmployee = ({ setFormData, setPhotoPreview, setCompletedTabs, companies
             name="employee_spouse_name"
             placeholder="Spouse Name"
             label="Spouse Name (if married)"
+            disabled={uiPermissions.isReadOnly}
           />
         </div>
       </Col>
@@ -1145,6 +1208,7 @@ const AddEmployee = ({ setFormData, setPhotoPreview, setCompletedTabs, companies
                 {...field}
                 className="form-control"
                 id="employee_blood_group"
+                disabled={uiPermissions.isReadOnly}
               >
                 <option value="A+">A+</option>
                 <option value="A-">A-</option>
@@ -1172,6 +1236,7 @@ const AddEmployee = ({ setFormData, setPhotoPreview, setCompletedTabs, companies
             placeholder="+1234567890"
             label="Personal Contact *"
             error={errors.employee_personal_contact_no?.message}
+            disabled={uiPermissions.isReadOnly}
           />
         </div>
       </Col>
@@ -1182,6 +1247,7 @@ const AddEmployee = ({ setFormData, setPhotoPreview, setCompletedTabs, companies
             name="employee_alternative_contact_no"
             placeholder="+1234567890"
             label="Alternative Contact"
+            disabled={uiPermissions.isReadOnly}
           />
         </div>
       </Col>
@@ -1192,6 +1258,7 @@ const AddEmployee = ({ setFormData, setPhotoPreview, setCompletedTabs, companies
             name="employee_office_contact_no"
             placeholder="+1234567890"
             label="Office Contact"
+            disabled={uiPermissions.isReadOnly}
           />
         </div>
       </Col>
@@ -1204,6 +1271,7 @@ const AddEmployee = ({ setFormData, setPhotoPreview, setCompletedTabs, companies
             placeholder="john@example.com"
             label="Personal Email *"
             error={errors.employee_personal_email?.message}
+            disabled={uiPermissions.isReadOnly}
           />
         </div>
       </Col>
@@ -1216,6 +1284,7 @@ const AddEmployee = ({ setFormData, setPhotoPreview, setCompletedTabs, companies
             placeholder="john@company.com"
             label="Office Email"
             error={errors.employee_office_email?.message}
+            disabled={uiPermissions.isReadOnly}
           />
         </div>
       </Col>
@@ -1228,6 +1297,7 @@ const AddEmployee = ({ setFormData, setPhotoPreview, setCompletedTabs, companies
             rows={3}
             placeholder="Enter present address"
             error={errors.employee_present_address?.message}
+            disabled={uiPermissions.isReadOnly}
           />
         </div>
       </Col>
@@ -1240,6 +1310,7 @@ const AddEmployee = ({ setFormData, setPhotoPreview, setCompletedTabs, companies
             rows={3}
             placeholder="Enter permanent address"
             error={errors.employee_permanent_address?.message}
+            disabled={uiPermissions.isReadOnly}
           />
         </div>
       </Col>
@@ -1259,6 +1330,7 @@ const AddEmployee = ({ setFormData, setPhotoPreview, setCompletedTabs, companies
                 {...field}
                 className="form-control"
                 id="employee_highest_achieved_degree"
+                disabled={uiPermissions.isReadOnly}
               >
                 <option value="SSC">SSC</option>
                 <option value="HSC">HSC</option>
@@ -1279,6 +1351,7 @@ const AddEmployee = ({ setFormData, setPhotoPreview, setCompletedTabs, companies
             placeholder="University/Institution Name"
             label="Institution Name *"
             error={errors.employee_highest_achieving_institution_name?.message}
+            disabled={uiPermissions.isReadOnly}
           />
         </div>
       </Col>
@@ -1286,6 +1359,11 @@ const AddEmployee = ({ setFormData, setPhotoPreview, setCompletedTabs, companies
       {/* Educational Certificates Upload */}
       <Col lg={12}>
         <h5 className="mb-3 mt-4">Educational Certificates</h5>
+        {uiPermissions.isReadOnly && (
+          <Alert variant="warning" className="py-2 mb-3">
+            <small>File uploads are disabled in read-only mode</small>
+          </Alert>
+        )}
       </Col>
       <Col lg={6}>
         <div className="mb-3">
@@ -1294,6 +1372,7 @@ const AddEmployee = ({ setFormData, setPhotoPreview, setCompletedTabs, companies
             type="file"
             accept=".pdf,.doc,.docx,.jpg,.jpeg,.png"
             onChange={(e) => handleFileChange('employee_ssc_certificate', e.target.files[0])}
+            disabled={uiPermissions.isReadOnly}
           />
           <Form.Text className="text-muted">PDF, DOC, or Image files (Max 10MB)</Form.Text>
         </div>
@@ -1305,6 +1384,7 @@ const AddEmployee = ({ setFormData, setPhotoPreview, setCompletedTabs, companies
             type="file"
             accept=".pdf,.doc,.docx,.jpg,.jpeg,.png"
             onChange={(e) => handleFileChange('employee_hsc_certificate', e.target.files[0])}
+            disabled={uiPermissions.isReadOnly}
           />
           <Form.Text className="text-muted">PDF, DOC, or Image files (Max 10MB)</Form.Text>
         </div>
@@ -1316,6 +1396,7 @@ const AddEmployee = ({ setFormData, setPhotoPreview, setCompletedTabs, companies
             type="file"
             accept=".pdf,.doc,.docx,.jpg,.jpeg,.png"
             onChange={(e) => handleFileChange('employee_diploma_certificate', e.target.files[0])}
+            disabled={uiPermissions.isReadOnly}
           />
           <Form.Text className="text-muted">PDF, DOC, or Image files (Max 10MB)</Form.Text>
         </div>
@@ -1327,6 +1408,7 @@ const AddEmployee = ({ setFormData, setPhotoPreview, setCompletedTabs, companies
             type="file"
             accept=".pdf,.doc,.docx,.jpg,.jpeg,.png"
             onChange={(e) => handleFileChange('employee_bachelor_certificate', e.target.files[0])}
+            disabled={uiPermissions.isReadOnly}
           />
           <Form.Text className="text-muted">PDF, DOC, or Image files (Max 10MB)</Form.Text>
         </div>
@@ -1338,6 +1420,7 @@ const AddEmployee = ({ setFormData, setPhotoPreview, setCompletedTabs, companies
             type="file"
             accept=".pdf,.doc,.docx,.jpg,.jpeg,.png"
             onChange={(e) => handleFileChange('employee_master_certificate', e.target.files[0])}
+            disabled={uiPermissions.isReadOnly}
           />
           <Form.Text className="text-muted">PDF, DOC, or Image files (Max 10MB)</Form.Text>
         </div>
@@ -1349,6 +1432,7 @@ const AddEmployee = ({ setFormData, setPhotoPreview, setCompletedTabs, companies
             type="file"
             accept=".pdf,.doc,.docx,.jpg,.jpeg,.png"
             onChange={(e) => handleFileChange('employee_phd_certificate', e.target.files[0])}
+            disabled={uiPermissions.isReadOnly}
           />
           <Form.Text className="text-muted">PDF, DOC, or Image files (Max 10MB)</Form.Text>
         </div>
@@ -1363,6 +1447,12 @@ const AddEmployee = ({ setFormData, setPhotoPreview, setCompletedTabs, companies
           <Alert variant="info">
             <IconifyIcon icon="solar:info-circle-broken" className="me-2" />
             Work experience information is optional. Fill only if the employee has previous work experience.
+            {uiPermissions.isReadOnly && (
+              <span className="text-warning ms-2">
+                <IconifyIcon icon="solar:eye-broken" className="me-1" />
+                Read-only mode active
+              </span>
+            )}
           </Alert>
         </div>
       </Col>
@@ -1373,6 +1463,7 @@ const AddEmployee = ({ setFormData, setPhotoPreview, setCompletedTabs, companies
             name="employee_previous_organization_name"
             placeholder="Previous Organization Name"
             label="Previous Organization Name"
+            disabled={uiPermissions.isReadOnly}
           />
         </div>
       </Col>
@@ -1383,6 +1474,7 @@ const AddEmployee = ({ setFormData, setPhotoPreview, setCompletedTabs, companies
             name="employee_previous_organization_designation"
             placeholder="Previous Designation"
             label="Previous Designation"
+            disabled={uiPermissions.isReadOnly}
           />
         </div>
       </Col>
@@ -1393,6 +1485,7 @@ const AddEmployee = ({ setFormData, setPhotoPreview, setCompletedTabs, companies
             name="employee_previous_organization_joining_date"
             type="date"
             label="Previous Job Joining Date"
+            disabled={uiPermissions.isReadOnly}
           />
         </div>
       </Col>
@@ -1403,6 +1496,7 @@ const AddEmployee = ({ setFormData, setPhotoPreview, setCompletedTabs, companies
             name="employee_previous_organization_leaving_date"
             type="date"
             label="Previous Job Leaving Date"
+            disabled={uiPermissions.isReadOnly}
           />
         </div>
       </Col>
@@ -1413,8 +1507,12 @@ const AddEmployee = ({ setFormData, setPhotoPreview, setCompletedTabs, companies
             type="file"
             accept=".pdf,.doc,.docx,.jpg,.jpeg,.png"
             onChange={(e) => handleFileChange('employee_previous_organization_experience_certificate', e.target.files[0])}
+            disabled={uiPermissions.isReadOnly}
           />
-          <Form.Text className="text-muted">PDF, DOC, or Image files (Max 10MB)</Form.Text>
+          <Form.Text className="text-muted">
+            PDF, DOC, or Image files (Max 10MB)
+            {uiPermissions.isReadOnly && <span className="text-warning"> - Disabled in read-only mode</span>}
+          </Form.Text>
         </div>
       </Col>
     </Row>
@@ -1433,6 +1531,7 @@ const AddEmployee = ({ setFormData, setPhotoPreview, setCompletedTabs, companies
                 {...field}
                 className="form-control"
                 id="employee_nationality"
+                disabled={uiPermissions.isReadOnly}
               >
                 <option value="Bangladeshi">Bangladeshi</option>
                 <option value="Indian">Indian</option>
@@ -1455,6 +1554,7 @@ const AddEmployee = ({ setFormData, setPhotoPreview, setCompletedTabs, companies
             name="employee_national_id"
             placeholder="National ID Number"
             label="National ID Number"
+            disabled={uiPermissions.isReadOnly}
           />
         </div>
       </Col>
@@ -1465,6 +1565,7 @@ const AddEmployee = ({ setFormData, setPhotoPreview, setCompletedTabs, companies
             name="employee_passport_number"
             placeholder="Passport Number"
             label="Passport Number"
+            disabled={uiPermissions.isReadOnly}
           />
         </div>
       </Col>
@@ -1475,6 +1576,7 @@ const AddEmployee = ({ setFormData, setPhotoPreview, setCompletedTabs, companies
             name="employe_ssn"
             placeholder="Social Security Number"
             label="SSN"
+            disabled={uiPermissions.isReadOnly}
           />
         </div>
       </Col>
@@ -1482,6 +1584,11 @@ const AddEmployee = ({ setFormData, setPhotoPreview, setCompletedTabs, companies
       {/* Identity Documents Upload */}
       <Col lg={12}>
         <h5 className="mb-3 mt-4">Identity Documents</h5>
+        {uiPermissions.isReadOnly && (
+          <Alert variant="warning" className="py-2 mb-3">
+            <small>File uploads are disabled in read-only mode</small>
+          </Alert>
+        )}
       </Col>
       <Col lg={6}>
         <div className="mb-3">
@@ -1490,6 +1597,7 @@ const AddEmployee = ({ setFormData, setPhotoPreview, setCompletedTabs, companies
             type="file"
             accept=".pdf,.jpg,.jpeg,.png"
             onChange={(e) => handleFileChange('employee_national_id_scanned_copy', e.target.files[0])}
+            disabled={uiPermissions.isReadOnly}
           />
           <Form.Text className="text-muted">PDF or Image files (Max 10MB)</Form.Text>
         </div>
@@ -1501,6 +1609,7 @@ const AddEmployee = ({ setFormData, setPhotoPreview, setCompletedTabs, companies
             type="file"
             accept=".pdf,.jpg,.jpeg,.png"
             onChange={(e) => handleFileChange('employee_passport_scanned_copy', e.target.files[0])}
+            disabled={uiPermissions.isReadOnly}
           />
           <Form.Text className="text-muted">PDF or Image files (Max 10MB)</Form.Text>
         </div>
@@ -1512,6 +1621,7 @@ const AddEmployee = ({ setFormData, setPhotoPreview, setCompletedTabs, companies
             type="file"
             accept=".pdf,.doc,.docx,.jpg,.jpeg,.png"
             onChange={(e) => handleFileChange('employee_other_nationality_document', e.target.files[0])}
+            disabled={uiPermissions.isReadOnly}
           />
           <Form.Text className="text-muted">Any other nationality-related document (Max 10MB)</Form.Text>
         </div>
@@ -1526,6 +1636,12 @@ const AddEmployee = ({ setFormData, setPhotoPreview, setCompletedTabs, companies
           <Alert variant="info">
             <IconifyIcon icon="solar:health-broken" className="me-2" />
             Medical history information is confidential and optional. This information helps in emergency situations.
+            {uiPermissions.isReadOnly && (
+              <span className="text-warning ms-2">
+                <IconifyIcon icon="solar:eye-broken" className="me-1" />
+                Read-only mode active
+              </span>
+            )}
           </Alert>
         </div>
       </Col>
@@ -1544,6 +1660,7 @@ const AddEmployee = ({ setFormData, setPhotoPreview, setCompletedTabs, companies
                 label="Asthma History"
                 checked={field.value || false}
                 onChange={(e) => field.onChange(e.target.checked)}
+                disabled={uiPermissions.isReadOnly}
               />
             )}
           />
@@ -1561,6 +1678,7 @@ const AddEmployee = ({ setFormData, setPhotoPreview, setCompletedTabs, companies
                 label="Diabetes History"
                 checked={field.value || false}
                 onChange={(e) => field.onChange(e.target.checked)}
+                disabled={uiPermissions.isReadOnly}
               />
             )}
           />
@@ -1578,6 +1696,7 @@ const AddEmployee = ({ setFormData, setPhotoPreview, setCompletedTabs, companies
                 label="Heart Disease History"
                 checked={field.value || false}
                 onChange={(e) => field.onChange(e.target.checked)}
+                disabled={uiPermissions.isReadOnly}
               />
             )}
           />
@@ -1595,6 +1714,7 @@ const AddEmployee = ({ setFormData, setPhotoPreview, setCompletedTabs, companies
                 label="Epilepsy History"
                 checked={field.value || false}
                 onChange={(e) => field.onChange(e.target.checked)}
+                disabled={uiPermissions.isReadOnly}
               />
             )}
           />
@@ -1612,6 +1732,7 @@ const AddEmployee = ({ setFormData, setPhotoPreview, setCompletedTabs, companies
                 label="Kidney Disease History"
                 checked={field.value || false}
                 onChange={(e) => field.onChange(e.target.checked)}
+                disabled={uiPermissions.isReadOnly}
               />
             )}
           />
@@ -1629,6 +1750,7 @@ const AddEmployee = ({ setFormData, setPhotoPreview, setCompletedTabs, companies
                 label="Blood Pressure History"
                 checked={field.value || false}
                 onChange={(e) => field.onChange(e.target.checked)}
+                disabled={uiPermissions.isReadOnly}
               />
             )}
           />
@@ -1642,6 +1764,7 @@ const AddEmployee = ({ setFormData, setPhotoPreview, setCompletedTabs, companies
             label="Allergy History"
             rows={3}
             placeholder="Describe any known allergies or leave blank if none"
+            disabled={uiPermissions.isReadOnly}
           />
         </div>
       </Col>
@@ -1655,6 +1778,12 @@ const AddEmployee = ({ setFormData, setPhotoPreview, setCompletedTabs, companies
           <Alert variant="warning">
             <IconifyIcon icon="solar:shield-broken" className="me-2" />
             Police case information is confidential and optional. This information is required for security clearance purposes.
+            {uiPermissions.isReadOnly && (
+              <span className="text-warning ms-2">
+                <IconifyIcon icon="solar:eye-broken" className="me-1" />
+                Read-only mode active
+              </span>
+            )}
           </Alert>
         </div>
       </Col>
@@ -1673,6 +1802,7 @@ const AddEmployee = ({ setFormData, setPhotoPreview, setCompletedTabs, companies
                 label="Any Police Case History"
                 checked={field.value || false}
                 onChange={(e) => field.onChange(e.target.checked)}
+                disabled={uiPermissions.isReadOnly}
               />
             )}
           />
@@ -1686,6 +1816,7 @@ const AddEmployee = ({ setFormData, setPhotoPreview, setCompletedTabs, companies
             label="Police Case Description (if any)"
             rows={4}
             placeholder="Describe any police case history or leave blank if none"
+            disabled={uiPermissions.isReadOnly}
           />
         </div>
       </Col>
@@ -1702,6 +1833,7 @@ const AddEmployee = ({ setFormData, setPhotoPreview, setCompletedTabs, companies
             placeholder="Bank Name"
             label="Bank Name *"
             error={errors.bank_name?.message}
+            disabled={uiPermissions.isReadOnly}
           />
         </div>
       </Col>
@@ -1713,6 +1845,7 @@ const AddEmployee = ({ setFormData, setPhotoPreview, setCompletedTabs, companies
             placeholder="Branch Name"
             label="Branch Name *"
             error={errors.branch_name?.message}
+            disabled={uiPermissions.isReadOnly}
           />
         </div>
       </Col>
@@ -1724,6 +1857,7 @@ const AddEmployee = ({ setFormData, setPhotoPreview, setCompletedTabs, companies
             label="Bank Address"
             rows={2}
             placeholder="Enter bank address"
+            disabled={uiPermissions.isReadOnly}
           />
         </div>
       </Col>
@@ -1735,6 +1869,7 @@ const AddEmployee = ({ setFormData, setPhotoPreview, setCompletedTabs, companies
             placeholder="Account Number"
             label="Account Number *"
             error={errors.account_number?.message}
+            disabled={uiPermissions.isReadOnly}
           />
         </div>
       </Col>
@@ -1749,6 +1884,7 @@ const AddEmployee = ({ setFormData, setPhotoPreview, setCompletedTabs, companies
                 {...field}
                 className="form-control"
                 id="account_type"
+                disabled={uiPermissions.isReadOnly}
               >
                 <option value="Savings">Savings</option>
                 <option value="Salary">Salary</option>
@@ -1773,6 +1909,7 @@ const AddEmployee = ({ setFormData, setPhotoPreview, setCompletedTabs, companies
             name="account_holder_name"
             placeholder="Account Holder Name"
             label="Account Holder Name"
+            disabled={uiPermissions.isReadOnly}
           />
           <Form.Text className="text-muted">
             Leave blank to auto-fill with employee name
@@ -1812,7 +1949,11 @@ const AddEmployee = ({ setFormData, setPhotoPreview, setCompletedTabs, companies
 
       <Card>
         <CardHeader>
-          <CardTitle as={'h4'}>Employee Information</CardTitle>
+          <div className="d-flex justify-content-between align-items-center">
+            <CardTitle as={'h4'}>
+              Employee Information
+            </CardTitle>
+          </div>
         </CardHeader>
         <CardBody>
           <Tab.Container activeKey={activeTab} onSelect={setActiveTab}>
@@ -1864,28 +2005,32 @@ const AddEmployee = ({ setFormData, setPhotoPreview, setCompletedTabs, companies
         </CardBody>
       </Card>
 
+      {/* ✅ PERMISSIONS: Form Action Buttons with permission checks */}
       <div className="mb-3 rounded">
         <Row className="justify-content-end g-2">
-          <Col lg={2}>
-            <Button
-              variant="outline-primary"
-              type="submit"
-              className="w-100"
-              disabled={loading}
-            >
-              {loading ? (
-                <>
-                  <div className="spinner-border spinner-border-sm me-2" role="status" />
-                  Creating...
-                </>
-              ) : (
-                <>
-                  <IconifyIcon icon="solar:user-plus-broken" className="me-1" />
-                  Create Employee
-                </>
-              )}
-            </Button>
-          </Col>
+          {/* Only show Create button if user has create permission */}
+          {uiPermissions.canCreate && (
+            <Col lg={2}>
+              <Button
+                variant="outline-primary"
+                type="submit"
+                className="w-100"
+                disabled={loading}
+              >
+                {loading ? (
+                  <>
+                    <div className="spinner-border spinner-border-sm me-2" role="status" />
+                    Creating...
+                  </>
+                ) : (
+                  <>
+                    <IconifyIcon icon="solar:user-plus-broken" className="me-1" />
+                    Create Employee
+                  </>
+                )}
+              </Button>
+            </Col>
+          )}
           <Col lg={2}>
             <Button
               variant="danger"
@@ -1895,7 +2040,7 @@ const AddEmployee = ({ setFormData, setPhotoPreview, setCompletedTabs, companies
               disabled={loading}
             >
               <IconifyIcon icon="solar:close-circle-broken" className="me-1" />
-              Cancel
+              {uiPermissions.isReadOnly ? 'Back' : 'Cancel'}
             </Button>
           </Col>
         </Row>

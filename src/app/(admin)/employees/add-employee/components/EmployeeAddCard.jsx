@@ -2,9 +2,19 @@
 
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import Image from 'next/image';
-import { Button, Card, CardBody, Col, Row } from 'react-bootstrap';
+import { Button, Card, CardBody, Col, Row, Badge } from 'react-bootstrap';
 
-const EmployeeAddCard = ({ formData, photoPreview, completedTabs, companies, departments, designations, locations }) => {
+const EmployeeAddCard = ({
+  formData,
+  photoPreview,
+  completedTabs,
+  companies,
+  departments,
+  designations,
+  locations,
+  // ✅ PERMISSIONS: Accept permissions prop
+  uiPermissions = { canView: false, canCreate: false, isReadOnly: true }
+}) => {
   // Build full name from form data
   const getFullName = () => {
     const parts = [
@@ -157,7 +167,7 @@ const EmployeeAddCard = ({ formData, photoPreview, completedTabs, companies, dep
           <div className="mt-5 pt-3 ms-1">
             <div className="d-flex justify-content-between align-items-center mb-3">
               <h4 className="mb-0 text-dark fw-semibold">{getFullName()}</h4>
-              <div>
+              <div className="d-flex gap-1">
                 <span className={`badge fs-12 px-2 py-1 ${getStatusBadgeClass(formData?.employee_status || 'Active')}`}>
                   {formData?.employee_status || 'Active'}
                 </span>
@@ -323,10 +333,13 @@ const EmployeeAddCard = ({ formData, photoPreview, completedTabs, companies, dep
               <div className="d-grid gap-2">
                 <div className="text-center mt-2">
                   <small className="text-muted">
-                    {getCompletionPercentage() === 100
-                      ? 'All sections completed! Ready to submit.'
-                      : `Complete all required sections to enable preview (${getCompletionPercentage()}% done)`
-                    }
+                    {uiPermissions.isReadOnly ? (
+                      'Cannot create employees'
+                    ) : getCompletionPercentage() === 100 ? (
+                      'All sections completed! Ready to submit.'
+                    ) : (
+                      `Complete all required sections to enable preview (${getCompletionPercentage()}% done)`
+                    )}
                   </small>
                 </div>
               </div>
