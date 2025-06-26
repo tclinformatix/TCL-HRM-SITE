@@ -4,9 +4,11 @@ import PageTitle from '@/components/PageTitle';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { Button, Card, CardBody, CardFooter, CardHeader, CardTitle, Col, Row, Form, Modal, InputGroup, Alert, Badge, Tab, Tabs } from 'react-bootstrap';
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
+import BaseURL from '@/components/BaseURL';
+import { usePagePermissions } from '@/hooks/usePermissions';
 
 const LeaveBalanceManagementPage = () => {
-    const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || 'http://127.0.0.1:8000';
+    const API_BASE_URL = BaseURL;
     const API_TOKEN = localStorage.getItem('access_token') || '';
 
     // Cache refs for API data
@@ -74,6 +76,24 @@ const LeaveBalanceManagementPage = () => {
     const [formErrors, setFormErrors] = useState({});
     const [submitLoading, setSubmitLoading] = useState(false);
     const [alert, setAlert] = useState({ show: false, message: '', type: '' });
+
+    const {
+        permissions,
+        loading: permissionsLoading,
+        hasPermission,
+        hasAnyPermission,
+        isSuperUser
+    } = usePagePermissions('leave-balance', ['view', 'create', 'update', 'delete']);
+
+    const uiPermissions = useMemo(() => ({
+        canView: hasPermission('view'),
+        canCreate: hasPermission('create'),
+        canUpdate: hasPermission('update'),
+        canDelete: hasPermission('delete'),
+        canManage: hasAnyPermission(['create', 'update', 'delete']),
+        isReadOnly: hasPermission('view') && !hasAnyPermission(['create', 'update', 'delete']),
+        isSuperUser: isSuperUser
+    }), [permissions, isSuperUser]);
 
     // Optimized loading state setter
     const updateLoadingState = useCallback((key, value) => {
@@ -303,13 +323,14 @@ const LeaveBalanceManagementPage = () => {
 
     // Initial data loading
     useEffect(() => {
-        console.log('Component mounted, fetching initial data...');
-        fetchInitialData();
-
-        return () => {
-            console.log('Component unmounting, cleaning up...');
-        };
-    }, []);
+        if (!permissionsLoading && uiPermissions.canView) {
+            console.log('✅ User has view permission, loading initial data...');
+            fetchInitialData();
+        } else if (!permissionsLoading && !uiPermissions.canView) {
+            console.log('❌ User does not have view permission, skipping data load');
+            updateLoadingState('initial', false);
+        }
+    }, [permissionsLoading, uiPermissions.canView]);
 
     // Refetch balances when year filter changes
     useEffect(() => {
@@ -530,11 +551,19 @@ const LeaveBalanceManagementPage = () => {
 
     // Modal Handlers
     const handleCreateClick = () => {
+        if (!uiPermissions.canCreate) {
+            showAlert('You do not have permission to create leave balances', 'warning');
+            return;
+        }
         resetForm();
         setShowCreateModal(true);
     };
 
     const handleEditClick = (balance) => {
+        if (!uiPermissions.canUpdate) {
+            showAlert('You do not have permission to update leave balances', 'warning');
+            return;
+        }
         setSelectedBalance(balance);
         const newFormData = {
             employee: balance.employee || '',
@@ -557,11 +586,19 @@ const LeaveBalanceManagementPage = () => {
     };
 
     const handleCarryForwardClick = (balance) => {
+        if (!uiPermissions.canUpdate) {
+            showAlert('You do not have permission to carry forward leave balances', 'warning');
+            return;
+        }
         setSelectedBalance(balance);
         setShowCarryForwardModal(true);
     };
 
     const handleBulkCarryForwardClick = () => {
+        if (!uiPermissions.canUpdate) {
+            showAlert('You do not have permission to perform bulk carry forward', 'warning');
+            return;
+        }
         resetBulkCarryForwardForm();
         setShowBulkCarryForwardModal(true);
     };
@@ -607,6 +644,10 @@ const LeaveBalanceManagementPage = () => {
     };
 
     const handleCreateSubmit = async () => {
+        if (!uiPermissions.canCreate) {
+            showAlert('You do not have permission to create leave balances', 'warning');
+            return;
+        }
         if (!validateForm()) return;
 
         setSubmitLoading(true);
@@ -624,6 +665,10 @@ const LeaveBalanceManagementPage = () => {
     };
 
     const handleEditSubmit = async () => {
+        if (!uiPermissions.canUpdate) {
+            showAlert('You do not have permission to update leave balances', 'warning');
+            return;
+        }
         if (!validateForm()) return;
 
         setSubmitLoading(true);
@@ -641,6 +686,10 @@ const LeaveBalanceManagementPage = () => {
     };
 
     const handleCarryForwardSubmit = async () => {
+        if (!uiPermissions.canUpdate) {
+            showAlert('You do not have permission to carry forward leave balances', 'warning');
+            return;
+        }
         setSubmitLoading(true);
         try {
             await carryForwardBalance(selectedBalance.id);
@@ -656,6 +705,10 @@ const LeaveBalanceManagementPage = () => {
     };
 
     const handleBulkCarryForwardSubmit = async () => {
+        if (!uiPermissions.canUpdate) {
+            showAlert('You do not have permission to perform bulk carry forward', 'warning');
+            return;
+        }
         if (!validateBulkCarryForwardForm()) return;
 
         setSubmitLoading(true);
@@ -852,6 +905,28 @@ const LeaveBalanceManagementPage = () => {
         await fetchInitialData();
     };
 
+    if (permissionsLoading) {
+        return (
+            <>
+                <PageTitle subName="Leave Management" title="Leave Balance Management" />
+                <Row>
+                    <Col xl={12}>
+                        <Card>
+                            <CardBody className="text-center py-5">
+                                <div className="d-flex justify-content-center align-items-center">
+                                    <div className="spinner-border text-primary" role="status">
+                                        <span className="visually-hidden">Loading...</span>
+                                    </div>
+                                    <span className="ms-2">Checking permissions...</span>
+                                </div>
+                            </CardBody>
+                        </Card>
+                    </Col>
+                </Row>
+            </>
+        );
+    }
+
     // Show loading screen for initial load
     if (loadingStates.initial) {
         return (
@@ -914,22 +989,26 @@ const LeaveBalanceManagementPage = () => {
                             <div className="d-flex justify-content-between align-items-center mb-3">
                                 <CardTitle as={'h4'} className="mb-0">Leave Balances</CardTitle>
                                 <div className="d-flex gap-2 align-items-center">
-                                    <Button
-                                        variant="primary"
-                                        size="sm"
-                                        onClick={handleCreateClick}
-                                    >
-                                        <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
-                                        Add Balance
-                                    </Button>
-                                    <Button
-                                        variant="outline-success"
-                                        size="sm"
-                                        onClick={handleBulkCarryForwardClick}
-                                    >
-                                        <IconifyIcon icon="solar:arrow-right-broken" className="me-1" />
-                                        Bulk Carry Forward
-                                    </Button>
+                                    {uiPermissions.canCreate && (
+                                        <Button
+                                            variant="primary"
+                                            size="sm"
+                                            onClick={handleCreateClick}
+                                        >
+                                            <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
+                                            Add Balance
+                                        </Button>
+                                    )}
+                                    {uiPermissions.canUpdate && (
+                                        <Button
+                                            variant="outline-success"
+                                            size="sm"
+                                            onClick={handleBulkCarryForwardClick}
+                                        >
+                                            <IconifyIcon icon="solar:arrow-right-broken" className="me-1" />
+                                            Bulk Carry Forward
+                                        </Button>
+                                    )}
                                     <Button
                                         variant="outline-primary"
                                         size="sm"
@@ -1104,10 +1183,14 @@ const LeaveBalanceManagementPage = () => {
                                             Clear Filters
                                         </Button>
                                     ) : (
-                                        <Button variant="primary" onClick={handleCreateClick}>
-                                            <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
-                                            Add Balance
-                                        </Button>
+                                        <>
+                                            {uiPermissions.canCreate && (
+                                                <Button variant="primary" onClick={handleCreateClick}>
+                                                    <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
+                                                    Add Balance
+                                                </Button>
+                                            )}
+                                        </>
                                     )}
                                 </div>
                             ) : (
@@ -1200,22 +1283,26 @@ const LeaveBalanceManagementPage = () => {
                                                                 >
                                                                     <IconifyIcon icon="solar:eye-broken" className="align-middle fs-16" />
                                                                 </Button>
-                                                                <Button
-                                                                    variant="soft-primary"
-                                                                    size="sm"
-                                                                    title="Edit"
-                                                                    onClick={() => handleEditClick(balance)}
-                                                                >
-                                                                    <IconifyIcon icon="solar:pen-2-broken" className="align-middle fs-16" />
-                                                                </Button>
-                                                                <Button
-                                                                    variant="soft-success"
-                                                                    size="sm"
-                                                                    title="Carry Forward"
-                                                                    onClick={() => handleCarryForwardClick(balance)}
-                                                                >
-                                                                    <IconifyIcon icon="solar:arrow-right-broken" className="align-middle fs-16" />
-                                                                </Button>
+                                                                {uiPermissions.canUpdate && (
+                                                                    <Button
+                                                                        variant="soft-primary"
+                                                                        size="sm"
+                                                                        title="Edit"
+                                                                        onClick={() => handleEditClick(balance)}
+                                                                    >
+                                                                        <IconifyIcon icon="solar:pen-2-broken" className="align-middle fs-16" />
+                                                                    </Button>
+                                                                )}
+                                                                {uiPermissions.canUpdate && (
+                                                                    <Button
+                                                                        variant="soft-success"
+                                                                        size="sm"
+                                                                        title="Carry Forward"
+                                                                        onClick={() => handleCarryForwardClick(balance)}
+                                                                    >
+                                                                        <IconifyIcon icon="solar:arrow-right-broken" className="align-middle fs-16" />
+                                                                    </Button>
+                                                                )}
                                                             </div>
                                                         </td>
                                                     </tr>
@@ -1840,26 +1927,30 @@ const LeaveBalanceManagementPage = () => {
                         Close
                     </Button>
                     <div className="d-flex gap-2">
-                        <Button
-                            variant="success"
-                            onClick={() => {
-                                setShowViewModal(false);
-                                handleCarryForwardClick(selectedBalance);
-                            }}
-                        >
-                            <IconifyIcon icon="solar:arrow-right-broken" className="me-1" />
-                            Carry Forward
-                        </Button>
-                        <Button
-                            variant="primary"
-                            onClick={() => {
-                                setShowViewModal(false);
-                                handleEditClick(selectedBalance);
-                            }}
-                        >
-                            <IconifyIcon icon="solar:pen-2-broken" className="me-1" />
-                            Edit Balance
-                        </Button>
+                        {uiPermissions.canUpdate && (
+                            <Button
+                                variant="success"
+                                onClick={() => {
+                                    setShowViewModal(false);
+                                    handleCarryForwardClick(selectedBalance);
+                                }}
+                            >
+                                <IconifyIcon icon="solar:arrow-right-broken" className="me-1" />
+                                Carry Forward
+                            </Button>
+                        )}
+                        {uiPermissions.canUpdate && (
+                            <Button
+                                variant="primary"
+                                onClick={() => {
+                                    setShowViewModal(false);
+                                    handleEditClick(selectedBalance);
+                                }}
+                            >
+                                <IconifyIcon icon="solar:pen-2-broken" className="me-1" />
+                                Edit Balance
+                            </Button>
+                        )}
                     </div>
                 </Modal.Footer>
             </Modal>

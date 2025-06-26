@@ -4,9 +4,11 @@ import PageTitle from '@/components/PageTitle';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { Button, Card, CardBody, CardFooter, CardHeader, CardTitle, Col, Row, Form, Modal, InputGroup, Alert, Badge, Tab, Tabs } from 'react-bootstrap';
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
+import BaseURL from '@/components/BaseURL';
+import { usePagePermissions } from '@/hooks/usePermissions';
 
 const LeaveSignatoryComponent = () => {
-    const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || 'http://127.0.0.1:8000';
+    const API_BASE_URL = BaseURL;
 
     // Cache refs for API data
     const employeesCache = useRef(null);
@@ -74,6 +76,24 @@ const LeaveSignatoryComponent = () => {
     const [formErrors, setFormErrors] = useState({});
     const [submitLoading, setSubmitLoading] = useState(false);
     const [alert, setAlert] = useState({ show: false, message: '', type: '' });
+
+    const {
+        permissions,
+        loading: permissionsLoading,
+        hasPermission,
+        hasAnyPermission,
+        isSuperUser
+    } = usePagePermissions('leave-signatory', ['view', 'create', 'update', 'delete']);
+
+    const uiPermissions = useMemo(() => ({
+        canView: hasPermission('view'),
+        canCreate: hasPermission('create'),
+        canUpdate: hasPermission('update'),
+        canDelete: hasPermission('delete'),
+        canManage: hasAnyPermission(['create', 'update', 'delete']),
+        isReadOnly: hasPermission('view') && !hasAnyPermission(['create', 'update', 'delete']),
+        isSuperUser: isSuperUser
+    }), [permissions, isSuperUser]);
 
     // Optimized loading state setter
     const updateLoadingState = useCallback((key, value) => {
@@ -380,12 +400,16 @@ const LeaveSignatoryComponent = () => {
 
     // Fetch data when token is available
     useEffect(() => {
-        if (API_TOKEN) {
+        if (API_TOKEN && !permissionsLoading && uiPermissions.canView) {
+            console.log('✅ User has view permission, loading initial data...');
             fetchInitialData();
-        } else {
+        } else if (API_TOKEN && !permissionsLoading && !uiPermissions.canView) {
+            console.log('❌ User does not have view permission, skipping data load');
+            updateLoadingState('initial', false);
+        } else if (!API_TOKEN) {
             updateLoadingState('initial', false);
         }
-    }, [API_TOKEN, fetchInitialData]);
+    }, [API_TOKEN, fetchInitialData, permissionsLoading, uiPermissions.canView]);
 
     // API Functions
     const createSignatoryLayer = async (layerData) => {
@@ -528,11 +552,19 @@ const LeaveSignatoryComponent = () => {
 
     // Modal Handlers
     const handleAddClick = () => {
+        if (!uiPermissions.canCreate) {
+            showAlert('You do not have permission to create signatory layers', 'warning');
+            return;
+        }
         resetForm();
         setShowAddModal(true);
     };
 
     const handleEditClick = (signatory) => {
+        if (!uiPermissions.canUpdate) {
+            showAlert('You do not have permission to update signatory layers', 'warning');
+            return;
+        }
         setSelectedSignatory(signatory);
         const newFormData = {
             company_leave_policy: signatory.company_leave_policy || '',
@@ -559,6 +591,10 @@ const LeaveSignatoryComponent = () => {
     };
 
     const handleDeleteClick = (signatory) => {
+        if (!uiPermissions.canDelete) {
+            showAlert('You do not have permission to delete signatory layers', 'warning');
+            return;
+        }
         setSelectedSignatory(signatory);
         setShowDeleteModal(true);
     };
@@ -605,6 +641,10 @@ const LeaveSignatoryComponent = () => {
     };
 
     const handleAddSubmit = async () => {
+        if (!uiPermissions.canCreate) {
+            showAlert('You do not have permission to create signatory layers', 'warning');
+            return;
+        }
         if (!validateForm()) return;
 
         setSubmitLoading(true);
@@ -626,6 +666,10 @@ const LeaveSignatoryComponent = () => {
     };
 
     const handleEditSubmit = async () => {
+        if (!uiPermissions.canUpdate) {
+            showAlert('You do not have permission to update signatory layers', 'warning');
+            return;
+        }
         if (!validateForm()) return;
 
         setSubmitLoading(true);
@@ -647,6 +691,10 @@ const LeaveSignatoryComponent = () => {
     };
 
     const handleDeleteConfirm = async () => {
+        if (!uiPermissions.canDelete) {
+            showAlert('You do not have permission to delete signatory layers', 'warning');
+            return;
+        }
         setSubmitLoading(true);
         try {
             await deleteSignatoryLayer(selectedSignatory.id);
@@ -843,6 +891,28 @@ const LeaveSignatoryComponent = () => {
         await fetchInitialData();
     };
 
+    if (permissionsLoading) {
+        return (
+            <>
+                <PageTitle subName="Leave Management" title="Leave Signatory Management" />
+                <Row>
+                    <Col xl={12}>
+                        <Card>
+                            <CardBody className="text-center py-5">
+                                <div className="d-flex justify-content-center align-items-center">
+                                    <div className="spinner-border text-primary" role="status">
+                                        <span className="visually-hidden">Loading...</span>
+                                    </div>
+                                    <span className="ms-2">Checking permissions...</span>
+                                </div>
+                            </CardBody>
+                        </Card>
+                    </Col>
+                </Row>
+            </>
+        );
+    }
+
     // Show loading screen for initial load
     if (loadingStates.initial) {
         return (
@@ -905,14 +975,16 @@ const LeaveSignatoryComponent = () => {
                             <div className="d-flex justify-content-between align-items-center mb-3">
                                 <CardTitle as={'h4'} className="mb-0">Leave Signatory Layers</CardTitle>
                                 <div className="d-flex gap-2 align-items-center">
-                                    <Button
-                                        variant="primary"
-                                        size="sm"
-                                        onClick={handleAddClick}
-                                    >
-                                        <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
-                                        Add Signatory Layer
-                                    </Button>
+                                    {uiPermissions.canCreate && (
+                                        <Button
+                                            variant="primary"
+                                            size="sm"
+                                            onClick={handleAddClick}
+                                        >
+                                            <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
+                                            Add Signatory Layer
+                                        </Button>
+                                    )}
                                     <Button
                                         variant="outline-primary"
                                         size="sm"
@@ -1033,10 +1105,14 @@ const LeaveSignatoryComponent = () => {
                                                 Clear Filters
                                             </Button>
                                         ) : (
-                                            <Button variant="primary" onClick={handleAddClick}>
-                                                <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
-                                                Add Signatory Layer
-                                            </Button>
+                                            <>
+                                                {uiPermissions.canCreate && (
+                                                    <Button variant="primary" onClick={handleAddClick}>
+                                                        <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
+                                                        Add Signatory Layer
+                                                    </Button>
+                                                )}
+                                            </>
                                         )
                                     )}
                                 </div>
@@ -1126,22 +1202,26 @@ const LeaveSignatoryComponent = () => {
                                                                 >
                                                                     <IconifyIcon icon="solar:eye-broken" className="align-middle fs-16" />
                                                                 </Button>
-                                                                <Button
-                                                                    variant="soft-primary"
-                                                                    size="sm"
-                                                                    title="Edit Signatory Layer"
-                                                                    onClick={() => handleEditClick(layer)}
-                                                                >
-                                                                    <IconifyIcon icon="solar:pen-2-broken" className="align-middle fs-16" />
-                                                                </Button>
-                                                                <Button
-                                                                    variant="soft-danger"
-                                                                    size="sm"
-                                                                    title="Delete Signatory Layer"
-                                                                    onClick={() => handleDeleteClick(layer)}
-                                                                >
-                                                                    <IconifyIcon icon="solar:trash-bin-minimalistic-broken" className="align-middle fs-16" />
-                                                                </Button>
+                                                                {uiPermissions.canUpdate && (
+                                                                    <Button
+                                                                        variant="soft-primary"
+                                                                        size="sm"
+                                                                        title="Edit Signatory Layer"
+                                                                        onClick={() => handleEditClick(layer)}
+                                                                    >
+                                                                        <IconifyIcon icon="solar:pen-2-broken" className="align-middle fs-16" />
+                                                                    </Button>
+                                                                )}
+                                                                {uiPermissions.canDelete && (
+                                                                    <Button
+                                                                        variant="soft-danger"
+                                                                        size="sm"
+                                                                        title="Delete Signatory Layer"
+                                                                        onClick={() => handleDeleteClick(layer)}
+                                                                    >
+                                                                        <IconifyIcon icon="solar:trash-bin-minimalistic-broken" className="align-middle fs-16" />
+                                                                    </Button>
+                                                                )}
                                                             </div>
                                                         </td>
                                                     </tr>
@@ -1808,16 +1888,18 @@ const LeaveSignatoryComponent = () => {
                     <Button variant="secondary" onClick={() => setShowViewModal(false)}>
                         Close
                     </Button>
-                    <Button
-                        variant="primary"
-                        onClick={() => {
-                            setShowViewModal(false);
-                            handleEditClick(selectedSignatory);
-                        }}
-                    >
-                        <IconifyIcon icon="solar:pen-2-broken" className="me-1" />
-                        Edit Signatory Layer
-                    </Button>
+                    {uiPermissions.canUpdate && (
+                        <Button
+                            variant="primary"
+                            onClick={() => {
+                                setShowViewModal(false);
+                                handleEditClick(selectedSignatory);
+                            }}
+                        >
+                            <IconifyIcon icon="solar:pen-2-broken" className="me-1" />
+                            Edit Signatory Layer
+                        </Button>
+                    )}
                 </Modal.Footer>
             </Modal>
 

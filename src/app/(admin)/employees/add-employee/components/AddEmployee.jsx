@@ -20,6 +20,7 @@ import { yupResolver } from '@hookform/resolvers/yup';
 import { Button, Card, CardBody, CardHeader, CardTitle, Col, Row, Nav, Tab, Alert, Form, InputGroup, Badge } from 'react-bootstrap';
 import Image from 'next/image';
 import * as yup from 'yup';
+import BaseURL from '@/components/BaseURL';
 
 const AddEmployee = ({
   setFormData,
@@ -72,7 +73,7 @@ const AddEmployee = ({
   const [filteredDesignations, setFilteredDesignations] = useState([]);
 
   // API Configuration
-  const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || 'http://127.0.0.1:8000';
+  const API_BASE_URL = BaseURL;
   const API_TOKEN = localStorage.getItem('access_token') || '';
 
   // Comprehensive validation schema

@@ -13,6 +13,7 @@ import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { usePagePermissions } from '@/hooks/usePermissions';
 import PageAccessGuard from '@/components/PageAccessGuard';
 import dynamic from 'next/dynamic';
+import BaseURL from '@/components/BaseURL';
 
 // Chart.js imports
 import {
@@ -63,7 +64,7 @@ const sanitizePercentage = (value, defaultValue = 0) => {
 };
 
 const AttendanceRecordPage = () => {
-    const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || 'http://127.0.0.1:8000';
+    const API_BASE_URL = BaseURL;
     const API_TOKEN = localStorage.getItem('access_token') || '';
 
     // ✅ PERMISSIONS: Hook for attendance-records permissions

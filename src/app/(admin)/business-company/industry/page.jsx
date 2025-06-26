@@ -4,9 +4,12 @@ import PageTitle from '@/components/PageTitle';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { Button, Card, CardBody, CardFooter, CardHeader, CardTitle, Col, Row, Form, Modal, InputGroup, Alert } from 'react-bootstrap';
 import { useState, useEffect, useMemo } from 'react';
+import BaseURL from '@/components/BaseURL';
+import { usePagePermissions } from '@/hooks/usePermissions';
+import PageAccessGuard from '@/components/PageAccessGuard';
 
 const IndustryManagementPage = () => {
-    const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || 'http://127.0.0.1:8000';
+    const API_BASE_URL = BaseURL;
     const API_TOKEN = localStorage.getItem('access_token') || '';
 
     const [industries, setIndustries] = useState([]);
@@ -33,6 +36,26 @@ const IndustryManagementPage = () => {
     const [submitLoading, setSubmitLoading] = useState(false);
     const [alert, setAlert] = useState({ show: false, message: '', type: '' });
 
+    // ✅ PERMISSIONS: Hook for industry permissions
+    const {
+        permissions,
+        loading: permissionsLoading,
+        hasPermission,
+        hasAnyPermission,
+        isSuperUser
+    } = usePagePermissions('industry', ['view', 'create', 'update', 'delete']);
+
+    // ✅ PERMISSIONS: UI permissions object
+    const uiPermissions = useMemo(() => ({
+        canView: hasPermission('view'),
+        canCreate: hasPermission('create'),
+        canUpdate: hasPermission('update'),
+        canDelete: hasPermission('delete'),
+        canManage: hasAnyPermission(['create', 'update', 'delete']),
+        isReadOnly: hasPermission('view') && !hasAnyPermission(['create', 'update', 'delete']),
+        isSuperUser: isSuperUser
+    }), [permissions, isSuperUser]);
+
     // Industry type options
     const INDUSTRY_TYPES = [
         { value: 'IT', label: 'Information Technology' },
@@ -57,8 +80,14 @@ const IndustryManagementPage = () => {
     ];
 
     useEffect(() => {
-        fetchIndustries();
-    }, []);
+        if (!permissionsLoading && uiPermissions.canView) {
+            console.log('✅ User has view permission, loading industries...');
+            fetchIndustries();
+        } else if (!permissionsLoading && !uiPermissions.canView) {
+            console.log('❌ User does not have view permission, skipping data load');
+            setLoading(false);
+        }
+    }, [permissionsLoading, uiPermissions.canView]);
 
     // API Functions
     const fetchIndustries = async () => {
@@ -169,11 +198,19 @@ const IndustryManagementPage = () => {
 
     // Modal Handlers
     const handleAddClick = () => {
+        if (!uiPermissions.canCreate) {
+            showAlert('You do not have permission to create industries', 'warning');
+            return;
+        }
         resetForm();
         setShowAddModal(true);
     };
 
     const handleEditClick = (industry) => {
+        if (!uiPermissions.canUpdate) {
+            showAlert('You do not have permission to update industries', 'warning');
+            return;
+        }
         setSelectedIndustry(industry);
         setFormData({
             name: industry.name,
@@ -190,6 +227,10 @@ const IndustryManagementPage = () => {
     };
 
     const handleDeleteClick = (industry) => {
+        if (!uiPermissions.canDelete) {
+            showAlert('You do not have permission to delete industries', 'warning');
+            return;
+        }
         setSelectedIndustry(industry);
         setShowDeleteModal(true);
     };
@@ -297,6 +338,29 @@ const IndustryManagementPage = () => {
         setCurrentPage(1);
     };
 
+    // PERMISSIONS: Permission loading check
+    if (permissionsLoading) {
+        return (
+            <>
+                <PageTitle subName="Business & Company Management" title="Industry Management" />
+                <Row>
+                    <Col xl={12}>
+                        <Card>
+                            <CardBody className="text-center py-5">
+                                <div className="d-flex justify-content-center align-items-center">
+                                    <div className="spinner-border text-primary" role="status">
+                                        <span className="visually-hidden">Loading...</span>
+                                    </div>
+                                    <span className="ms-2">Checking permissions...</span>
+                                </div>
+                            </CardBody>
+                        </Card>
+                    </Col>
+                </Row>
+            </>
+        );
+    }
+
     if (loading) {
         return (
             <>
@@ -320,535 +384,545 @@ const IndustryManagementPage = () => {
     }
 
     return (
-        <>
-            <PageTitle subName="Business & Company Management" title="Industry Management" />
+        <PageAccessGuard featureName="industry" requiredAction="view">
+            <>
+                <PageTitle subName="Business & Company Management" title="Industry Management" />
 
-            {/* Alert */}
-            {alert.show && (
+                {/* Alert */}
+                {alert.show && (
+                    <Row>
+                        <Col xl={12}>
+                            <Alert variant={alert.type} dismissible onClose={() => setAlert({ show: false, message: '', type: '' })}>
+                                {alert.message}
+                            </Alert>
+                        </Col>
+                    </Row>
+                )}
+
                 <Row>
                     <Col xl={12}>
-                        <Alert variant={alert.type} dismissible onClose={() => setAlert({ show: false, message: '', type: '' })}>
-                            {alert.message}
-                        </Alert>
-                    </Col>
-                </Row>
-            )}
-
-            <Row>
-                <Col xl={12}>
-                    <Card>
-                        <CardHeader className="border-bottom">
-                            <div className="d-flex justify-content-between align-items-center mb-3">
-                                <CardTitle as={'h4'} className="mb-0">Industry List</CardTitle>
-                                <Button variant="primary" size="sm" onClick={handleAddClick}>
-                                    <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
-                                    Add Industry
-                                </Button>
-                            </div>
-
-                            {/* Search and Filters */}
-                            <Row className="g-3">
-                                <Col md={6}>
-                                    <InputGroup>
-                                        <InputGroup.Text>
-                                            <IconifyIcon icon="solar:magnifer-broken" />
-                                        </InputGroup.Text>
-                                        <Form.Control
-                                            type="text"
-                                            placeholder="Search industries..."
-                                            value={searchTerm}
-                                            onChange={(e) => setSearchTerm(e.target.value)}
-                                        />
-                                    </InputGroup>
-                                </Col>
-                                <Col md={4}>
-                                    <Form.Select
-                                        value={typeFilter}
-                                        onChange={(e) => setTypeFilter(e.target.value)}
-                                    >
-                                        <option value="">All Types</option>
-                                        {filterOptions.map(type => (
-                                            <option key={type} value={type}>
-                                                {INDUSTRY_TYPES.find(t => t.value === type)?.label || type}
-                                            </option>
-                                        ))}
-                                    </Form.Select>
-                                </Col>
-                                <Col md={2}>
-                                    <Button
-                                        variant="outline-secondary"
-                                        className="w-100"
-                                        onClick={clearFilters}
-                                        disabled={!searchTerm && !typeFilter}
-                                    >
-                                        <IconifyIcon icon="solar:refresh-broken" className="me-1" />
-                                        Clear
-                                    </Button>
-                                </Col>
-                            </Row>
-
-                            {/* Filter Summary */}
-                            {(searchTerm || typeFilter) && (
-                                <div className="mt-3">
-                                    <small className="text-muted">
-                                        Showing {filteredIndustries.length} of {industries.length} industries
-                                        {searchTerm && <span className="ms-1">• Search: "{searchTerm}"</span>}
-                                        {typeFilter && <span className="ms-1">• Type: {INDUSTRY_TYPES.find(t => t.value === typeFilter)?.label || typeFilter}</span>}
-                                    </small>
-                                </div>
-                            )}
-                        </CardHeader>
-
-                        <CardBody className="p-0">
-                            {currentIndustries.length === 0 ? (
-                                <div className="text-center py-5">
-                                    <IconifyIcon icon="solar:buildings-2-broken" className="fs-48 text-muted mb-3" />
-                                    <h5 className="text-muted">No Industries Found</h5>
-                                    <p className="text-muted mb-3">
-                                        {filteredIndustries.length === 0 && industries.length > 0
-                                            ? "Try adjusting your search or filter criteria"
-                                            : "Get started by adding your first industry"
-                                        }
-                                    </p>
-                                    {filteredIndustries.length === 0 && industries.length > 0 ? (
-                                        <Button variant="outline-primary" onClick={clearFilters}>
-                                            <IconifyIcon icon="solar:refresh-broken" className="me-1" />
-                                            Clear Filters
-                                        </Button>
-                                    ) : (
-                                        <Button variant="primary" onClick={handleAddClick}>
+                        <Card>
+                            <CardHeader className="border-bottom">
+                                <div className="d-flex justify-content-between align-items-center mb-3">
+                                    <CardTitle as={'h4'} className="mb-0">Industry List</CardTitle>
+                                    {uiPermissions.canCreate && (
+                                        <Button variant="primary" size="sm" onClick={handleAddClick}>
                                             <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
                                             Add Industry
                                         </Button>
                                     )}
                                 </div>
-                            ) : (
-                                <div className="table-responsive">
-                                    <table className="table align-middle text-nowrap table-hover table-centered mb-0">
-                                        <thead className="bg-light-subtle">
-                                            <tr>
-                                                <th style={{ width: '50px' }}>#</th>
-                                                <th>Industry Name</th>
-                                                <th>Type</th>
-                                                <th>Description</th>
-                                                <th style={{ width: '120px' }}>Actions</th>
-                                            </tr>
-                                        </thead>
-                                        <tbody>
-                                            {currentIndustries.map((industry, idx) => (
-                                                <tr key={industry.id}>
-                                                    <td>{startIndex + idx + 1}</td>
-                                                    <td>
-                                                        <div className="d-flex align-items-center gap-2">
-                                                            <div className="avatar-sm bg-primary bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center">
-                                                                <IconifyIcon icon="solar:buildings-2-broken" className="text-primary fs-18" />
-                                                            </div>
-                                                            <div>
-                                                                <span className="text-dark fw-medium fs-15">
-                                                                    {industry.name}
-                                                                </span>
-                                                            </div>
-                                                        </div>
-                                                    </td>
-                                                    <td>
-                                                        <span className="badge bg-info bg-opacity-10 text-info fs-12 px-2 py-1">
-                                                            {INDUSTRY_TYPES.find(t => t.value === industry.industry_type)?.label || industry.industry_type}
-                                                        </span>
-                                                    </td>
-                                                    <td>
-                                                        <span className="text-muted">
-                                                            {industry.description ?
-                                                                (industry.description.length > 50 ?
-                                                                    industry.description.substring(0, 50) + '...' :
-                                                                    industry.description
-                                                                ) :
-                                                                'No description'
-                                                            }
-                                                        </span>
-                                                    </td>
-                                                    <td>
-                                                        <div className="d-flex gap-2">
-                                                            <Button
-                                                                variant="light"
-                                                                size="sm"
-                                                                title="View Industry"
-                                                                onClick={() => handleViewClick(industry)}
-                                                            >
-                                                                <IconifyIcon icon="solar:eye-broken" className="align-middle fs-18" />
-                                                            </Button>
-                                                            <Button
-                                                                variant="soft-primary"
-                                                                size="sm"
-                                                                title="Edit Industry"
-                                                                onClick={() => handleEditClick(industry)}
-                                                            >
-                                                                <IconifyIcon icon="solar:pen-2-broken" className="align-middle fs-18" />
-                                                            </Button>
-                                                            <Button
-                                                                variant="soft-danger"
-                                                                size="sm"
-                                                                title="Delete Industry"
-                                                                onClick={() => handleDeleteClick(industry)}
-                                                            >
-                                                                <IconifyIcon icon="solar:trash-bin-minimalistic-2-broken" className="align-middle fs-18" />
-                                                            </Button>
-                                                        </div>
-                                                    </td>
-                                                </tr>
+
+                                {/* Search and Filters */}
+                                <Row className="g-3">
+                                    <Col md={6}>
+                                        <InputGroup>
+                                            <InputGroup.Text>
+                                                <IconifyIcon icon="solar:magnifer-broken" />
+                                            </InputGroup.Text>
+                                            <Form.Control
+                                                type="text"
+                                                placeholder="Search industries..."
+                                                value={searchTerm}
+                                                onChange={(e) => setSearchTerm(e.target.value)}
+                                            />
+                                        </InputGroup>
+                                    </Col>
+                                    <Col md={4}>
+                                        <Form.Select
+                                            value={typeFilter}
+                                            onChange={(e) => setTypeFilter(e.target.value)}
+                                        >
+                                            <option value="">All Types</option>
+                                            {filterOptions.map(type => (
+                                                <option key={type} value={type}>
+                                                    {INDUSTRY_TYPES.find(t => t.value === type)?.label || type}
+                                                </option>
                                             ))}
-                                        </tbody>
-                                    </table>
-                                </div>
-                            )}
-                        </CardBody>
+                                        </Form.Select>
+                                    </Col>
+                                    <Col md={2}>
+                                        <Button
+                                            variant="outline-secondary"
+                                            className="w-100"
+                                            onClick={clearFilters}
+                                            disabled={!searchTerm && !typeFilter}
+                                        >
+                                            <IconifyIcon icon="solar:refresh-broken" className="me-1" />
+                                            Clear
+                                        </Button>
+                                    </Col>
+                                </Row>
 
-                        {/* Pagination */}
-                        {totalPages > 1 && (
-                            <CardFooter>
-                                <div className="d-flex justify-content-between align-items-center">
-                                    <div className="text-muted">
-                                        Showing {startIndex + 1} to {Math.min(endIndex, filteredIndustries.length)} of {filteredIndustries.length} industries
+                                {/* Filter Summary */}
+                                {(searchTerm || typeFilter) && (
+                                    <div className="mt-3">
+                                        <small className="text-muted">
+                                            Showing {filteredIndustries.length} of {industries.length} industries
+                                            {searchTerm && <span className="ms-1">• Search: "{searchTerm}"</span>}
+                                            {typeFilter && <span className="ms-1">• Type: {INDUSTRY_TYPES.find(t => t.value === typeFilter)?.label || typeFilter}</span>}
+                                        </small>
                                     </div>
-                                    <nav aria-label="Page navigation">
-                                        <ul className="pagination justify-content-end mb-0">
-                                            <li className={`page-item ${currentPage === 1 ? 'disabled' : ''}`}>
-                                                <Button
-                                                    className="page-link"
-                                                    variant="link"
-                                                    onClick={() => setCurrentPage(currentPage - 1)}
-                                                    disabled={currentPage === 1}
-                                                >
-                                                    Previous
-                                                </Button>
-                                            </li>
+                                )}
+                            </CardHeader>
 
-                                            {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
-                                                let pageNum;
-                                                if (totalPages <= 5) {
-                                                    pageNum = i + 1;
-                                                } else if (currentPage <= 3) {
-                                                    pageNum = i + 1;
-                                                } else if (currentPage >= totalPages - 2) {
-                                                    pageNum = totalPages - 4 + i;
-                                                } else {
-                                                    pageNum = currentPage - 2 + i;
-                                                }
+                            <CardBody className="p-0">
+                                {currentIndustries.length === 0 ? (
+                                    <div className="text-center py-5">
+                                        <IconifyIcon icon="solar:buildings-2-broken" className="fs-48 text-muted mb-3" />
+                                        <h5 className="text-muted">No Industries Found</h5>
+                                        <p className="text-muted mb-3">
+                                            {filteredIndustries.length === 0 && industries.length > 0
+                                                ? "Try adjusting your search or filter criteria"
+                                                : "Get started by adding your first industry"
+                                            }
+                                        </p>
+                                        {filteredIndustries.length === 0 && industries.length > 0 ? (
+                                            <Button variant="outline-primary" onClick={clearFilters}>
+                                                <IconifyIcon icon="solar:refresh-broken" className="me-1" />
+                                                Clear Filters
+                                            </Button>
+                                        ) : (
+                                            <Button variant="primary" onClick={handleAddClick}>
+                                                <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
+                                                Add Industry
+                                            </Button>
+                                        )}
+                                    </div>
+                                ) : (
+                                    <div className="table-responsive">
+                                        <table className="table align-middle text-nowrap table-hover table-centered mb-0">
+                                            <thead className="bg-light-subtle">
+                                                <tr>
+                                                    <th style={{ width: '50px' }}>#</th>
+                                                    <th>Industry Name</th>
+                                                    <th>Type</th>
+                                                    <th>Description</th>
+                                                    <th style={{ width: '120px' }}>Actions</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                {currentIndustries.map((industry, idx) => (
+                                                    <tr key={industry.id}>
+                                                        <td>{startIndex + idx + 1}</td>
+                                                        <td>
+                                                            <div className="d-flex align-items-center gap-2">
+                                                                <div className="avatar-sm bg-primary bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center">
+                                                                    <IconifyIcon icon="solar:buildings-2-broken" className="text-primary fs-18" />
+                                                                </div>
+                                                                <div>
+                                                                    <span className="text-dark fw-medium fs-15">
+                                                                        {industry.name}
+                                                                    </span>
+                                                                </div>
+                                                            </div>
+                                                        </td>
+                                                        <td>
+                                                            <span className="badge bg-info bg-opacity-10 text-info fs-12 px-2 py-1">
+                                                                {INDUSTRY_TYPES.find(t => t.value === industry.industry_type)?.label || industry.industry_type}
+                                                            </span>
+                                                        </td>
+                                                        <td>
+                                                            <span className="text-muted">
+                                                                {industry.description ?
+                                                                    (industry.description.length > 50 ?
+                                                                        industry.description.substring(0, 50) + '...' :
+                                                                        industry.description
+                                                                    ) :
+                                                                    'No description'
+                                                                }
+                                                            </span>
+                                                        </td>
+                                                        <td>
+                                                            <div className="d-flex gap-2">
+                                                                <Button
+                                                                    variant="light"
+                                                                    size="sm"
+                                                                    title="View Industry"
+                                                                    onClick={() => handleViewClick(industry)}
+                                                                >
+                                                                    <IconifyIcon icon="solar:eye-broken" className="align-middle fs-18" />
+                                                                </Button>
+                                                                {uiPermissions.canUpdate && (
+                                                                    <Button
+                                                                        variant="soft-primary"
+                                                                        size="sm"
+                                                                        title="Edit Industry"
+                                                                        onClick={() => handleEditClick(industry)}
+                                                                    >
+                                                                        <IconifyIcon icon="solar:pen-2-broken" className="align-middle fs-18" />
+                                                                    </Button>
+                                                                )}
+                                                                {uiPermissions.canDelete && (
+                                                                    <Button
+                                                                        variant="soft-danger"
+                                                                        size="sm"
+                                                                        title="Delete Industry"
+                                                                        onClick={() => handleDeleteClick(industry)}
+                                                                    >
+                                                                        <IconifyIcon icon="solar:trash-bin-minimalistic-2-broken" className="align-middle fs-18" />
+                                                                    </Button>
+                                                                )}
+                                                            </div>
+                                                        </td>
+                                                    </tr>
+                                                ))}
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                )}
+                            </CardBody>
 
-                                                return (
-                                                    <li key={pageNum} className={`page-item ${currentPage === pageNum ? 'active' : ''}`}>
-                                                        <Button
-                                                            className="page-link"
-                                                            variant="link"
-                                                            onClick={() => setCurrentPage(pageNum)}
-                                                        >
-                                                            {pageNum}
-                                                        </Button>
-                                                    </li>
-                                                );
-                                            })}
+                            {/* Pagination */}
+                            {totalPages > 1 && (
+                                <CardFooter>
+                                    <div className="d-flex justify-content-between align-items-center">
+                                        <div className="text-muted">
+                                            Showing {startIndex + 1} to {Math.min(endIndex, filteredIndustries.length)} of {filteredIndustries.length} industries
+                                        </div>
+                                        <nav aria-label="Page navigation">
+                                            <ul className="pagination justify-content-end mb-0">
+                                                <li className={`page-item ${currentPage === 1 ? 'disabled' : ''}`}>
+                                                    <Button
+                                                        className="page-link"
+                                                        variant="link"
+                                                        onClick={() => setCurrentPage(currentPage - 1)}
+                                                        disabled={currentPage === 1}
+                                                    >
+                                                        Previous
+                                                    </Button>
+                                                </li>
 
-                                            <li className={`page-item ${currentPage === totalPages ? 'disabled' : ''}`}>
-                                                <Button
-                                                    className="page-link"
-                                                    variant="link"
-                                                    onClick={() => setCurrentPage(currentPage + 1)}
-                                                    disabled={currentPage === totalPages}
-                                                >
-                                                    Next
-                                                </Button>
-                                            </li>
-                                        </ul>
-                                    </nav>
-                                </div>
-                            </CardFooter>
-                        )}
-                    </Card>
-                </Col>
-            </Row>
+                                                {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
+                                                    let pageNum;
+                                                    if (totalPages <= 5) {
+                                                        pageNum = i + 1;
+                                                    } else if (currentPage <= 3) {
+                                                        pageNum = i + 1;
+                                                    } else if (currentPage >= totalPages - 2) {
+                                                        pageNum = totalPages - 4 + i;
+                                                    } else {
+                                                        pageNum = currentPage - 2 + i;
+                                                    }
 
-            {/* Add Industry Modal */}
-            <Modal show={showAddModal} onHide={() => setShowAddModal(false)} size="lg" centered>
-                <Modal.Header closeButton>
-                    <Modal.Title>
-                        <IconifyIcon icon="solar:add-circle-broken" className="me-2" />
-                        Add New Industry
-                    </Modal.Title>
-                </Modal.Header>
-                <Modal.Body>
-                    <Form>
-                        <Row>
-                            <Col md={6}>
-                                <Form.Group className="mb-3">
-                                    <Form.Label>Industry Name <span className="text-danger">*</span></Form.Label>
-                                    <Form.Control
-                                        type="text"
-                                        name="name"
-                                        value={formData.name}
-                                        onChange={handleInputChange}
-                                        placeholder="Enter industry name"
-                                        isInvalid={!!formErrors.name}
-                                    />
-                                    <Form.Control.Feedback type="invalid">
-                                        {formErrors.name}
-                                    </Form.Control.Feedback>
-                                </Form.Group>
-                            </Col>
-                            <Col md={6}>
-                                <Form.Group className="mb-3">
-                                    <Form.Label>Industry Type <span className="text-danger">*</span></Form.Label>
-                                    <Form.Select
-                                        name="industry_type"
-                                        value={formData.industry_type}
-                                        onChange={handleInputChange}
-                                        isInvalid={!!formErrors.industry_type}
-                                    >
-                                        {INDUSTRY_TYPES.map(type => (
-                                            <option key={type.value} value={type.value}>
-                                                {type.label}
-                                            </option>
-                                        ))}
-                                    </Form.Select>
-                                    <Form.Control.Feedback type="invalid">
-                                        {formErrors.industry_type}
-                                    </Form.Control.Feedback>
-                                </Form.Group>
-                            </Col>
-                        </Row>
-                        <Form.Group className="mb-3">
-                            <Form.Label>Description</Form.Label>
-                            <Form.Control
-                                as="textarea"
-                                rows={3}
-                                name="description"
-                                value={formData.description}
-                                onChange={handleInputChange}
-                                placeholder="Enter industry description (optional)"
-                            />
-                        </Form.Group>
-                    </Form>
-                </Modal.Body>
-                <Modal.Footer>
-                    <Button variant="secondary" onClick={() => setShowAddModal(false)}>
-                        Cancel
-                    </Button>
-                    <Button
-                        variant="primary"
-                        onClick={handleAddSubmit}
-                        disabled={submitLoading}
-                    >
-                        {submitLoading ? (
-                            <>
-                                <div className="spinner-border spinner-border-sm me-2" role="status">
-                                    <span className="visually-hidden">Loading...</span>
-                                </div>
-                                Creating...
-                            </>
-                        ) : (
-                            <>
-                                <IconifyIcon icon="solar:check-circle-broken" className="me-1" />
-                                Create Industry
-                            </>
-                        )}
-                    </Button>
-                </Modal.Footer>
-            </Modal>
+                                                    return (
+                                                        <li key={pageNum} className={`page-item ${currentPage === pageNum ? 'active' : ''}`}>
+                                                            <Button
+                                                                className="page-link"
+                                                                variant="link"
+                                                                onClick={() => setCurrentPage(pageNum)}
+                                                            >
+                                                                {pageNum}
+                                                            </Button>
+                                                        </li>
+                                                    );
+                                                })}
 
-            {/* Edit Industry Modal */}
-            <Modal show={showEditModal} onHide={() => setShowEditModal(false)} size="lg" centered>
-                <Modal.Header closeButton>
-                    <Modal.Title>
-                        <IconifyIcon icon="solar:pen-2-broken" className="me-2" />
-                        Edit Industry
-                    </Modal.Title>
-                </Modal.Header>
-                <Modal.Body>
-                    <Form>
-                        <Row>
-                            <Col md={6}>
-                                <Form.Group className="mb-3">
-                                    <Form.Label>Industry Name <span className="text-danger">*</span></Form.Label>
-                                    <Form.Control
-                                        type="text"
-                                        name="name"
-                                        value={formData.name}
-                                        onChange={handleInputChange}
-                                        placeholder="Enter industry name"
-                                        isInvalid={!!formErrors.name}
-                                    />
-                                    <Form.Control.Feedback type="invalid">
-                                        {formErrors.name}
-                                    </Form.Control.Feedback>
-                                </Form.Group>
-                            </Col>
-                            <Col md={6}>
-                                <Form.Group className="mb-3">
-                                    <Form.Label>Industry Type <span className="text-danger">*</span></Form.Label>
-                                    <Form.Select
-                                        name="industry_type"
-                                        value={formData.industry_type}
-                                        onChange={handleInputChange}
-                                        isInvalid={!!formErrors.industry_type}
-                                    >
-                                        {INDUSTRY_TYPES.map(type => (
-                                            <option key={type.value} value={type.value}>
-                                                {type.label}
-                                            </option>
-                                        ))}
-                                    </Form.Select>
-                                    <Form.Control.Feedback type="invalid">
-                                        {formErrors.industry_type}
-                                    </Form.Control.Feedback>
-                                </Form.Group>
-                            </Col>
-                        </Row>
-                        <Form.Group className="mb-3">
-                            <Form.Label>Description</Form.Label>
-                            <Form.Control
-                                as="textarea"
-                                rows={3}
-                                name="description"
-                                value={formData.description}
-                                onChange={handleInputChange}
-                                placeholder="Enter industry description (optional)"
-                            />
-                        </Form.Group>
-                    </Form>
-                </Modal.Body>
-                <Modal.Footer>
-                    <Button variant="secondary" onClick={() => setShowEditModal(false)}>
-                        Cancel
-                    </Button>
-                    <Button
-                        variant="primary"
-                        onClick={handleEditSubmit}
-                        disabled={submitLoading}
-                    >
-                        {submitLoading ? (
-                            <>
-                                <div className="spinner-border spinner-border-sm me-2" role="status">
-                                    <span className="visually-hidden">Loading...</span>
-                                </div>
-                                Updating...
-                            </>
-                        ) : (
-                            <>
-                                <IconifyIcon icon="solar:check-circle-broken" className="me-1" />
-                                Update Industry
-                            </>
-                        )}
-                    </Button>
-                </Modal.Footer>
-            </Modal>
+                                                <li className={`page-item ${currentPage === totalPages ? 'disabled' : ''}`}>
+                                                    <Button
+                                                        className="page-link"
+                                                        variant="link"
+                                                        onClick={() => setCurrentPage(currentPage + 1)}
+                                                        disabled={currentPage === totalPages}
+                                                    >
+                                                        Next
+                                                    </Button>
+                                                </li>
+                                            </ul>
+                                        </nav>
+                                    </div>
+                                </CardFooter>
+                            )}
+                        </Card>
+                    </Col>
+                </Row>
 
-            {/* View Industry Modal */}
-            <Modal show={showViewModal} onHide={() => setShowViewModal(false)} size="lg" centered>
-                <Modal.Header closeButton>
-                    <Modal.Title>
-                        <IconifyIcon icon="solar:eye-broken" className="me-2" />
-                        Industry Details
-                    </Modal.Title>
-                </Modal.Header>
-                <Modal.Body>
-                    {selectedIndustry && (
-                        <div>
+                {/* Add Industry Modal */}
+                <Modal show={showAddModal} onHide={() => setShowAddModal(false)} size="lg" centered>
+                    <Modal.Header closeButton>
+                        <Modal.Title>
+                            <IconifyIcon icon="solar:add-circle-broken" className="me-2" />
+                            Add New Industry
+                        </Modal.Title>
+                    </Modal.Header>
+                    <Modal.Body>
+                        <Form>
                             <Row>
                                 <Col md={6}>
-                                    <div className="mb-3">
-                                        <label className="form-label fw-semibold">Industry Name</label>
-                                        <p className="text-muted mb-0">{selectedIndustry.name}</p>
-                                    </div>
+                                    <Form.Group className="mb-3">
+                                        <Form.Label>Industry Name <span className="text-danger">*</span></Form.Label>
+                                        <Form.Control
+                                            type="text"
+                                            name="name"
+                                            value={formData.name}
+                                            onChange={handleInputChange}
+                                            placeholder="Enter industry name"
+                                            isInvalid={!!formErrors.name}
+                                        />
+                                        <Form.Control.Feedback type="invalid">
+                                            {formErrors.name}
+                                        </Form.Control.Feedback>
+                                    </Form.Group>
                                 </Col>
                                 <Col md={6}>
-                                    <div className="mb-3">
-                                        <label className="form-label fw-semibold">Industry Type</label>
-                                        <p className="mb-0">
-                                            <span className="badge bg-info bg-opacity-10 text-info fs-12 px-2 py-1">
-                                                {INDUSTRY_TYPES.find(t => t.value === selectedIndustry.industry_type)?.label || selectedIndustry.industry_type}
-                                            </span>
-                                        </p>
-                                    </div>
+                                    <Form.Group className="mb-3">
+                                        <Form.Label>Industry Type <span className="text-danger">*</span></Form.Label>
+                                        <Form.Select
+                                            name="industry_type"
+                                            value={formData.industry_type}
+                                            onChange={handleInputChange}
+                                            isInvalid={!!formErrors.industry_type}
+                                        >
+                                            {INDUSTRY_TYPES.map(type => (
+                                                <option key={type.value} value={type.value}>
+                                                    {type.label}
+                                                </option>
+                                            ))}
+                                        </Form.Select>
+                                        <Form.Control.Feedback type="invalid">
+                                            {formErrors.industry_type}
+                                        </Form.Control.Feedback>
+                                    </Form.Group>
                                 </Col>
                             </Row>
-                            <div className="mb-3">
-                                <label className="form-label fw-semibold">Description</label>
-                                <p className="text-muted mb-0" style={{ whiteSpace: 'pre-wrap' }}>
-                                    {selectedIndustry.description || 'No description provided'}
-                                </p>
-                            </div>
-                        </div>
-                    )}
-                </Modal.Body>
-                <Modal.Footer>
-                    <Button variant="secondary" onClick={() => setShowViewModal(false)}>
-                        Close
-                    </Button>
-                    <Button
-                        variant="primary"
-                        onClick={() => {
-                            setShowViewModal(false);
-                            handleEditClick(selectedIndustry);
-                        }}
-                    >
-                        <IconifyIcon icon="solar:pen-2-broken" className="me-1" />
-                        Edit Industry
-                    </Button>
-                </Modal.Footer>
-            </Modal>
+                            <Form.Group className="mb-3">
+                                <Form.Label>Description</Form.Label>
+                                <Form.Control
+                                    as="textarea"
+                                    rows={3}
+                                    name="description"
+                                    value={formData.description}
+                                    onChange={handleInputChange}
+                                    placeholder="Enter industry description (optional)"
+                                />
+                            </Form.Group>
+                        </Form>
+                    </Modal.Body>
+                    <Modal.Footer>
+                        <Button variant="secondary" onClick={() => setShowAddModal(false)}>
+                            Cancel
+                        </Button>
+                        <Button
+                            variant="primary"
+                            onClick={handleAddSubmit}
+                            disabled={submitLoading}
+                        >
+                            {submitLoading ? (
+                                <>
+                                    <div className="spinner-border spinner-border-sm me-2" role="status">
+                                        <span className="visually-hidden">Loading...</span>
+                                    </div>
+                                    Creating...
+                                </>
+                            ) : (
+                                <>
+                                    <IconifyIcon icon="solar:check-circle-broken" className="me-1" />
+                                    Create Industry
+                                </>
+                            )}
+                        </Button>
+                    </Modal.Footer>
+                </Modal>
 
-            {/* Delete Confirmation Modal */}
-            <Modal show={showDeleteModal} onHide={() => setShowDeleteModal(false)} centered>
-                <Modal.Header closeButton>
-                    <Modal.Title className="text-danger">
-                        <IconifyIcon icon="solar:danger-circle-broken" className="me-2" />
-                        Confirm Delete
-                    </Modal.Title>
-                </Modal.Header>
-                <Modal.Body>
-                    {selectedIndustry && (
-                        <div>
-                            <p className="mb-3">Are you sure you want to delete this industry? This action cannot be undone.</p>
-                            <div className="bg-light p-3 rounded">
-                                <div className="d-flex align-items-center gap-3">
-                                    <div className="avatar-md bg-danger bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center">
-                                        <IconifyIcon icon="solar:buildings-2-broken" className="text-danger fs-24" />
+                {/* Edit Industry Modal */}
+                <Modal show={showEditModal} onHide={() => setShowEditModal(false)} size="lg" centered>
+                    <Modal.Header closeButton>
+                        <Modal.Title>
+                            <IconifyIcon icon="solar:pen-2-broken" className="me-2" />
+                            Edit Industry
+                        </Modal.Title>
+                    </Modal.Header>
+                    <Modal.Body>
+                        <Form>
+                            <Row>
+                                <Col md={6}>
+                                    <Form.Group className="mb-3">
+                                        <Form.Label>Industry Name <span className="text-danger">*</span></Form.Label>
+                                        <Form.Control
+                                            type="text"
+                                            name="name"
+                                            value={formData.name}
+                                            onChange={handleInputChange}
+                                            placeholder="Enter industry name"
+                                            isInvalid={!!formErrors.name}
+                                        />
+                                        <Form.Control.Feedback type="invalid">
+                                            {formErrors.name}
+                                        </Form.Control.Feedback>
+                                    </Form.Group>
+                                </Col>
+                                <Col md={6}>
+                                    <Form.Group className="mb-3">
+                                        <Form.Label>Industry Type <span className="text-danger">*</span></Form.Label>
+                                        <Form.Select
+                                            name="industry_type"
+                                            value={formData.industry_type}
+                                            onChange={handleInputChange}
+                                            isInvalid={!!formErrors.industry_type}
+                                        >
+                                            {INDUSTRY_TYPES.map(type => (
+                                                <option key={type.value} value={type.value}>
+                                                    {type.label}
+                                                </option>
+                                            ))}
+                                        </Form.Select>
+                                        <Form.Control.Feedback type="invalid">
+                                            {formErrors.industry_type}
+                                        </Form.Control.Feedback>
+                                    </Form.Group>
+                                </Col>
+                            </Row>
+                            <Form.Group className="mb-3">
+                                <Form.Label>Description</Form.Label>
+                                <Form.Control
+                                    as="textarea"
+                                    rows={3}
+                                    name="description"
+                                    value={formData.description}
+                                    onChange={handleInputChange}
+                                    placeholder="Enter industry description (optional)"
+                                />
+                            </Form.Group>
+                        </Form>
+                    </Modal.Body>
+                    <Modal.Footer>
+                        <Button variant="secondary" onClick={() => setShowEditModal(false)}>
+                            Cancel
+                        </Button>
+                        <Button
+                            variant="primary"
+                            onClick={handleEditSubmit}
+                            disabled={submitLoading}
+                        >
+                            {submitLoading ? (
+                                <>
+                                    <div className="spinner-border spinner-border-sm me-2" role="status">
+                                        <span className="visually-hidden">Loading...</span>
                                     </div>
-                                    <div>
-                                        <h6 className="mb-1">{selectedIndustry.name}</h6>
-                                        <p className="text-muted mb-0">
-                                            {INDUSTRY_TYPES.find(t => t.value === selectedIndustry.industry_type)?.label || selectedIndustry.industry_type}
-                                        </p>
+                                    Updating...
+                                </>
+                            ) : (
+                                <>
+                                    <IconifyIcon icon="solar:check-circle-broken" className="me-1" />
+                                    Update Industry
+                                </>
+                            )}
+                        </Button>
+                    </Modal.Footer>
+                </Modal>
+
+                {/* View Industry Modal */}
+                <Modal show={showViewModal} onHide={() => setShowViewModal(false)} size="lg" centered>
+                    <Modal.Header closeButton>
+                        <Modal.Title>
+                            <IconifyIcon icon="solar:eye-broken" className="me-2" />
+                            Industry Details
+                        </Modal.Title>
+                    </Modal.Header>
+                    <Modal.Body>
+                        {selectedIndustry && (
+                            <div>
+                                <Row>
+                                    <Col md={6}>
+                                        <div className="mb-3">
+                                            <label className="form-label fw-semibold">Industry Name</label>
+                                            <p className="text-muted mb-0">{selectedIndustry.name}</p>
+                                        </div>
+                                    </Col>
+                                    <Col md={6}>
+                                        <div className="mb-3">
+                                            <label className="form-label fw-semibold">Industry Type</label>
+                                            <p className="mb-0">
+                                                <span className="badge bg-info bg-opacity-10 text-info fs-12 px-2 py-1">
+                                                    {INDUSTRY_TYPES.find(t => t.value === selectedIndustry.industry_type)?.label || selectedIndustry.industry_type}
+                                                </span>
+                                            </p>
+                                        </div>
+                                    </Col>
+                                </Row>
+                                <div className="mb-3">
+                                    <label className="form-label fw-semibold">Description</label>
+                                    <p className="text-muted mb-0" style={{ whiteSpace: 'pre-wrap' }}>
+                                        {selectedIndustry.description || 'No description provided'}
+                                    </p>
+                                </div>
+                            </div>
+                        )}
+                    </Modal.Body>
+                    <Modal.Footer>
+                        <Button variant="secondary" onClick={() => setShowViewModal(false)}>
+                            Close
+                        </Button>
+                        {uiPermissions.canUpdate && (
+                            <Button
+                                variant="primary"
+                                onClick={() => {
+                                    setShowViewModal(false);
+                                    handleEditClick(selectedIndustry);
+                                }}
+                            >
+                                <IconifyIcon icon="solar:pen-2-broken" className="me-1" />
+                                Edit Industry
+                            </Button>
+                        )}
+                    </Modal.Footer>
+                </Modal>
+
+                {/* Delete Confirmation Modal */}
+                <Modal show={showDeleteModal} onHide={() => setShowDeleteModal(false)} centered>
+                    <Modal.Header closeButton>
+                        <Modal.Title className="text-danger">
+                            <IconifyIcon icon="solar:danger-circle-broken" className="me-2" />
+                            Confirm Delete
+                        </Modal.Title>
+                    </Modal.Header>
+                    <Modal.Body>
+                        {selectedIndustry && (
+                            <div>
+                                <p className="mb-3">Are you sure you want to delete this industry? This action cannot be undone.</p>
+                                <div className="bg-light p-3 rounded">
+                                    <div className="d-flex align-items-center gap-3">
+                                        <div className="avatar-md bg-danger bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center">
+                                            <IconifyIcon icon="solar:buildings-2-broken" className="text-danger fs-24" />
+                                        </div>
+                                        <div>
+                                            <h6 className="mb-1">{selectedIndustry.name}</h6>
+                                            <p className="text-muted mb-0">
+                                                {INDUSTRY_TYPES.find(t => t.value === selectedIndustry.industry_type)?.label || selectedIndustry.industry_type}
+                                            </p>
+                                        </div>
                                     </div>
                                 </div>
                             </div>
-                        </div>
-                    )}
-                </Modal.Body>
-                <Modal.Footer>
-                    <Button variant="secondary" onClick={() => setShowDeleteModal(false)}>
-                        Cancel
-                    </Button>
-                    <Button
-                        variant="danger"
-                        onClick={handleDeleteConfirm}
-                        disabled={submitLoading}
-                    >
-                        {submitLoading ? (
-                            <>
-                                <div className="spinner-border spinner-border-sm me-2" role="status">
-                                    <span className="visually-hidden">Loading...</span>
-                                </div>
-                                Deleting...
-                            </>
-                        ) : (
-                            <>
-                                <IconifyIcon icon="solar:trash-bin-minimalistic-2-broken" className="me-1" />
-                                Delete Industry
-                            </>
                         )}
-                    </Button>
-                </Modal.Footer>
-            </Modal>
-        </>
+                    </Modal.Body>
+                    <Modal.Footer>
+                        <Button variant="secondary" onClick={() => setShowDeleteModal(false)}>
+                            Cancel
+                        </Button>
+                        <Button
+                            variant="danger"
+                            onClick={handleDeleteConfirm}
+                            disabled={submitLoading}
+                        >
+                            {submitLoading ? (
+                                <>
+                                    <div className="spinner-border spinner-border-sm me-2" role="status">
+                                        <span className="visually-hidden">Loading...</span>
+                                    </div>
+                                    Deleting...
+                                </>
+                            ) : (
+                                <>
+                                    <IconifyIcon icon="solar:trash-bin-minimalistic-2-broken" className="me-1" />
+                                    Delete Industry
+                                </>
+                            )}
+                        </Button>
+                    </Modal.Footer>
+                </Modal>
+            </>
+        </PageAccessGuard>
     );
 };
 
