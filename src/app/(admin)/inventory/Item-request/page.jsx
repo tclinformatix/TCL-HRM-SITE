@@ -21,10 +21,9 @@ const ItemRequestManagementPage = () => {
     const [showCreateModal, setShowCreateModal] = useState(false);
     const [showViewModal, setShowViewModal] = useState(false);
     const [showEditModal, setShowEditModal] = useState(false);
-    const [showApproveModal, setShowApproveModal] = useState(false);
-    const [showRejectModal, setShowRejectModal] = useState(false);
-    const [showReverseModal, setShowReverseModal] = useState(false);
+    const [showDeleteModal, setShowDeleteModal] = useState(false);
     const [selectedRequest, setSelectedRequest] = useState(null);
+    const [deleteLoading, setDeleteLoading] = useState(false);
 
     // Form states
     const [formData, setFormData] = useState({
@@ -46,10 +45,7 @@ const ItemRequestManagementPage = () => {
     const [currentPage, setCurrentPage] = useState(1);
     const [requestsPerPage] = useState(10);
 
-    // Action states
-    const [approveData, setApproveData] = useState({ approved_quantity: '' });
-    const [rejectData, setRejectData] = useState({ rejection_reason: '' });
-    const [actionLoading, setActionLoading] = useState(false);
+    // Action states - removed approval-related states
 
     // Helper functions
     const showAlert = useCallback((message, type) => {
@@ -313,11 +309,6 @@ const ItemRequestManagementPage = () => {
         setSelectedRequest(null);
     };
 
-    const resetActionData = () => {
-        setApproveData({ approved_quantity: '' });
-        setRejectData({ rejection_reason: '' });
-    };
-
     const validateForm = () => {
         const errors = {};
         
@@ -454,76 +445,11 @@ const ItemRequestManagementPage = () => {
         }
     };
 
-    const handleApproveRequest = async () => {
-        if (!approveData.approved_quantity) {
-            showAlert('Approved quantity is required', 'danger');
-            return;
-        }
-
-        setActionLoading(true);
+    const handleDeleteRequest = async () => {
+        setDeleteLoading(true);
         try {
-            const response = await fetch(`${API_BASE_URL}/api/service_inventory/item-request/${selectedRequest.id}/approve-and-assign/`, {
-                method: 'PATCH',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${API_TOKEN}`,
-                },
-                body: JSON.stringify(approveData),
-            });
-
-            const data = await response.json();
-
-            if (response.ok && data.success) {
-                setShowApproveModal(false);
-                resetActionData();
-                await fetchRequests();
-                showAlert(data.message || 'Request approved successfully!', 'success');
-            } else {
-                showAlert(data.error || 'Failed to approve request', 'danger');
-            }
-        } catch (error) {
-            console.error('Approve request error:', error);
-            showAlert('Failed to approve request', 'danger');
-        } finally {
-            setActionLoading(false);
-        }
-    };
-
-    const handleRejectRequest = async () => {
-        setActionLoading(true);
-        try {
-            const response = await fetch(`${API_BASE_URL}/api/service_inventory/item-request/${selectedRequest.id}/reject-request/`, {
-                method: 'PATCH',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${API_TOKEN}`,
-                },
-                body: JSON.stringify(rejectData),
-            });
-
-            const data = await response.json();
-
-            if (response.ok && data.success) {
-                setShowRejectModal(false);
-                resetActionData();
-                await fetchRequests();
-                showAlert('Request rejected successfully!', 'success');
-            } else {
-                showAlert(data.error || 'Failed to reject request', 'danger');
-            }
-        } catch (error) {
-            console.error('Reject request error:', error);
-            showAlert('Failed to reject request', 'danger');
-        } finally {
-            setActionLoading(false);
-        }
-    };
-
-    const handleReverseApproval = async () => {
-        setActionLoading(true);
-        try {
-            const response = await fetch(`${API_BASE_URL}/api/service_inventory/item-request/${selectedRequest.id}/reverse-approval/`, {
-                method: 'PATCH',
+            const response = await fetch(`${API_BASE_URL}/api/service_inventory/item-request/${selectedRequest.id}/delete-request/`, {
+                method: 'DELETE',
                 headers: {
                     'Content-Type': 'application/json',
                     'Authorization': `Bearer ${API_TOKEN}`,
@@ -533,17 +459,17 @@ const ItemRequestManagementPage = () => {
             const data = await response.json();
 
             if (response.ok && data.success) {
-                setShowReverseModal(false);
+                setShowDeleteModal(false);
                 await fetchRequests();
-                showAlert(data.message || 'Approval reversed successfully!', 'success');
+                showAlert('Request deleted successfully!', 'success');
             } else {
-                showAlert(data.error || 'Failed to reverse approval', 'danger');
+                showAlert(data.error || 'Failed to delete request', 'danger');
             }
         } catch (error) {
-            console.error('Reverse approval error:', error);
-            showAlert('Failed to reverse approval', 'danger');
+            console.error('Delete request error:', error);
+            showAlert('Failed to delete request', 'danger');
         } finally {
-            setActionLoading(false);
+            setDeleteLoading(false);
         }
     };
 
@@ -571,21 +497,9 @@ const ItemRequestManagementPage = () => {
         setShowEditModal(true);
     };
 
-    const handleApproveClick = (request) => {
+    const handleDeleteClick = (request) => {
         setSelectedRequest(request);
-        setApproveData({ approved_quantity: request.quantity?.toString() || '' });
-        setShowApproveModal(true);
-    };
-
-    const handleRejectClick = (request) => {
-        setSelectedRequest(request);
-        setRejectData({ rejection_reason: '' });
-        setShowRejectModal(true);
-    };
-
-    const handleReverseClick = (request) => {
-        setSelectedRequest(request);
-        setShowReverseModal(true);
+        setShowDeleteModal(true);
     };
 
     // Helper functions for display
@@ -628,16 +542,15 @@ const ItemRequestManagementPage = () => {
 
     const getItemName = (itemId) => {
         const item = items.find(itm => itm.id === itemId);
-        return item ? item.name : itemId;
+        if (item) {
+            return item.name || item.item_name || item.title || `Item #${itemId}`;
+        }
+        return `Item #${itemId}`;
     };
 
     const getLocationName = (locationId) => {
         const location = locations.find(loc => loc.id === locationId);
         return location ? location.name : locationId;
-    };
-
-    const getItemDetails = (itemId) => {
-        return items.find(itm => itm.id === itemId);
     };
 
     // Filtering
@@ -888,7 +801,7 @@ const ItemRequestManagementPage = () => {
                                                 <th>Priority</th>
                                                 <th>Status</th>
                                                 <th>Date</th>
-                                                <th style={{ width: '150px' }}>Actions</th>
+                                                <th style={{ width: '120px' }}>Actions</th>
                                             </tr>
                                         </thead>
                                         <tbody>
@@ -944,43 +857,25 @@ const ItemRequestManagementPage = () => {
                                                             >
                                                                 <IconifyIcon icon="solar:eye-broken" className="fs-16" />
                                                             </Button>
-                                                            <Button
-                                                                variant="soft-primary"
-                                                                size="sm"
-                                                                title="Edit"
-                                                                onClick={() => handleEditClick(request)}
-                                                            >
-                                                                <IconifyIcon icon="solar:pen-2-broken" className="fs-16" />
-                                                            </Button>
                                                             {request.status === 'pending' && (
                                                                 <>
                                                                     <Button
-                                                                        variant="soft-success"
+                                                                        variant="soft-primary"
                                                                         size="sm"
-                                                                        title="Approve"
-                                                                        onClick={() => handleApproveClick(request)}
+                                                                        title="Edit"
+                                                                        onClick={() => handleEditClick(request)}
                                                                     >
-                                                                        <IconifyIcon icon="solar:check-circle-broken" className="fs-16" />
+                                                                        <IconifyIcon icon="solar:pen-2-broken" className="fs-16" />
                                                                     </Button>
                                                                     <Button
                                                                         variant="soft-danger"
                                                                         size="sm"
-                                                                        title="Reject"
-                                                                        onClick={() => handleRejectClick(request)}
+                                                                        title="Delete"
+                                                                        onClick={() => handleDeleteClick(request)}
                                                                     >
-                                                                        <IconifyIcon icon="solar:close-circle-broken" className="fs-16" />
+                                                                        <IconifyIcon icon="solar:trash-bin-trash-broken" className="fs-16" />
                                                                     </Button>
                                                                 </>
-                                                            )}
-                                                            {request.status === 'approved' && (
-                                                                <Button
-                                                                    variant="soft-warning"
-                                                                    size="sm"
-                                                                    title="Reverse Approval"
-                                                                    onClick={() => handleReverseClick(request)}
-                                                                >
-                                                                    <IconifyIcon icon="solar:undo-left-broken" className="fs-16" />
-                                                                </Button>
                                                             )}
                                                         </div>
                                                     </td>
@@ -1271,28 +1166,16 @@ const ItemRequestManagementPage = () => {
                 <Modal.Footer>
                     <Button variant="secondary" onClick={() => setShowViewModal(false)}>Close</Button>
                     {selectedRequest?.status === 'pending' && (
-                        <div className="d-flex gap-2">
-                            <Button
-                                variant="primary"
-                                onClick={() => {
-                                    setShowViewModal(false);
-                                    handleEditClick(selectedRequest);
-                                }}
-                            >
-                                <IconifyIcon icon="solar:pen-2-broken" className="me-1" />
-                                Edit
-                            </Button>
-                            <Button
-                                variant="success"
-                                onClick={() => {
-                                    setShowViewModal(false);
-                                    handleApproveClick(selectedRequest);
-                                }}
-                            >
-                                <IconifyIcon icon="solar:check-circle-broken" className="me-1" />
-                                Approve
-                            </Button>
-                        </div>
+                        <Button
+                            variant="primary"
+                            onClick={() => {
+                                setShowViewModal(false);
+                                handleEditClick(selectedRequest);
+                            }}
+                        >
+                            <IconifyIcon icon="solar:pen-2-broken" className="me-1" />
+                            Edit
+                        </Button>
                     )}
                 </Modal.Footer>
             </Modal>
@@ -1435,96 +1318,21 @@ const ItemRequestManagementPage = () => {
                 </Modal.Footer>
             </Modal>
 
-            {/* Approve Request Modal */}
-            <Modal show={showApproveModal} onHide={() => setShowApproveModal(false)} size="md" centered>
+            {/* Delete Confirmation Modal */}
+            <Modal show={showDeleteModal} onHide={() => setShowDeleteModal(false)} size="md" centered>
                 <Modal.Header closeButton>
                     <Modal.Title>
-                        <IconifyIcon icon="solar:check-circle-broken" className="me-2 text-success" />
-                        Approve Request
-                    </Modal.Title>
-                </Modal.Header>
-                <Modal.Body>
-                    {selectedRequest && (
-                        <div className="text-center">
-                            <div className="avatar-xl bg-success bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center mx-auto mb-3">
-                                <IconifyIcon icon="solar:check-circle-broken" className="text-success fs-48" />
-                            </div>
-                            <h5 className="mb-3">Approve Item Request</h5>
-                            <div className="bg-light rounded p-3 mb-3">
-                                <div className="row">
-                                    <div className="col-12 mb-2">
-                                        <strong>Employee:</strong> {getEmployeeName(selectedRequest.employee)}
-                                    </div>
-                                    <div className="col-12 mb-2">
-                                        <strong>Item:</strong> {getItemName(selectedRequest.item)}
-                                    </div>
-                                    <div className="col-12">
-                                        <strong>Requested Quantity:</strong> {selectedRequest.quantity}
-                                    </div>
-                                </div>
-                            </div>
-                            <Form.Group className="mb-3">
-                                <Form.Label>Approved Quantity <span className="text-danger">*</span></Form.Label>
-                                <Form.Control
-                                    type="number"
-                                    value={approveData.approved_quantity}
-                                    onChange={(e) => setApproveData({ ...approveData, approved_quantity: e.target.value })}
-                                    min="1"
-                                    max={selectedRequest.quantity}
-                                    placeholder="Enter approved quantity"
-                                />
-                                <Form.Text className="text-muted">
-                                    Maximum: {Math.min(selectedRequest.quantity, getItemDetails(selectedRequest.item)?.quantity_available || 0)}
-                                </Form.Text>
-                            </Form.Group>
-                        </div>
-                    )}
-                </Modal.Body>
-                <Modal.Footer>
-                    <Button 
-                        variant="secondary" 
-                        onClick={() => setShowApproveModal(false)}
-                        disabled={actionLoading}
-                    >
-                        Cancel
-                    </Button>
-                    <Button 
-                        variant="success" 
-                        onClick={handleApproveRequest} 
-                        disabled={actionLoading}
-                    >
-                        {actionLoading ? (
-                            <>
-                                <div className="spinner-border spinner-border-sm me-2" role="status">
-                                    <span className="visually-hidden">Loading...</span>
-                                </div>
-                                Approving...
-                            </>
-                        ) : (
-                            <>
-                                <IconifyIcon icon="solar:check-circle-broken" className="me-1" />
-                                Approve & Assign
-                            </>
-                        )}
-                    </Button>
-                </Modal.Footer>
-            </Modal>
-
-            {/* Reject Request Modal */}
-            <Modal show={showRejectModal} onHide={() => setShowRejectModal(false)} size="md" centered>
-                <Modal.Header closeButton>
-                    <Modal.Title>
-                        <IconifyIcon icon="solar:close-circle-broken" className="me-2 text-danger" />
-                        Reject Request
+                        <IconifyIcon icon="solar:trash-bin-trash-broken" className="me-2 text-danger" />
+                        Delete Request
                     </Modal.Title>
                 </Modal.Header>
                 <Modal.Body>
                     {selectedRequest && (
                         <div className="text-center">
                             <div className="avatar-xl bg-danger bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center mx-auto mb-3">
-                                <IconifyIcon icon="solar:close-circle-broken" className="text-danger fs-48" />
+                                <IconifyIcon icon="solar:trash-bin-trash-broken" className="text-danger fs-48" />
                             </div>
-                            <h5 className="mb-3">Reject Item Request</h5>
+                            <h5 className="mb-3">Delete Item Request</h5>
                             <div className="bg-light rounded p-3 mb-3">
                                 <div className="row">
                                     <div className="col-12 mb-2">
@@ -1533,113 +1341,50 @@ const ItemRequestManagementPage = () => {
                                     <div className="col-12 mb-2">
                                         <strong>Item:</strong> {getItemName(selectedRequest.item)}
                                     </div>
-                                    <div className="col-12">
+                                    <div className="col-12 mb-2">
                                         <strong>Quantity:</strong> {selectedRequest.quantity}
+                                    </div>
+                                    <div className="col-12">
+                                        <strong>Status:</strong> 
+                                        <Badge bg={getStatusBadge(selectedRequest.status)} className="ms-2">
+                                            {selectedRequest.status?.charAt(0).toUpperCase() + selectedRequest.status?.slice(1)}
+                                        </Badge>
                                     </div>
                                 </div>
                             </div>
-                            <Form.Group className="mb-3">
-                                <Form.Label>Rejection Reason</Form.Label>
-                                <Form.Control
-                                    as="textarea"
-                                    rows={3}
-                                    value={rejectData.rejection_reason}
-                                    onChange={(e) => setRejectData({ ...rejectData, rejection_reason: e.target.value })}
-                                    placeholder="Enter reason for rejection (optional)"
-                                />
-                            </Form.Group>
+                            <div className="alert alert-warning d-flex align-items-center" role="alert">
+                                <IconifyIcon icon="solar:danger-triangle-broken" className="me-2" />
+                                <div>
+                                    <strong>Warning!</strong> This action cannot be undone. Only pending requests can be deleted.
+                                </div>
+                            </div>
                         </div>
                     )}
                 </Modal.Body>
                 <Modal.Footer>
                     <Button 
                         variant="secondary" 
-                        onClick={() => setShowRejectModal(false)}
-                        disabled={actionLoading}
+                        onClick={() => setShowDeleteModal(false)}
+                        disabled={deleteLoading}
                     >
                         Cancel
                     </Button>
                     <Button 
                         variant="danger" 
-                        onClick={handleRejectRequest} 
-                        disabled={actionLoading}
+                        onClick={handleDeleteRequest} 
+                        disabled={deleteLoading}
                     >
-                        {actionLoading ? (
+                        {deleteLoading ? (
                             <>
                                 <div className="spinner-border spinner-border-sm me-2" role="status">
                                     <span className="visually-hidden">Loading...</span>
                                 </div>
-                                Rejecting...
+                                Deleting...
                             </>
                         ) : (
                             <>
-                                <IconifyIcon icon="solar:close-circle-broken" className="me-1" />
-                                Reject Request
-                            </>
-                        )}
-                    </Button>
-                </Modal.Footer>
-            </Modal>
-
-            {/* Reverse Approval Modal */}
-            <Modal show={showReverseModal} onHide={() => setShowReverseModal(false)} size="md" centered>
-                <Modal.Header closeButton>
-                    <Modal.Title>
-                        <IconifyIcon icon="solar:undo-left-broken" className="me-2 text-warning" />
-                        Reverse Approval
-                    </Modal.Title>
-                </Modal.Header>
-                <Modal.Body>
-                    {selectedRequest && (
-                        <div className="text-center">
-                            <div className="avatar-xl bg-warning bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center mx-auto mb-3">
-                                <IconifyIcon icon="solar:undo-left-broken" className="text-warning fs-48" />
-                            </div>
-                            <h5 className="mb-3">Reverse Approval</h5>
-                            <div className="bg-light rounded p-3 mb-3">
-                                <div className="row">
-                                    <div className="col-12 mb-2">
-                                        <strong>Employee:</strong> {getEmployeeName(selectedRequest.employee)}
-                                    </div>
-                                    <div className="col-12 mb-2">
-                                        <strong>Item:</strong> {getItemName(selectedRequest.item)}
-                                    </div>
-                                    <div className="col-12">
-                                        <strong>Approved Quantity:</strong> {selectedRequest.quantity}
-                                    </div>
-                                </div>
-                            </div>
-                            <p className="text-muted mb-0">
-                                <IconifyIcon icon="solar:info-circle-broken" className="me-1" />
-                                This will reverse the approval and return the items to inventory. Any assignments will be deleted.
-                            </p>
-                        </div>
-                    )}
-                </Modal.Body>
-                <Modal.Footer>
-                    <Button 
-                        variant="secondary" 
-                        onClick={() => setShowReverseModal(false)}
-                        disabled={actionLoading}
-                    >
-                        Cancel
-                    </Button>
-                    <Button 
-                        variant="warning" 
-                        onClick={handleReverseApproval} 
-                        disabled={actionLoading}
-                    >
-                        {actionLoading ? (
-                            <>
-                                <div className="spinner-border spinner-border-sm me-2" role="status">
-                                    <span className="visually-hidden">Loading...</span>
-                                </div>
-                                Reversing...
-                            </>
-                        ) : (
-                            <>
-                                <IconifyIcon icon="solar:undo-left-broken" className="me-1" />
-                                Reverse Approval
+                                <IconifyIcon icon="solar:trash-bin-trash-broken" className="me-1" />
+                                Delete Request
                             </>
                         )}
                     </Button>
