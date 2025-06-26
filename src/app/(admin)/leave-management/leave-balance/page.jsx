@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { Card, CardBody, Col, Row, Alert, Button } from 'react-bootstrap';
+import PageAccessGuard from '@/components/PageAccessGuard';
 
 // Try to import PageTitle, fallback to simple component if not available
 let PageTitle;
@@ -143,47 +144,49 @@ const LeaveBalancePage = () => {
 
     // Main content
     return (
-        <div className="container-fluid">
+        <PageAccessGuard featureName="leave-balance" requiredAction="view">
+            <div className="container-fluid">
 
-            {/* Enhanced Info Alert */}
-            <Row>
-                <Col xl={12}>
-                    <Alert variant="info" className="d-flex align-items-start border-0 bg-info bg-opacity-10">
-                        <div className="avatar-sm bg-info bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center me-3 mt-1">
-                            <IconifyIcon icon="solar:info-circle-broken" className="text-info fs-18" />
-                        </div>
-                        <div>
-                            <h6 className="text-info mb-2">Leave Balance Management System</h6>
-                            <p className="text-info mb-0">
-                                Efficiently manage employee leave balances, track used and available days, and process
-                                year-end carry forwards. Monitor leave allocation across departments and ensure accurate
-                                balance tracking for all leave types and policies.
-                            </p>
-                            <div className="d-flex gap-3 mt-3">
-                                <div className="d-flex align-items-center gap-1">
-                                    <IconifyIcon icon="solar:calendar-mark-broken" className="text-primary fs-16" />
-                                    <small className="text-info">Track balances</small>
-                                </div>
-                                <div className="d-flex align-items-center gap-1">
-                                    <IconifyIcon icon="solar:arrow-right-broken" className="text-success fs-16" />
-                                    <small className="text-info">Carry forward</small>
-                                </div>
-                                <div className="d-flex align-items-center gap-1">
-                                    <IconifyIcon icon="solar:add-circle-broken" className="text-warning fs-16" />
-                                    <small className="text-info">Manage allocations</small>
+                {/* Enhanced Info Alert */}
+                <Row>
+                    <Col xl={12}>
+                        <Alert variant="info" className="d-flex align-items-start border-0 bg-info bg-opacity-10">
+                            <div className="avatar-sm bg-info bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center me-3 mt-1">
+                                <IconifyIcon icon="solar:info-circle-broken" className="text-info fs-18" />
+                            </div>
+                            <div>
+                                <h6 className="text-info mb-2">Leave Balance Management System</h6>
+                                <p className="text-info mb-0">
+                                    Efficiently manage employee leave balances, track used and available days, and process
+                                    year-end carry forwards. Monitor leave allocation across departments and ensure accurate
+                                    balance tracking for all leave types and policies.
+                                </p>
+                                <div className="d-flex gap-3 mt-3">
+                                    <div className="d-flex align-items-center gap-1">
+                                        <IconifyIcon icon="solar:calendar-mark-broken" className="text-primary fs-16" />
+                                        <small className="text-info">Track balances</small>
+                                    </div>
+                                    <div className="d-flex align-items-center gap-1">
+                                        <IconifyIcon icon="solar:arrow-right-broken" className="text-success fs-16" />
+                                        <small className="text-info">Carry forward</small>
+                                    </div>
+                                    <div className="d-flex align-items-center gap-1">
+                                        <IconifyIcon icon="solar:add-circle-broken" className="text-warning fs-16" />
+                                        <small className="text-info">Manage allocations</small>
+                                    </div>
                                 </div>
                             </div>
-                        </div>
-                    </Alert>
-                </Col>
-            </Row>
+                        </Alert>
+                    </Col>
+                </Row>
 
-            <Row>
-                <Col xl={12}>
-                    <LeaveBalanceManagementPage />
-                </Col>
-            </Row>
-        </div>
+                <Row>
+                    <Col xl={12}>
+                        <LeaveBalanceManagementPage />
+                    </Col>
+                </Row>
+            </div>
+        </PageAccessGuard>
     );
 };
 
