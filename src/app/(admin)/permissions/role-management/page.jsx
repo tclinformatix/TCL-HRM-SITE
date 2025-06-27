@@ -9,10 +9,32 @@ import {
 } from 'react-bootstrap';
 import { useState, useEffect, useCallback, useRef } from 'react';
 import BaseURL from '@/components/BaseURL';
+import { usePagePermissions } from '@/hooks/usePermissions';
+import PageAccessGuard from '@/components/PageAccessGuard';
 
 const RoleManagementPage = () => {
     const API_BASE_URL = BaseURL;
     const API_TOKEN = localStorage.getItem('access_token') || '';
+
+    // ✅ PERMISSIONS: Hook for role-management permissions
+    const {
+        permissions,
+        loading: permissionsLoading,
+        hasPermission,
+        hasAnyPermission,
+        isSuperUser
+    } = usePagePermissions('role-management', ['view', 'create', 'update', 'delete']);
+
+    // ✅ PERMISSIONS: UI permissions object
+    const uiPermissions = useMemo(() => ({
+        canView: hasPermission('view'),
+        canCreate: hasPermission('create'),
+        canUpdate: hasPermission('update'),
+        canDelete: hasPermission('delete'),
+        canManage: hasAnyPermission(['create', 'update', 'delete']),
+        isReadOnly: hasPermission('view') && !hasAnyPermission(['create', 'update', 'delete']),
+        isSuperUser: isSuperUser
+    }), [permissions, isSuperUser]);
 
     // Cache refs for API data
     const rolesCache = useRef(null);
@@ -93,6 +115,11 @@ const RoleManagementPage = () => {
 
     // Role CRUD operations
     const createRole = useCallback(async () => {
+        if (!uiPermissions.canCreate) {
+            showAlert('You do not have permission to create roles', 'warning');
+            return;
+        }
+
         if (!roleForm.name.trim()) {
             showAlert('Role name is required', 'warning');
             return;
@@ -124,9 +151,14 @@ const RoleManagementPage = () => {
         } finally {
             updateLoadingState('saving', false);
         }
-    }, [roleForm, API_BASE_URL, API_TOKEN, updateLoadingState, showAlert, fetchRoles]);
+    }, [roleForm, API_BASE_URL, API_TOKEN, updateLoadingState, showAlert, fetchRoles, uiPermissions.canCreate]);
 
     const updateRole = useCallback(async () => {
+        if (!uiPermissions.canUpdate) {
+            showAlert('You do not have permission to update roles', 'warning');
+            return;
+        }
+
         if (!roleForm.name.trim()) {
             showAlert('Role name is required', 'warning');
             return;
@@ -159,9 +191,14 @@ const RoleManagementPage = () => {
         } finally {
             updateLoadingState('saving', false);
         }
-    }, [roleForm, selectedRole, API_BASE_URL, API_TOKEN, updateLoadingState, showAlert, fetchRoles]);
+    }, [roleForm, selectedRole, API_BASE_URL, API_TOKEN, updateLoadingState, showAlert, fetchRoles, uiPermissions.canUpdate]);
 
     const deleteRole = useCallback(async () => {
+        if (!uiPermissions.canDelete) {
+            showAlert('You do not have permission to delete roles', 'warning');
+            return;
+        }
+
         try {
             updateLoadingState('deleting', true);
             const response = await fetch(`${API_BASE_URL}/api/service_permission/role/${selectedRole.id}/delete/`, {
@@ -187,7 +224,7 @@ const RoleManagementPage = () => {
         } finally {
             updateLoadingState('deleting', false);
         }
-    }, [selectedRole, API_BASE_URL, API_TOKEN, updateLoadingState, showAlert, fetchRoles]);
+    }, [selectedRole, API_BASE_URL, API_TOKEN, updateLoadingState, showAlert, fetchRoles, uiPermissions.canDelete]);
 
     // Initial data fetching
     const fetchInitialData = useCallback(async () => {
@@ -207,9 +244,16 @@ const RoleManagementPage = () => {
     }, [fetchRoles, updateLoadingState, showAlert]);
 
     // Effects
+    // ✅ PERMISSIONS: Modified initial data loading with permission check
     useEffect(() => {
-        fetchInitialData();
-    }, [fetchInitialData]);
+        if (!permissionsLoading && uiPermissions.canView) {
+            console.log('✅ User has view permission, loading initial data...');
+            fetchInitialData();
+        } else if (!permissionsLoading && !uiPermissions.canView) {
+            console.log('❌ User does not have view permission, skipping data load');
+            setLoading(false);
+        }
+    }, [permissionsLoading, uiPermissions.canView]);
 
     // Effect for filtering roles
     useEffect(() => {
@@ -228,11 +272,21 @@ const RoleManagementPage = () => {
 
     // Helper functions
     const handleCreateRole = () => {
+        if (!uiPermissions.canCreate) {
+            showAlert('You do not have permission to create roles', 'warning');
+            return;
+        }
+
         setRoleForm({ name: '', description: '', is_active: true });
         setShowCreateRoleModal(true);
     };
 
     const handleEditRole = (role) => {
+        if (!uiPermissions.canUpdate) {
+            showAlert('You do not have permission to edit roles', 'warning');
+            return;
+        }
+
         setSelectedRole(role);
         setRoleForm({
             name: role.name,
@@ -243,6 +297,11 @@ const RoleManagementPage = () => {
     };
 
     const handleDeleteRole = (role) => {
+        if (!uiPermissions.canDelete) {
+            showAlert('You do not have permission to delete roles', 'warning');
+            return;
+        }
+
         setSelectedRole(role);
         setShowDeleteRoleModal(true);
     };
@@ -251,6 +310,29 @@ const RoleManagementPage = () => {
         setSelectedRole(role);
         setShowViewRoleModal(true);
     };
+
+    // ✅ PERMISSIONS: Permission loading check
+    if (permissionsLoading) {
+        return (
+            <>
+                <PageTitle subName="Role Management" title="Roles" />
+                <Row>
+                    <Col xl={12}>
+                        <Card>
+                            <CardBody className="text-center py-5">
+                                <div className="d-flex justify-content-center align-items-center">
+                                    <div className="spinner-border text-primary" role="status">
+                                        <span className="visually-hidden">Loading...</span>
+                                    </div>
+                                    <span className="ms-2">Checking permissions...</span>
+                                </div>
+                            </CardBody>
+                        </Card>
+                    </Col>
+                </Row>
+            </>
+        );
+    }
 
     // Show loading screen for initial load
     if (loadingStates.initial) {
@@ -272,146 +354,148 @@ const RoleManagementPage = () => {
     }
 
     return (
-        <>
-            <PageTitle subName="Role Management" title="Roles" />
+        <PageAccessGuard featureName="role-management" requiredAction="view">
+            <>
+                <PageTitle subName="Role Management" title="Roles" />
 
-            {/* Alert */}
-            {alert.show && (
-                <Row className="mb-3">
-                    <Col xl={12}>
-                        <Alert variant={alert.type} dismissible onClose={() => setAlert({ show: false, message: '', type: '' })}>
-                            {alert.message}
-                        </Alert>
+                {/* Alert */}
+                {alert.show && (
+                    <Row className="mb-3">
+                        <Col xl={12}>
+                            <Alert variant={alert.type} dismissible onClose={() => setAlert({ show: false, message: '', type: '' })}>
+                                {alert.message}
+                            </Alert>
+                        </Col>
+                    </Row>
+                )}
+
+                {/* Page Header */}
+                <Row className="mb-4">
+                    <Col>
+                        <div className="d-flex justify-content-between align-items-center">
+                            <div>
+                                <h4 className="mb-1">
+                                    <IconifyIcon icon="solar:users-group-rounded-broken" className="me-2" />
+                                    Role Management
+                                </h4>
+                                <p className="text-muted mb-0">Create, edit, and manage system roles</p>
+                            </div>
+                            {uiPermissions.canCreate && (
+                                <Button
+                                    variant="primary"
+                                    onClick={handleCreateRole}
+                                >
+                                    <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
+                                    Create Role
+                                </Button>
+                            )}
+                        </div>
                     </Col>
                 </Row>
-            )}
 
-            {/* Page Header */}
-            <Row className="mb-4">
-                <Col>
-                    <div className="d-flex justify-content-between align-items-center">
-                        <div>
-                            <h4 className="mb-1">
-                                <IconifyIcon icon="solar:users-group-rounded-broken" className="me-2" />
-                                Role Management
-                            </h4>
-                            <p className="text-muted mb-0">Create, edit, and manage system roles</p>
-                        </div>
-                        <Button
-                            variant="primary"
-                            onClick={handleCreateRole}
-                        >
-                            <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
-                            Create Role
-                        </Button>
-                    </div>
-                </Col>
-            </Row>
-
-            {/* Roles List */}
-            <Row>
-                <Col xl={12}>
-                    <Card>
-                        <CardHeader>
-                            <div className="d-flex justify-content-between align-items-center">
-                                <CardTitle as={'h5'} className="mb-0">Roles</CardTitle>
-                                <div className="d-flex gap-3">
-                                    <InputGroup style={{ width: '300px' }}>
-                                        <InputGroup.Text>
-                                            <IconifyIcon icon="solar:magnifer-broken" />
-                                        </InputGroup.Text>
-                                        <Form.Control
-                                            type="text"
-                                            placeholder="Search roles..."
-                                            value={roleSearchTerm}
-                                            onChange={(e) => setRoleSearchTerm(e.target.value)}
-                                        />
-                                    </InputGroup>
+                {/* Roles List */}
+                <Row>
+                    <Col xl={12}>
+                        <Card>
+                            <CardHeader>
+                                <div className="d-flex justify-content-between align-items-center">
+                                    <CardTitle as={'h5'} className="mb-0">Roles</CardTitle>
+                                    <div className="d-flex gap-3">
+                                        <InputGroup style={{ width: '300px' }}>
+                                            <InputGroup.Text>
+                                                <IconifyIcon icon="solar:magnifer-broken" />
+                                            </InputGroup.Text>
+                                            <Form.Control
+                                                type="text"
+                                                placeholder="Search roles..."
+                                                value={roleSearchTerm}
+                                                onChange={(e) => setRoleSearchTerm(e.target.value)}
+                                            />
+                                        </InputGroup>
+                                    </div>
                                 </div>
-                            </div>
-                        </CardHeader>
-                        <CardBody>
-                            {filteredRoles.length === 0 ? (
-                                <div className="text-center py-5">
-                                    <IconifyIcon icon="solar:users-group-rounded-broken" className="fs-48 text-muted mb-3" />
-                                    <h5 className="text-muted">No Roles Found</h5>
-                                    <p className="text-muted">No roles match the current search criteria.</p>
-                                </div>
-                            ) : (
-                                <div className="table-responsive">
-                                    <Table striped hover>
-                                        <thead>
-                                            <tr>
-                                                <th>Role Name</th>
-                                                <th>Description</th>
-                                                <th>Status</th>
-                                                <th>Type</th>
-                                                <th>Permissions</th>
-                                                <th>Users</th>
-                                                <th>Created</th>
-                                                <th>Actions</th>
-                                            </tr>
-                                        </thead>
-                                        <tbody>
-                                            {filteredRoles.map(role => (
-                                                <tr key={role.id}>
-                                                    <td>
-                                                        <div className="d-flex align-items-center">
-                                                            <div className="avatar-sm rounded-circle d-flex align-items-center justify-content-center me-2 bg-light text-primary">
-                                                                <IconifyIcon icon="solar:users-group-rounded-broken" />
+                            </CardHeader>
+                            <CardBody>
+                                {filteredRoles.length === 0 ? (
+                                    <div className="text-center py-5">
+                                        <IconifyIcon icon="solar:users-group-rounded-broken" className="fs-48 text-muted mb-3" />
+                                        <h5 className="text-muted">No Roles Found</h5>
+                                        <p className="text-muted">No roles match the current search criteria.</p>
+                                    </div>
+                                ) : (
+                                    <div className="table-responsive">
+                                        <Table striped hover>
+                                            <thead>
+                                                <tr>
+                                                    <th>Role Name</th>
+                                                    <th>Description</th>
+                                                    <th>Status</th>
+                                                    <th>Type</th>
+                                                    <th>Permissions</th>
+                                                    <th>Users</th>
+                                                    <th>Created</th>
+                                                    <th>Actions</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                {filteredRoles.map(role => (
+                                                    <tr key={role.id}>
+                                                        <td>
+                                                            <div className="d-flex align-items-center">
+                                                                <div className="avatar-sm rounded-circle d-flex align-items-center justify-content-center me-2 bg-light text-primary">
+                                                                    <IconifyIcon icon="solar:users-group-rounded-broken" />
+                                                                </div>
+                                                                <div>
+                                                                    <h6 className="mb-0">{role.name}</h6>
+                                                                </div>
                                                             </div>
-                                                            <div>
-                                                                <h6 className="mb-0">{role.name}</h6>
-                                                            </div>
-                                                        </div>
-                                                    </td>
-                                                    <td>
-                                                        <span className="text-muted">
-                                                            {role.description || 'No description'}
-                                                        </span>
-                                                    </td>
-                                                    <td>
-                                                        <Badge bg={role.is_active ? 'success' : 'secondary'}>
-                                                            {role.is_active ? 'Active' : 'Inactive'}
-                                                        </Badge>
-                                                    </td>
-                                                    <td>
-                                                        <Badge bg={role.is_system_role ? 'warning' : 'info'}>
-                                                            {role.is_system_role ? 'System' : 'Custom'}
-                                                        </Badge>
-                                                    </td>
-                                                    <td>
-                                                        <Badge bg="info" className="fs-11">
-                                                            {role.permissions_count || 0}
-                                                        </Badge>
-                                                    </td>
-                                                    <td>
-                                                        <Badge bg="primary" className="fs-11">
-                                                            {role.users_count || 0}
-                                                        </Badge>
-                                                    </td>
-                                                    <td>
-                                                        <small className="text-muted">
-                                                            {new Date(role.created_at).toLocaleDateString()}
-                                                        </small>
-                                                    </td>
-                                                    <td>
-                                                        <div className="d-flex gap-1">
-                                                            <OverlayTrigger
-                                                                placement="top"
-                                                                overlay={<Tooltip>View Role</Tooltip>}
-                                                            >
-                                                                <Button
-                                                                    variant="outline-info"
-                                                                    size="sm"
-                                                                    onClick={() => handleViewRole(role)}
+                                                        </td>
+                                                        <td>
+                                                            <span className="text-muted">
+                                                                {role.description || 'No description'}
+                                                            </span>
+                                                        </td>
+                                                        <td>
+                                                            <Badge bg={role.is_active ? 'success' : 'secondary'}>
+                                                                {role.is_active ? 'Active' : 'Inactive'}
+                                                            </Badge>
+                                                        </td>
+                                                        <td>
+                                                            <Badge bg={role.is_system_role ? 'warning' : 'info'}>
+                                                                {role.is_system_role ? 'System' : 'Custom'}
+                                                            </Badge>
+                                                        </td>
+                                                        <td>
+                                                            <Badge bg="info" className="fs-11">
+                                                                {role.permissions_count || 0}
+                                                            </Badge>
+                                                        </td>
+                                                        <td>
+                                                            <Badge bg="primary" className="fs-11">
+                                                                {role.users_count || 0}
+                                                            </Badge>
+                                                        </td>
+                                                        <td>
+                                                            <small className="text-muted">
+                                                                {new Date(role.created_at).toLocaleDateString()}
+                                                            </small>
+                                                        </td>
+                                                        <td>
+                                                            <div className="d-flex gap-1">
+                                                                <OverlayTrigger
+                                                                    placement="top"
+                                                                    overlay={<Tooltip>View Role</Tooltip>}
                                                                 >
-                                                                    <IconifyIcon icon="solar:eye-broken" />
-                                                                </Button>
-                                                            </OverlayTrigger>
+                                                                    <Button
+                                                                        variant="outline-info"
+                                                                        size="sm"
+                                                                        onClick={() => handleViewRole(role)}
+                                                                    >
+                                                                        <IconifyIcon icon="solar:eye-broken" />
+                                                                    </Button>
+                                                                </OverlayTrigger>
 
-                                                            {!role.is_system_role && (
-                                                                <>
+                                                                {!role.is_system_role && uiPermissions.canUpdate && (
                                                                     <OverlayTrigger
                                                                         placement="top"
                                                                         overlay={<Tooltip>Edit Role</Tooltip>}
@@ -424,7 +508,9 @@ const RoleManagementPage = () => {
                                                                             <IconifyIcon icon="solar:pen-broken" />
                                                                         </Button>
                                                                     </OverlayTrigger>
+                                                                )}
 
+                                                                {!role.is_system_role && uiPermissions.canDelete && (
                                                                     <OverlayTrigger
                                                                         placement="top"
                                                                         overlay={<Tooltip>Delete Role</Tooltip>}
@@ -437,296 +523,295 @@ const RoleManagementPage = () => {
                                                                             <IconifyIcon icon="solar:trash-bin-minimalistic-2-broken" />
                                                                         </Button>
                                                                     </OverlayTrigger>
-                                                                </>
-                                                            )}
-                                                        </div>
-                                                    </td>
-                                                </tr>
-                                            ))}
-                                        </tbody>
-                                    </Table>
-                                </div>
+                                                                )}
+                                                            </div>
+                                                        </td>
+                                                    </tr>
+                                                ))}
+                                            </tbody>
+                                        </Table>
+                                    </div>
+                                )}
+                            </CardBody>
+                        </Card>
+                    </Col>
+                </Row>
+
+                {/* Create Role Modal */}
+                <Modal show={showCreateRoleModal} onHide={() => setShowCreateRoleModal(false)} centered>
+                    <Modal.Header closeButton>
+                        <Modal.Title>
+                            <IconifyIcon icon="solar:add-circle-broken" className="me-2" />
+                            Create New Role
+                        </Modal.Title>
+                    </Modal.Header>
+                    <Modal.Body>
+                        <Form>
+                            <Form.Group className="mb-3">
+                                <Form.Label>Role Name <span className="text-danger">*</span></Form.Label>
+                                <Form.Control
+                                    type="text"
+                                    placeholder="Enter role name"
+                                    value={roleForm.name}
+                                    onChange={(e) => setRoleForm(prev => ({ ...prev, name: e.target.value }))}
+                                />
+                            </Form.Group>
+                            <Form.Group className="mb-3">
+                                <Form.Label>Description</Form.Label>
+                                <Form.Control
+                                    as="textarea"
+                                    rows={3}
+                                    placeholder="Enter role description"
+                                    value={roleForm.description}
+                                    onChange={(e) => setRoleForm(prev => ({ ...prev, description: e.target.value }))}
+                                />
+                            </Form.Group>
+                            <Form.Group>
+                                <Form.Check
+                                    type="checkbox"
+                                    label="Active"
+                                    checked={roleForm.is_active}
+                                    onChange={(e) => setRoleForm(prev => ({ ...prev, is_active: e.target.checked }))}
+                                />
+                            </Form.Group>
+                        </Form>
+                    </Modal.Body>
+                    <Modal.Footer>
+                        <Button variant="secondary" onClick={() => setShowCreateRoleModal(false)}>
+                            Cancel
+                        </Button>
+                        <Button
+                            variant="primary"
+                            onClick={createRole}
+                            disabled={loadingStates.saving || !roleForm.name.trim()}
+                        >
+                            {loadingStates.saving ? (
+                                <>
+                                    <Spinner animation="border" size="sm" className="me-2" />
+                                    Creating...
+                                </>
+                            ) : (
+                                <>
+                                    <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
+                                    Create Role
+                                </>
                             )}
-                        </CardBody>
-                    </Card>
-                </Col>
-            </Row>
+                        </Button>
+                    </Modal.Footer>
+                </Modal>
 
-            {/* Create Role Modal */}
-            <Modal show={showCreateRoleModal} onHide={() => setShowCreateRoleModal(false)} centered>
-                <Modal.Header closeButton>
-                    <Modal.Title>
-                        <IconifyIcon icon="solar:add-circle-broken" className="me-2" />
-                        Create New Role
-                    </Modal.Title>
-                </Modal.Header>
-                <Modal.Body>
-                    <Form>
-                        <Form.Group className="mb-3">
-                            <Form.Label>Role Name <span className="text-danger">*</span></Form.Label>
-                            <Form.Control
-                                type="text"
-                                placeholder="Enter role name"
-                                value={roleForm.name}
-                                onChange={(e) => setRoleForm(prev => ({ ...prev, name: e.target.value }))}
-                            />
-                        </Form.Group>
-                        <Form.Group className="mb-3">
-                            <Form.Label>Description</Form.Label>
-                            <Form.Control
-                                as="textarea"
-                                rows={3}
-                                placeholder="Enter role description"
-                                value={roleForm.description}
-                                onChange={(e) => setRoleForm(prev => ({ ...prev, description: e.target.value }))}
-                            />
-                        </Form.Group>
-                        <Form.Group>
-                            <Form.Check
-                                type="checkbox"
-                                label="Active"
-                                checked={roleForm.is_active}
-                                onChange={(e) => setRoleForm(prev => ({ ...prev, is_active: e.target.checked }))}
-                            />
-                        </Form.Group>
-                    </Form>
-                </Modal.Body>
-                <Modal.Footer>
-                    <Button variant="secondary" onClick={() => setShowCreateRoleModal(false)}>
-                        Cancel
-                    </Button>
-                    <Button
-                        variant="primary"
-                        onClick={createRole}
-                        disabled={loadingStates.saving || !roleForm.name.trim()}
-                    >
-                        {loadingStates.saving ? (
-                            <>
-                                <Spinner animation="border" size="sm" className="me-2" />
-                                Creating...
-                            </>
-                        ) : (
-                            <>
-                                <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
-                                Create Role
-                            </>
-                        )}
-                    </Button>
-                </Modal.Footer>
-            </Modal>
-
-            {/* Edit Role Modal */}
-            <Modal show={showEditRoleModal} onHide={() => setShowEditRoleModal(false)} centered>
-                <Modal.Header closeButton>
-                    <Modal.Title>
-                        <IconifyIcon icon="solar:pen-broken" className="me-2" />
-                        Edit Role
-                    </Modal.Title>
-                </Modal.Header>
-                <Modal.Body>
-                    <Form>
-                        <Form.Group className="mb-3">
-                            <Form.Label>Role Name <span className="text-danger">*</span></Form.Label>
-                            <Form.Control
-                                type="text"
-                                placeholder="Enter role name"
-                                value={roleForm.name}
-                                onChange={(e) => setRoleForm(prev => ({ ...prev, name: e.target.value }))}
-                            />
-                        </Form.Group>
-                        <Form.Group className="mb-3">
-                            <Form.Label>Description</Form.Label>
-                            <Form.Control
-                                as="textarea"
-                                rows={3}
-                                placeholder="Enter role description"
-                                value={roleForm.description}
-                                onChange={(e) => setRoleForm(prev => ({ ...prev, description: e.target.value }))}
-                            />
-                        </Form.Group>
-                        <Form.Group>
-                            <Form.Check
-                                type="checkbox"
-                                label="Active"
-                                checked={roleForm.is_active}
-                                onChange={(e) => setRoleForm(prev => ({ ...prev, is_active: e.target.checked }))}
-                            />
-                        </Form.Group>
-                    </Form>
-                </Modal.Body>
-                <Modal.Footer>
-                    <Button variant="secondary" onClick={() => setShowEditRoleModal(false)}>
-                        Cancel
-                    </Button>
-                    <Button
-                        variant="warning"
-                        onClick={updateRole}
-                        disabled={loadingStates.saving || !roleForm.name.trim()}
-                    >
-                        {loadingStates.saving ? (
-                            <>
-                                <Spinner animation="border" size="sm" className="me-2" />
-                                Updating...
-                            </>
-                        ) : (
-                            <>
-                                <IconifyIcon icon="solar:pen-broken" className="me-1" />
-                                Update Role
-                            </>
-                        )}
-                    </Button>
-                </Modal.Footer>
-            </Modal>
-
-            {/* Delete Role Modal */}
-            <Modal show={showDeleteRoleModal} onHide={() => setShowDeleteRoleModal(false)} centered>
-                <Modal.Header closeButton>
-                    <Modal.Title>
-                        <IconifyIcon icon="solar:trash-bin-minimalistic-2-broken" className="me-2" />
-                        Delete Role
-                    </Modal.Title>
-                </Modal.Header>
-                <Modal.Body>
-                    <div className="text-center mb-4">
-                        <IconifyIcon icon="solar:danger-triangle-broken" className="fs-48 text-warning mb-3" />
-                        <h5>Delete Role: {selectedRole?.name}</h5>
-                        <p className="text-muted">
-                            Are you sure you want to delete this role? This action cannot be undone.
-                            All user assignments and permissions for this role will be removed.
-                        </p>
-                    </div>
-
-                    {selectedRole && (
-                        <div className="bg-light rounded p-3">
-                            <h6>Role Details:</h6>
-                            <ul className="list-unstyled mb-0">
-                                <li><strong>Name:</strong> {selectedRole.name}</li>
-                                <li><strong>Description:</strong> {selectedRole.description || 'No description'}</li>
-                                <li><strong>Permissions:</strong> {selectedRole.permissions_count || 0}</li>
-                                <li><strong>Users:</strong> {selectedRole.users_count || 0}</li>
-                                <li><strong>Type:</strong> {selectedRole.is_system_role ? 'System Role' : 'Custom Role'}</li>
-                            </ul>
-                        </div>
-                    )}
-                </Modal.Body>
-                <Modal.Footer>
-                    <Button variant="secondary" onClick={() => setShowDeleteRoleModal(false)}>
-                        Cancel
-                    </Button>
-                    <Button
-                        variant="danger"
-                        onClick={deleteRole}
-                        disabled={loadingStates.deleting}
-                    >
-                        {loadingStates.deleting ? (
-                            <>
-                                <Spinner animation="border" size="sm" className="me-2" />
-                                Deleting...
-                            </>
-                        ) : (
-                            <>
-                                <IconifyIcon icon="solar:trash-bin-minimalistic-2-broken" className="me-1" />
-                                Delete Role
-                            </>
-                        )}
-                    </Button>
-                </Modal.Footer>
-            </Modal>
-
-            {/* View Role Modal */}
-            <Modal show={showViewRoleModal} onHide={() => setShowViewRoleModal(false)} size="lg" centered>
-                <Modal.Header closeButton>
-                    <Modal.Title>
-                        <IconifyIcon icon="solar:eye-broken" className="me-2" />
-                        Role Details - {selectedRole?.name}
-                    </Modal.Title>
-                </Modal.Header>
-                <Modal.Body>
-                    {selectedRole && (
-                        <div>
-                            <Row>
-                                <Col md={6}>
-                                    <h6>Basic Information</h6>
-                                    <Table bordered className="mb-4">
-                                        <tbody>
-                                            <tr>
-                                                <td><strong>Name</strong></td>
-                                                <td>{selectedRole.name}</td>
-                                            </tr>
-                                            <tr>
-                                                <td><strong>Description</strong></td>
-                                                <td>{selectedRole.description || 'No description'}</td>
-                                            </tr>
-                                            <tr>
-                                                <td><strong>Status</strong></td>
-                                                <td>
-                                                    <Badge bg={selectedRole.is_active ? 'success' : 'secondary'}>
-                                                        {selectedRole.is_active ? 'Active' : 'Inactive'}
-                                                    </Badge>
-                                                </td>
-                                            </tr>
-                                            <tr>
-                                                <td><strong>Type</strong></td>
-                                                <td>
-                                                    <Badge bg={selectedRole.is_system_role ? 'warning' : 'info'}>
-                                                        {selectedRole.is_system_role ? 'System Role' : 'Custom Role'}
-                                                    </Badge>
-                                                </td>
-                                            </tr>
-                                        </tbody>
-                                    </Table>
-                                </Col>
-                                <Col md={6}>
-                                    <h6>Statistics</h6>
-                                    <Table bordered className="mb-4">
-                                        <tbody>
-                                            <tr>
-                                                <td><strong>Permissions Count</strong></td>
-                                                <td>
-                                                    <Badge bg="info">{selectedRole.permissions_count || 0}</Badge>
-                                                </td>
-                                            </tr>
-                                            <tr>
-                                                <td><strong>Users Count</strong></td>
-                                                <td>
-                                                    <Badge bg="primary">{selectedRole.users_count || 0}</Badge>
-                                                </td>
-                                            </tr>
-                                            <tr>
-                                                <td><strong>Created At</strong></td>
-                                                <td>{new Date(selectedRole.created_at).toLocaleString()}</td>
-                                            </tr>
-                                            <tr>
-                                                <td><strong>Updated At</strong></td>
-                                                <td>{new Date(selectedRole.updated_at).toLocaleString()}</td>
-                                            </tr>
-                                        </tbody>
-                                    </Table>
-                                </Col>
-                            </Row>
-                        </div>
-                    )}
-                </Modal.Body>
-                <Modal.Footer>
-                    <Button variant="secondary" onClick={() => setShowViewRoleModal(false)}>
-                        Close
-                    </Button>
-                    {selectedRole && !selectedRole.is_system_role && (
+                {/* Edit Role Modal */}
+                <Modal show={showEditRoleModal} onHide={() => setShowEditRoleModal(false)} centered>
+                    <Modal.Header closeButton>
+                        <Modal.Title>
+                            <IconifyIcon icon="solar:pen-broken" className="me-2" />
+                            Edit Role
+                        </Modal.Title>
+                    </Modal.Header>
+                    <Modal.Body>
+                        <Form>
+                            <Form.Group className="mb-3">
+                                <Form.Label>Role Name <span className="text-danger">*</span></Form.Label>
+                                <Form.Control
+                                    type="text"
+                                    placeholder="Enter role name"
+                                    value={roleForm.name}
+                                    onChange={(e) => setRoleForm(prev => ({ ...prev, name: e.target.value }))}
+                                />
+                            </Form.Group>
+                            <Form.Group className="mb-3">
+                                <Form.Label>Description</Form.Label>
+                                <Form.Control
+                                    as="textarea"
+                                    rows={3}
+                                    placeholder="Enter role description"
+                                    value={roleForm.description}
+                                    onChange={(e) => setRoleForm(prev => ({ ...prev, description: e.target.value }))}
+                                />
+                            </Form.Group>
+                            <Form.Group>
+                                <Form.Check
+                                    type="checkbox"
+                                    label="Active"
+                                    checked={roleForm.is_active}
+                                    onChange={(e) => setRoleForm(prev => ({ ...prev, is_active: e.target.checked }))}
+                                />
+                            </Form.Group>
+                        </Form>
+                    </Modal.Body>
+                    <Modal.Footer>
+                        <Button variant="secondary" onClick={() => setShowEditRoleModal(false)}>
+                            Cancel
+                        </Button>
                         <Button
                             variant="warning"
-                            onClick={() => {
-                                setShowViewRoleModal(false);
-                                handleEditRole(selectedRole);
-                            }}
+                            onClick={updateRole}
+                            disabled={loadingStates.saving || !roleForm.name.trim()}
                         >
-                            <IconifyIcon icon="solar:pen-broken" className="me-1" />
-                            Edit
+                            {loadingStates.saving ? (
+                                <>
+                                    <Spinner animation="border" size="sm" className="me-2" />
+                                    Updating...
+                                </>
+                            ) : (
+                                <>
+                                    <IconifyIcon icon="solar:pen-broken" className="me-1" />
+                                    Update Role
+                                </>
+                            )}
                         </Button>
-                    )}
-                </Modal.Footer>
-            </Modal>
+                    </Modal.Footer>
+                </Modal>
 
-            <style jsx>{`
+                {/* Delete Role Modal */}
+                <Modal show={showDeleteRoleModal} onHide={() => setShowDeleteRoleModal(false)} centered>
+                    <Modal.Header closeButton>
+                        <Modal.Title>
+                            <IconifyIcon icon="solar:trash-bin-minimalistic-2-broken" className="me-2" />
+                            Delete Role
+                        </Modal.Title>
+                    </Modal.Header>
+                    <Modal.Body>
+                        <div className="text-center mb-4">
+                            <IconifyIcon icon="solar:danger-triangle-broken" className="fs-48 text-warning mb-3" />
+                            <h5>Delete Role: {selectedRole?.name}</h5>
+                            <p className="text-muted">
+                                Are you sure you want to delete this role? This action cannot be undone.
+                                All user assignments and permissions for this role will be removed.
+                            </p>
+                        </div>
+
+                        {selectedRole && (
+                            <div className="bg-light rounded p-3">
+                                <h6>Role Details:</h6>
+                                <ul className="list-unstyled mb-0">
+                                    <li><strong>Name:</strong> {selectedRole.name}</li>
+                                    <li><strong>Description:</strong> {selectedRole.description || 'No description'}</li>
+                                    <li><strong>Permissions:</strong> {selectedRole.permissions_count || 0}</li>
+                                    <li><strong>Users:</strong> {selectedRole.users_count || 0}</li>
+                                    <li><strong>Type:</strong> {selectedRole.is_system_role ? 'System Role' : 'Custom Role'}</li>
+                                </ul>
+                            </div>
+                        )}
+                    </Modal.Body>
+                    <Modal.Footer>
+                        <Button variant="secondary" onClick={() => setShowDeleteRoleModal(false)}>
+                            Cancel
+                        </Button>
+                        <Button
+                            variant="danger"
+                            onClick={deleteRole}
+                            disabled={loadingStates.deleting}
+                        >
+                            {loadingStates.deleting ? (
+                                <>
+                                    <Spinner animation="border" size="sm" className="me-2" />
+                                    Deleting...
+                                </>
+                            ) : (
+                                <>
+                                    <IconifyIcon icon="solar:trash-bin-minimalistic-2-broken" className="me-1" />
+                                    Delete Role
+                                </>
+                            )}
+                        </Button>
+                    </Modal.Footer>
+                </Modal>
+
+                {/* View Role Modal */}
+                <Modal show={showViewRoleModal} onHide={() => setShowViewRoleModal(false)} size="lg" centered>
+                    <Modal.Header closeButton>
+                        <Modal.Title>
+                            <IconifyIcon icon="solar:eye-broken" className="me-2" />
+                            Role Details - {selectedRole?.name}
+                        </Modal.Title>
+                    </Modal.Header>
+                    <Modal.Body>
+                        {selectedRole && (
+                            <div>
+                                <Row>
+                                    <Col md={6}>
+                                        <h6>Basic Information</h6>
+                                        <Table bordered className="mb-4">
+                                            <tbody>
+                                                <tr>
+                                                    <td><strong>Name</strong></td>
+                                                    <td>{selectedRole.name}</td>
+                                                </tr>
+                                                <tr>
+                                                    <td><strong>Description</strong></td>
+                                                    <td>{selectedRole.description || 'No description'}</td>
+                                                </tr>
+                                                <tr>
+                                                    <td><strong>Status</strong></td>
+                                                    <td>
+                                                        <Badge bg={selectedRole.is_active ? 'success' : 'secondary'}>
+                                                            {selectedRole.is_active ? 'Active' : 'Inactive'}
+                                                        </Badge>
+                                                    </td>
+                                                </tr>
+                                                <tr>
+                                                    <td><strong>Type</strong></td>
+                                                    <td>
+                                                        <Badge bg={selectedRole.is_system_role ? 'warning' : 'info'}>
+                                                            {selectedRole.is_system_role ? 'System Role' : 'Custom Role'}
+                                                        </Badge>
+                                                    </td>
+                                                </tr>
+                                            </tbody>
+                                        </Table>
+                                    </Col>
+                                    <Col md={6}>
+                                        <h6>Statistics</h6>
+                                        <Table bordered className="mb-4">
+                                            <tbody>
+                                                <tr>
+                                                    <td><strong>Permissions Count</strong></td>
+                                                    <td>
+                                                        <Badge bg="info">{selectedRole.permissions_count || 0}</Badge>
+                                                    </td>
+                                                </tr>
+                                                <tr>
+                                                    <td><strong>Users Count</strong></td>
+                                                    <td>
+                                                        <Badge bg="primary">{selectedRole.users_count || 0}</Badge>
+                                                    </td>
+                                                </tr>
+                                                <tr>
+                                                    <td><strong>Created At</strong></td>
+                                                    <td>{new Date(selectedRole.created_at).toLocaleString()}</td>
+                                                </tr>
+                                                <tr>
+                                                    <td><strong>Updated At</strong></td>
+                                                    <td>{new Date(selectedRole.updated_at).toLocaleString()}</td>
+                                                </tr>
+                                            </tbody>
+                                        </Table>
+                                    </Col>
+                                </Row>
+                            </div>
+                        )}
+                    </Modal.Body>
+                    <Modal.Footer>
+                        <Button variant="secondary" onClick={() => setShowViewRoleModal(false)}>
+                            Close
+                        </Button>
+                        {selectedRole && !selectedRole.is_system_role && uiPermissions.canUpdate && (
+                            <Button
+                                variant="warning"
+                                onClick={() => {
+                                    setShowViewRoleModal(false);
+                                    handleEditRole(selectedRole);
+                                }}
+                            >
+                                <IconifyIcon icon="solar:pen-broken" className="me-1" />
+                                Edit
+                            </Button>
+                        )}
+                    </Modal.Footer>
+                </Modal>
+
+                <style jsx>{`
                 .avatar-sm {
                     width: 32px;
                     height: 32px;
@@ -741,7 +826,8 @@ const RoleManagementPage = () => {
                     font-size: 3rem;
                 }
             `}</style>
-        </>
+            </>
+        </PageAccessGuard>
     );
 };
 
