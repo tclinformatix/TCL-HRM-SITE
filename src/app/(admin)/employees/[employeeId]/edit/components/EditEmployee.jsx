@@ -211,10 +211,10 @@ const EditEmployee = ({
         employe_ssn: yup.string(),
 
         // Bank Information
-        bank_name: yup.string().required('Bank name is required'),
-        branch_name: yup.string().required('Branch name is required'),
-        account_number: yup.string().required('Account number is required'),
-        account_type: yup.string().required('Account type is required'),
+        bank_name: yup.string(),
+        branch_name: yup.string(),
+        account_number: yup.string(),
+        account_type: yup.string(),
         account_holder_name: yup.string(),
         bank_address: yup.string(),
 
@@ -325,14 +325,7 @@ const EditEmployee = ({
         completed.police_case = true;
 
         // Bank Info validation
-        const bankRequired = ['bank_name', 'branch_name', 'account_number', 'account_type'];
-        const bankErrors = bankRequired.filter(field => !formData[field] || formData[field] === '');
-        if (bankErrors.length > 0) {
-            errors.bank = `Missing: ${bankErrors.join(', ')}`;
-            completed.bank = false;
-        } else {
-            completed.bank = true;
-        }
+        completed.bank = true;
 
         return { errors, completed };
     }, []);
@@ -1974,7 +1967,7 @@ const EditEmployee = ({
                         control={control}
                         name="bank_name"
                         placeholder="Bank Name"
-                        label="Bank Name *"
+                        label="Bank Name"
                         error={errors.bank_name?.message}
                     />
                 </div>
@@ -1985,7 +1978,7 @@ const EditEmployee = ({
                         control={control}
                         name="branch_name"
                         placeholder="Branch Name"
-                        label="Branch Name *"
+                        label="Branch Name"
                         error={errors.branch_name?.message}
                     />
                 </div>
@@ -2007,14 +2000,14 @@ const EditEmployee = ({
                         control={control}
                         name="account_number"
                         placeholder="Account Number"
-                        label="Account Number *"
+                        label="Account Number"
                         error={errors.account_number?.message}
                     />
                 </div>
             </Col>
             <Col lg={6}>
                 <div className="mb-3">
-                    <label htmlFor="account_type" className="form-label">Account Type *</label>
+                    <label htmlFor="account_type" className="form-label">Account Type</label>
                     <Controller
                         name="account_type"
                         control={control}

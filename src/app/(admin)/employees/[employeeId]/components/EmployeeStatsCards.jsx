@@ -150,20 +150,7 @@ const EmployeeStatsCards = ({ employee }) => {
             totalFields += 1; // Nationality required fields count
         }
 
-        // Bank Information (required fields)
-        if (employee.bank_information) {
-            const bankRequiredFields = [
-                'bank_name', 'branch_name', 'account_number', 'account_type'
-            ];
-            totalFields += bankRequiredFields.length;
-            bankRequiredFields.forEach(field => {
-                if (employee.bank_information[field]) completedFields++;
-            });
-        } else {
-            totalFields += 4; // Bank required fields count
-        }
-
-        // Work experience, medical history, and police case are optional - not counted in completion percentage
+        // Bank Information, Work experience, medical history, and police case are optional - not counted in completion percentage
 
         return Math.round((completedFields / totalFields) * 100);
     };
