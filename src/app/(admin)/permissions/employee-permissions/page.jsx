@@ -9,10 +9,29 @@ import {
 } from 'react-bootstrap';
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import BaseURL from '@/components/BaseURL';
+import { usePagePermissions } from '@/hooks/usePermissions';
+import PageAccessGuard from '@/components/PageAccessGuard';
 
 const EmployeePermissionPage = () => {
     const API_BASE_URL = BaseURL;
     const API_TOKEN = localStorage.getItem('access_token') || '';
+
+    const {
+        permissions: pagePermissions,
+        loading: permissionsLoading,
+        hasPermission,
+        hasAnyPermission,
+        isSuperUser
+    } = usePagePermissions('employee-permissions', ['view', 'create', 'delete']);
+
+    const uiPermissions = useMemo(() => ({
+        canView: hasPermission('view'),
+        canCreate: hasPermission('create'),
+        canDelete: hasPermission('delete'),
+        canManage: hasAnyPermission(['create', 'delete']),
+        isReadOnly: hasPermission('view') && !hasAnyPermission(['create', 'delete']),
+        isSuperUser: isSuperUser
+    }), [pagePermissions, isSuperUser]);
 
     // Cache refs for API data
     const companiesCache = useRef(null);
@@ -381,8 +400,14 @@ const EmployeePermissionPage = () => {
 
     // Effect for initial data loading
     useEffect(() => {
-        fetchInitialData();
-    }, [fetchInitialData]);
+        if (!permissionsLoading && uiPermissions.canView) {
+            console.log('✅ User has view permission, loading initial data...');
+            fetchInitialData();
+        } else if (!permissionsLoading && !uiPermissions.canView) {
+            console.log('❌ User does not have view permission, skipping data load');
+            updateLoadingState('initial', false);
+        }
+    }, [fetchInitialData, permissionsLoading, uiPermissions.canView]);
 
     //Effect for fectching permissions
     useEffect(() => {
@@ -615,6 +640,10 @@ const EmployeePermissionPage = () => {
     };
 
     const assignPermissions = async () => {
+        if (!uiPermissions.canCreate) {
+            showAlert('You do not have permission to assign permissions', 'warning');
+            return;
+        }
         if (!selectedEmployee || selectedPermissions.size === 0) {
             showAlert('Please select an employee and permissions to assign', 'warning');
             return;
@@ -655,6 +684,10 @@ const EmployeePermissionPage = () => {
     };
 
     const removePermissions = async () => {
+        if (!uiPermissions.canDelete) {
+            showAlert('You do not have permission to remove permissions', 'warning');
+            return;
+        }
         if (!selectedEmployee || permissionsToRemove.length === 0) {
             showAlert('No permissions selected for removal', 'warning');
             return;
@@ -748,7 +781,7 @@ const EmployeePermissionPage = () => {
                     const isSelected = selectedPermissions.has(permission.id);
 
                     return (
-                        <div key={permission.id} className="d-flex align-items-center justify-content-between py-1">
+                        <div key={permission.id} className="d-flex align-items-center justify-content-between py-2 px-3 mb-2 rounded border">
                             <div className="d-flex align-items-center flex-grow-1">
                                 <span className="fw-medium me-2">{permission.permission_name}</span>
                                 <div className="d-flex gap-1 me-2">
@@ -762,23 +795,69 @@ const EmployeePermissionPage = () => {
                                     <Badge bg="info" className="fs-11">Auto</Badge>
                                 )}
                             </div>
-                            {selectedEmployee && (
-                                <div
-                                    className="cursor-pointer"
-                                    onClick={() => {
-                                        if (isAssigned) {
-                                            setPermissionsToRemove([permission.id]);
-                                            setShowRemoveModal(true);
-                                        } else {
-                                            togglePermissionSelection(permission.id);
-                                        }
-                                    }}
-                                    title={isAssigned ? "Click to remove" : (isSelected ? "Click to deselect" : "Click to select")}
-                                >
-                                    <IconifyIcon
-                                        icon={isAssigned ? "mdi:check" : (isSelected ? "mdi:check" : "mdi:close")}
-                                        className={`fs-20 ${isAssigned ? 'text-success' : (isSelected ? 'text-success' : 'text-danger')}`}
-                                    />
+                            {selectedEmployee && uiPermissions.canManage && (
+                                <div className="d-flex align-items-center gap-2">
+                                    {/* Status Indicator */}
+                                    <div className="permission-status">
+                                        {isAssigned ? (
+                                            <div className="d-flex align-items-center text-success">
+                                                <IconifyIcon icon="solar:check-circle-bold" className="fs-18 me-1" />
+                                                <small className="fw-medium">Assigned</small>
+                                            </div>
+                                        ) : isSelected ? (
+                                            <div className="d-flex align-items-center text-warning">
+                                                <IconifyIcon icon="solar:clock-circle-bold" className="fs-18 me-1" />
+                                                <small className="fw-medium">Selected</small>
+                                            </div>
+                                        ) : (
+                                            <div className="d-flex align-items-center text-muted">
+                                                <IconifyIcon icon="solar:minus-circle-broken" className="fs-18 me-1" />
+                                                <small>Not Assigned</small>
+                                            </div>
+                                        )}
+                                    </div>
+
+                                    {/* Action Button */}
+                                    {isAssigned ? (
+                                        <Button
+                                            variant="outline-danger"
+                                            size="sm"
+                                            onClick={() => {
+                                                setPermissionsToRemove([permission.id]);
+                                                setShowRemoveModal(true);
+                                            }}
+                                            title="Remove this permission"
+                                        >
+                                            <IconifyIcon icon="solar:trash-bin-minimalistic-broken" className="fs-14" />
+                                        </Button>
+                                    ) : (
+                                        <Button
+                                            variant={isSelected ? "success" : "outline-primary"}
+                                            size="sm"
+                                            onClick={() => togglePermissionSelection(permission.id)}
+                                            title={isSelected ? "Remove from selection" : "Add to selection"}
+                                        >
+                                            <IconifyIcon
+                                                icon={isSelected ? "solar:check-circle-bold" : "solar:add-circle-broken"}
+                                                className="fs-14"
+                                            />
+                                        </Button>
+                                    )}
+                                </div>
+                            )}
+                            {selectedEmployee && uiPermissions.isReadOnly && (
+                                <div className="permission-status">
+                                    {isAssigned ? (
+                                        <div className="d-flex align-items-center text-success">
+                                            <IconifyIcon icon="solar:check-circle-bold" className="fs-18 me-1" />
+                                            <small className="fw-medium">Assigned</small>
+                                        </div>
+                                    ) : (
+                                        <div className="d-flex align-items-center text-muted">
+                                            <IconifyIcon icon="solar:minus-circle-broken" className="fs-18 me-1" />
+                                            <small>Not Assigned</small>
+                                        </div>
+                                    )}
                                 </div>
                             )}
                         </div>
@@ -903,6 +982,28 @@ const EmployeePermissionPage = () => {
         ).length;
     }, [userPermissions, selectedCompany]);
 
+    if (permissionsLoading) {
+        return (
+            <>
+                <PageTitle subName="Permission Management" title="Employee Permissions" />
+                <Row>
+                    <Col xl={12}>
+                        <Card>
+                            <CardBody className="text-center py-5">
+                                <div className="d-flex justify-content-center align-items-center">
+                                    <div className="spinner-border text-primary" role="status">
+                                        <span className="visually-hidden">Loading...</span>
+                                    </div>
+                                    <span className="ms-2">Checking permissions...</span>
+                                </div>
+                            </CardBody>
+                        </Card>
+                    </Col>
+                </Row>
+            </>
+        );
+    }
+
     // Show loading screen for initial load
     if (loadingStates.initial) {
         return (
@@ -937,267 +1038,261 @@ const EmployeePermissionPage = () => {
     }
 
     return (
-        <>
-            <PageTitle subName="Permission Management" title="Employee Permissions" />
+        <PageAccessGuard featureName="employee-permissions" requiredAction="view">
+            <>
+                <PageTitle subName="Permission Management" title="Employee Permissions" />
 
-            {/* Alert */}
-            {alert.show && (
-                <Row className="mb-3">
-                    <Col xl={12}>
-                        <Alert variant={alert.type} dismissible onClose={() => setAlert({ show: false, message: '', type: '' })}>
-                            {alert.message}
-                        </Alert>
+                {/* Alert */}
+                {alert.show && (
+                    <Row className="mb-3">
+                        <Col xl={12}>
+                            <Alert variant={alert.type} dismissible onClose={() => setAlert({ show: false, message: '', type: '' })}>
+                                {alert.message}
+                            </Alert>
+                        </Col>
+                    </Row>
+                )}
+
+                {/* Page Header */}
+                <Row className="mb-4">
+                    <Col>
+                        <div className="d-flex justify-content-between align-items-center">
+                            <div>
+                                <h4 className="mb-1">
+                                    <IconifyIcon icon="solar:shield-broken" className="me-2" />
+                                    Employee Permission Management
+                                </h4>
+                                <p className="text-muted mb-0">Manage employee permissions and access controls</p>
+                            </div>
+                            <Button variant="outline-secondary" onClick={clearFilters}>
+                                <IconifyIcon icon="solar:refresh-broken" className="me-1" />
+                                Clear All Filters
+                            </Button>
+                        </div>
                     </Col>
                 </Row>
-            )}
 
-            {/* Page Header */}
-            <Row className="mb-4">
-                <Col>
-                    <div className="d-flex justify-content-between align-items-center">
-                        <div>
-                            <h4 className="mb-1">
-                                <IconifyIcon icon="solar:shield-broken" className="me-2" />
-                                Employee Permission Management
-                            </h4>
-                            <p className="text-muted mb-0">Manage employee permissions and access controls</p>
-                        </div>
-                        <Button variant="outline-secondary" onClick={clearFilters}>
-                            <IconifyIcon icon="solar:refresh-broken" className="me-1" />
-                            Clear All Filters
-                        </Button>
-                    </div>
-                </Col>
-            </Row>
-
-            {/* Filters */}
-            <Row className="mb-4">
-                <Col xl={12}>
-                    <Card>
-                        <CardHeader>
-                            <CardTitle as={'h5'} className="mb-0">Filter Employee</CardTitle>
-                        </CardHeader>
-                        <CardBody>
-                            <Row className="g-3">
-                                <Col md={3}>
-                                    <Form.Group>
-                                        <Form.Label>Company <span className="text-danger">*</span></Form.Label>
-                                        <Form.Select
-                                            value={selectedCompany}
-                                            onChange={(e) => setSelectedCompany(e.target.value)}
-                                            disabled={loadingStates.companies}
-                                        >
-                                            <option value="">Select Company</option>
-                                            {companies.map(company => (
-                                                <option key={company.id} value={company.id}>
-                                                    {company.name}
-                                                </option>
-                                            ))}
-                                        </Form.Select>
-                                    </Form.Group>
-                                </Col>
-                                <Col md={3}>
-                                    <Form.Group>
-                                        <Form.Label>Location</Form.Label>
-                                        <Form.Select
-                                            value={selectedLocation}
-                                            onChange={(e) => setSelectedLocation(e.target.value)}
-                                            disabled={!selectedCompany}
-                                        >
-                                            <option value="">All Locations</option>
-                                            {filteredLocations.map(location => (
-                                                <option key={location.id} value={location.id}>
-                                                    {location.name}
-                                                </option>
-                                            ))}
-                                        </Form.Select>
-                                    </Form.Group>
-                                </Col>
-                                <Col md={3}>
-                                    <Form.Group>
-                                        <Form.Label>Department</Form.Label>
-                                        <Form.Select
-                                            value={selectedDepartment}
-                                            onChange={(e) => setSelectedDepartment(e.target.value)}
-                                            disabled={!selectedCompany}
-                                        >
-                                            <option value="">All Departments</option>
-                                            {filteredDepartments.map(department => (
-                                                <option key={department.id} value={department.id}>
-                                                    {department.name}
-                                                </option>
-                                            ))}
-                                        </Form.Select>
-                                    </Form.Group>
-                                </Col>
-                                <Col md={3}>
-                                    <Form.Group>
-                                        <Form.Label>Search Employee</Form.Label>
-                                        <InputGroup>
-                                            <InputGroup.Text>
-                                                <IconifyIcon icon="solar:magnifer-broken" />
-                                            </InputGroup.Text>
-                                            <Form.Control
-                                                type="text"
-                                                placeholder="Name, ID, or Email..."
-                                                value={employeeSearchTerm}
-                                                onChange={(e) => setEmployeeSearchTerm(e.target.value)}
-                                                disabled={!selectedCompany}
-                                            />
-                                        </InputGroup>
-                                    </Form.Group>
-                                </Col>
-                            </Row>
-
-                            {/* Employee Selection or Selected Employee */}
-                            {selectedCompany && (
-                                <div className="mt-4">
-                                    {showEmployeeList ? (
-                                        <>
-                                            <div className="d-flex justify-content-between align-items-center mb-3">
-                                                <h6 className="mb-0">Select Employee</h6>
-                                                <Badge bg="info">{filteredEmployees.length} employees found</Badge>
-                                            </div>
-                                            {filteredEmployees.length === 0 ? (
-                                                <div className="text-center py-3 text-muted">
-                                                    <IconifyIcon icon="solar:user-broken" className="fs-48 mb-2" />
-                                                    <p>No employees found with current filters</p>
-                                                </div>
-                                            ) : (
-                                                <div className="table-responsive" style={{ maxHeight: '400px', overflowY: 'auto' }}>
-                                                    <Table hover className="mb-0">
-                                                        <thead className="bg-light sticky-top">
-                                                            <tr>
-                                                                <th>Employee Details</th>
-                                                                <th>Department</th>
-                                                                <th>Status</th>
-                                                                <th>Actions</th>
-                                                            </tr>
-                                                        </thead>
-                                                        <tbody>
-                                                            {filteredEmployees.map(employee => (
-                                                                <tr key={employee.id}>
-                                                                    <td>
-                                                                        <div className="d-flex align-items-center">
-                                                                            <div className="avatar-sm rounded-circle d-flex align-items-center justify-content-center me-3 bg-light text-primary">
-                                                                                <IconifyIcon icon="solar:user-broken" />
-                                                                            </div>
-                                                                            <div>
-                                                                                <h6 className="mb-1 fs-14">{employee.full_name}</h6>
-                                                                                <small className="text-muted">ID: {employee.employee_id}</small>
-                                                                                {employee.email && (
-                                                                                    <div className="small text-muted">{employee.email}</div>
-                                                                                )}
-                                                                            </div>
-                                                                        </div>
-                                                                    </td>
-                                                                    <td>
-                                                                        <div>
-                                                                            <div className="fw-medium">{employee.department_name || 'N/A'}</div>
-                                                                            <small className="text-muted">{employee.designation_name || 'No designation'}</small>
-                                                                        </div>
-                                                                    </td>
-                                                                    <td>
-                                                                        <Badge bg={employee.is_active ? 'success' : 'secondary'} className="fs-11">
-                                                                            {employee.is_active ? 'Active' : 'Inactive'}
-                                                                        </Badge>
-                                                                    </td>
-                                                                    <td>
-                                                                        <Button
-                                                                            variant="outline-primary"
-                                                                            size="sm"
-                                                                            onClick={() => handleEmployeeSelect(employee)}
-                                                                        >
-                                                                            <IconifyIcon icon="solar:settings-broken" className="me-1" />
-                                                                            Manage Permissions
-                                                                        </Button>
-                                                                    </td>
-                                                                </tr>
-                                                            ))}
-                                                        </tbody>
-                                                    </Table>
-                                                </div>
-                                            )}
-                                        </>
-                                    ) : (
-                                        /* Selected Employee Summary */
-                                        <div className="p-3 bg-primary bg-opacity-10 rounded border border-primary">
-                                            <div className="d-flex justify-content-between align-items-center">
-                                                <div className="d-flex align-items-center">
-                                                    <div className="avatar-md rounded-circle d-flex align-items-center justify-content-center me-3 bg-primary text-white">
-                                                        <IconifyIcon icon="solar:user-broken" className="fs-20" />
-                                                    </div>
-                                                    <div>
-                                                        <h6 className="text-primary mb-1">Selected: {selectedEmployee.full_name}</h6>
-                                                        <p className="mb-0 small text-muted">
-                                                            ID: {selectedEmployee.employee_id} • {selectedEmployee.designation_name || 'No designation'}
-                                                        </p>
-                                                        <p className="mb-0 small text-muted">
-                                                            {selectedEmployee.department_name || 'No department'} • {selectedEmployee.company_name || 'No company'}
-                                                        </p>
-                                                    </div>
-                                                </div>
-                                                <div className="d-flex align-items-center gap-3">
-                                                    <div className="text-center">
-                                                        <div className="fw-bold text-success fs-20">{assignedPermissionsCount}</div>
-                                                        <small className="text-muted">Granted</small>
-                                                    </div>
-                                                    <div className="text-center">
-                                                        <div className="fw-bold text-danger fs-20">{deniedPermissionsCount}</div>
-                                                        <small className="text-muted">Denied</small>
-                                                    </div>
-                                                    <Button
-                                                        variant="outline-primary"
-                                                        size="sm"
-                                                        onClick={handleChangeEmployee}
-                                                    >
-                                                        <IconifyIcon icon="solar:refresh-broken" className="me-1" />
-                                                        Change Employee
-                                                    </Button>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    )}
-                                </div>
-                            )}
-                        </CardBody>
-                    </Card>
-                </Col>
-            </Row>
-
-            {/* Permissions Management */}
-            {selectedEmployee && !showEmployeeList && (
-                <Row>
+                {/* Filters */}
+                <Row className="mb-4">
                     <Col xl={12}>
                         <Card>
                             <CardHeader>
-                                <div className="d-flex justify-content-between align-items-center mb-3">
-                                    <CardTitle as={'h5'} className="mb-0">
-                                        Feature Permissions
-                                        {loadingStates.userPermissions && (
-                                            <Spinner animation="border" size="sm" className="ms-2" />
+                                <CardTitle as={'h5'} className="mb-0">Filter Employee</CardTitle>
+                            </CardHeader>
+                            <CardBody>
+                                <Row className="g-3">
+                                    <Col md={3}>
+                                        <Form.Group>
+                                            <Form.Label>Company <span className="text-danger">*</span></Form.Label>
+                                            <Form.Select
+                                                value={selectedCompany}
+                                                onChange={(e) => setSelectedCompany(e.target.value)}
+                                                disabled={loadingStates.companies}
+                                            >
+                                                <option value="">Select Company</option>
+                                                {companies.map(company => (
+                                                    <option key={company.id} value={company.id}>
+                                                        {company.name}
+                                                    </option>
+                                                ))}
+                                            </Form.Select>
+                                        </Form.Group>
+                                    </Col>
+                                    <Col md={3}>
+                                        <Form.Group>
+                                            <Form.Label>Location</Form.Label>
+                                            <Form.Select
+                                                value={selectedLocation}
+                                                onChange={(e) => setSelectedLocation(e.target.value)}
+                                                disabled={!selectedCompany}
+                                            >
+                                                <option value="">All Locations</option>
+                                                {filteredLocations.map(location => (
+                                                    <option key={location.id} value={location.id}>
+                                                        {location.name}
+                                                    </option>
+                                                ))}
+                                            </Form.Select>
+                                        </Form.Group>
+                                    </Col>
+                                    <Col md={3}>
+                                        <Form.Group>
+                                            <Form.Label>Department</Form.Label>
+                                            <Form.Select
+                                                value={selectedDepartment}
+                                                onChange={(e) => setSelectedDepartment(e.target.value)}
+                                                disabled={!selectedCompany}
+                                            >
+                                                <option value="">All Departments</option>
+                                                {filteredDepartments.map(department => (
+                                                    <option key={department.id} value={department.id}>
+                                                        {department.name}
+                                                    </option>
+                                                ))}
+                                            </Form.Select>
+                                        </Form.Group>
+                                    </Col>
+                                    <Col md={3}>
+                                        <Form.Group>
+                                            <Form.Label>Search Employee</Form.Label>
+                                            <InputGroup>
+                                                <InputGroup.Text>
+                                                    <IconifyIcon icon="solar:magnifer-broken" />
+                                                </InputGroup.Text>
+                                                <Form.Control
+                                                    type="text"
+                                                    placeholder="Name, ID, or Email..."
+                                                    value={employeeSearchTerm}
+                                                    onChange={(e) => setEmployeeSearchTerm(e.target.value)}
+                                                    disabled={!selectedCompany}
+                                                />
+                                            </InputGroup>
+                                        </Form.Group>
+                                    </Col>
+                                </Row>
+
+                                {/* Employee Selection or Selected Employee */}
+                                {selectedCompany && (
+                                    <div className="mt-4">
+                                        {showEmployeeList ? (
+                                            <>
+                                                <div className="d-flex justify-content-between align-items-center mb-3">
+                                                    <h6 className="mb-0">Select Employee</h6>
+                                                    <Badge bg="info">{filteredEmployees.length} employees found</Badge>
+                                                </div>
+                                                {filteredEmployees.length === 0 ? (
+                                                    <div className="text-center py-3 text-muted">
+                                                        <IconifyIcon icon="solar:user-broken" className="fs-48 mb-2" />
+                                                        <p>No employees found with current filters</p>
+                                                    </div>
+                                                ) : (
+                                                    <div className="table-responsive" style={{ maxHeight: '400px', overflowY: 'auto' }}>
+                                                        <Table hover className="mb-0">
+                                                            <thead className="bg-light sticky-top">
+                                                                <tr>
+                                                                    <th>Employee Details</th>
+                                                                    <th>Department</th>
+                                                                    <th>Status</th>
+                                                                    <th>Actions</th>
+                                                                </tr>
+                                                            </thead>
+                                                            <tbody>
+                                                                {filteredEmployees.map(employee => (
+                                                                    <tr key={employee.id}>
+                                                                        <td>
+                                                                            <div className="d-flex align-items-center">
+                                                                                <div className="avatar-sm rounded-circle d-flex align-items-center justify-content-center me-3 bg-light text-primary">
+                                                                                    <IconifyIcon icon="solar:user-broken" />
+                                                                                </div>
+                                                                                <div>
+                                                                                    <h6 className="mb-1 fs-14">{employee.full_name}</h6>
+                                                                                    <small className="text-muted">ID: {employee.employee_id}</small>
+                                                                                    {employee.email && (
+                                                                                        <div className="small text-muted">{employee.email}</div>
+                                                                                    )}
+                                                                                </div>
+                                                                            </div>
+                                                                        </td>
+                                                                        <td>
+                                                                            <div>
+                                                                                <div className="fw-medium">{employee.department_name || 'N/A'}</div>
+                                                                                <small className="text-muted">{employee.designation_name || 'No designation'}</small>
+                                                                            </div>
+                                                                        </td>
+                                                                        <td>
+                                                                            <Badge bg={employee.is_active ? 'success' : 'secondary'} className="fs-11">
+                                                                                {employee.is_active ? 'Active' : 'Inactive'}
+                                                                            </Badge>
+                                                                        </td>
+                                                                        <td>
+                                                                            <Button
+                                                                                variant="outline-primary"
+                                                                                size="sm"
+                                                                                onClick={() => handleEmployeeSelect(employee)}
+                                                                            >
+                                                                                <IconifyIcon icon="solar:settings-broken" className="me-1" />
+                                                                                Manage Permissions
+                                                                            </Button>
+                                                                        </td>
+                                                                    </tr>
+                                                                ))}
+                                                            </tbody>
+                                                        </Table>
+                                                    </div>
+                                                )}
+                                            </>
+                                        ) : (
+                                            /* Selected Employee Summary */
+                                            <div className="p-3 bg-primary bg-opacity-10 rounded border border-primary">
+                                                <div className="d-flex justify-content-between align-items-center">
+                                                    <div className="d-flex align-items-center">
+                                                        <div className="avatar-md rounded-circle d-flex align-items-center justify-content-center me-3 bg-primary text-white">
+                                                            <IconifyIcon icon="solar:user-broken" className="fs-20" />
+                                                        </div>
+                                                        <div>
+                                                            <h6 className="text-primary mb-1">Selected: {selectedEmployee.full_name}</h6>
+                                                            <p className="mb-0 small text-muted">
+                                                                ID: {selectedEmployee.employee_id} • {selectedEmployee.designation_name || 'No designation'}
+                                                            </p>
+                                                            <p className="mb-0 small text-muted">
+                                                                {selectedEmployee.department_name || 'No department'} • {selectedEmployee.company_name || 'No company'}
+                                                            </p>
+                                                        </div>
+                                                    </div>
+                                                    <div className="d-flex align-items-center gap-3">
+                                                        <div className="text-center">
+                                                            <div className="fw-bold text-success fs-20">{assignedPermissionsCount}</div>
+                                                            <small className="text-muted">Granted</small>
+                                                        </div>
+                                                        <div className="text-center">
+                                                            <div className="fw-bold text-danger fs-20">{deniedPermissionsCount}</div>
+                                                            <small className="text-muted">Denied</small>
+                                                        </div>
+                                                        <Button
+                                                            variant="outline-primary"
+                                                            size="sm"
+                                                            onClick={handleChangeEmployee}
+                                                        >
+                                                            <IconifyIcon icon="solar:refresh-broken" className="me-1" />
+                                                            Change Employee
+                                                        </Button>
+                                                    </div>
+                                                </div>
+                                            </div>
                                         )}
-                                    </CardTitle>
-                                    <div className="d-flex gap-2">
-                                        <Button
-                                            variant="success"
-                                            size="sm"
-                                            onClick={() => setShowAssignModal(true)}
-                                            disabled={selectedPermissions.size === 0 || loadingStates.saving}
-                                        >
-                                            <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
-                                            Assign Selected ({selectedPermissions.size})
-                                        </Button>
-                                        <Button
-                                            variant="outline-warning"
-                                            size="sm"
-                                            onClick={() => setShowBulkAssignModal(true)}
-                                            disabled={selectedPermissions.size === 0}
-                                        >
-                                            <IconifyIcon icon="solar:users-group-rounded-broken" className="me-1" />
-                                            Bulk Assign
-                                        </Button>
-                                        <Button
+                                    </div>
+                                )}
+                            </CardBody>
+                        </Card>
+                    </Col>
+                </Row>
+
+                {/* Permissions Management */}
+                {selectedEmployee && !showEmployeeList && (
+                    <Row>
+                        <Col xl={12}>
+                            <Card>
+                                <CardHeader>
+                                    <div className="d-flex justify-content-between align-items-center mb-3">
+                                        <CardTitle as={'h5'} className="mb-0">
+                                            Permissions
+                                            {loadingStates.userPermissions && (
+                                                <Spinner animation="border" size="sm" className="ms-2" />
+                                            )}
+                                        </CardTitle>
+                                        <div className="d-flex gap-2">
+                                            {uiPermissions.canCreate && (
+                                                <Button
+                                                    variant="success"
+                                                    size="sm"
+                                                    onClick={() => setShowAssignModal(true)}
+                                                    disabled={selectedPermissions.size === 0 || loadingStates.saving}
+                                                >
+                                                    <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
+                                                    Assign Selected ({selectedPermissions.size})
+                                                </Button>
+                                            )}
+                                            {/* <Button
                                             variant="outline-info"
                                             size="sm"
                                             onClick={() => setShowHistoryModal(true)}
@@ -1205,240 +1300,115 @@ const EmployeePermissionPage = () => {
                                         >
                                             <IconifyIcon icon="solar:document-broken" className="me-1" />
                                             History
-                                        </Button>
-                                        <Dropdown>
-                                            <Dropdown.Toggle variant="outline-secondary" size="sm">
-                                                <IconifyIcon icon="solar:settings-broken" className="me-1" />
-                                                Actions
-                                            </Dropdown.Toggle>
-                                            <Dropdown.Menu>
-                                                <Dropdown.Item onClick={() => setExpandedFeatures(new Set(features.map(f => f.id)))}>
-                                                    <IconifyIcon icon="solar:folder-open-broken" className="me-2" />
-                                                    Expand All
-                                                </Dropdown.Item>
-                                                <Dropdown.Item onClick={() => setExpandedFeatures(new Set())}>
-                                                    <IconifyIcon icon="solar:folder-broken" className="me-2" />
-                                                    Collapse All
-                                                </Dropdown.Item>
-                                                <Dropdown.Divider />
+                                        </Button> */}
+                                            <Dropdown>
+                                                <Dropdown.Toggle variant="outline-secondary" size="sm">
+                                                    <IconifyIcon icon="solar:settings-broken" className="me-1" />
+                                                    Actions
+                                                </Dropdown.Toggle>
+                                                <Dropdown.Menu>
+                                                    <Dropdown.Item onClick={() => setExpandedFeatures(new Set(features.map(f => f.id)))}>
+                                                        <IconifyIcon icon="solar:folder-open-broken" className="me-2" />
+                                                        Expand All
+                                                    </Dropdown.Item>
+                                                    <Dropdown.Item onClick={() => setExpandedFeatures(new Set())}>
+                                                        <IconifyIcon icon="solar:folder-broken" className="me-2" />
+                                                        Collapse All
+                                                    </Dropdown.Item>
+                                                    {/* <Dropdown.Divider />
                                                 <Dropdown.Item onClick={() => setSelectedPermissions(new Set())}>
                                                     <IconifyIcon icon="solar:close-circle-broken" className="me-2" />
                                                     Clear Selection
-                                                </Dropdown.Item>
-                                            </Dropdown.Menu>
-                                        </Dropdown>
-                                    </div>
-                                </div>
-
-                                {/* Search and Filter Controls */}
-                                <Row className="g-3">
-                                    <Col md={6}>
-                                        <InputGroup>
-                                            <InputGroup.Text>
-                                                <IconifyIcon icon="solar:magnifer-broken" />
-                                            </InputGroup.Text>
-                                            <Form.Control
-                                                type="text"
-                                                placeholder="Search features..."
-                                                value={featureSearchTerm}
-                                                onChange={(e) => setFeatureSearchTerm(e.target.value)}
-                                            />
-                                        </InputGroup>
-                                    </Col>
-                                    <Col md={3}>
-                                        <Form.Select
-                                            value={permissionFilter}
-                                            onChange={(e) => setPermissionFilter(e.target.value)}
-                                        >
-                                            <option value="all">All Features</option>
-                                            <option value="granted">With Granted Permissions</option>
-                                            <option value="denied">With Denied Permissions</option>
-                                            <option value="none">Without Permissions</option>
-                                        </Form.Select>
-                                    </Col>
-                                    <Col md={3}>
-                                        <Button
-                                            variant="outline-secondary"
-                                            className="w-100"
-                                            onClick={() => {
-                                                setFeatureSearchTerm('');
-                                                setPermissionFilter('all');
-                                            }}
-                                        >
-                                            <IconifyIcon icon="solar:refresh-broken" className="me-1" />
-                                            Clear Filters
-                                        </Button>
-                                    </Col>
-                                </Row>
-                            </CardHeader>
-                            <CardBody>
-                                {featureHierarchy.length === 0 ? (
-                                    <div className="text-center py-5">
-                                        <IconifyIcon icon="solar:document-broken" className="fs-48 text-muted mb-3" />
-                                        <h5 className="text-muted">No Features Available</h5>
-                                        <p className="text-muted">No features are configured for permission management.</p>
-                                    </div>
-                                ) : (
-                                    <div style={{ maxHeight: '70vh', overflowY: 'auto' }}>
-                                        {renderFeatureTree(featureHierarchy)}
-                                    </div>
-                                )}
-                            </CardBody>
-                        </Card>
-                    </Col>
-                </Row>
-            )}
-
-            {/* Assign Permissions Modal */}
-            <Modal show={showAssignModal} onHide={() => setShowAssignModal(false)} size="lg" centered>
-                <Modal.Header closeButton>
-                    <Modal.Title>
-                        <IconifyIcon icon="solar:shield-broken" className="me-2" />
-                        Assign Permissions
-                    </Modal.Title>
-                </Modal.Header>
-                <Modal.Body>
-                    <div className="text-center mb-4">
-                        <IconifyIcon icon="solar:user-broken" className="fs-48 text-primary mb-3" />
-                        <h5>Assign Permissions to {selectedEmployee?.full_name}</h5>
-                        <p className="text-muted">You are about to assign {selectedPermissions.size} permission(s) to this employee.</p>
-                    </div>
-
-                    <div className="bg-light rounded p-3">
-                        <h6>Selected Permissions:</h6>
-                        <ul className="list-unstyled">
-                            {Array.from(selectedPermissions).map(permId => {
-                                const permission = permissions.find(p => p.id === permId);
-                                return (
-                                    <li key={permId} className="mb-2">
-                                        <div className="d-flex justify-content-between align-items-center">
-                                            <span>{permission?.permission_name || `Permission ${permId}`}</span>
-                                            <div className="d-flex gap-1">
-                                                {permission?.actions_detail?.map(action => (
-                                                    <Badge key={action.id} bg="primary" className="fs-11">
-                                                        {action.display_name || action.name}
-                                                    </Badge>
-                                                ))}
-                                            </div>
+                                                </Dropdown.Item> */}
+                                                </Dropdown.Menu>
+                                            </Dropdown>
                                         </div>
-                                    </li>
-                                );
-                            })}
-                        </ul>
-                    </div>
-                </Modal.Body>
-                <Modal.Footer>
-                    <Button variant="secondary" onClick={() => setShowAssignModal(false)}>
-                        Cancel
-                    </Button>
-                    <Button
-                        variant="success"
-                        onClick={assignPermissions}
-                        disabled={loadingStates.saving}
-                    >
-                        {loadingStates.saving ? (
-                            <>
-                                <Spinner animation="border" size="sm" className="me-2" />
-                                Assigning...
-                            </>
-                        ) : (
-                            <>
-                                <IconifyIcon icon="solar:check-circle-broken" className="me-1" />
-                                Confirm Assignment
-                            </>
-                        )}
-                    </Button>
-                </Modal.Footer>
-            </Modal>
+                                    </div>
 
-            {/* Remove Permissions Modal */}
-            <Modal show={showRemoveModal} onHide={() => setShowRemoveModal(false)} centered>
-                <Modal.Header closeButton>
-                    <Modal.Title>
-                        <IconifyIcon icon="solar:trash-bin-minimalistic-2-broken" className="me-2" />
-                        Remove Permissions
-                    </Modal.Title>
-                </Modal.Header>
-                <Modal.Body>
-                    <div className="text-center mb-4">
-                        <IconifyIcon icon="solar:danger-triangle-broken" className="fs-48 text-warning mb-3" />
-                        <h5>Remove Permissions from {selectedEmployee?.full_name}</h5>
-                        <p className="text-muted">Are you sure you want to remove these permissions? This action cannot be undone.</p>
-                    </div>
-
-                    <div className="bg-light rounded p-3">
-                        <h6>Permissions to Remove:</h6>
-                        <ul className="list-unstyled">
-                            {permissionsToRemove.map(permId => {
-                                const permission = permissions.find(p => p.id === permId);
-                                return (
-                                    <li key={permId} className="mb-2">
-                                        <div className="d-flex justify-content-between align-items-center">
-                                            <span>{permission?.permission_name || `Permission ${permId}`}</span>
-                                            <div className="d-flex gap-1">
-                                                {permission?.actions_detail?.map(action => (
-                                                    <Badge key={action.id} bg="danger" className="fs-11">
-                                                        {action.display_name || action.name}
-                                                    </Badge>
-                                                ))}
-                                            </div>
+                                    {/* Search and Filter Controls */}
+                                    <Row className="g-3">
+                                        <Col md={6}>
+                                            <InputGroup>
+                                                <InputGroup.Text>
+                                                    <IconifyIcon icon="solar:magnifer-broken" />
+                                                </InputGroup.Text>
+                                                <Form.Control
+                                                    type="text"
+                                                    placeholder="Search features..."
+                                                    value={featureSearchTerm}
+                                                    onChange={(e) => setFeatureSearchTerm(e.target.value)}
+                                                />
+                                            </InputGroup>
+                                        </Col>
+                                        <Col md={3}>
+                                            <Form.Select
+                                                value={permissionFilter}
+                                                onChange={(e) => setPermissionFilter(e.target.value)}
+                                            >
+                                                <option value="all">All Features</option>
+                                                <option value="granted">With Granted Permissions</option>
+                                                <option value="denied">With Denied Permissions</option>
+                                                <option value="none">Without Permissions</option>
+                                            </Form.Select>
+                                        </Col>
+                                        <Col md={3}>
+                                            <Button
+                                                variant="outline-secondary"
+                                                className="w-100"
+                                                onClick={() => {
+                                                    setFeatureSearchTerm('');
+                                                    setPermissionFilter('all');
+                                                }}
+                                            >
+                                                <IconifyIcon icon="solar:refresh-broken" className="me-1" />
+                                                Clear Filters
+                                            </Button>
+                                        </Col>
+                                    </Row>
+                                </CardHeader>
+                                <CardBody>
+                                    {featureHierarchy.length === 0 ? (
+                                        <div className="text-center py-5">
+                                            <IconifyIcon icon="solar:document-broken" className="fs-48 text-muted mb-3" />
+                                            <h5 className="text-muted">No Features Available</h5>
+                                            <p className="text-muted">No features are configured for permission management.</p>
                                         </div>
-                                    </li>
-                                );
-                            })}
-                        </ul>
-                    </div>
-                </Modal.Body>
-                <Modal.Footer>
-                    <Button variant="secondary" onClick={() => setShowRemoveModal(false)}>
-                        Cancel
-                    </Button>
-                    <Button
-                        variant="danger"
-                        onClick={removePermissions}
-                        disabled={loadingStates.saving}
-                    >
-                        {loadingStates.saving ? (
-                            <>
-                                <Spinner animation="border" size="sm" className="me-2" />
-                                Removing...
-                            </>
-                        ) : (
-                            <>
-                                <IconifyIcon icon="solar:trash-bin-minimalistic-2-broken" className="me-1" />
-                                Confirm Removal
-                            </>
-                        )}
-                    </Button>
-                </Modal.Footer>
-            </Modal>
+                                    ) : (
+                                        <div style={{ maxHeight: '70vh', overflowY: 'auto' }}>
+                                            {renderFeatureTree(featureHierarchy)}
+                                        </div>
+                                    )}
+                                </CardBody>
+                            </Card>
+                        </Col>
+                    </Row>
+                )}
 
-            {/* Bulk Assignment Modal */}
-            <Modal show={showBulkAssignModal} onHide={() => setShowBulkAssignModal(false)} size="xl" centered>
-                <Modal.Header closeButton>
-                    <Modal.Title>
-                        <IconifyIcon icon="solar:users-group-rounded-broken" className="me-2" />
-                        Bulk Assign Permissions
-                    </Modal.Title>
-                </Modal.Header>
-                <Modal.Body>
-                    <div className="text-center mb-4">
-                        <IconifyIcon icon="solar:users-group-rounded-broken" className="fs-48 text-primary mb-3" />
-                        <h5>Assign {selectedPermissions.size} permission(s) to multiple employees</h5>
-                        <p className="text-muted">Select employees who should receive the selected permissions.</p>
-                    </div>
+                {/* Assign Permissions Modal */}
+                <Modal show={showAssignModal} onHide={() => setShowAssignModal(false)} size="lg" centered>
+                    <Modal.Header closeButton>
+                        <Modal.Title>
+                            <IconifyIcon icon="solar:shield-broken" className="me-2" />
+                            Assign Permissions
+                        </Modal.Title>
+                    </Modal.Header>
+                    <Modal.Body>
+                        <div className="text-center mb-4">
+                            <IconifyIcon icon="solar:user-broken" className="fs-48 text-primary mb-3" />
+                            <h5>Assign Permissions to {selectedEmployee?.full_name}</h5>
+                            <p className="text-muted">You are about to assign {selectedPermissions.size} permission(s) to this employee.</p>
+                        </div>
 
-                    <Row className="mb-4">
-                        <Col md={6}>
-                            <div className="bg-light rounded p-3">
-                                <h6>Selected Permissions ({selectedPermissions.size}):</h6>
-                                <div style={{ maxHeight: '200px', overflowY: 'auto' }}>
-                                    {Array.from(selectedPermissions).map(permId => {
-                                        const permission = permissions.find(p => p.id === permId);
-                                        return (
-                                            <div key={permId} className="mb-2">
-                                                <span className="fw-medium">{permission?.permission_name}</span>
-                                                <div className="d-flex gap-1 mt-1">
+                        <div className="bg-light rounded p-3">
+                            <h6>Selected Permissions:</h6>
+                            <ul className="list-unstyled">
+                                {Array.from(selectedPermissions).map(permId => {
+                                    const permission = permissions.find(p => p.id === permId);
+                                    return (
+                                        <li key={permId} className="mb-2">
+                                            <div className="d-flex justify-content-between align-items-center">
+                                                <span>{permission?.permission_name || `Permission ${permId}`}</span>
+                                                <div className="d-flex gap-1">
                                                     {permission?.actions_detail?.map(action => (
                                                         <Badge key={action.id} bg="primary" className="fs-11">
                                                             {action.display_name || action.name}
@@ -1446,81 +1416,206 @@ const EmployeePermissionPage = () => {
                                                     ))}
                                                 </div>
                                             </div>
-                                        );
-                                    })}
+                                        </li>
+                                    );
+                                })}
+                            </ul>
+                        </div>
+                    </Modal.Body>
+                    <Modal.Footer>
+                        <Button variant="secondary" onClick={() => setShowAssignModal(false)}>
+                            Cancel
+                        </Button>
+                        <Button
+                            variant="success"
+                            onClick={assignPermissions}
+                            disabled={loadingStates.saving}
+                        >
+                            {loadingStates.saving ? (
+                                <>
+                                    <Spinner animation="border" size="sm" className="me-2" />
+                                    Assigning...
+                                </>
+                            ) : (
+                                <>
+                                    <IconifyIcon icon="solar:check-circle-broken" className="me-1" />
+                                    Confirm Assignment
+                                </>
+                            )}
+                        </Button>
+                    </Modal.Footer>
+                </Modal>
+
+                {/* Remove Permissions Modal */}
+                <Modal show={showRemoveModal} onHide={() => setShowRemoveModal(false)} centered>
+                    <Modal.Header closeButton>
+                        <Modal.Title>
+                            <IconifyIcon icon="solar:trash-bin-minimalistic-2-broken" className="me-2" />
+                            Remove Permissions
+                        </Modal.Title>
+                    </Modal.Header>
+                    <Modal.Body>
+                        <div className="text-center mb-4">
+                            <IconifyIcon icon="solar:danger-triangle-broken" className="fs-48 text-warning mb-3" />
+                            <h5>Remove Permissions from {selectedEmployee?.full_name}</h5>
+                            <p className="text-muted">Are you sure you want to remove these permissions? This action cannot be undone.</p>
+                        </div>
+
+                        <div className="bg-light rounded p-3">
+                            <h6>Permissions to Remove:</h6>
+                            <ul className="list-unstyled">
+                                {permissionsToRemove.map(permId => {
+                                    const permission = permissions.find(p => p.id === permId);
+                                    return (
+                                        <li key={permId} className="mb-2">
+                                            <div className="d-flex justify-content-between align-items-center">
+                                                <span>{permission?.permission_name || `Permission ${permId}`}</span>
+                                                <div className="d-flex gap-1">
+                                                    {permission?.actions_detail?.map(action => (
+                                                        <Badge key={action.id} bg="danger" className="fs-11">
+                                                            {action.display_name || action.name}
+                                                        </Badge>
+                                                    ))}
+                                                </div>
+                                            </div>
+                                        </li>
+                                    );
+                                })}
+                            </ul>
+                        </div>
+                    </Modal.Body>
+                    <Modal.Footer>
+                        <Button variant="secondary" onClick={() => setShowRemoveModal(false)}>
+                            Cancel
+                        </Button>
+                        <Button
+                            variant="danger"
+                            onClick={removePermissions}
+                            disabled={loadingStates.saving}
+                        >
+                            {loadingStates.saving ? (
+                                <>
+                                    <Spinner animation="border" size="sm" className="me-2" />
+                                    Removing...
+                                </>
+                            ) : (
+                                <>
+                                    <IconifyIcon icon="solar:trash-bin-minimalistic-2-broken" className="me-1" />
+                                    Confirm Removal
+                                </>
+                            )}
+                        </Button>
+                    </Modal.Footer>
+                </Modal>
+
+                {/* Bulk Assignment Modal */}
+                <Modal show={showBulkAssignModal} onHide={() => setShowBulkAssignModal(false)} size="xl" centered>
+                    <Modal.Header closeButton>
+                        <Modal.Title>
+                            <IconifyIcon icon="solar:users-group-rounded-broken" className="me-2" />
+                            Bulk Assign Permissions
+                        </Modal.Title>
+                    </Modal.Header>
+                    <Modal.Body>
+                        <div className="text-center mb-4">
+                            <IconifyIcon icon="solar:users-group-rounded-broken" className="fs-48 text-primary mb-3" />
+                            <h5>Assign {selectedPermissions.size} permission(s) to multiple employees</h5>
+                            <p className="text-muted">Select employees who should receive the selected permissions.</p>
+                        </div>
+
+                        <Row className="mb-4">
+                            <Col md={6}>
+                                <div className="bg-light rounded p-3">
+                                    <h6>Selected Permissions ({selectedPermissions.size}):</h6>
+                                    <div style={{ maxHeight: '200px', overflowY: 'auto' }}>
+                                        {Array.from(selectedPermissions).map(permId => {
+                                            const permission = permissions.find(p => p.id === permId);
+                                            return (
+                                                <div key={permId} className="mb-2">
+                                                    <span className="fw-medium">{permission?.permission_name}</span>
+                                                    <div className="d-flex gap-1 mt-1">
+                                                        {permission?.actions_detail?.map(action => (
+                                                            <Badge key={action.id} bg="primary" className="fs-11">
+                                                                {action.display_name || action.name}
+                                                            </Badge>
+                                                        ))}
+                                                    </div>
+                                                </div>
+                                            );
+                                        })}
+                                    </div>
                                 </div>
-                            </div>
-                        </Col>
-                        <Col md={6}>
-                            <div className="bg-light rounded p-3">
-                                <h6>Available Employees:</h6>
-                                <div style={{ maxHeight: '200px', overflowY: 'auto' }}>
-                                    {filteredEmployees.map(employee => (
-                                        <Form.Check
-                                            key={employee.id}
-                                            type="checkbox"
-                                            id={`bulk-emp-${employee.id}`}
-                                            label={`${employee.full_name} (${employee.employee_id})`}
-                                            className="mb-2"
-                                        />
-                                    ))}
+                            </Col>
+                            <Col md={6}>
+                                <div className="bg-light rounded p-3">
+                                    <h6>Available Employees:</h6>
+                                    <div style={{ maxHeight: '200px', overflowY: 'auto' }}>
+                                        {filteredEmployees.map(employee => (
+                                            <Form.Check
+                                                key={employee.id}
+                                                type="checkbox"
+                                                id={`bulk-emp-${employee.id}`}
+                                                label={`${employee.full_name} (${employee.employee_id})`}
+                                                className="mb-2"
+                                            />
+                                        ))}
+                                    </div>
                                 </div>
-                            </div>
-                        </Col>
-                    </Row>
+                            </Col>
+                        </Row>
 
-                    <Alert variant="info">
-                        <IconifyIcon icon="solar:info-circle-broken" className="me-2" />
-                        <strong>Note:</strong> This will assign the selected permissions to all checked employees.
-                        Existing permissions will not be affected.
-                    </Alert>
-                </Modal.Body>
-                <Modal.Footer>
-                    <Button variant="secondary" onClick={() => setShowBulkAssignModal(false)}>
-                        Cancel
-                    </Button>
-                    <Button
-                        variant="warning"
-                        disabled={loadingStates.saving}
-                    >
-                        {loadingStates.saving ? (
-                            <>
-                                <Spinner animation="border" size="sm" className="me-2" />
-                                Assigning...
-                            </>
-                        ) : (
-                            <>
-                                <IconifyIcon icon="solar:users-group-rounded-broken" className="me-1" />
-                                Bulk Assign
-                            </>
-                        )}
-                    </Button>
-                </Modal.Footer>
-            </Modal>
+                        <Alert variant="info">
+                            <IconifyIcon icon="solar:info-circle-broken" className="me-2" />
+                            <strong>Note:</strong> This will assign the selected permissions to all checked employees.
+                            Existing permissions will not be affected.
+                        </Alert>
+                    </Modal.Body>
+                    <Modal.Footer>
+                        <Button variant="secondary" onClick={() => setShowBulkAssignModal(false)}>
+                            Cancel
+                        </Button>
+                        <Button
+                            variant="warning"
+                            disabled={loadingStates.saving}
+                        >
+                            {loadingStates.saving ? (
+                                <>
+                                    <Spinner animation="border" size="sm" className="me-2" />
+                                    Assigning...
+                                </>
+                            ) : (
+                                <>
+                                    <IconifyIcon icon="solar:users-group-rounded-broken" className="me-1" />
+                                    Bulk Assign
+                                </>
+                            )}
+                        </Button>
+                    </Modal.Footer>
+                </Modal>
 
-            {/* Permission History Modal */}
-            <Modal show={showHistoryModal} onHide={() => setShowHistoryModal(false)} size="lg" centered>
-                <Modal.Header closeButton>
-                    <Modal.Title>
-                        <IconifyIcon icon="solar:document-broken" className="me-2" />
-                        Permission History - {selectedEmployee?.full_name}
-                    </Modal.Title>
-                </Modal.Header>
-                <Modal.Body>
-                    <div className="text-center py-5">
-                        <IconifyIcon icon="solar:document-broken" className="fs-48 text-muted mb-3" />
-                        <h5 className="text-muted">Permission History</h5>
-                        <p className="text-muted">Feature coming soon - this will show the complete audit trail of permission changes for this employee.</p>
-                    </div>
-                </Modal.Body>
-                <Modal.Footer>
-                    <Button variant="secondary" onClick={() => setShowHistoryModal(false)}>
-                        Close
-                    </Button>
-                </Modal.Footer>
-            </Modal>
+                {/* Permission History Modal */}
+                <Modal show={showHistoryModal} onHide={() => setShowHistoryModal(false)} size="lg" centered>
+                    <Modal.Header closeButton>
+                        <Modal.Title>
+                            <IconifyIcon icon="solar:document-broken" className="me-2" />
+                            Permission History - {selectedEmployee?.full_name}
+                        </Modal.Title>
+                    </Modal.Header>
+                    <Modal.Body>
+                        <div className="text-center py-5">
+                            <IconifyIcon icon="solar:document-broken" className="fs-48 text-muted mb-3" />
+                            <h5 className="text-muted">Permission History</h5>
+                            <p className="text-muted">Feature coming soon - this will show the complete audit trail of permission changes for this employee.</p>
+                        </div>
+                    </Modal.Body>
+                    <Modal.Footer>
+                        <Button variant="secondary" onClick={() => setShowHistoryModal(false)}>
+                            Close
+                        </Button>
+                    </Modal.Footer>
+                </Modal>
 
-            <style jsx>{`
+                <style jsx>{`
                 .cursor-pointer {
                     cursor: pointer;
                 }
@@ -1657,8 +1752,25 @@ const EmployeePermissionPage = () => {
                 .bg-opacity-10 {
                     background-color: rgba(13, 110, 253, 0.1) !important;
                 }
+                    .permission-status {
+    min-width: 100px;
+    text-align: center;
+}
+
+.permission-status .d-flex {
+    justify-content: center;
+}
+
+.fs-14 {
+    font-size: 0.875rem;
+}
+
+.fs-18 {
+    font-size: 1.125rem;
+}
             `}</style>
-        </>
+            </>
+        </PageAccessGuard>
     );
 };
 

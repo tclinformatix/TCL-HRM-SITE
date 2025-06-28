@@ -7,7 +7,7 @@ import {
     Modal, InputGroup, Alert, Badge, Spinner, Table,
     OverlayTrigger, Tooltip, Dropdown
 } from 'react-bootstrap';
-import { useState, useEffect, useCallback, useRef } from 'react';
+import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import BaseURL from '@/components/BaseURL';
 import { usePagePermissions } from '@/hooks/usePermissions';
 import PageAccessGuard from '@/components/PageAccessGuard';
