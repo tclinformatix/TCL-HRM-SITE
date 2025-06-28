@@ -197,7 +197,7 @@ const ItemRequestManagementPage = () => {
 
             if (response.status === 404) {
                 console.log('Trying alternative location endpoint...');
-                response = await fetch(`${API_BASE_URL}/api/human_resource/company-location/get-all-locations/`, {
+                response = await fetch(`${API_BASE_URL}/api/business_company/company-location/get-all-locations/`, {
                     headers: {
                         'Authorization': `Bearer ${API_TOKEN}`,
                         'Content-Type': 'application/json',
