@@ -9,10 +9,30 @@ import {
 } from 'react-bootstrap';
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import BaseURL from '@/components/BaseURL';
+import { usePagePermissions } from '@/hooks/usePermissions';
+import PageAccessGuard from '@/components/PageAccessGuard';
 
 const RolePermissionsPage = () => {
     const API_BASE_URL = BaseURL;
     const API_TOKEN = localStorage.getItem('access_token') || '';
+
+    const {
+        permissions: pagePermissions,
+        loading: permissionsLoading,
+        hasPermission,
+        hasAnyPermission,
+        isSuperUser
+    } = usePagePermissions('role-permissions', ['view', 'create', 'update', 'delete']);
+
+    const uiPermissions = useMemo(() => ({
+        canView: hasPermission('view'),
+        canCreate: hasPermission('create'),
+        canUpdate: hasPermission('update'),
+        canDelete: hasPermission('delete'),
+        canManage: hasAnyPermission(['create', 'update', 'delete']),
+        isReadOnly: hasPermission('view') && !hasAnyPermission(['create', 'update', 'delete']),
+        isSuperUser: isSuperUser
+    }), [pagePermissions, isSuperUser]);
 
     // Cache refs for API data
     const rolesCache = useRef(null);
@@ -365,6 +385,10 @@ const RolePermissionsPage = () => {
     };
 
     const assignPermissions = async () => {
+        if (!uiPermissions.canCreate) {
+            showAlert('You do not have permission to assign permissions', 'warning');
+            return;
+        }
         if (!selectedRole || selectedPermissions.size === 0) {
             showAlert('Please select a role and permissions to assign', 'warning');
             return;
@@ -403,6 +427,10 @@ const RolePermissionsPage = () => {
     };
 
     const removePermissions = async () => {
+        if (!uiPermissions.canDelete) {
+            showAlert('You do not have permission to remove permissions', 'warning');
+            return;
+        }
         if (!selectedRole || permissionsToRemove.length === 0) {
             showAlert('No permissions selected for removal', 'warning');
             return;
@@ -454,7 +482,7 @@ const RolePermissionsPage = () => {
                     const isSelected = selectedPermissions.has(permission.id);
 
                     return (
-                        <div key={permission.id} className="d-flex align-items-center justify-content-between py-1">
+                        <div key={permission.id} className="d-flex align-items-center justify-content-between py-2 px-3 mb-2 rounded border">
                             <div className="d-flex align-items-center flex-grow-1">
                                 <span className="fw-medium me-2">{permission.permission_name}</span>
                                 <div className="d-flex gap-1 me-2">
@@ -468,23 +496,69 @@ const RolePermissionsPage = () => {
                                     <Badge bg="info" className="fs-11">Auto</Badge>
                                 )}
                             </div>
-                            {selectedRole && (
-                                <div
-                                    className="cursor-pointer"
-                                    onClick={() => {
-                                        if (isAssigned) {
-                                            setPermissionsToRemove([permission.id]);
-                                            setShowRemoveModal(true);
-                                        } else {
-                                            togglePermissionSelection(permission.id);
-                                        }
-                                    }}
-                                    title={isAssigned ? "Click to remove" : (isSelected ? "Click to deselect" : "Click to select")}
-                                >
-                                    <IconifyIcon
-                                        icon={isAssigned ? "mdi:check" : (isSelected ? "mdi:check" : "mdi:close")}
-                                        className={`fs-20 ${isAssigned ? 'text-success' : (isSelected ? 'text-success' : 'text-danger')}`}
-                                    />
+                            {selectedRole && uiPermissions.canManage && (
+                                <div className="d-flex align-items-center gap-2">
+                                    {/* Status Indicator */}
+                                    <div className="permission-status">
+                                        {isAssigned ? (
+                                            <div className="d-flex align-items-center text-success">
+                                                <IconifyIcon icon="solar:check-circle-bold" className="fs-18 me-1" />
+                                                <small className="fw-medium">Assigned</small>
+                                            </div>
+                                        ) : isSelected ? (
+                                            <div className="d-flex align-items-center text-warning">
+                                                <IconifyIcon icon="solar:clock-circle-bold" className="fs-18 me-1" />
+                                                <small className="fw-medium">Selected</small>
+                                            </div>
+                                        ) : (
+                                            <div className="d-flex align-items-center text-muted">
+                                                <IconifyIcon icon="solar:minus-circle-broken" className="fs-18 me-1" />
+                                                <small>Not Assigned</small>
+                                            </div>
+                                        )}
+                                    </div>
+
+                                    {/* Action Button */}
+                                    {isAssigned ? (
+                                        <Button
+                                            variant="outline-danger"
+                                            size="sm"
+                                            onClick={() => {
+                                                setPermissionsToRemove([permission.id]);
+                                                setShowRemoveModal(true);
+                                            }}
+                                            title="Remove this permission"
+                                        >
+                                            <IconifyIcon icon="solar:trash-bin-minimalistic-broken" className="fs-14" />
+                                        </Button>
+                                    ) : (
+                                        <Button
+                                            variant={isSelected ? "success" : "outline-primary"}
+                                            size="sm"
+                                            onClick={() => togglePermissionSelection(permission.id)}
+                                            title={isSelected ? "Remove from selection" : "Add to selection"}
+                                        >
+                                            <IconifyIcon
+                                                icon={isSelected ? "solar:check-circle-bold" : "solar:add-circle-broken"}
+                                                className="fs-14"
+                                            />
+                                        </Button>
+                                    )}
+                                </div>
+                            )}
+                            {selectedRole && uiPermissions.isReadOnly && (
+                                <div className="permission-status">
+                                    {isAssigned ? (
+                                        <div className="d-flex align-items-center text-success">
+                                            <IconifyIcon icon="solar:check-circle-bold" className="fs-18 me-1" />
+                                            <small className="fw-medium">Assigned</small>
+                                        </div>
+                                    ) : (
+                                        <div className="d-flex align-items-center text-muted">
+                                            <IconifyIcon icon="solar:minus-circle-broken" className="fs-18 me-1" />
+                                            <small>Not Assigned</small>
+                                        </div>
+                                    )}
                                 </div>
                             )}
                         </div>
@@ -629,193 +703,194 @@ const RolePermissionsPage = () => {
     }
 
     return (
-        <>
-            <PageTitle subName="Role Management" title="Role Permissions" />
+        <PageAccessGuard featureName="role-permissions" requiredAction="view">
+            <>
+                <PageTitle subName="Role Management" title="Role Permissions" />
 
-            {/* Alert */}
-            {alert.show && (
-                <Row className="mb-3">
-                    <Col xl={12}>
-                        <Alert variant={alert.type} dismissible onClose={() => setAlert({ show: false, message: '', type: '' })}>
-                            {alert.message}
-                        </Alert>
+                {/* Alert */}
+                {alert.show && (
+                    <Row className="mb-3">
+                        <Col xl={12}>
+                            <Alert variant={alert.type} dismissible onClose={() => setAlert({ show: false, message: '', type: '' })}>
+                                {alert.message}
+                            </Alert>
+                        </Col>
+                    </Row>
+                )}
+
+                {/* Page Header */}
+                <Row className="mb-4">
+                    <Col>
+                        <div className="d-flex justify-content-between align-items-center">
+                            <div>
+                                <h4 className="mb-1">
+                                    <IconifyIcon icon="solar:shield-user-broken" className="me-2" />
+                                    Role Permissions Management
+                                </h4>
+                                <p className="text-muted mb-0">Assign and manage permissions for roles</p>
+                            </div>
+                            <Button variant="outline-secondary" onClick={clearFilters}>
+                                <IconifyIcon icon="solar:refresh-broken" className="me-1" />
+                                Clear All Filters
+                            </Button>
+                        </div>
                     </Col>
                 </Row>
-            )}
 
-            {/* Page Header */}
-            <Row className="mb-4">
-                <Col>
-                    <div className="d-flex justify-content-between align-items-center">
-                        <div>
-                            <h4 className="mb-1">
-                                <IconifyIcon icon="solar:shield-user-broken" className="me-2" />
-                                Role Permissions Management
-                            </h4>
-                            <p className="text-muted mb-0">Assign and manage permissions for roles</p>
-                        </div>
-                        <Button variant="outline-secondary" onClick={clearFilters}>
-                            <IconifyIcon icon="solar:refresh-broken" className="me-1" />
-                            Clear All Filters
-                        </Button>
-                    </div>
-                </Col>
-            </Row>
-
-            {/* Role Selection */}
-            <Row className="mb-4">
-                <Col xl={12}>
-                    <Card>
-                        <CardHeader>
-                            <CardTitle as={'h5'} className="mb-0">Select Role</CardTitle>
-                        </CardHeader>
-                        <CardBody>
-                            <Row className="g-3">
-                                <Col md={12}>
-                                    <Form.Group>
-                                        <Form.Label>Search Role</Form.Label>
-                                        <InputGroup>
-                                            <InputGroup.Text>
-                                                <IconifyIcon icon="solar:magnifer-broken" />
-                                            </InputGroup.Text>
-                                            <Form.Control
-                                                type="text"
-                                                placeholder="Role name or description..."
-                                                value={roleSearchTerm}
-                                                onChange={(e) => setRoleSearchTerm(e.target.value)}
-                                            />
-                                        </InputGroup>
-                                    </Form.Group>
-                                </Col>
-                            </Row>
-
-                            {/* Role Selection or Selected Role */}
-                            <div className="mt-4">
-                                {showRoleList ? (
-                                    <>
-                                        <h6 className="mb-3">Select Role</h6>
-                                        {filteredRoles.length === 0 ? (
-                                            <div className="text-center py-3 text-muted">
-                                                <IconifyIcon icon="solar:users-group-rounded-broken" className="fs-48 mb-2" />
-                                                <p>No roles found with current filters</p>
-                                            </div>
-                                        ) : (
-                                            <Row className="g-3" style={{ maxHeight: '300px', overflowY: 'auto' }}>
-                                                {filteredRoles.map(role => (
-                                                    <Col md={6} lg={4} key={role.id}>
-                                                        <Card
-                                                            className="cursor-pointer border-2 border-light hover-card h-100"
-                                                            onClick={() => handleRoleSelect(role)}
-                                                            style={{ cursor: 'pointer', transition: 'all 0.2s' }}
-                                                        >
-                                                            <CardBody className="p-3">
-                                                                <div className="d-flex align-items-start">
-                                                                    <div className="avatar-sm rounded-circle d-flex align-items-center justify-content-center me-3 bg-light text-primary">
-                                                                        <IconifyIcon icon="solar:users-group-rounded-broken" />
-                                                                    </div>
-                                                                    <div className="flex-grow-1">
-                                                                        <div className="d-flex align-items-center mb-2">
-                                                                            <h6 className="mb-0 me-2 fs-14">{role.name}</h6>
-                                                                            {role.is_system_role && (
-                                                                                <Badge bg="warning" className="fs-11">
-                                                                                    System
-                                                                                </Badge>
-                                                                            )}
-                                                                        </div>
-                                                                        {role.description && (
-                                                                            <p className="text-muted small mb-2">{role.description}</p>
-                                                                        )}
-                                                                        <div className="d-flex align-items-center gap-2">
-                                                                            {/* <small className="text-muted">
-                                                                                {role.permissions_count || 0} permissions
-                                                                            </small> */}
-                                                                            {/* <small className="text-muted">•</small> */}
-                                                                            <small className="text-muted">
-                                                                                {role.users_count || 0} users
-                                                                            </small>
-                                                                        </div>
-                                                                        <Badge bg={role.is_active ? 'success' : 'secondary'} className="fs-11 mt-2">
-                                                                            {role.is_active ? 'Active' : 'Inactive'}
-                                                                        </Badge>
-                                                                    </div>
-                                                                </div>
-                                                            </CardBody>
-                                                        </Card>
-                                                    </Col>
-                                                ))}
-                                            </Row>
-                                        )}
-                                    </>
-                                ) : (
-                                    /* Selected Role Summary */
-                                    <div className="p-3 bg-primary bg-opacity-10 rounded border border-primary">
-                                        <div className="d-flex justify-content-between align-items-center">
-                                            <div className="d-flex align-items-center">
-                                                <div className="avatar-md rounded-circle d-flex align-items-center justify-content-center me-3 bg-primary text-white">
-                                                    <IconifyIcon icon="solar:users-group-rounded-broken" className="fs-20" />
-                                                </div>
-                                                <div>
-                                                    <h6 className="text-primary mb-1">Selected: {selectedRole.name}</h6>
-                                                    {selectedRole.description && (
-                                                        <p className="mb-0 small text-muted">{selectedRole.description}</p>
-                                                    )}
-                                                    <div className="d-flex align-items-center gap-2 mt-1">
-                                                        <small className="text-muted">
-                                                            {/* {selectedRole.permissions_count || 0} total permissions •  */}{selectedRole.users_count || 0} users
-                                                        </small>
-                                                        {selectedRole.is_system_role && (
-                                                            <Badge bg="warning" className="fs-11">System Role</Badge>
-                                                        )}
-                                                    </div>
-                                                </div>
-                                            </div>
-                                            <div className="d-flex align-items-center gap-3">
-                                                <div className="text-center">
-                                                    <div className="fw-bold text-success fs-20">{assignedPermissionsCount}</div>
-                                                    <small className="text-muted">Current Permissions</small>
-                                                </div>
-                                                <Button
-                                                    variant="outline-primary"
-                                                    size="sm"
-                                                    onClick={handleChangeRole}
-                                                >
-                                                    <IconifyIcon icon="solar:refresh-broken" className="me-1" />
-                                                    Change Role
-                                                </Button>
-                                            </div>
-                                        </div>
-                                    </div>
-                                )}
-                            </div>
-                        </CardBody>
-                    </Card>
-                </Col>
-            </Row>
-
-            {/* Permissions Management */}
-            {selectedRole && !showRoleList && (
-                <Row>
+                {/* Role Selection */}
+                <Row className="mb-4">
                     <Col xl={12}>
                         <Card>
                             <CardHeader>
-                                <div className="d-flex justify-content-between align-items-center mb-3">
-                                    <CardTitle as={'h5'} className="mb-0">
-                                        Feature Permissions for {selectedRole.name}
-                                        {loadingStates.rolePermissions && (
-                                            <Spinner animation="border" size="sm" className="ms-2" />
-                                        )}
-                                    </CardTitle>
-                                    <div className="d-flex gap-2">
-                                        <Button
-                                            variant="success"
-                                            size="sm"
-                                            onClick={() => setShowAssignModal(true)}
-                                            disabled={selectedPermissions.size === 0 || loadingStates.saving}
-                                        >
-                                            <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
-                                            Assign Selected ({selectedPermissions.size})
-                                        </Button>
-                                        <Button
+                                <CardTitle as={'h5'} className="mb-0">Select Role</CardTitle>
+                            </CardHeader>
+                            <CardBody>
+                                <Row className="g-3">
+                                    <Col md={12}>
+                                        <Form.Group>
+                                            <Form.Label>Search Role</Form.Label>
+                                            <InputGroup>
+                                                <InputGroup.Text>
+                                                    <IconifyIcon icon="solar:magnifer-broken" />
+                                                </InputGroup.Text>
+                                                <Form.Control
+                                                    type="text"
+                                                    placeholder="Role name or description..."
+                                                    value={roleSearchTerm}
+                                                    onChange={(e) => setRoleSearchTerm(e.target.value)}
+                                                />
+                                            </InputGroup>
+                                        </Form.Group>
+                                    </Col>
+                                </Row>
+
+                                {/* Role Selection or Selected Role */}
+                                <div className="mt-4">
+                                    {showRoleList ? (
+                                        <>
+                                            <h6 className="mb-3">Select Role</h6>
+                                            {filteredRoles.length === 0 ? (
+                                                <div className="text-center py-3 text-muted">
+                                                    <IconifyIcon icon="solar:users-group-rounded-broken" className="fs-48 mb-2" />
+                                                    <p>No roles found with current filters</p>
+                                                </div>
+                                            ) : (
+                                                <Row className="g-3" style={{ maxHeight: '300px', overflowY: 'auto' }}>
+                                                    {filteredRoles.map(role => (
+                                                        <Col md={6} lg={4} key={role.id}>
+                                                            <Card
+                                                                className="cursor-pointer border-2 border-light hover-card h-100"
+                                                                onClick={() => handleRoleSelect(role)}
+                                                                style={{ cursor: 'pointer', transition: 'all 0.2s' }}
+                                                            >
+                                                                <CardBody className="p-3">
+                                                                    <div className="d-flex align-items-start">
+                                                                        <div className="avatar-sm rounded-circle d-flex align-items-center justify-content-center me-3 bg-light text-primary">
+                                                                            <IconifyIcon icon="solar:users-group-rounded-broken" />
+                                                                        </div>
+                                                                        <div className="flex-grow-1">
+                                                                            <div className="d-flex align-items-center mb-2">
+                                                                                <h6 className="mb-0 me-2 fs-14">{role.name}</h6>
+                                                                                {role.is_system_role && (
+                                                                                    <Badge bg="warning" className="fs-11">
+                                                                                        System
+                                                                                    </Badge>
+                                                                                )}
+                                                                            </div>
+                                                                            {role.description && (
+                                                                                <p className="text-muted small mb-2">{role.description}</p>
+                                                                            )}
+                                                                            <div className="d-flex align-items-center gap-2">
+                                                                                {/* <small className="text-muted">
+                                                                                {role.permissions_count || 0} permissions
+                                                                            </small> */}
+                                                                                {/* <small className="text-muted">•</small> */}
+                                                                                <small className="text-muted">
+                                                                                    {role.users_count || 0} users
+                                                                                </small>
+                                                                            </div>
+                                                                            <Badge bg={role.is_active ? 'success' : 'secondary'} className="fs-11 mt-2">
+                                                                                {role.is_active ? 'Active' : 'Inactive'}
+                                                                            </Badge>
+                                                                        </div>
+                                                                    </div>
+                                                                </CardBody>
+                                                            </Card>
+                                                        </Col>
+                                                    ))}
+                                                </Row>
+                                            )}
+                                        </>
+                                    ) : (
+                                        /* Selected Role Summary */
+                                        <div className="p-3 bg-primary bg-opacity-10 rounded border border-primary">
+                                            <div className="d-flex justify-content-between align-items-center">
+                                                <div className="d-flex align-items-center">
+                                                    <div className="avatar-md rounded-circle d-flex align-items-center justify-content-center me-3 bg-primary text-white">
+                                                        <IconifyIcon icon="solar:users-group-rounded-broken" className="fs-20" />
+                                                    </div>
+                                                    <div>
+                                                        <h6 className="text-primary mb-1">Selected: {selectedRole.name}</h6>
+                                                        {selectedRole.description && (
+                                                            <p className="mb-0 small text-muted">{selectedRole.description}</p>
+                                                        )}
+                                                        <div className="d-flex align-items-center gap-2 mt-1">
+                                                            <small className="text-muted">
+                                                                {/* {selectedRole.permissions_count || 0} total permissions •  */}{selectedRole.users_count || 0} users
+                                                            </small>
+                                                            {selectedRole.is_system_role && (
+                                                                <Badge bg="warning" className="fs-11">System Role</Badge>
+                                                            )}
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                                <div className="d-flex align-items-center gap-3">
+                                                    <div className="text-center">
+                                                        <div className="fw-bold text-success fs-20">{assignedPermissionsCount}</div>
+                                                        <small className="text-muted">Current Permissions</small>
+                                                    </div>
+                                                    <Button
+                                                        variant="outline-primary"
+                                                        size="sm"
+                                                        onClick={handleChangeRole}
+                                                    >
+                                                        <IconifyIcon icon="solar:refresh-broken" className="me-1" />
+                                                        Change Role
+                                                    </Button>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    )}
+                                </div>
+                            </CardBody>
+                        </Card>
+                    </Col>
+                </Row>
+
+                {/* Permissions Management */}
+                {selectedRole && !showRoleList && (
+                    <Row>
+                        <Col xl={12}>
+                            <Card>
+                                <CardHeader>
+                                    <div className="d-flex justify-content-between align-items-center mb-3">
+                                        <CardTitle as={'h5'} className="mb-0">
+                                            Permissions for {selectedRole.name}
+                                            {loadingStates.rolePermissions && (
+                                                <Spinner animation="border" size="sm" className="ms-2" />
+                                            )}
+                                        </CardTitle>
+                                        <div className="d-flex gap-2">
+                                            <Button
+                                                variant="success"
+                                                size="sm"
+                                                onClick={() => setShowAssignModal(true)}
+                                                disabled={selectedPermissions.size === 0 || loadingStates.saving}
+                                            >
+                                                <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
+                                                Assign Selected ({selectedPermissions.size})
+                                            </Button>
+                                            {/* <Button
                                             variant="outline-info"
                                             size="sm"
                                             onClick={() => setShowRoleDetailsModal(true)}
@@ -823,307 +898,307 @@ const RolePermissionsPage = () => {
                                         >
                                             <IconifyIcon icon="solar:eye-broken" className="me-1" />
                                             Role Details
-                                        </Button>
-                                        <Dropdown>
-                                            <Dropdown.Toggle variant="outline-secondary" size="sm">
-                                                <IconifyIcon icon="solar:settings-broken" className="me-1" />
-                                                Actions
-                                            </Dropdown.Toggle>
-                                            <Dropdown.Menu>
-                                                <Dropdown.Item onClick={() => setExpandedFeatures(new Set(features.map(f => f.id)))}>
-                                                    <IconifyIcon icon="solar:folder-open-broken" className="me-2" />
-                                                    Expand All
-                                                </Dropdown.Item>
-                                                <Dropdown.Item onClick={() => setExpandedFeatures(new Set())}>
-                                                    <IconifyIcon icon="solar:folder-broken" className="me-2" />
-                                                    Collapse All
-                                                </Dropdown.Item>
-                                                <Dropdown.Divider />
+                                        </Button> */}
+                                            <Dropdown>
+                                                <Dropdown.Toggle variant="outline-secondary" size="sm">
+                                                    <IconifyIcon icon="solar:settings-broken" className="me-1" />
+                                                    Actions
+                                                </Dropdown.Toggle>
+                                                <Dropdown.Menu>
+                                                    <Dropdown.Item onClick={() => setExpandedFeatures(new Set(features.map(f => f.id)))}>
+                                                        <IconifyIcon icon="solar:folder-open-broken" className="me-2" />
+                                                        Expand All
+                                                    </Dropdown.Item>
+                                                    <Dropdown.Item onClick={() => setExpandedFeatures(new Set())}>
+                                                        <IconifyIcon icon="solar:folder-broken" className="me-2" />
+                                                        Collapse All
+                                                    </Dropdown.Item>
+                                                    {/* <Dropdown.Divider />
                                                 <Dropdown.Item onClick={() => setSelectedPermissions(new Set())}>
                                                     <IconifyIcon icon="solar:close-circle-broken" className="me-2" />
                                                     Clear Selection
-                                                </Dropdown.Item>
-                                            </Dropdown.Menu>
-                                        </Dropdown>
-                                    </div>
-                                </div>
-
-                                {/* Search and Filter Controls */}
-                                <Row className="g-3">
-                                    <Col md={6}>
-                                        <InputGroup>
-                                            <InputGroup.Text>
-                                                <IconifyIcon icon="solar:magnifer-broken" />
-                                            </InputGroup.Text>
-                                            <Form.Control
-                                                type="text"
-                                                placeholder="Search features..."
-                                                value={featureSearchTerm}
-                                                onChange={(e) => setFeatureSearchTerm(e.target.value)}
-                                            />
-                                        </InputGroup>
-                                    </Col>
-                                    <Col md={3}>
-                                        <Form.Select
-                                            value={permissionFilter}
-                                            onChange={(e) => setPermissionFilter(e.target.value)}
-                                        >
-                                            <option value="all">All Features</option>
-                                            <option value="assigned">With Assigned Permissions</option>
-                                            <option value="unassigned">With Unassigned Permissions</option>
-                                        </Form.Select>
-                                    </Col>
-                                    <Col md={3}>
-                                        <Button
-                                            variant="outline-secondary"
-                                            className="w-100"
-                                            onClick={() => {
-                                                setFeatureSearchTerm('');
-                                                setPermissionFilter('all');
-                                            }}
-                                        >
-                                            <IconifyIcon icon="solar:refresh-broken" className="me-1" />
-                                            Clear Filters
-                                        </Button>
-                                    </Col>
-                                </Row>
-                            </CardHeader>
-                            <CardBody>
-                                {featureHierarchy.length === 0 ? (
-                                    <div className="text-center py-5">
-                                        <IconifyIcon icon="solar:document-broken" className="fs-48 text-muted mb-3" />
-                                        <h5 className="text-muted">No Features Available</h5>
-                                        <p className="text-muted">No features are configured for permission management.</p>
-                                    </div>
-                                ) : (
-                                    <div style={{ maxHeight: '70vh', overflowY: 'auto' }}>
-                                        {renderFeatureTree(featureHierarchy)}
-                                    </div>
-                                )}
-                            </CardBody>
-                        </Card>
-                    </Col>
-                </Row>
-            )}
-
-            {/* Assign Permissions Modal */}
-            <Modal show={showAssignModal} onHide={() => setShowAssignModal(false)} size="lg" centered>
-                <Modal.Header closeButton>
-                    <Modal.Title>
-                        <IconifyIcon icon="solar:shield-user-broken" className="me-2" />
-                        Assign Permissions
-                    </Modal.Title>
-                </Modal.Header>
-                <Modal.Body>
-                    <div className="text-center mb-4">
-                        <IconifyIcon icon="solar:users-group-rounded-broken" className="fs-48 text-primary mb-3" />
-                        <h5>Assign Permissions to {selectedRole?.name}</h5>
-                        <p className="text-muted">You are about to assign {selectedPermissions.size} permission(s) to this role.</p>
-                    </div>
-
-                    <div className="bg-light rounded p-3">
-                        <h6>Selected Permissions:</h6>
-                        <ul className="list-unstyled">
-                            {Array.from(selectedPermissions).map(permId => {
-                                const permission = permissions.find(p => p.id === permId);
-                                return (
-                                    <li key={permId} className="mb-2">
-                                        <div className="d-flex justify-content-between align-items-center">
-                                            <span>{permission?.permission_name || `Permission ${permId}`}</span>
-                                            <div className="d-flex gap-1">
-                                                {permission?.actions_detail?.map(action => (
-                                                    <Badge key={action.id} bg="primary" className="fs-11">
-                                                        {action.display_name || action.name}
-                                                    </Badge>
-                                                ))}
-                                            </div>
+                                                </Dropdown.Item> */}
+                                                </Dropdown.Menu>
+                                            </Dropdown>
                                         </div>
-                                    </li>
-                                );
-                            })}
-                        </ul>
-                    </div>
-                </Modal.Body>
-                <Modal.Footer>
-                    <Button variant="secondary" onClick={() => setShowAssignModal(false)}>
-                        Cancel
-                    </Button>
-                    <Button
-                        variant="success"
-                        onClick={assignPermissions}
-                        disabled={loadingStates.saving}
-                    >
-                        {loadingStates.saving ? (
-                            <>
-                                <Spinner animation="border" size="sm" className="me-2" />
-                                Assigning...
-                            </>
-                        ) : (
-                            <>
-                                <IconifyIcon icon="solar:check-circle-broken" className="me-1" />
-                                Confirm Assignment
-                            </>
-                        )}
-                    </Button>
-                </Modal.Footer>
-            </Modal>
+                                    </div>
 
-            {/* Remove Permissions Modal */}
-            <Modal show={showRemoveModal} onHide={() => setShowRemoveModal(false)} centered>
-                <Modal.Header closeButton>
-                    <Modal.Title>
-                        <IconifyIcon icon="solar:trash-bin-minimalistic-2-broken" className="me-2" />
-                        Remove Permissions
-                    </Modal.Title>
-                </Modal.Header>
-                <Modal.Body>
-                    <div className="text-center mb-4">
-                        <IconifyIcon icon="solar:danger-triangle-broken" className="fs-48 text-warning mb-3" />
-                        <h5>Remove Permissions from {selectedRole?.name}</h5>
-                        <p className="text-muted">Are you sure you want to remove these permissions? This action cannot be undone.</p>
-                    </div>
-
-                    <div className="bg-light rounded p-3">
-                        <h6>Permissions to Remove:</h6>
-                        <ul className="list-unstyled">
-                            {permissionsToRemove.map(permId => {
-                                const permission = permissions.find(p => p.id === permId);
-                                return (
-                                    <li key={permId} className="mb-2">
-                                        <div className="d-flex justify-content-between align-items-center">
-                                            <span>{permission?.permission_name || `Permission ${permId}`}</span>
-                                            <div className="d-flex gap-1">
-                                                {permission?.actions_detail?.map(action => (
-                                                    <Badge key={action.id} bg="danger" className="fs-11">
-                                                        {action.display_name || action.name}
-                                                    </Badge>
-                                                ))}
-                                            </div>
+                                    {/* Search and Filter Controls */}
+                                    <Row className="g-3">
+                                        <Col md={6}>
+                                            <InputGroup>
+                                                <InputGroup.Text>
+                                                    <IconifyIcon icon="solar:magnifer-broken" />
+                                                </InputGroup.Text>
+                                                <Form.Control
+                                                    type="text"
+                                                    placeholder="Search features..."
+                                                    value={featureSearchTerm}
+                                                    onChange={(e) => setFeatureSearchTerm(e.target.value)}
+                                                />
+                                            </InputGroup>
+                                        </Col>
+                                        <Col md={3}>
+                                            <Form.Select
+                                                value={permissionFilter}
+                                                onChange={(e) => setPermissionFilter(e.target.value)}
+                                            >
+                                                <option value="all">All Features</option>
+                                                <option value="assigned">With Assigned Permissions</option>
+                                                <option value="unassigned">With Unassigned Permissions</option>
+                                            </Form.Select>
+                                        </Col>
+                                        <Col md={3}>
+                                            <Button
+                                                variant="outline-secondary"
+                                                className="w-100"
+                                                onClick={() => {
+                                                    setFeatureSearchTerm('');
+                                                    setPermissionFilter('all');
+                                                }}
+                                            >
+                                                <IconifyIcon icon="solar:refresh-broken" className="me-1" />
+                                                Clear Filters
+                                            </Button>
+                                        </Col>
+                                    </Row>
+                                </CardHeader>
+                                <CardBody>
+                                    {featureHierarchy.length === 0 ? (
+                                        <div className="text-center py-5">
+                                            <IconifyIcon icon="solar:document-broken" className="fs-48 text-muted mb-3" />
+                                            <h5 className="text-muted">No Features Available</h5>
+                                            <p className="text-muted">No features are configured for permission management.</p>
                                         </div>
-                                    </li>
-                                );
-                            })}
-                        </ul>
-                    </div>
-                </Modal.Body>
-                <Modal.Footer>
-                    <Button variant="secondary" onClick={() => setShowRemoveModal(false)}>
-                        Cancel
-                    </Button>
-                    <Button
-                        variant="danger"
-                        onClick={removePermissions}
-                        disabled={loadingStates.saving}
-                    >
-                        {loadingStates.saving ? (
-                            <>
-                                <Spinner animation="border" size="sm" className="me-2" />
-                                Removing...
-                            </>
-                        ) : (
-                            <>
-                                <IconifyIcon icon="solar:trash-bin-minimalistic-2-broken" className="me-1" />
-                                Confirm Removal
-                            </>
-                        )}
-                    </Button>
-                </Modal.Footer>
-            </Modal>
+                                    ) : (
+                                        <div style={{ maxHeight: '70vh', overflowY: 'auto' }}>
+                                            {renderFeatureTree(featureHierarchy)}
+                                        </div>
+                                    )}
+                                </CardBody>
+                            </Card>
+                        </Col>
+                    </Row>
+                )}
 
-            {/* Role Details Modal */}
-            <Modal show={showRoleDetailsModal} onHide={() => setShowRoleDetailsModal(false)} size="lg" centered>
-                <Modal.Header closeButton>
-                    <Modal.Title>
-                        <IconifyIcon icon="solar:eye-broken" className="me-2" />
-                        Role Details - {selectedRole?.name}
-                    </Modal.Title>
-                </Modal.Header>
-                <Modal.Body>
-                    {selectedRole && (
-                        <div>
-                            <div className="mb-4">
-                                <h6>Basic Information</h6>
-                                <Table striped bordered>
-                                    <tbody>
-                                        <tr>
-                                            <td><strong>Name</strong></td>
-                                            <td>{selectedRole.name}</td>
-                                        </tr>
-                                        <tr>
-                                            <td><strong>Description</strong></td>
-                                            <td>{selectedRole.description || 'No description'}</td>
-                                        </tr>
-                                        <tr>
-                                            <td><strong>Status</strong></td>
-                                            <td>
-                                                <Badge bg={selectedRole.is_active ? 'success' : 'secondary'}>
-                                                    {selectedRole.is_active ? 'Active' : 'Inactive'}
-                                                </Badge>
-                                            </td>
-                                        </tr>
-                                        <tr>
-                                            <td><strong>System Role</strong></td>
-                                            <td>
-                                                <Badge bg={selectedRole.is_system_role ? 'warning' : 'secondary'}>
-                                                    {selectedRole.is_system_role ? 'Yes' : 'No'}
-                                                </Badge>
-                                            </td>
-                                        </tr>
-                                        <tr>
-                                            <td><strong>Permissions Count</strong></td>
-                                            <td>{selectedRole.permissions_count || 0}</td>
-                                        </tr>
-                                        <tr>
-                                            <td><strong>Users Count</strong></td>
-                                            <td>{selectedRole.users_count || 0}</td>
-                                        </tr>
-                                        <tr>
-                                            <td><strong>Created At</strong></td>
-                                            <td>{new Date(selectedRole.created_at).toLocaleString()}</td>
-                                        </tr>
-                                    </tbody>
-                                </Table>
-                            </div>
+                {/* Assign Permissions Modal */}
+                <Modal show={showAssignModal} onHide={() => setShowAssignModal(false)} size="lg" centered>
+                    <Modal.Header closeButton>
+                        <Modal.Title>
+                            <IconifyIcon icon="solar:shield-user-broken" className="me-2" />
+                            Assign Permissions
+                        </Modal.Title>
+                    </Modal.Header>
+                    <Modal.Body>
+                        <div className="text-center mb-4">
+                            <IconifyIcon icon="solar:users-group-rounded-broken" className="fs-48 text-primary mb-3" />
+                            <h5>Assign Permissions to {selectedRole?.name}</h5>
+                            <p className="text-muted">You are about to assign {selectedPermissions.size} permission(s) to this role.</p>
+                        </div>
 
-                            <div>
-                                <h6>Assigned Permissions ({assignedPermissionsCount})</h6>
-                                {rolePermissions.length === 0 ? (
-                                    <p className="text-muted">No permissions assigned to this role.</p>
-                                ) : (
-                                    <div style={{ maxHeight: '300px', overflowY: 'auto' }}>
-                                        {rolePermissions.map(permission => (
-                                            <div key={permission.id} className="border rounded p-2 mb-2 bg-light">
-                                                <div className="d-flex justify-content-between align-items-center">
-                                                    <div>
-                                                        <strong>{permission.permission_name}</strong>
-                                                        {permission.description && (
-                                                            <div className="small text-muted">{permission.description}</div>
-                                                        )}
-                                                    </div>
-                                                    <div className="d-flex gap-1">
-                                                        {permission.actions_detail?.map(action => (
-                                                            <Badge key={action.id} bg="primary" className="fs-11">
-                                                                {action.display_name || action.name}
-                                                            </Badge>
-                                                        ))}
-                                                    </div>
+                        <div className="bg-light rounded p-3">
+                            <h6>Selected Permissions:</h6>
+                            <ul className="list-unstyled">
+                                {Array.from(selectedPermissions).map(permId => {
+                                    const permission = permissions.find(p => p.id === permId);
+                                    return (
+                                        <li key={permId} className="mb-2">
+                                            <div className="d-flex justify-content-between align-items-center">
+                                                <span>{permission?.permission_name || `Permission ${permId}`}</span>
+                                                <div className="d-flex gap-1">
+                                                    {permission?.actions_detail?.map(action => (
+                                                        <Badge key={action.id} bg="primary" className="fs-11">
+                                                            {action.display_name || action.name}
+                                                        </Badge>
+                                                    ))}
                                                 </div>
                                             </div>
-                                        ))}
-                                    </div>
-                                )}
-                            </div>
+                                        </li>
+                                    );
+                                })}
+                            </ul>
                         </div>
-                    )}
-                </Modal.Body>
-                <Modal.Footer>
-                    <Button variant="secondary" onClick={() => setShowRoleDetailsModal(false)}>
-                        Close
-                    </Button>
-                </Modal.Footer>
-            </Modal>
+                    </Modal.Body>
+                    <Modal.Footer>
+                        <Button variant="secondary" onClick={() => setShowAssignModal(false)}>
+                            Cancel
+                        </Button>
+                        <Button
+                            variant="success"
+                            onClick={assignPermissions}
+                            disabled={loadingStates.saving}
+                        >
+                            {loadingStates.saving ? (
+                                <>
+                                    <Spinner animation="border" size="sm" className="me-2" />
+                                    Assigning...
+                                </>
+                            ) : (
+                                <>
+                                    <IconifyIcon icon="solar:check-circle-broken" className="me-1" />
+                                    Confirm Assignment
+                                </>
+                            )}
+                        </Button>
+                    </Modal.Footer>
+                </Modal>
 
-            <style jsx>{`
+                {/* Remove Permissions Modal */}
+                <Modal show={showRemoveModal} onHide={() => setShowRemoveModal(false)} centered>
+                    <Modal.Header closeButton>
+                        <Modal.Title>
+                            <IconifyIcon icon="solar:trash-bin-minimalistic-2-broken" className="me-2" />
+                            Remove Permissions
+                        </Modal.Title>
+                    </Modal.Header>
+                    <Modal.Body>
+                        <div className="text-center mb-4">
+                            <IconifyIcon icon="solar:danger-triangle-broken" className="fs-48 text-warning mb-3" />
+                            <h5>Remove Permissions from {selectedRole?.name}</h5>
+                            <p className="text-muted">Are you sure you want to remove these permissions? This action cannot be undone.</p>
+                        </div>
+
+                        <div className="bg-light rounded p-3">
+                            <h6>Permissions to Remove:</h6>
+                            <ul className="list-unstyled">
+                                {permissionsToRemove.map(permId => {
+                                    const permission = permissions.find(p => p.id === permId);
+                                    return (
+                                        <li key={permId} className="mb-2">
+                                            <div className="d-flex justify-content-between align-items-center">
+                                                <span>{permission?.permission_name || `Permission ${permId}`}</span>
+                                                <div className="d-flex gap-1">
+                                                    {permission?.actions_detail?.map(action => (
+                                                        <Badge key={action.id} bg="danger" className="fs-11">
+                                                            {action.display_name || action.name}
+                                                        </Badge>
+                                                    ))}
+                                                </div>
+                                            </div>
+                                        </li>
+                                    );
+                                })}
+                            </ul>
+                        </div>
+                    </Modal.Body>
+                    <Modal.Footer>
+                        <Button variant="secondary" onClick={() => setShowRemoveModal(false)}>
+                            Cancel
+                        </Button>
+                        <Button
+                            variant="danger"
+                            onClick={removePermissions}
+                            disabled={loadingStates.saving}
+                        >
+                            {loadingStates.saving ? (
+                                <>
+                                    <Spinner animation="border" size="sm" className="me-2" />
+                                    Removing...
+                                </>
+                            ) : (
+                                <>
+                                    <IconifyIcon icon="solar:trash-bin-minimalistic-2-broken" className="me-1" />
+                                    Confirm Removal
+                                </>
+                            )}
+                        </Button>
+                    </Modal.Footer>
+                </Modal>
+
+                {/* Role Details Modal */}
+                <Modal show={showRoleDetailsModal} onHide={() => setShowRoleDetailsModal(false)} size="lg" centered>
+                    <Modal.Header closeButton>
+                        <Modal.Title>
+                            <IconifyIcon icon="solar:eye-broken" className="me-2" />
+                            Role Details - {selectedRole?.name}
+                        </Modal.Title>
+                    </Modal.Header>
+                    <Modal.Body>
+                        {selectedRole && (
+                            <div>
+                                <div className="mb-4">
+                                    <h6>Basic Information</h6>
+                                    <Table striped bordered>
+                                        <tbody>
+                                            <tr>
+                                                <td><strong>Name</strong></td>
+                                                <td>{selectedRole.name}</td>
+                                            </tr>
+                                            <tr>
+                                                <td><strong>Description</strong></td>
+                                                <td>{selectedRole.description || 'No description'}</td>
+                                            </tr>
+                                            <tr>
+                                                <td><strong>Status</strong></td>
+                                                <td>
+                                                    <Badge bg={selectedRole.is_active ? 'success' : 'secondary'}>
+                                                        {selectedRole.is_active ? 'Active' : 'Inactive'}
+                                                    </Badge>
+                                                </td>
+                                            </tr>
+                                            <tr>
+                                                <td><strong>System Role</strong></td>
+                                                <td>
+                                                    <Badge bg={selectedRole.is_system_role ? 'warning' : 'secondary'}>
+                                                        {selectedRole.is_system_role ? 'Yes' : 'No'}
+                                                    </Badge>
+                                                </td>
+                                            </tr>
+                                            <tr>
+                                                <td><strong>Permissions Count</strong></td>
+                                                <td>{selectedRole.permissions_count || 0}</td>
+                                            </tr>
+                                            <tr>
+                                                <td><strong>Users Count</strong></td>
+                                                <td>{selectedRole.users_count || 0}</td>
+                                            </tr>
+                                            <tr>
+                                                <td><strong>Created At</strong></td>
+                                                <td>{new Date(selectedRole.created_at).toLocaleString()}</td>
+                                            </tr>
+                                        </tbody>
+                                    </Table>
+                                </div>
+
+                                <div>
+                                    <h6>Assigned Permissions ({assignedPermissionsCount})</h6>
+                                    {rolePermissions.length === 0 ? (
+                                        <p className="text-muted">No permissions assigned to this role.</p>
+                                    ) : (
+                                        <div style={{ maxHeight: '300px', overflowY: 'auto' }}>
+                                            {rolePermissions.map(permission => (
+                                                <div key={permission.id} className="border rounded p-2 mb-2 bg-light">
+                                                    <div className="d-flex justify-content-between align-items-center">
+                                                        <div>
+                                                            <strong>{permission.permission_name}</strong>
+                                                            {permission.description && (
+                                                                <div className="small text-muted">{permission.description}</div>
+                                                            )}
+                                                        </div>
+                                                        <div className="d-flex gap-1">
+                                                            {permission.actions_detail?.map(action => (
+                                                                <Badge key={action.id} bg="primary" className="fs-11">
+                                                                    {action.display_name || action.name}
+                                                                </Badge>
+                                                            ))}
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            ))}
+                                        </div>
+                                    )}
+                                </div>
+                            </div>
+                        )}
+                    </Modal.Body>
+                    <Modal.Footer>
+                        <Button variant="secondary" onClick={() => setShowRoleDetailsModal(false)}>
+                            Close
+                        </Button>
+                    </Modal.Footer>
+                </Modal>
+
+                <style jsx>{`
                 .cursor-pointer {
                     cursor: pointer;
                 }
@@ -1254,8 +1329,25 @@ const RolePermissionsPage = () => {
                 .bg-opacity-10 {
                     background-color: rgba(13, 110, 253, 0.1) !important;
                 }
+                    .permission-status {
+    min-width: 100px;
+    text-align: center;
+}
+
+.permission-status .d-flex {
+    justify-content: center;
+}
+
+.fs-14 {
+    font-size: 0.875rem;
+}
+
+.fs-18 {
+    font-size: 1.125rem;
+}
             `}</style>
-        </>
+            </>
+        </PageAccessGuard>
     );
 };
 

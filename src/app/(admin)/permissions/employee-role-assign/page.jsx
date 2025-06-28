@@ -7,12 +7,34 @@ import {
     Modal, InputGroup, Alert, Badge, Spinner, Table, Tabs, Tab,
     OverlayTrigger, Tooltip, ListGroup
 } from 'react-bootstrap';
-import { useState, useEffect, useCallback, useRef } from 'react';
+import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import BaseURL from '@/components/BaseURL';
+import { usePagePermissions } from '@/hooks/usePermissions';
+import PageAccessGuard from '@/components/PageAccessGuard';
 
 const UserRoleAssignmentPage = () => {
     const API_BASE_URL = BaseURL;
     const API_TOKEN = localStorage.getItem('access_token') || '';
+
+    // ✅ PERMISSIONS: Hook for employee-role-assign permissions
+    const {
+        permissions,
+        loading: permissionsLoading,
+        hasPermission,
+        hasAnyPermission,
+        isSuperUser
+    } = usePagePermissions('employee-role-assign', ['view', 'create', 'update', 'delete']);
+
+    // ✅ PERMISSIONS: UI permissions object
+    const uiPermissions = useMemo(() => ({
+        canView: hasPermission('view'),
+        canCreate: hasPermission('create'),
+        canUpdate: hasPermission('update'),
+        canDelete: hasPermission('delete'),
+        canManage: hasAnyPermission(['create', 'update', 'delete']),
+        isReadOnly: hasPermission('view') && !hasAnyPermission(['create', 'update', 'delete']),
+        isSuperUser: isSuperUser
+    }), [permissions, isSuperUser]);
 
     // Cache refs for API data
     const companiesCache = useRef(null);
@@ -169,6 +191,11 @@ const UserRoleAssignmentPage = () => {
     };
 
     const saveChanges = async () => {
+        if (!uiPermissions.canManage) {
+            showAlert('You do not have permission to modify role assignments', 'warning');
+            return;
+        }
+
         if (!selectedRole || !hasChanges) return;
 
         try {
@@ -499,6 +526,11 @@ const UserRoleAssignmentPage = () => {
 
     // Assignment operations
     const assignRoleToEmployee = useCallback(async (employeeId, roleId) => {
+        if (!uiPermissions.canCreate) {
+            showAlert('You do not have permission to assign roles', 'warning');
+            return;
+        }
+
         try {
             updateLoadingState('saving', true);
 
@@ -551,9 +583,14 @@ const UserRoleAssignmentPage = () => {
         } finally {
             updateLoadingState('saving', false);
         }
-    }, [API_BASE_URL, API_TOKEN, updateLoadingState, showAlert, fetchUserRoles, selectedRole, employees, updateRoleAssignmentModal]);
+    }, [API_BASE_URL, API_TOKEN, updateLoadingState, showAlert, fetchUserRoles, selectedRole, employees, updateRoleAssignmentModal, uiPermissions.canCreate]);
 
     const removeRoleFromEmployee = useCallback(async (userRoleId) => {
+        if (!uiPermissions.canDelete) {
+            showAlert('You do not have permission to remove role assignments', 'warning');
+            return;
+        }
+
         try {
             updateLoadingState('saving', true);
             const response = await fetch(`${API_BASE_URL}/api/service_permission/user-role/${userRoleId}/delete-user-role/`, {
@@ -586,9 +623,14 @@ const UserRoleAssignmentPage = () => {
         } finally {
             updateLoadingState('saving', false);
         }
-    }, [API_BASE_URL, API_TOKEN, updateLoadingState, showAlert, fetchUserRoles, selectedRole, updateRoleAssignmentModal]);
+    }, [API_BASE_URL, API_TOKEN, updateLoadingState, showAlert, fetchUserRoles, selectedRole, updateRoleAssignmentModal, uiPermissions.canDelete]);
 
     const activateUserRole = useCallback(async () => {
+        if (!uiPermissions.canUpdate) {
+            showAlert('You do not have permission to activate user roles', 'warning');
+            return;
+        }
+
         if (!selectedUserRole) {
             showAlert('No user role selected for activation', 'warning');
             return;
@@ -619,9 +661,14 @@ const UserRoleAssignmentPage = () => {
         } finally {
             updateLoadingState('activating', false);
         }
-    }, [selectedUserRole, API_BASE_URL, API_TOKEN, updateLoadingState, showAlert, fetchUserRoles]);
+    }, [selectedUserRole, API_BASE_URL, API_TOKEN, updateLoadingState, showAlert, fetchUserRoles, uiPermissions.canUpdate]);
 
     const deactivateUserRole = useCallback(async () => {
+        if (!uiPermissions.canUpdate) {
+            showAlert('You do not have permission to deactivate user roles', 'warning');
+            return;
+        }
+
         if (!selectedUserRole) {
             showAlert('No user role selected for deactivation', 'warning');
             return;
@@ -652,9 +699,14 @@ const UserRoleAssignmentPage = () => {
         } finally {
             updateLoadingState('deactivating', false);
         }
-    }, [selectedUserRole, API_BASE_URL, API_TOKEN, updateLoadingState, showAlert, fetchUserRoles]);
+    }, [selectedUserRole, API_BASE_URL, API_TOKEN, updateLoadingState, showAlert, fetchUserRoles, uiPermissions.canUpdate]);
 
     const deleteUserRole = useCallback(async () => {
+        if (!uiPermissions.canDelete) {
+            showAlert('You do not have permission to delete user roles', 'warning');
+            return;
+        }
+
         if (!selectedUserRole) {
             showAlert('No user role selected for deletion', 'warning');
             return;
@@ -692,10 +744,14 @@ const UserRoleAssignmentPage = () => {
         } finally {
             updateLoadingState('deleting', false);
         }
-    }, [selectedUserRole, API_BASE_URL, API_TOKEN, updateLoadingState, showAlert, fetchUserRoles, selectedRole, updateRoleAssignmentModal]);
+    }, [selectedUserRole, API_BASE_URL, API_TOKEN, updateLoadingState, showAlert, fetchUserRoles, selectedRole, updateRoleAssignmentModal, uiPermissions.canDelete]);
 
     // Handle role click
     const handleRoleClick = useCallback((role) => {
+        if (!uiPermissions.canManage) {
+            showAlert('You do not have permission to manage role assignments', 'warning');
+            return;
+        }
         setSelectedRole(role);
         setEmployeeFilters({ company: '', location: '', department: '', search: '' });
         setPendingChanges({ toAssign: [], toRemove: [] }); // Reset pending changes
@@ -720,7 +776,7 @@ const UserRoleAssignmentPage = () => {
         setAssignedEmployees(assigned);
         setUnassignedEmployees(unassigned);
         setShowRoleAssignmentModal(true);
-    }, [buildEmployeeRoleMap]);
+    }, [buildEmployeeRoleMap, uiPermissions.canManage]);
 
     // Initial data fetching
     const fetchInitialData = useCallback(async () => {
@@ -748,9 +804,16 @@ const UserRoleAssignmentPage = () => {
     }, [fetchCompanies, fetchDepartments, fetchLocations, fetchEmployees, fetchRoles, fetchUserRoles, updateLoadingState, showAlert]);
 
     // Effects
+    // ✅ PERMISSIONS: Modified initial data loading with permission check
     useEffect(() => {
-        fetchInitialData();
-    }, [fetchInitialData]);
+        if (!permissionsLoading && uiPermissions.canView) {
+            console.log('✅ User has view permission, loading initial data...');
+            fetchInitialData();
+        } else if (!permissionsLoading && !uiPermissions.canView) {
+            console.log('❌ User does not have view permission, skipping data load');
+            setLoading(false);
+        }
+    }, [permissionsLoading, uiPermissions.canView]);
 
     // Effect to build employee-role mapping when data changes
     useEffect(() => {
@@ -893,11 +956,21 @@ const UserRoleAssignmentPage = () => {
     };
 
     const handleActivateUserRole = (userRole) => {
+        if (!uiPermissions.canUpdate) {
+            showAlert('You do not have permission to activate user roles', 'warning');
+            return;
+        }
+
         setSelectedUserRole(userRole);
         setShowActivateModal(true);
     };
 
     const handleDeactivateUserRole = (userRole) => {
+        if (!uiPermissions.canUpdate) {
+            showAlert('You do not have permission to deactivate user roles', 'warning');
+            return;
+        }
+
         setSelectedUserRole(userRole);
         setShowDeactivateModal(true);
     };
@@ -938,6 +1011,29 @@ const UserRoleAssignmentPage = () => {
         }).length;
     };
 
+    // ✅ PERMISSIONS: Permission loading check
+    if (permissionsLoading) {
+        return (
+            <>
+                <PageTitle subName="Role Management" title="User Role Assignment" />
+                <Row>
+                    <Col xl={12}>
+                        <Card>
+                            <CardBody className="text-center py-5">
+                                <div className="d-flex justify-content-center align-items-center">
+                                    <div className="spinner-border text-primary" role="status">
+                                        <span className="visually-hidden">Loading...</span>
+                                    </div>
+                                    <span className="ms-2">Checking permissions...</span>
+                                </div>
+                            </CardBody>
+                        </Card>
+                    </Col>
+                </Row>
+            </>
+        );
+    }
+
     // Show loading screen for initial load
     if (loadingStates.initial) {
         return (
@@ -969,1016 +1065,1025 @@ const UserRoleAssignmentPage = () => {
     }
 
     return (
-        <>
-            <PageTitle subName="Role Management" title="User Role Assignment" />
+        <PageAccessGuard featureName="employee-role-assign" requiredAction="view">
+            <>
+                <PageTitle subName="Role Management" title="Employee Role Assignment" />
 
-            {/* Alert */}
-            {alert.show && (
-                <Row className="mb-3">
-                    <Col xl={12}>
-                        <Alert variant={alert.type} dismissible onClose={() => setAlert({ show: false, message: '', type: '' })}>
-                            {alert.message}
-                        </Alert>
+                {/* Alert */}
+                {alert.show && (
+                    <Row className="mb-3">
+                        <Col xl={12}>
+                            <Alert variant={alert.type} dismissible onClose={() => setAlert({ show: false, message: '', type: '' })}>
+                                {alert.message}
+                            </Alert>
+                        </Col>
+                    </Row>
+                )}
+
+                {/* Page Header */}
+                <Row className="mb-4">
+                    <Col>
+                        <div className="d-flex justify-content-between align-items-center">
+                            <div>
+                                <h4 className="mb-1">
+                                    <IconifyIcon icon="solar:user-plus-broken" className="me-2" />
+                                    User Role Assignment
+                                </h4>
+                                <p className="text-muted mb-0">Assign roles to users and manage role assignments (One employee = One role)</p>
+                            </div>
+                        </div>
                     </Col>
                 </Row>
-            )}
 
-            {/* Page Header */}
-            <Row className="mb-4">
-                <Col>
-                    <div className="d-flex justify-content-between align-items-center">
-                        <div>
-                            <h4 className="mb-1">
-                                <IconifyIcon icon="solar:user-plus-broken" className="me-2" />
-                                User Role Assignment
-                            </h4>
-                            <p className="text-muted mb-0">Assign roles to users and manage role assignments (One employee = One role)</p>
-                        </div>
-                    </div>
-                </Col>
-            </Row>
+                {/* Main Content Tabs */}
+                <Tabs activeKey={activeTab} onSelect={setActiveTab} className="mb-4">
+                    <Tab eventKey="assign" title={
+                        <span>
+                            <IconifyIcon icon="solar:shield-user-broken" className="me-2" />
+                            Role Assignment ({filteredRoles.length} roles)
+                        </span>
+                    }>
+                        {/* Role Search */}
+                        <Row className="mb-4">
+                            <Col xl={12}>
+                                <Card>
+                                    <CardBody>
+                                        <Row className="align-items-end">
+                                            <Col md={6}>
+                                                <Form.Group>
+                                                    <Form.Label>Search Roles</Form.Label>
+                                                    <InputGroup>
+                                                        <InputGroup.Text>
+                                                            <IconifyIcon icon="solar:magnifer-broken" />
+                                                        </InputGroup.Text>
+                                                        <Form.Control
+                                                            type="text"
+                                                            placeholder="Search roles by name or description..."
+                                                            value={roleFilters.search}
+                                                            onChange={(e) => setRoleFilters(prev => ({ ...prev, search: e.target.value }))}
+                                                        />
+                                                    </InputGroup>
+                                                </Form.Group>
+                                            </Col>
+                                            <Col md={6}>
+                                                <div className="text-end">
+                                                    <Badge bg="info" className="me-2">
+                                                        {filteredRoles.length} roles available
+                                                    </Badge>
+                                                    <Badge bg="success">
+                                                        {employeeRoleMap.size - unassignedEmployees.length} employees assigned
+                                                    </Badge>
+                                                </div>
+                                            </Col>
+                                        </Row>
+                                    </CardBody>
+                                </Card>
+                            </Col>
+                        </Row>
 
-            {/* Main Content Tabs */}
-            <Tabs activeKey={activeTab} onSelect={setActiveTab} className="mb-4">
-                <Tab eventKey="assign" title={
-                    <span>
-                        <IconifyIcon icon="solar:shield-user-broken" className="me-2" />
-                        Role Assignment ({filteredRoles.length} roles)
-                    </span>
-                }>
-                    {/* Role Search */}
-                    <Row className="mb-4">
-                        <Col xl={12}>
-                            <Card>
-                                <CardBody>
-                                    <Row className="align-items-end">
-                                        <Col md={6}>
-                                            <Form.Group>
-                                                <Form.Label>Search Roles</Form.Label>
-                                                <InputGroup>
-                                                    <InputGroup.Text>
-                                                        <IconifyIcon icon="solar:magnifer-broken" />
-                                                    </InputGroup.Text>
-                                                    <Form.Control
-                                                        type="text"
-                                                        placeholder="Search roles by name or description..."
-                                                        value={roleFilters.search}
-                                                        onChange={(e) => setRoleFilters(prev => ({ ...prev, search: e.target.value }))}
-                                                    />
-                                                </InputGroup>
-                                            </Form.Group>
-                                        </Col>
-                                        <Col md={6}>
-                                            <div className="text-end">
-                                                <Badge bg="info" className="me-2">
-                                                    {filteredRoles.length} roles available
-                                                </Badge>
+                        {/* Roles List */}
+                        <Row>
+                            <Col xl={12}>
+                                <Card>
+                                    <CardHeader>
+                                        <CardTitle as={'h5'} className="mb-0">Available Roles</CardTitle>
+                                    </CardHeader>
+                                    <CardBody>
+                                        {filteredRoles.length === 0 ? (
+                                            <div className="text-center py-5">
+                                                <IconifyIcon icon="solar:shield-user-broken" className="fs-48 text-muted mb-3" />
+                                                <h5 className="text-muted">No Roles Found</h5>
+                                                <p className="text-muted">No roles match the current search criteria.</p>
+                                            </div>
+                                        ) : (
+                                            <Row className="g-3">
+                                                {filteredRoles.map(role => {
+                                                    const assignmentCount = getRoleAssignmentCount(role.id);
+                                                    return (
+                                                        <Col md={6} lg={4} key={role.id}>
+                                                            <Card
+                                                                className={uiPermissions.canManage ? "cursor-pointer hover-card border-2" : "border-2"}
+                                                                onClick={uiPermissions.canManage ? () => handleRoleClick(role) : undefined}
+                                                                style={uiPermissions.canManage ? { cursor: 'pointer', transition: 'all 0.2s' } : {}}
+                                                            >
+                                                                <CardBody className="p-4">
+                                                                    <div className="d-flex align-items-start mb-3">
+                                                                        <div className="avatar-lg rounded-circle d-flex align-items-center justify-content-center me-3 bg-primary text-white">
+                                                                            <IconifyIcon icon="solar:shield-user-broken" className="fs-24" />
+                                                                        </div>
+                                                                        <div className="flex-grow-1">
+                                                                            <h5 className="mb-1">{role.name}</h5>
+                                                                            <div className="d-flex gap-2 mb-2">
+                                                                                <Badge bg="info" className="fs-11">
+                                                                                    {role.permissions_count || 0} permissions
+                                                                                </Badge>
+                                                                                {role.is_system_role && (
+                                                                                    <Badge bg="warning" className="fs-11">System</Badge>
+                                                                                )}
+                                                                            </div>
+                                                                        </div>
+                                                                    </div>
+
+                                                                    {role.description && (
+                                                                        <p className="text-muted small mb-3">{role.description}</p>
+                                                                    )}
+
+                                                                    <div className="d-flex justify-content-between align-items-center">
+                                                                        <div>
+                                                                            <div className="text-primary fw-bold fs-20">{assignmentCount}</div>
+                                                                            <small className="text-muted">Assigned Employees</small>
+                                                                        </div>
+                                                                        {uiPermissions.canManage && (
+                                                                            <Button
+                                                                                variant="outline-primary"
+                                                                                size="sm"
+                                                                                onClick={(e) => {
+                                                                                    e.stopPropagation();
+                                                                                    handleRoleClick(role);
+                                                                                }}
+                                                                            >
+                                                                                <IconifyIcon icon="solar:users-group-rounded-broken" className="me-1" />
+                                                                                Manage
+                                                                            </Button>
+                                                                        )}
+                                                                    </div>
+                                                                </CardBody>
+                                                            </Card>
+                                                        </Col>
+                                                    );
+                                                })}
+                                            </Row>
+                                        )}
+                                    </CardBody>
+                                </Card>
+                            </Col>
+                        </Row>
+                    </Tab>
+
+                    <Tab eventKey="manage" title={
+                        <span>
+                            <IconifyIcon icon="solar:settings-linear" className="me-2" />
+                            Manage Assignments ({filteredUserRoles.length})
+                        </span>
+                    }>
+                        {/* User Role Management Filters */}
+                        <Row className="mb-4">
+                            <Col xl={12}>
+                                <Card>
+                                    <CardHeader>
+                                        <CardTitle as={'h6'} className="mb-0">Assignment Filters</CardTitle>
+                                    </CardHeader>
+                                    <CardBody>
+                                        <Row className="g-3">
+                                            <Col md={2}>
+                                                <Form.Group>
+                                                    <Form.Label>Company</Form.Label>
+                                                    <Form.Select
+                                                        value={userRoleFilters.company}
+                                                        onChange={(e) => setUserRoleFilters(prev => ({ ...prev, company: e.target.value, location: '', department: '' }))}
+                                                    >
+                                                        <option value="">All Companies</option>
+                                                        {companies.map(company => (
+                                                            <option key={company.id} value={company.id}>
+                                                                {company.name}
+                                                            </option>
+                                                        ))}
+                                                    </Form.Select>
+                                                </Form.Group>
+                                            </Col>
+                                            <Col md={2}>
+                                                <Form.Group>
+                                                    <Form.Label>Location</Form.Label>
+                                                    <Form.Select
+                                                        value={userRoleFilters.location}
+                                                        onChange={(e) => setUserRoleFilters(prev => ({ ...prev, location: e.target.value }))}
+                                                        disabled={!userRoleFilters.company}
+                                                    >
+                                                        <option value="">All Locations</option>
+                                                        {locations.filter(loc => loc.company.toString() === userRoleFilters.company).map(location => (
+                                                            <option key={location.id} value={location.id}>
+                                                                {location.name}
+                                                            </option>
+                                                        ))}
+                                                    </Form.Select>
+                                                </Form.Group>
+                                            </Col>
+                                            <Col md={2}>
+                                                <Form.Group>
+                                                    <Form.Label>Department</Form.Label>
+                                                    <Form.Select
+                                                        value={userRoleFilters.department}
+                                                        onChange={(e) => setUserRoleFilters(prev => ({ ...prev, department: e.target.value }))}
+                                                        disabled={!userRoleFilters.company}
+                                                    >
+                                                        <option value="">All Departments</option>
+                                                        {departments.filter(dept => dept.company.toString() === userRoleFilters.company).map(department => (
+                                                            <option key={department.id} value={department.id}>
+                                                                {department.name}
+                                                            </option>
+                                                        ))}
+                                                    </Form.Select>
+                                                </Form.Group>
+                                            </Col>
+                                            <Col md={2}>
+                                                <Form.Group>
+                                                    <Form.Label>Status</Form.Label>
+                                                    <Form.Select
+                                                        value={userRoleFilters.status}
+                                                        onChange={(e) => setUserRoleFilters(prev => ({ ...prev, status: e.target.value }))}
+                                                    >
+                                                        <option value="all">All Status</option>
+                                                        <option value="active">Active Only</option>
+                                                        <option value="inactive">Inactive Only</option>
+                                                    </Form.Select>
+                                                </Form.Group>
+                                            </Col>
+                                            <Col md={2}>
+                                                <Form.Group>
+                                                    <Form.Label>Search User</Form.Label>
+                                                    <InputGroup>
+                                                        <InputGroup.Text>
+                                                            <IconifyIcon icon="solar:magnifer-broken" />
+                                                        </InputGroup.Text>
+                                                        <Form.Control
+                                                            type="text"
+                                                            placeholder="Name, email..."
+                                                            value={userRoleFilters.userSearch}
+                                                            onChange={(e) => setUserRoleFilters(prev => ({ ...prev, userSearch: e.target.value }))}
+                                                        />
+                                                    </InputGroup>
+                                                </Form.Group>
+                                            </Col>
+                                            <Col md={2}>
+                                                <Form.Group>
+                                                    <Form.Label>Search Role</Form.Label>
+                                                    <InputGroup>
+                                                        <InputGroup.Text>
+                                                            <IconifyIcon icon="solar:magnifer-broken" />
+                                                        </InputGroup.Text>
+                                                        <Form.Control
+                                                            type="text"
+                                                            placeholder="Role name..."
+                                                            value={userRoleFilters.roleSearch}
+                                                            onChange={(e) => setUserRoleFilters(prev => ({ ...prev, roleSearch: e.target.value }))}
+                                                        />
+                                                    </InputGroup>
+                                                </Form.Group>
+                                            </Col>
+                                        </Row>
+                                    </CardBody>
+                                </Card>
+                            </Col>
+                        </Row>
+
+                        {/* Current User Role Assignments */}
+                        <Row>
+                            <Col xl={12}>
+                                <Card>
+                                    <CardHeader>
+                                        <div className="d-flex justify-content-between align-items-center">
+                                            <CardTitle as={'h5'} className="mb-0">Current User Role Assignments</CardTitle>
+                                            <div className="d-flex gap-2">
+                                                <Badge bg="info">{filteredUserRoles.length} assignments</Badge>
                                                 <Badge bg="success">
-                                                    {employeeRoleMap.size - unassignedEmployees.length} employees assigned
+                                                    {filteredUserRoles.filter(ur => ur.is_active).length} active
+                                                </Badge>
+                                                <Badge bg="secondary">
+                                                    {filteredUserRoles.filter(ur => !ur.is_active).length} inactive
                                                 </Badge>
                                             </div>
-                                        </Col>
-                                    </Row>
-                                </CardBody>
-                            </Card>
-                        </Col>
-                    </Row>
-
-                    {/* Roles List */}
-                    <Row>
-                        <Col xl={12}>
-                            <Card>
-                                <CardHeader>
-                                    <CardTitle as={'h5'} className="mb-0">Available Roles</CardTitle>
-                                </CardHeader>
-                                <CardBody>
-                                    {filteredRoles.length === 0 ? (
-                                        <div className="text-center py-5">
-                                            <IconifyIcon icon="solar:shield-user-broken" className="fs-48 text-muted mb-3" />
-                                            <h5 className="text-muted">No Roles Found</h5>
-                                            <p className="text-muted">No roles match the current search criteria.</p>
                                         </div>
-                                    ) : (
-                                        <Row className="g-3">
-                                            {filteredRoles.map(role => {
-                                                const assignmentCount = getRoleAssignmentCount(role.id);
-                                                return (
-                                                    <Col md={6} lg={4} key={role.id}>
-                                                        <Card
-                                                            className="cursor-pointer hover-card border-2"
-                                                            onClick={() => handleRoleClick(role)}
-                                                            style={{ cursor: 'pointer', transition: 'all 0.2s' }}
-                                                        >
-                                                            <CardBody className="p-4">
-                                                                <div className="d-flex align-items-start mb-3">
-                                                                    <div className="avatar-lg rounded-circle d-flex align-items-center justify-content-center me-3 bg-primary text-white">
-                                                                        <IconifyIcon icon="solar:shield-user-broken" className="fs-24" />
-                                                                    </div>
-                                                                    <div className="flex-grow-1">
-                                                                        <h5 className="mb-1">{role.name}</h5>
-                                                                        <div className="d-flex gap-2 mb-2">
-                                                                            <Badge bg="info" className="fs-11">
-                                                                                {role.permissions_count || 0} permissions
+                                    </CardHeader>
+                                    <CardBody>
+                                        {filteredUserRoles.length === 0 ? (
+                                            <div className="text-center py-5">
+                                                <IconifyIcon icon="solar:user-plus-broken" className="fs-48 text-muted mb-3" />
+                                                <h5 className="text-muted">No User Roles Found</h5>
+                                                <p className="text-muted">No user role assignments match the current filter criteria.</p>
+                                            </div>
+                                        ) : (
+                                            <div className="table-responsive">
+                                                <Table striped hover>
+                                                    <thead>
+                                                        <tr>
+                                                            <th>User</th>
+                                                            <th>Contact</th>
+                                                            <th>Company & Department</th>
+                                                            <th>Role</th>
+                                                            <th>Status</th>
+                                                            <th>Assignment Period</th>
+                                                            <th>Assigned By</th>
+                                                            <th>Actions</th>
+                                                        </tr>
+                                                    </thead>
+                                                    <tbody>
+                                                        {filteredUserRoles.map(userRole => {
+                                                            const statusInfo = getUserRoleStatusInfo(userRole);
+                                                            const employee = employees.find(emp => emp.employee_id === userRole.username || emp.id === userRole.username);
+
+                                                            return (
+                                                                <tr key={userRole.id}>
+                                                                    <td>
+                                                                        <div className="d-flex align-items-center">
+                                                                            <div className="avatar-sm rounded-circle d-flex align-items-center justify-content-center me-2 bg-light text-primary">
+                                                                                <IconifyIcon icon="solar:user-broken" />
+                                                                            </div>
+                                                                            <div>
+                                                                                <h6 className="mb-0">{userRole.username}</h6>
+                                                                                <small className="text-muted">ID: {userRole.user}</small>
+                                                                            </div>
+                                                                        </div>
+                                                                    </td>
+                                                                    <td>
+                                                                        <div>
+                                                                            <div className="text-muted small">
+                                                                                {userRole.user_email || 'No email'}
+                                                                            </div>
+                                                                        </div>
+                                                                    </td>
+                                                                    <td>
+                                                                        {employee && (
+                                                                            <div>
+                                                                                <div className="fw-medium">{employee.company_name}</div>
+                                                                                <small className="text-muted">
+                                                                                    {employee.department_name} • {employee.designation_name}
+                                                                                </small>
+                                                                            </div>
+                                                                        )}
+                                                                    </td>
+                                                                    <td>
+                                                                        <div className="d-flex flex-wrap gap-1">
+                                                                            {userRole.roles_names?.map((roleName, index) => (
+                                                                                <Badge key={index} bg="primary" className="fs-11">
+                                                                                    {roleName}
+                                                                                </Badge>
+                                                                            ))}
+                                                                        </div>
+                                                                    </td>
+                                                                    <td>
+                                                                        <div className="d-flex align-items-center gap-2">
+                                                                            <Badge bg={statusInfo.variant} className="fs-11 d-flex align-items-center gap-1">
+                                                                                <IconifyIcon icon={statusInfo.icon} className="fs-12" />
+                                                                                {statusInfo.text}
                                                                             </Badge>
-                                                                            {role.is_system_role && (
-                                                                                <Badge bg="warning" className="fs-11">System</Badge>
+                                                                            {userRole.is_currently_active !== undefined && userRole.is_active && (
+                                                                                <Badge bg={userRole.is_currently_active ? 'success' : 'warning'} className="fs-11">
+                                                                                    {userRole.is_currently_active ? 'Current' : 'Future'}
+                                                                                </Badge>
                                                                             )}
                                                                         </div>
-                                                                    </div>
-                                                                </div>
-
-                                                                {role.description && (
-                                                                    <p className="text-muted small mb-3">{role.description}</p>
-                                                                )}
-
-                                                                <div className="d-flex justify-content-between align-items-center">
-                                                                    <div>
-                                                                        <div className="text-primary fw-bold fs-20">{assignmentCount}</div>
-                                                                        <small className="text-muted">Assigned Employees</small>
-                                                                    </div>
-                                                                    <Button
-                                                                        variant="outline-primary"
-                                                                        size="sm"
-                                                                        onClick={(e) => {
-                                                                            e.stopPropagation();
-                                                                            handleRoleClick(role);
-                                                                        }}
-                                                                    >
-                                                                        <IconifyIcon icon="solar:users-group-rounded-broken" className="me-1" />
-                                                                        Manage
-                                                                    </Button>
-                                                                </div>
-                                                            </CardBody>
-                                                        </Card>
-                                                    </Col>
-                                                );
-                                            })}
-                                        </Row>
-                                    )}
-                                </CardBody>
-                            </Card>
-                        </Col>
-                    </Row>
-                </Tab>
-
-                <Tab eventKey="manage" title={
-                    <span>
-                        <IconifyIcon icon="solar:settings-linear" className="me-2" />
-                        Manage Assignments ({filteredUserRoles.length})
-                    </span>
-                }>
-                    {/* User Role Management Filters */}
-                    <Row className="mb-4">
-                        <Col xl={12}>
-                            <Card>
-                                <CardHeader>
-                                    <CardTitle as={'h6'} className="mb-0">Assignment Filters</CardTitle>
-                                </CardHeader>
-                                <CardBody>
-                                    <Row className="g-3">
-                                        <Col md={2}>
-                                            <Form.Group>
-                                                <Form.Label>Company</Form.Label>
-                                                <Form.Select
-                                                    value={userRoleFilters.company}
-                                                    onChange={(e) => setUserRoleFilters(prev => ({ ...prev, company: e.target.value, location: '', department: '' }))}
-                                                >
-                                                    <option value="">All Companies</option>
-                                                    {companies.map(company => (
-                                                        <option key={company.id} value={company.id}>
-                                                            {company.name}
-                                                        </option>
-                                                    ))}
-                                                </Form.Select>
-                                            </Form.Group>
-                                        </Col>
-                                        <Col md={2}>
-                                            <Form.Group>
-                                                <Form.Label>Location</Form.Label>
-                                                <Form.Select
-                                                    value={userRoleFilters.location}
-                                                    onChange={(e) => setUserRoleFilters(prev => ({ ...prev, location: e.target.value }))}
-                                                    disabled={!userRoleFilters.company}
-                                                >
-                                                    <option value="">All Locations</option>
-                                                    {locations.filter(loc => loc.company.toString() === userRoleFilters.company).map(location => (
-                                                        <option key={location.id} value={location.id}>
-                                                            {location.name}
-                                                        </option>
-                                                    ))}
-                                                </Form.Select>
-                                            </Form.Group>
-                                        </Col>
-                                        <Col md={2}>
-                                            <Form.Group>
-                                                <Form.Label>Department</Form.Label>
-                                                <Form.Select
-                                                    value={userRoleFilters.department}
-                                                    onChange={(e) => setUserRoleFilters(prev => ({ ...prev, department: e.target.value }))}
-                                                    disabled={!userRoleFilters.company}
-                                                >
-                                                    <option value="">All Departments</option>
-                                                    {departments.filter(dept => dept.company.toString() === userRoleFilters.company).map(department => (
-                                                        <option key={department.id} value={department.id}>
-                                                            {department.name}
-                                                        </option>
-                                                    ))}
-                                                </Form.Select>
-                                            </Form.Group>
-                                        </Col>
-                                        <Col md={2}>
-                                            <Form.Group>
-                                                <Form.Label>Status</Form.Label>
-                                                <Form.Select
-                                                    value={userRoleFilters.status}
-                                                    onChange={(e) => setUserRoleFilters(prev => ({ ...prev, status: e.target.value }))}
-                                                >
-                                                    <option value="all">All Status</option>
-                                                    <option value="active">Active Only</option>
-                                                    <option value="inactive">Inactive Only</option>
-                                                </Form.Select>
-                                            </Form.Group>
-                                        </Col>
-                                        <Col md={2}>
-                                            <Form.Group>
-                                                <Form.Label>Search User</Form.Label>
-                                                <InputGroup>
-                                                    <InputGroup.Text>
-                                                        <IconifyIcon icon="solar:magnifer-broken" />
-                                                    </InputGroup.Text>
-                                                    <Form.Control
-                                                        type="text"
-                                                        placeholder="Name, email..."
-                                                        value={userRoleFilters.userSearch}
-                                                        onChange={(e) => setUserRoleFilters(prev => ({ ...prev, userSearch: e.target.value }))}
-                                                    />
-                                                </InputGroup>
-                                            </Form.Group>
-                                        </Col>
-                                        <Col md={2}>
-                                            <Form.Group>
-                                                <Form.Label>Search Role</Form.Label>
-                                                <InputGroup>
-                                                    <InputGroup.Text>
-                                                        <IconifyIcon icon="solar:magnifer-broken" />
-                                                    </InputGroup.Text>
-                                                    <Form.Control
-                                                        type="text"
-                                                        placeholder="Role name..."
-                                                        value={userRoleFilters.roleSearch}
-                                                        onChange={(e) => setUserRoleFilters(prev => ({ ...prev, roleSearch: e.target.value }))}
-                                                    />
-                                                </InputGroup>
-                                            </Form.Group>
-                                        </Col>
-                                    </Row>
-                                </CardBody>
-                            </Card>
-                        </Col>
-                    </Row>
-
-                    {/* Current User Role Assignments */}
-                    <Row>
-                        <Col xl={12}>
-                            <Card>
-                                <CardHeader>
-                                    <div className="d-flex justify-content-between align-items-center">
-                                        <CardTitle as={'h5'} className="mb-0">Current User Role Assignments</CardTitle>
-                                        <div className="d-flex gap-2">
-                                            <Badge bg="info">{filteredUserRoles.length} assignments</Badge>
-                                            <Badge bg="success">
-                                                {filteredUserRoles.filter(ur => ur.is_active).length} active
-                                            </Badge>
-                                            <Badge bg="secondary">
-                                                {filteredUserRoles.filter(ur => !ur.is_active).length} inactive
-                                            </Badge>
-                                        </div>
-                                    </div>
-                                </CardHeader>
-                                <CardBody>
-                                    {filteredUserRoles.length === 0 ? (
-                                        <div className="text-center py-5">
-                                            <IconifyIcon icon="solar:user-plus-broken" className="fs-48 text-muted mb-3" />
-                                            <h5 className="text-muted">No User Roles Found</h5>
-                                            <p className="text-muted">No user role assignments match the current filter criteria.</p>
-                                        </div>
-                                    ) : (
-                                        <div className="table-responsive">
-                                            <Table striped hover>
-                                                <thead>
-                                                    <tr>
-                                                        <th>User</th>
-                                                        <th>Contact</th>
-                                                        <th>Company & Department</th>
-                                                        <th>Role</th>
-                                                        <th>Status</th>
-                                                        <th>Assignment Period</th>
-                                                        <th>Assigned By</th>
-                                                        <th>Actions</th>
-                                                    </tr>
-                                                </thead>
-                                                <tbody>
-                                                    {filteredUserRoles.map(userRole => {
-                                                        const statusInfo = getUserRoleStatusInfo(userRole);
-                                                        const employee = employees.find(emp => emp.employee_id === userRole.username || emp.id === userRole.username);
-
-                                                        return (
-                                                            <tr key={userRole.id}>
-                                                                <td>
-                                                                    <div className="d-flex align-items-center">
-                                                                        <div className="avatar-sm rounded-circle d-flex align-items-center justify-content-center me-2 bg-light text-primary">
-                                                                            <IconifyIcon icon="solar:user-broken" />
+                                                                    </td>
+                                                                    <td>
+                                                                        <div className="small">
+                                                                            <div>
+                                                                                <strong>From:</strong> {new Date(userRole.effective_from).toLocaleDateString()}
+                                                                            </div>
+                                                                            <div>
+                                                                                <strong>To:</strong> {userRole.effective_to ? new Date(userRole.effective_to).toLocaleDateString() : 'Permanent'}
+                                                                            </div>
                                                                         </div>
-                                                                        <div>
-                                                                            <h6 className="mb-0">{userRole.username}</h6>
-                                                                            <small className="text-muted">ID: {userRole.user}</small>
-                                                                        </div>
-                                                                    </div>
-                                                                </td>
-                                                                <td>
-                                                                    <div>
-                                                                        <div className="text-muted small">
-                                                                            {userRole.user_email || 'No email'}
-                                                                        </div>
-                                                                    </div>
-                                                                </td>
-                                                                <td>
-                                                                    {employee && (
-                                                                        <div>
-                                                                            <div className="fw-medium">{employee.company_name}</div>
-                                                                            <small className="text-muted">
-                                                                                {employee.department_name} • {employee.designation_name}
-                                                                            </small>
-                                                                        </div>
-                                                                    )}
-                                                                </td>
-                                                                <td>
-                                                                    <div className="d-flex flex-wrap gap-1">
-                                                                        {userRole.roles_names?.map((roleName, index) => (
-                                                                            <Badge key={index} bg="primary" className="fs-11">
-                                                                                {roleName}
-                                                                            </Badge>
-                                                                        ))}
-                                                                    </div>
-                                                                </td>
-                                                                <td>
-                                                                    <div className="d-flex align-items-center gap-2">
-                                                                        <Badge bg={statusInfo.variant} className="fs-11 d-flex align-items-center gap-1">
-                                                                            <IconifyIcon icon={statusInfo.icon} className="fs-12" />
-                                                                            {statusInfo.text}
-                                                                        </Badge>
-                                                                        {userRole.is_currently_active !== undefined && userRole.is_active && (
-                                                                            <Badge bg={userRole.is_currently_active ? 'success' : 'warning'} className="fs-11">
-                                                                                {userRole.is_currently_active ? 'Current' : 'Future'}
-                                                                            </Badge>
-                                                                        )}
-                                                                    </div>
-                                                                </td>
-                                                                <td>
-                                                                    <div className="small">
-                                                                        <div>
-                                                                            <strong>From:</strong> {new Date(userRole.effective_from).toLocaleDateString()}
-                                                                        </div>
-                                                                        <div>
-                                                                            <strong>To:</strong> {userRole.effective_to ? new Date(userRole.effective_to).toLocaleDateString() : 'Permanent'}
-                                                                        </div>
-                                                                    </div>
-                                                                </td>
-                                                                <td>
-                                                                    <small className="text-muted">
-                                                                        {userRole.assigned_by_username || 'System'}
-                                                                    </small>
-                                                                </td>
-                                                                <td>
-                                                                    <div className="d-flex gap-1">
-                                                                        <OverlayTrigger
-                                                                            placement="top"
-                                                                            overlay={<Tooltip>View History</Tooltip>}
-                                                                        >
-                                                                            <Button
-                                                                                variant="outline-info"
-                                                                                size="sm"
-                                                                                onClick={() => handleViewUserHistory(userRole)}
-                                                                            >
-                                                                                <IconifyIcon icon="solar:history-broken" />
-                                                                            </Button>
-                                                                        </OverlayTrigger>
-
-                                                                        {userRole.is_active ? (
+                                                                    </td>
+                                                                    <td>
+                                                                        <small className="text-muted">
+                                                                            {userRole.assigned_by_username || 'System'}
+                                                                        </small>
+                                                                    </td>
+                                                                    <td>
+                                                                        <div className="d-flex gap-1">
                                                                             <OverlayTrigger
                                                                                 placement="top"
-                                                                                overlay={<Tooltip>Deactivate</Tooltip>}
+                                                                                overlay={<Tooltip>View History</Tooltip>}
                                                                             >
                                                                                 <Button
-                                                                                    variant="outline-warning"
+                                                                                    variant="outline-info"
                                                                                     size="sm"
-                                                                                    onClick={() => handleDeactivateUserRole(userRole)}
+                                                                                    onClick={() => handleViewUserHistory(userRole)}
                                                                                 >
-                                                                                    <IconifyIcon icon="solar:pause-broken" />
+                                                                                    <IconifyIcon icon="solar:history-broken" />
                                                                                 </Button>
                                                                             </OverlayTrigger>
-                                                                        ) : (
-                                                                            <OverlayTrigger
-                                                                                placement="top"
-                                                                                overlay={<Tooltip>Activate</Tooltip>}
-                                                                            >
-                                                                                <Button
-                                                                                    variant="outline-success"
-                                                                                    size="sm"
-                                                                                    onClick={() => handleActivateUserRole(userRole)}
+
+                                                                            {userRole.is_active ? (
+                                                                                uiPermissions.canUpdate && (
+                                                                                    <OverlayTrigger
+                                                                                        placement="top"
+                                                                                        overlay={<Tooltip>Deactivate</Tooltip>}
+                                                                                    >
+                                                                                        <Button
+                                                                                            variant="outline-warning"
+                                                                                            size="sm"
+                                                                                            onClick={() => handleDeactivateUserRole(userRole)}
+                                                                                        >
+                                                                                            <IconifyIcon icon="solar:pause-broken" />
+                                                                                        </Button>
+                                                                                    </OverlayTrigger>
+                                                                                )
+                                                                            ) : (
+                                                                                uiPermissions.canUpdate && (
+                                                                                    <OverlayTrigger
+                                                                                        placement="top"
+                                                                                        overlay={<Tooltip>Activate</Tooltip>}
+                                                                                    >
+                                                                                        <Button
+                                                                                            variant="outline-success"
+                                                                                            size="sm"
+                                                                                            onClick={() => handleActivateUserRole(userRole)}
+                                                                                        >
+                                                                                            <IconifyIcon icon="solar:play-broken" />
+                                                                                        </Button>
+                                                                                    </OverlayTrigger>
+                                                                                )
+                                                                            )}
+                                                                            {uiPermissions.canDelete && (
+                                                                                <OverlayTrigger
+                                                                                    placement="top"
+                                                                                    overlay={<Tooltip>Delete Assignment</Tooltip>}
                                                                                 >
-                                                                                    <IconifyIcon icon="solar:play-broken" />
-                                                                                </Button>
-                                                                            </OverlayTrigger>
-                                                                        )}
-                                                                        <OverlayTrigger
-                                                                            placement="top"
-                                                                            overlay={<Tooltip>Delete Assignment</Tooltip>}
-                                                                        >
-                                                                            <Button
-                                                                                variant="outline-danger"
-                                                                                size="sm"
-                                                                                onClick={() => handleDeleteUserRole(userRole)}
-                                                                            >
-                                                                                <IconifyIcon icon="solar:trash-bin-trash-broken" />
-                                                                            </Button>
-                                                                        </OverlayTrigger>
-                                                                    </div>
-                                                                </td>
-                                                            </tr>
-                                                        );
-                                                    })}
-                                                </tbody>
-                                            </Table>
-                                        </div>
-                                    )}
-                                </CardBody>
-                            </Card>
-                        </Col>
-                    </Row>
-                </Tab>
-            </Tabs>
-
-            {/* Role Assignment Modal */}
-            <Modal show={showRoleAssignmentModal} onHide={() => setShowRoleAssignmentModal(false)} size="xl" centered backdrop="static">
-                <Modal.Header closeButton>
-                    <Modal.Title>
-                        <IconifyIcon icon="solar:shield-user-broken" className="me-2" />
-                        Manage Role Assignment: {selectedRole?.name}
-                    </Modal.Title>
-                </Modal.Header>
-                <Modal.Body>
-                    {selectedRole && (
-                        <>
-                            {/* Role Info */}
-                            <Row className="mb-4">
-                                <Col>
-                                    <Card>
-                                        <CardBody>
-                                            <div className="d-flex align-items-center">
-                                                <div className="avatar-lg rounded-circle d-flex align-items-center justify-content-center me-3 bg-primary text-white">
-                                                    <IconifyIcon icon="solar:shield-user-broken" className="fs-24" />
-                                                </div>
-                                                <div className="flex-grow-1">
-                                                    <h5 className="mb-1">{selectedRole.name}</h5>
-                                                    {selectedRole.description && (
-                                                        <p className="text-muted mb-2">{selectedRole.description}</p>
-                                                    )}
-                                                    <div className="d-flex gap-2">
-                                                        <Badge bg="info">{selectedRole.permissions_count || 0} permissions</Badge>
-                                                        <Badge bg="success">{assignedEmployees.length} assigned</Badge>
-                                                        <Badge bg="warning">{unassignedEmployees.length} available</Badge>
-                                                        {selectedRole.is_system_role && <Badge bg="danger">System Role</Badge>}
-                                                    </div>
-                                                </div>
+                                                                                    <Button
+                                                                                        variant="outline-danger"
+                                                                                        size="sm"
+                                                                                        onClick={() => handleDeleteUserRole(userRole)}
+                                                                                    >
+                                                                                        <IconifyIcon icon="solar:trash-bin-trash-broken" />
+                                                                                    </Button>
+                                                                                </OverlayTrigger>
+                                                                            )}
+                                                                        </div>
+                                                                    </td>
+                                                                </tr>
+                                                            );
+                                                        })}
+                                                    </tbody>
+                                                </Table>
                                             </div>
-                                        </CardBody>
-                                    </Card>
-                                </Col>
-                            </Row>
+                                        )}
+                                    </CardBody>
+                                </Card>
+                            </Col>
+                        </Row>
+                    </Tab>
+                </Tabs>
 
-                            {/* Employee Filters */}
-                            <Row className="mb-4">
-                                <Col>
-                                    <Card>
-                                        <CardHeader>
-                                            <h6 className="mb-0">
-                                                <IconifyIcon icon="solar:filter-broken" className="me-2" />
-                                                Employee Filters
-                                            </h6>
-                                        </CardHeader>
-                                        <CardBody>
-                                            <Row className="g-3">
-                                                <Col md={3}>
-                                                    <Form.Group>
-                                                        <Form.Label>Company</Form.Label>
-                                                        <Form.Select
-                                                            value={employeeFilters.company}
-                                                            onChange={(e) => setEmployeeFilters(prev => ({
-                                                                ...prev,
-                                                                company: e.target.value,
-                                                                location: '',
-                                                                department: ''
-                                                            }))}
-                                                        >
-                                                            <option value="">All Companies</option>
-                                                            {companies.map(company => (
-                                                                <option key={company.id} value={company.id}>
-                                                                    {company.name}
-                                                                </option>
-                                                            ))}
-                                                        </Form.Select>
-                                                    </Form.Group>
-                                                </Col>
-                                                <Col md={3}>
-                                                    <Form.Group>
-                                                        <Form.Label>Location</Form.Label>
-                                                        <Form.Select
-                                                            value={employeeFilters.location}
-                                                            onChange={(e) => setEmployeeFilters(prev => ({ ...prev, location: e.target.value }))}
-                                                            disabled={!employeeFilters.company}
-                                                        >
-                                                            <option value="">All Locations</option>
-                                                            {locations.filter(loc => loc.company.toString() === employeeFilters.company).map(location => (
-                                                                <option key={location.id} value={location.id}>
-                                                                    {location.name}
-                                                                </option>
-                                                            ))}
-                                                        </Form.Select>
-                                                    </Form.Group>
-                                                </Col>
-                                                <Col md={3}>
-                                                    <Form.Group>
-                                                        <Form.Label>Department</Form.Label>
-                                                        <Form.Select
-                                                            value={employeeFilters.department}
-                                                            onChange={(e) => setEmployeeFilters(prev => ({ ...prev, department: e.target.value }))}
-                                                            disabled={!employeeFilters.company}
-                                                        >
-                                                            <option value="">All Departments</option>
-                                                            {departments.filter(dept => dept.company.toString() === employeeFilters.company).map(department => (
-                                                                <option key={department.id} value={department.id}>
-                                                                    {department.name}
-                                                                </option>
-                                                            ))}
-                                                        </Form.Select>
-                                                    </Form.Group>
-                                                </Col>
-                                                <Col md={3}>
-                                                    <Form.Group>
-                                                        <Form.Label>Search Employee</Form.Label>
-                                                        <InputGroup>
-                                                            <InputGroup.Text>
-                                                                <IconifyIcon icon="solar:magnifer-broken" />
-                                                            </InputGroup.Text>
-                                                            <Form.Control
-                                                                type="text"
-                                                                placeholder="Name, ID, Email..."
-                                                                value={employeeFilters.search}
-                                                                onChange={(e) => setEmployeeFilters(prev => ({ ...prev, search: e.target.value }))}
-                                                            />
-                                                        </InputGroup>
-                                                    </Form.Group>
-                                                </Col>
-                                            </Row>
-                                        </CardBody>
-                                    </Card>
-                                </Col>
-                            </Row>
-
-                            <Row>
-                                {/* Assigned Employees */}
-                                <Col md={5}>
-                                    <Card className="h-100">
-                                        <CardHeader>
-                                            <h6 className="mb-0">
-                                                <IconifyIcon icon="solar:user-check-broken" className="me-2" />
-                                                Assigned Employees ({filteredAssignedEmployees.length})
-                                            </h6>
-                                        </CardHeader>
-                                        <CardBody>
-                                            <div
-                                                style={{ maxHeight: '350px', overflowY: 'auto', minHeight: '200px' }}
-                                                onDragOver={handleDragOver}
-                                                onDrop={(e) => handleDrop(e, 'assigned')}
-                                                className="drop-zone assigned-zone"
-                                            >
-                                                {filteredAssignedEmployees.length === 0 ? (
-                                                    <div className="text-center py-4 text-muted drop-hint">
-                                                        <IconifyIcon icon="solar:user-broken" className="fs-32 mb-2" />
-                                                        <p>No assigned employees</p>
-                                                        <small>Drag employees from the right to assign them</small>
-                                                    </div>
-                                                ) : (
-                                                    <ListGroup>
-                                                        {filteredAssignedEmployees.map(empData => (
-                                                            <ListGroup.Item
-                                                                key={empData.employee.id}
-                                                                className="d-flex align-items-center p-3 draggable-item"
-                                                                draggable
-                                                                onDragStart={(e) => handleDragStart(e, empData.employee, 'assigned')}
-                                                            >
-                                                                <div className="drag-handle me-2">
-                                                                    <IconifyIcon icon="solar:hamburger-menu-broken" className="text-muted" />
-                                                                </div>
-                                                                <div className="avatar-sm rounded-circle d-flex align-items-center justify-content-center me-2 bg-success text-white">
-                                                                    <IconifyIcon icon="solar:user-check-broken" />
-                                                                </div>
-                                                                <div className="flex-grow-1">
-                                                                    <h6 className="mb-1">{empData.employee.full_name}</h6>
-                                                                    <div className="small text-muted">
-                                                                        ID: {empData.employee.employee_id} • {empData.employee.designation_name}
-                                                                    </div>
-                                                                    <div className="small text-muted">
-                                                                        {empData.employee.department_name} • {empData.employee.company_name}
-                                                                    </div>
-                                                                </div>
-                                                                {pendingChanges.toRemove.some(emp => emp.id === empData.employee.id) && (
-                                                                    <Badge bg="warning" className="fs-11">Pending Removal</Badge>
-                                                                )}
-                                                            </ListGroup.Item>
-                                                        ))}
-                                                    </ListGroup>
-                                                )}
-                                            </div>
-                                        </CardBody>
-                                    </Card>
-                                </Col>
-
-                                <Col md={2}>
-                                    <div className="d-flex align-items-center justify-content-center h-100">
-                                        <div className="text-center">
-                                            <div className="mb-2">
-                                                <IconifyIcon icon="solar:arrow-right-broken" className="fs-24 text-primary" />
-                                            </div>
-                                            <div className="mb-2">
-                                                <IconifyIcon icon="solar:arrow-left-broken" className="fs-24 text-primary" />
-                                            </div>
-                                            <small className="text-muted">Drag to move</small>
-                                        </div>
-                                    </div>
-                                </Col>
-
-                                {/* Unassigned Employees */}
-                                <Col md={5}>
-                                    <Card className="h-100">
-                                        <CardHeader>
-                                            <h6 className="mb-0">
-                                                <IconifyIcon icon="solar:user-plus-broken" className="me-2" />
-                                                Available Employees ({filteredUnassignedEmployees.length})
-                                            </h6>
-                                        </CardHeader>
-                                        <CardBody>
-                                            <div
-                                                style={{ maxHeight: '350px', overflowY: 'auto', minHeight: '200px' }}
-                                                onDragOver={handleDragOver}
-                                                onDrop={(e) => handleDrop(e, 'unassigned')}
-                                                className="drop-zone unassigned-zone"
-                                            >
-                                                {filteredUnassignedEmployees.length === 0 ? (
-                                                    <div className="text-center py-4 text-muted drop-hint">
-                                                        <IconifyIcon icon="solar:user-broken" className="fs-32 mb-2" />
-                                                        <p>No available employees</p>
-                                                        <small>Drag employees from the left to unassign them</small>
-                                                    </div>
-                                                ) : (
-                                                    <ListGroup>
-                                                        {filteredUnassignedEmployees.map(empData => (
-                                                            <ListGroup.Item
-                                                                key={empData.employee.id}
-                                                                className="d-flex align-items-center p-3 draggable-item"
-                                                                draggable
-                                                                onDragStart={(e) => handleDragStart(e, empData.employee, 'unassigned')}
-                                                            >
-                                                                <div className="drag-handle me-2">
-                                                                    <IconifyIcon icon="solar:hamburger-menu-broken" className="text-muted" />
-                                                                </div>
-                                                                <div className="avatar-sm rounded-circle d-flex align-items-center justify-content-center me-2 bg-light text-primary">
-                                                                    <IconifyIcon icon="solar:user-broken" />
-                                                                </div>
-                                                                <div className="flex-grow-1">
-                                                                    <h6 className="mb-1">{empData.employee.full_name}</h6>
-                                                                    <div className="small text-muted">
-                                                                        ID: {empData.employee.employee_id} • {empData.employee.designation_name}
-                                                                    </div>
-                                                                    <div className="small text-muted">
-                                                                        {empData.employee.department_name} • {empData.employee.company_name}
-                                                                    </div>
-                                                                </div>
-                                                                {pendingChanges.toAssign.some(emp => emp.id === empData.employee.id) && (
-                                                                    <Badge bg="success" className="fs-11">Pending Assignment</Badge>
-                                                                )}
-                                                            </ListGroup.Item>
-                                                        ))}
-                                                    </ListGroup>
-                                                )}
-                                            </div>
-                                        </CardBody>
-                                    </Card>
-                                </Col>
-                            </Row>
-                        </>
-                    )}
-                </Modal.Body>
-                <Modal.Footer>
-                    <div className="d-flex justify-content-between align-items-center w-100">
-                        <div>
-                            {hasChanges && (
-                                <div className="d-flex align-items-center gap-2">
-                                    <Badge bg="warning" className="fs-11">
-                                        {pendingChanges.toAssign.length} to assign, {pendingChanges.toRemove.length} to remove
-                                    </Badge>
-                                </div>
-                            )}
-                        </div>
-                        <div className="d-flex gap-2">
-                            {hasChanges && (
-                                <Button variant="outline-secondary" onClick={resetChanges}>
-                                    Reset Changes
-                                </Button>
-                            )}
-                            <Button variant="secondary" onClick={() => setShowRoleAssignmentModal(false)}>
-                                Close
-                            </Button>
-                            {hasChanges && (
-                                <Button
-                                    variant="primary"
-                                    onClick={saveChanges}
-                                    disabled={loadingStates.saving}
-                                >
-                                    {loadingStates.saving ? (
-                                        <>
-                                            <Spinner animation="border" size="sm" className="me-2" />
-                                            Saving...
-                                        </>
-                                    ) : (
-                                        <>
-                                            <IconifyIcon icon="solar:diskette-broken" className="me-1" />
-                                            Save Changes
-                                        </>
-                                    )}
-                                </Button>
-                            )}
-                        </div>
-                    </div>
-                </Modal.Footer>
-            </Modal>
-
-            {/* User Role History Modal */}
-            <Modal show={showUserRoleHistory} onHide={() => setShowUserRoleHistory(false)} size="lg" centered>
-                <Modal.Header closeButton>
-                    <Modal.Title>
-                        <IconifyIcon icon="solar:history-broken" className="me-2" />
-                        Role Assignment History - {selectedUserRole?.username}
-                    </Modal.Title>
-                </Modal.Header>
-                <Modal.Body>
-                    {userRoleHistory.length === 0 ? (
-                        <div className="text-center py-4">
-                            <IconifyIcon icon="solar:history-broken" className="fs-48 text-muted mb-3" />
-                            <h5 className="text-muted">No History Found</h5>
-                            <p className="text-muted">No role assignment history available for this user.</p>
-                        </div>
-                    ) : (
-                        <div>
-                            <div className="mb-3">
-                                <Badge bg="info" className="me-2">
-                                    {userRoleHistory.length} Assignment(s)
-                                </Badge>
-                            </div>
-                            <div style={{ maxHeight: '400px', overflowY: 'auto' }}>
-                                {userRoleHistory.map((assignment, index) => {
-                                    const statusInfo = getUserRoleStatusInfo(assignment);
-                                    return (
-                                        <Card key={index} className="mb-3">
+                {/* Role Assignment Modal */}
+                <Modal show={showRoleAssignmentModal} onHide={() => setShowRoleAssignmentModal(false)} size="xl" centered backdrop="static">
+                    <Modal.Header closeButton>
+                        <Modal.Title>
+                            <IconifyIcon icon="solar:shield-user-broken" className="me-2" />
+                            Manage Role Assignment: {selectedRole?.name}
+                        </Modal.Title>
+                    </Modal.Header>
+                    <Modal.Body>
+                        {selectedRole && (
+                            <>
+                                {/* Role Info */}
+                                <Row className="mb-4">
+                                    <Col>
+                                        <Card>
                                             <CardBody>
-                                                <div className="d-flex justify-content-between align-items-start mb-2">
-                                                    <div>
-                                                        <h6 className="mb-1">Assignment #{assignment.id}</h6>
+                                                <div className="d-flex align-items-center">
+                                                    <div className="avatar-lg rounded-circle d-flex align-items-center justify-content-center me-3 bg-primary text-white">
+                                                        <IconifyIcon icon="solar:shield-user-broken" className="fs-24" />
+                                                    </div>
+                                                    <div className="flex-grow-1">
+                                                        <h5 className="mb-1">{selectedRole.name}</h5>
+                                                        {selectedRole.description && (
+                                                            <p className="text-muted mb-2">{selectedRole.description}</p>
+                                                        )}
                                                         <div className="d-flex gap-2">
-                                                            <Badge bg={statusInfo.variant} className="d-flex align-items-center gap-1">
-                                                                <IconifyIcon icon={statusInfo.icon} className="fs-12" />
-                                                                {statusInfo.text}
-                                                            </Badge>
-                                                            {assignment.is_currently_active && assignment.is_active && (
-                                                                <Badge bg="primary">Current</Badge>
-                                                            )}
-                                                        </div>
-                                                    </div>
-                                                    <small className="text-muted">
-                                                        Created: {new Date(assignment.created_at).toLocaleDateString()}
-                                                    </small>
-                                                </div>
-
-                                                <div className="mb-2">
-                                                    <strong>Role:</strong>
-                                                    <div className="d-flex flex-wrap gap-1 mt-1">
-                                                        {assignment.roles_names?.map((roleName, idx) => (
-                                                            <Badge key={idx} bg="primary" className="fs-11">
-                                                                {roleName}
-                                                            </Badge>
-                                                        ))}
-                                                    </div>
-                                                </div>
-
-                                                <div className="row">
-                                                    <div className="col-6">
-                                                        <small className="text-muted">Effective From:</small>
-                                                        <div>{new Date(assignment.effective_from).toLocaleString()}</div>
-                                                    </div>
-                                                    <div className="col-6">
-                                                        <small className="text-muted">Effective To:</small>
-                                                        <div>
-                                                            {assignment.effective_to
-                                                                ? new Date(assignment.effective_to).toLocaleString()
-                                                                : 'Permanent'
-                                                            }
+                                                            <Badge bg="info">{selectedRole.permissions_count || 0} permissions</Badge>
+                                                            <Badge bg="success">{assignedEmployees.length} assigned</Badge>
+                                                            <Badge bg="warning">{unassignedEmployees.length} available</Badge>
+                                                            {selectedRole.is_system_role && <Badge bg="danger">System Role</Badge>}
                                                         </div>
                                                     </div>
                                                 </div>
-
-                                                {assignment.assigned_by_username && (
-                                                    <div className="mt-2 pt-2 border-top">
-                                                        <small className="text-muted">
-                                                            Assigned by: {assignment.assigned_by_username}
-                                                        </small>
-                                                    </div>
-                                                )}
                                             </CardBody>
                                         </Card>
-                                    );
-                                })}
+                                    </Col>
+                                </Row>
+
+                                {/* Employee Filters */}
+                                <Row className="mb-4">
+                                    <Col>
+                                        <Card>
+                                            <CardHeader>
+                                                <h6 className="mb-0">
+                                                    <IconifyIcon icon="solar:filter-broken" className="me-2" />
+                                                    Employee Filters
+                                                </h6>
+                                            </CardHeader>
+                                            <CardBody>
+                                                <Row className="g-3">
+                                                    <Col md={3}>
+                                                        <Form.Group>
+                                                            <Form.Label>Company</Form.Label>
+                                                            <Form.Select
+                                                                value={employeeFilters.company}
+                                                                onChange={(e) => setEmployeeFilters(prev => ({
+                                                                    ...prev,
+                                                                    company: e.target.value,
+                                                                    location: '',
+                                                                    department: ''
+                                                                }))}
+                                                            >
+                                                                <option value="">All Companies</option>
+                                                                {companies.map(company => (
+                                                                    <option key={company.id} value={company.id}>
+                                                                        {company.name}
+                                                                    </option>
+                                                                ))}
+                                                            </Form.Select>
+                                                        </Form.Group>
+                                                    </Col>
+                                                    <Col md={3}>
+                                                        <Form.Group>
+                                                            <Form.Label>Location</Form.Label>
+                                                            <Form.Select
+                                                                value={employeeFilters.location}
+                                                                onChange={(e) => setEmployeeFilters(prev => ({ ...prev, location: e.target.value }))}
+                                                                disabled={!employeeFilters.company}
+                                                            >
+                                                                <option value="">All Locations</option>
+                                                                {locations.filter(loc => loc.company.toString() === employeeFilters.company).map(location => (
+                                                                    <option key={location.id} value={location.id}>
+                                                                        {location.name}
+                                                                    </option>
+                                                                ))}
+                                                            </Form.Select>
+                                                        </Form.Group>
+                                                    </Col>
+                                                    <Col md={3}>
+                                                        <Form.Group>
+                                                            <Form.Label>Department</Form.Label>
+                                                            <Form.Select
+                                                                value={employeeFilters.department}
+                                                                onChange={(e) => setEmployeeFilters(prev => ({ ...prev, department: e.target.value }))}
+                                                                disabled={!employeeFilters.company}
+                                                            >
+                                                                <option value="">All Departments</option>
+                                                                {departments.filter(dept => dept.company.toString() === employeeFilters.company).map(department => (
+                                                                    <option key={department.id} value={department.id}>
+                                                                        {department.name}
+                                                                    </option>
+                                                                ))}
+                                                            </Form.Select>
+                                                        </Form.Group>
+                                                    </Col>
+                                                    <Col md={3}>
+                                                        <Form.Group>
+                                                            <Form.Label>Search Employee</Form.Label>
+                                                            <InputGroup>
+                                                                <InputGroup.Text>
+                                                                    <IconifyIcon icon="solar:magnifer-broken" />
+                                                                </InputGroup.Text>
+                                                                <Form.Control
+                                                                    type="text"
+                                                                    placeholder="Name, ID, Email..."
+                                                                    value={employeeFilters.search}
+                                                                    onChange={(e) => setEmployeeFilters(prev => ({ ...prev, search: e.target.value }))}
+                                                                />
+                                                            </InputGroup>
+                                                        </Form.Group>
+                                                    </Col>
+                                                </Row>
+                                            </CardBody>
+                                        </Card>
+                                    </Col>
+                                </Row>
+
+                                <Row>
+                                    {/* Assigned Employees */}
+                                    <Col md={5}>
+                                        <Card className="h-100">
+                                            <CardHeader>
+                                                <h6 className="mb-0">
+                                                    <IconifyIcon icon="solar:user-check-broken" className="me-2" />
+                                                    Assigned Employees ({filteredAssignedEmployees.length})
+                                                </h6>
+                                            </CardHeader>
+                                            <CardBody>
+                                                <div
+                                                    style={{ maxHeight: '350px', overflowY: 'auto', minHeight: '200px' }}
+                                                    onDragOver={handleDragOver}
+                                                    onDrop={(e) => handleDrop(e, 'assigned')}
+                                                    className="drop-zone assigned-zone"
+                                                >
+                                                    {filteredAssignedEmployees.length === 0 ? (
+                                                        <div className="text-center py-4 text-muted drop-hint">
+                                                            <IconifyIcon icon="solar:user-broken" className="fs-32 mb-2" />
+                                                            <p>No assigned employees</p>
+                                                            <small>Drag employees from the right to assign them</small>
+                                                        </div>
+                                                    ) : (
+                                                        <ListGroup>
+                                                            {filteredAssignedEmployees.map(empData => (
+                                                                <ListGroup.Item
+                                                                    key={empData.employee.id}
+                                                                    className="d-flex align-items-center p-3 draggable-item"
+                                                                    draggable
+                                                                    onDragStart={(e) => handleDragStart(e, empData.employee, 'assigned')}
+                                                                >
+                                                                    <div className="drag-handle me-2">
+                                                                        <IconifyIcon icon="solar:hamburger-menu-broken" className="text-muted" />
+                                                                    </div>
+                                                                    <div className="avatar-sm rounded-circle d-flex align-items-center justify-content-center me-2 bg-success text-white">
+                                                                        <IconifyIcon icon="solar:user-check-broken" />
+                                                                    </div>
+                                                                    <div className="flex-grow-1">
+                                                                        <h6 className="mb-1">{empData.employee.full_name}</h6>
+                                                                        <div className="small text-muted">
+                                                                            ID: {empData.employee.employee_id} • {empData.employee.designation_name}
+                                                                        </div>
+                                                                        <div className="small text-muted">
+                                                                            {empData.employee.department_name} • {empData.employee.company_name}
+                                                                        </div>
+                                                                    </div>
+                                                                    {pendingChanges.toRemove.some(emp => emp.id === empData.employee.id) && (
+                                                                        <Badge bg="warning" className="fs-11">Pending Removal</Badge>
+                                                                    )}
+                                                                </ListGroup.Item>
+                                                            ))}
+                                                        </ListGroup>
+                                                    )}
+                                                </div>
+                                            </CardBody>
+                                        </Card>
+                                    </Col>
+
+                                    <Col md={2}>
+                                        <div className="d-flex align-items-center justify-content-center h-100">
+                                            <div className="text-center">
+                                                <div className="mb-2">
+                                                    <IconifyIcon icon="solar:arrow-right-broken" className="fs-24 text-primary" />
+                                                </div>
+                                                <div className="mb-2">
+                                                    <IconifyIcon icon="solar:arrow-left-broken" className="fs-24 text-primary" />
+                                                </div>
+                                                <small className="text-muted">Drag to move</small>
+                                            </div>
+                                        </div>
+                                    </Col>
+
+                                    {/* Unassigned Employees */}
+                                    <Col md={5}>
+                                        <Card className="h-100">
+                                            <CardHeader>
+                                                <h6 className="mb-0">
+                                                    <IconifyIcon icon="solar:user-plus-broken" className="me-2" />
+                                                    Available Employees ({filteredUnassignedEmployees.length})
+                                                </h6>
+                                            </CardHeader>
+                                            <CardBody>
+                                                <div
+                                                    style={{ maxHeight: '350px', overflowY: 'auto', minHeight: '200px' }}
+                                                    onDragOver={handleDragOver}
+                                                    onDrop={(e) => handleDrop(e, 'unassigned')}
+                                                    className="drop-zone unassigned-zone"
+                                                >
+                                                    {filteredUnassignedEmployees.length === 0 ? (
+                                                        <div className="text-center py-4 text-muted drop-hint">
+                                                            <IconifyIcon icon="solar:user-broken" className="fs-32 mb-2" />
+                                                            <p>No available employees</p>
+                                                            <small>Drag employees from the left to unassign them</small>
+                                                        </div>
+                                                    ) : (
+                                                        <ListGroup>
+                                                            {filteredUnassignedEmployees.map(empData => (
+                                                                <ListGroup.Item
+                                                                    key={empData.employee.id}
+                                                                    className="d-flex align-items-center p-3 draggable-item"
+                                                                    draggable
+                                                                    onDragStart={(e) => handleDragStart(e, empData.employee, 'unassigned')}
+                                                                >
+                                                                    <div className="drag-handle me-2">
+                                                                        <IconifyIcon icon="solar:hamburger-menu-broken" className="text-muted" />
+                                                                    </div>
+                                                                    <div className="avatar-sm rounded-circle d-flex align-items-center justify-content-center me-2 bg-light text-primary">
+                                                                        <IconifyIcon icon="solar:user-broken" />
+                                                                    </div>
+                                                                    <div className="flex-grow-1">
+                                                                        <h6 className="mb-1">{empData.employee.full_name}</h6>
+                                                                        <div className="small text-muted">
+                                                                            ID: {empData.employee.employee_id} • {empData.employee.designation_name}
+                                                                        </div>
+                                                                        <div className="small text-muted">
+                                                                            {empData.employee.department_name} • {empData.employee.company_name}
+                                                                        </div>
+                                                                    </div>
+                                                                    {pendingChanges.toAssign.some(emp => emp.id === empData.employee.id) && (
+                                                                        <Badge bg="success" className="fs-11">Pending Assignment</Badge>
+                                                                    )}
+                                                                </ListGroup.Item>
+                                                            ))}
+                                                        </ListGroup>
+                                                    )}
+                                                </div>
+                                            </CardBody>
+                                        </Card>
+                                    </Col>
+                                </Row>
+                            </>
+                        )}
+                    </Modal.Body>
+                    <Modal.Footer>
+                        <div className="d-flex justify-content-between align-items-center w-100">
+                            <div>
+                                {hasChanges && (
+                                    <div className="d-flex align-items-center gap-2">
+                                        <Badge bg="warning" className="fs-11">
+                                            {pendingChanges.toAssign.length} to assign, {pendingChanges.toRemove.length} to remove
+                                        </Badge>
+                                    </div>
+                                )}
+                            </div>
+                            <div className="d-flex gap-2">
+                                {hasChanges && (
+                                    <Button variant="outline-secondary" onClick={resetChanges}>
+                                        Reset Changes
+                                    </Button>
+                                )}
+                                <Button variant="secondary" onClick={() => setShowRoleAssignmentModal(false)}>
+                                    Close
+                                </Button>
+                                {hasChanges && uiPermissions.canManage && (
+                                    <Button
+                                        variant="primary"
+                                        onClick={saveChanges}
+                                        disabled={loadingStates.saving}
+                                    >
+                                        {loadingStates.saving ? (
+                                            <>
+                                                <Spinner animation="border" size="sm" className="me-2" />
+                                                Saving...
+                                            </>
+                                        ) : (
+                                            <>
+                                                <IconifyIcon icon="solar:diskette-broken" className="me-1" />
+                                                Save Changes
+                                            </>
+                                        )}
+                                    </Button>
+                                )}
                             </div>
                         </div>
-                    )}
-                </Modal.Body>
-                <Modal.Footer>
-                    <Button variant="secondary" onClick={() => setShowUserRoleHistory(false)}>
-                        Close
-                    </Button>
-                </Modal.Footer>
-            </Modal>
+                    </Modal.Footer>
+                </Modal>
 
-            {/* Activate User Role Modal */}
-            <Modal show={showActivateModal} onHide={() => setShowActivateModal(false)} centered>
-                <Modal.Header closeButton>
-                    <Modal.Title>
-                        <IconifyIcon icon="solar:play-broken" className="me-2" />
-                        Activate User Role
-                    </Modal.Title>
-                </Modal.Header>
-                <Modal.Body>
-                    <div className="text-center mb-4">
-                        <IconifyIcon icon="solar:check-circle-broken" className="fs-48 text-success mb-3" />
-                        <h5>Activate User Role Assignment</h5>
-                        <p className="text-muted">
-                            Are you sure you want to activate this user role assignment?
-                        </p>
-                    </div>
-
-                    {selectedUserRole && (
-                        <div className="bg-light rounded p-3">
-                            <h6>Assignment Details:</h6>
-                            <ul className="list-unstyled mb-0">
-                                <li><strong>User:</strong> {selectedUserRole.username}</li>
-                                <li><strong>Email:</strong> {selectedUserRole.user_email || 'No email'}</li>
-                                <li><strong>Role:</strong> {selectedUserRole.roles_names?.join(', ')}</li>
-                                <li><strong>Assigned By:</strong> {selectedUserRole.assigned_by_username || 'System'}</li>
-                            </ul>
-                        </div>
-                    )}
-                </Modal.Body>
-                <Modal.Footer>
-                    <Button variant="secondary" onClick={() => setShowActivateModal(false)}>
-                        Cancel
-                    </Button>
-                    <Button
-                        variant="success"
-                        onClick={activateUserRole}
-                        disabled={loadingStates.activating}
-                    >
-                        {loadingStates.activating ? (
-                            <>
-                                <Spinner animation="border" size="sm" className="me-2" />
-                                Activating...
-                            </>
+                {/* User Role History Modal */}
+                <Modal show={showUserRoleHistory} onHide={() => setShowUserRoleHistory(false)} size="lg" centered>
+                    <Modal.Header closeButton>
+                        <Modal.Title>
+                            <IconifyIcon icon="solar:history-broken" className="me-2" />
+                            Role Assignment History - {selectedUserRole?.username}
+                        </Modal.Title>
+                    </Modal.Header>
+                    <Modal.Body>
+                        {userRoleHistory.length === 0 ? (
+                            <div className="text-center py-4">
+                                <IconifyIcon icon="solar:history-broken" className="fs-48 text-muted mb-3" />
+                                <h5 className="text-muted">No History Found</h5>
+                                <p className="text-muted">No role assignment history available for this user.</p>
+                            </div>
                         ) : (
-                            <>
-                                <IconifyIcon icon="solar:play-broken" className="me-1" />
-                                Activate
-                            </>
+                            <div>
+                                <div className="mb-3">
+                                    <Badge bg="info" className="me-2">
+                                        {userRoleHistory.length} Assignment(s)
+                                    </Badge>
+                                </div>
+                                <div style={{ maxHeight: '400px', overflowY: 'auto' }}>
+                                    {userRoleHistory.map((assignment, index) => {
+                                        const statusInfo = getUserRoleStatusInfo(assignment);
+                                        return (
+                                            <Card key={index} className="mb-3">
+                                                <CardBody>
+                                                    <div className="d-flex justify-content-between align-items-start mb-2">
+                                                        <div>
+                                                            <h6 className="mb-1">Assignment #{assignment.id}</h6>
+                                                            <div className="d-flex gap-2">
+                                                                <Badge bg={statusInfo.variant} className="d-flex align-items-center gap-1">
+                                                                    <IconifyIcon icon={statusInfo.icon} className="fs-12" />
+                                                                    {statusInfo.text}
+                                                                </Badge>
+                                                                {assignment.is_currently_active && assignment.is_active && (
+                                                                    <Badge bg="primary">Current</Badge>
+                                                                )}
+                                                            </div>
+                                                        </div>
+                                                        <small className="text-muted">
+                                                            Created: {new Date(assignment.created_at).toLocaleDateString()}
+                                                        </small>
+                                                    </div>
+
+                                                    <div className="mb-2">
+                                                        <strong>Role:</strong>
+                                                        <div className="d-flex flex-wrap gap-1 mt-1">
+                                                            {assignment.roles_names?.map((roleName, idx) => (
+                                                                <Badge key={idx} bg="primary" className="fs-11">
+                                                                    {roleName}
+                                                                </Badge>
+                                                            ))}
+                                                        </div>
+                                                    </div>
+
+                                                    <div className="row">
+                                                        <div className="col-6">
+                                                            <small className="text-muted">Effective From:</small>
+                                                            <div>{new Date(assignment.effective_from).toLocaleString()}</div>
+                                                        </div>
+                                                        <div className="col-6">
+                                                            <small className="text-muted">Effective To:</small>
+                                                            <div>
+                                                                {assignment.effective_to
+                                                                    ? new Date(assignment.effective_to).toLocaleString()
+                                                                    : 'Permanent'
+                                                                }
+                                                            </div>
+                                                        </div>
+                                                    </div>
+
+                                                    {assignment.assigned_by_username && (
+                                                        <div className="mt-2 pt-2 border-top">
+                                                            <small className="text-muted">
+                                                                Assigned by: {assignment.assigned_by_username}
+                                                            </small>
+                                                        </div>
+                                                    )}
+                                                </CardBody>
+                                            </Card>
+                                        );
+                                    })}
+                                </div>
+                            </div>
                         )}
-                    </Button>
-                </Modal.Footer>
-            </Modal>
+                    </Modal.Body>
+                    <Modal.Footer>
+                        <Button variant="secondary" onClick={() => setShowUserRoleHistory(false)}>
+                            Close
+                        </Button>
+                    </Modal.Footer>
+                </Modal>
 
-            {/* Deactivate User Role Modal */}
-            <Modal show={showDeactivateModal} onHide={() => setShowDeactivateModal(false)} centered>
-                <Modal.Header closeButton>
-                    <Modal.Title>
-                        <IconifyIcon icon="solar:pause-broken" className="me-2" />
-                        Deactivate User Role
-                    </Modal.Title>
-                </Modal.Header>
-                <Modal.Body>
-                    <div className="text-center mb-4">
-                        <IconifyIcon icon="solar:danger-triangle-broken" className="fs-48 text-warning mb-3" />
-                        <h5>Deactivate User Role Assignment</h5>
-                        <p className="text-muted">
-                            Are you sure you want to deactivate this user role assignment?
-                        </p>
-                    </div>
-
-                    {selectedUserRole && (
-                        <div className="bg-light rounded p-3">
-                            <h6>Assignment Details:</h6>
-                            <ul className="list-unstyled mb-0">
-                                <li><strong>User:</strong> {selectedUserRole.username}</li>
-                                <li><strong>Email:</strong> {selectedUserRole.user_email || 'No email'}</li>
-                                <li><strong>Role:</strong> {selectedUserRole.roles_names?.join(', ')}</li>
-                                <li><strong>Assigned By:</strong> {selectedUserRole.assigned_by_username || 'System'}</li>
-                            </ul>
+                {/* Activate User Role Modal */}
+                <Modal show={showActivateModal} onHide={() => setShowActivateModal(false)} centered>
+                    <Modal.Header closeButton>
+                        <Modal.Title>
+                            <IconifyIcon icon="solar:play-broken" className="me-2" />
+                            Activate User Role
+                        </Modal.Title>
+                    </Modal.Header>
+                    <Modal.Body>
+                        <div className="text-center mb-4">
+                            <IconifyIcon icon="solar:check-circle-broken" className="fs-48 text-success mb-3" />
+                            <h5>Activate User Role Assignment</h5>
+                            <p className="text-muted">
+                                Are you sure you want to activate this user role assignment?
+                            </p>
                         </div>
-                    )}
-                </Modal.Body>
-                <Modal.Footer>
-                    <Button variant="secondary" onClick={() => setShowDeactivateModal(false)}>
-                        Cancel
-                    </Button>
-                    <Button
-                        variant="warning"
-                        onClick={deactivateUserRole}
-                        disabled={loadingStates.deactivating}
-                    >
-                        {loadingStates.deactivating ? (
-                            <>
-                                <Spinner animation="border" size="sm" className="me-2" />
-                                Deactivating...
-                            </>
-                        ) : (
-                            <>
-                                <IconifyIcon icon="solar:pause-broken" className="me-1" />
-                                Deactivate
-                            </>
+
+                        {selectedUserRole && (
+                            <div className="bg-light rounded p-3">
+                                <h6>Assignment Details:</h6>
+                                <ul className="list-unstyled mb-0">
+                                    <li><strong>User:</strong> {selectedUserRole.username}</li>
+                                    <li><strong>Email:</strong> {selectedUserRole.user_email || 'No email'}</li>
+                                    <li><strong>Role:</strong> {selectedUserRole.roles_names?.join(', ')}</li>
+                                    <li><strong>Assigned By:</strong> {selectedUserRole.assigned_by_username || 'System'}</li>
+                                </ul>
+                            </div>
                         )}
-                    </Button>
-                </Modal.Footer>
-            </Modal>
+                    </Modal.Body>
+                    <Modal.Footer>
+                        <Button variant="secondary" onClick={() => setShowActivateModal(false)}>
+                            Cancel
+                        </Button>
+                        <Button
+                            variant="success"
+                            onClick={activateUserRole}
+                            disabled={loadingStates.activating}
+                        >
+                            {loadingStates.activating ? (
+                                <>
+                                    <Spinner animation="border" size="sm" className="me-2" />
+                                    Activating...
+                                </>
+                            ) : (
+                                <>
+                                    <IconifyIcon icon="solar:play-broken" className="me-1" />
+                                    Activate
+                                </>
+                            )}
+                        </Button>
+                    </Modal.Footer>
+                </Modal>
 
-            {/* Delete User Role Modal */}
-            <Modal show={showDeleteModal} onHide={() => setShowDeleteModal(false)} centered>
-                <Modal.Header closeButton>
-                    <Modal.Title>
-                        <IconifyIcon icon="solar:trash-bin-trash-broken" className="me-2" />
-                        Delete User Role Assignment
-                    </Modal.Title>
-                </Modal.Header>
-                <Modal.Body>
-                    <div className="text-center mb-4">
-                        <IconifyIcon icon="solar:danger-triangle-broken" className="fs-48 text-danger mb-3" />
-                        <h5>Delete User Role Assignment</h5>
-                        <p className="text-muted">
-                            Are you sure you want to permanently delete this user role assignment? This action cannot be undone.
-                        </p>
-                    </div>
-
-                    {selectedUserRole && (
-                        <div className="bg-light rounded p-3">
-                            <h6>Assignment Details:</h6>
-                            <ul className="list-unstyled mb-0">
-                                <li><strong>User:</strong> {selectedUserRole.username}</li>
-                                <li><strong>Email:</strong> {selectedUserRole.user_email || 'No email'}</li>
-                                <li><strong>Role:</strong> {selectedUserRole.roles_names?.join(', ')}</li>
-                                <li><strong>Assigned By:</strong> {selectedUserRole.assigned_by_username || 'System'}</li>
-                            </ul>
+                {/* Deactivate User Role Modal */}
+                <Modal show={showDeactivateModal} onHide={() => setShowDeactivateModal(false)} centered>
+                    <Modal.Header closeButton>
+                        <Modal.Title>
+                            <IconifyIcon icon="solar:pause-broken" className="me-2" />
+                            Deactivate User Role
+                        </Modal.Title>
+                    </Modal.Header>
+                    <Modal.Body>
+                        <div className="text-center mb-4">
+                            <IconifyIcon icon="solar:danger-triangle-broken" className="fs-48 text-warning mb-3" />
+                            <h5>Deactivate User Role Assignment</h5>
+                            <p className="text-muted">
+                                Are you sure you want to deactivate this user role assignment?
+                            </p>
                         </div>
-                    )}
-                </Modal.Body>
-                <Modal.Footer>
-                    <Button variant="secondary" onClick={() => setShowDeleteModal(false)}>
-                        Cancel
-                    </Button>
-                    <Button
-                        variant="danger"
-                        onClick={deleteUserRole}
-                        disabled={loadingStates.deleting}
-                    >
-                        {loadingStates.deleting ? (
-                            <>
-                                <Spinner animation="border" size="sm" className="me-2" />
-                                Deleting...
-                            </>
-                        ) : (
-                            <>
-                                <IconifyIcon icon="solar:trash-bin-trash-broken" className="me-1" />
-                                Delete Permanently
-                            </>
-                        )}
-                    </Button>
-                </Modal.Footer>
-            </Modal>
 
-            <style jsx>{`
+                        {selectedUserRole && (
+                            <div className="bg-light rounded p-3">
+                                <h6>Assignment Details:</h6>
+                                <ul className="list-unstyled mb-0">
+                                    <li><strong>User:</strong> {selectedUserRole.username}</li>
+                                    <li><strong>Email:</strong> {selectedUserRole.user_email || 'No email'}</li>
+                                    <li><strong>Role:</strong> {selectedUserRole.roles_names?.join(', ')}</li>
+                                    <li><strong>Assigned By:</strong> {selectedUserRole.assigned_by_username || 'System'}</li>
+                                </ul>
+                            </div>
+                        )}
+                    </Modal.Body>
+                    <Modal.Footer>
+                        <Button variant="secondary" onClick={() => setShowDeactivateModal(false)}>
+                            Cancel
+                        </Button>
+                        <Button
+                            variant="warning"
+                            onClick={deactivateUserRole}
+                            disabled={loadingStates.deactivating}
+                        >
+                            {loadingStates.deactivating ? (
+                                <>
+                                    <Spinner animation="border" size="sm" className="me-2" />
+                                    Deactivating...
+                                </>
+                            ) : (
+                                <>
+                                    <IconifyIcon icon="solar:pause-broken" className="me-1" />
+                                    Deactivate
+                                </>
+                            )}
+                        </Button>
+                    </Modal.Footer>
+                </Modal>
+
+                {/* Delete User Role Modal */}
+                <Modal show={showDeleteModal} onHide={() => setShowDeleteModal(false)} centered>
+                    <Modal.Header closeButton>
+                        <Modal.Title>
+                            <IconifyIcon icon="solar:trash-bin-trash-broken" className="me-2" />
+                            Delete User Role Assignment
+                        </Modal.Title>
+                    </Modal.Header>
+                    <Modal.Body>
+                        <div className="text-center mb-4">
+                            <IconifyIcon icon="solar:danger-triangle-broken" className="fs-48 text-danger mb-3" />
+                            <h5>Delete User Role Assignment</h5>
+                            <p className="text-muted">
+                                Are you sure you want to permanently delete this user role assignment? This action cannot be undone.
+                            </p>
+                        </div>
+
+                        {selectedUserRole && (
+                            <div className="bg-light rounded p-3">
+                                <h6>Assignment Details:</h6>
+                                <ul className="list-unstyled mb-0">
+                                    <li><strong>User:</strong> {selectedUserRole.username}</li>
+                                    <li><strong>Email:</strong> {selectedUserRole.user_email || 'No email'}</li>
+                                    <li><strong>Role:</strong> {selectedUserRole.roles_names?.join(', ')}</li>
+                                    <li><strong>Assigned By:</strong> {selectedUserRole.assigned_by_username || 'System'}</li>
+                                </ul>
+                            </div>
+                        )}
+                    </Modal.Body>
+                    <Modal.Footer>
+                        <Button variant="secondary" onClick={() => setShowDeleteModal(false)}>
+                            Cancel
+                        </Button>
+                        <Button
+                            variant="danger"
+                            onClick={deleteUserRole}
+                            disabled={loadingStates.deleting}
+                        >
+                            {loadingStates.deleting ? (
+                                <>
+                                    <Spinner animation="border" size="sm" className="me-2" />
+                                    Deleting...
+                                </>
+                            ) : (
+                                <>
+                                    <IconifyIcon icon="solar:trash-bin-trash-broken" className="me-1" />
+                                    Delete Permanently
+                                </>
+                            )}
+                        </Button>
+                    </Modal.Footer>
+                </Modal>
+
+                <style jsx>{`
                 .cursor-pointer {
                     cursor: pointer;
                 }
@@ -2072,7 +2177,8 @@ const UserRoleAssignmentPage = () => {
                     font-size: 3rem;
                 }
             `}</style>
-        </>
+            </>
+        </PageAccessGuard>
     );
 };
 
