@@ -197,7 +197,7 @@ const EmployeeResignationPage = () => {
 
     const validateForm = () => {
         const errors = {};
-        
+
         if (!formData.employee) {
             errors.employee = 'Employee information is required';
         }
@@ -210,7 +210,7 @@ const EmployeeResignationPage = () => {
         if (formData.notice_period_type === 'payment_in_lieu' && !formData.payment_in_lieu_amount) {
             errors.payment_in_lieu_amount = 'Payment amount is required for payment in lieu notice type';
         }
-        
+
         setFormErrors(errors);
         return Object.keys(errors).length === 0;
     };
@@ -218,13 +218,13 @@ const EmployeeResignationPage = () => {
     const handleInputChange = (e) => {
         const { name, value, type } = e.target;
         let processedValue = value;
-        
+
         if (type === 'number' && value === '') {
             processedValue = '';
         } else if (type === 'number') {
             processedValue = parseFloat(value) || 0;
         }
-        
+
         setFormData(prev => ({
             ...prev,
             [name]: processedValue
@@ -241,14 +241,14 @@ const EmployeeResignationPage = () => {
 
     const prepareFormData = (data) => {
         const prepared = { ...data };
-        
+
         // Convert empty strings to null for optional fields
         if (prepared.actual_notice_period_days === '') prepared.actual_notice_period_days = null;
         if (prepared.payment_in_lieu_amount === '') prepared.payment_in_lieu_amount = null;
         if (prepared.reason_details === '') prepared.reason_details = null;
         if (prepared.employee_comments === '') prepared.employee_comments = null;
         if (prepared.notice_period_start_date === '') prepared.notice_period_start_date = null;
-        
+
         return prepared;
     };
 
@@ -259,7 +259,7 @@ const EmployeeResignationPage = () => {
         setSubmitLoading(true);
         try {
             const preparedData = prepareFormData(formData);
-            
+
             const response = await fetch(`${API_BASE_URL}/api/employee/employee-resignations/create/`, {
                 method: 'POST',
                 headers: {
@@ -383,7 +383,7 @@ const EmployeeResignationPage = () => {
 
     // Check if user can create new resignation (only one active request allowed)
     const canCreateResignation = () => {
-        return !resignations.some(r => 
+        return !resignations.some(r =>
             ['initiated', 'pending_approval'].includes(r.status)
         );
     };
@@ -452,18 +452,15 @@ const EmployeeResignationPage = () => {
                                     My Resignation Requests
                                 </CardTitle>
                                 <div className="d-flex gap-2 align-items-center">
-                                    <Button 
-                                        variant="primary" 
-                                        size="sm" 
+                                    <Button
+                                        variant="primary"
+                                        size="sm"
                                         onClick={handleCreateClick}
                                         disabled={!canCreateResignation()}
                                     >
                                         <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
                                         Create Resignation
                                     </Button>
-                                    <Badge bg="info" className="fs-12">
-                                        Total: {resignations.length}
-                                    </Badge>
                                 </div>
                             </div>
 
@@ -510,8 +507,8 @@ const EmployeeResignationPage = () => {
                                     <IconifyIcon icon="solar:document-text-broken" className="fs-48 text-muted mb-3" />
                                     <h5 className="text-muted">No Resignation Requests Found</h5>
                                     <p className="text-muted mb-3">
-                                        {filteredResignations.length === 0 && resignations.length > 0 
-                                            ? "No requests match your current filters" 
+                                        {filteredResignations.length === 0 && resignations.length > 0
+                                            ? "No requests match your current filters"
                                             : "Get started by creating a resignation request"
                                         }
                                     </p>
