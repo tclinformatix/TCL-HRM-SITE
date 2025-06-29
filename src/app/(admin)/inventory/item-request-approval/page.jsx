@@ -2,12 +2,24 @@
 
 import PageTitle from '@/components/PageTitle';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
+import SearchableDropdown from '@/components/SearchableDropdown';
 import { Button, Card, CardBody, CardFooter, CardHeader, CardTitle, Col, Row, Form, Modal, InputGroup, Alert, Badge } from 'react-bootstrap';
 import { useState, useEffect, useMemo, useCallback } from 'react';
 
 const ItemRequestApprovalPage = () => {
     const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || 'http://127.0.0.1:8000';
-    const API_TOKEN = localStorage.getItem('access_token') || '';
+    const [apiToken, setApiToken] = useState('');
+
+    useEffect(() => {
+        if (typeof window !== 'undefined') {
+            const token = localStorage.getItem('access_token') || '';
+            setApiToken(token);
+        }
+    }, []);
+
+    const [companyFilter, setCompanyFilter] = useState('');
+    const [companies, setCompanies] = useState([]);
+    const [companyFilterSearch, setCompanyFilterSearch] = useState('');
 
     // States
     const [requests, setRequests] = useState([]);
@@ -33,6 +45,10 @@ const ItemRequestApprovalPage = () => {
     const [statusFilter, setStatusFilter] = useState('');
     const [currentPage, setCurrentPage] = useState(1);
     const [requestsPerPage] = useState(10);
+
+    // Search states for filters
+    const [employeeFilterSearch, setEmployeeFilterSearch] = useState('');
+    const [locationFilterSearch, setLocationFilterSearch] = useState('');
 
     // Action states
     const [approveData, setApproveData] = useState({ approved_quantity: '' });
@@ -80,10 +96,11 @@ const ItemRequestApprovalPage = () => {
 
     // API Functions
     const fetchEmployees = useCallback(async () => {
+        if (!apiToken) return [];
         try {
             const response = await fetch(`${API_BASE_URL}/api/employee/employees/fetch-all/`, {
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
+                    'Authorization': `Bearer ${apiToken}`,
                     'Content-Type': 'application/json',
                 },
             });
@@ -103,13 +120,37 @@ const ItemRequestApprovalPage = () => {
             setEmployees([]);
             return [];
         }
-    }, [API_BASE_URL, API_TOKEN]);
+    }, [API_BASE_URL, apiToken]);
+
+    const fetchCompanies = useCallback(async () => {
+        if (!apiToken) return [];
+
+        try {
+            const response = await fetch(`${API_BASE_URL}/api/business_company/company/fetch-all/`, {
+                headers: {
+                    'Authorization': `Bearer ${apiToken}`,
+                    'Content-Type': 'application/json',
+                },
+            });
+
+            if (response.ok) {
+                const data = await response.json();
+                const companies = Array.isArray(data) ? data : (data.results || data.data || []);
+                setCompanies(companies);
+                return companies;
+            }
+            return [];
+        } catch (error) {
+            console.error('Error fetching companies:', error);
+            return [];
+        }
+    }, [API_BASE_URL, apiToken]);
 
     const fetchStores = useCallback(async () => {
         try {
             const response = await fetch(`${API_BASE_URL}/api/service_inventory/store/get-all-stores/`, {
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
+                    'Authorization': `Bearer ${apiToken}`,
                     'Content-Type': 'application/json',
                 },
             });
@@ -124,24 +165,24 @@ const ItemRequestApprovalPage = () => {
             console.error('Error fetching stores:', error);
             return [];
         }
-    }, [API_BASE_URL, API_TOKEN]);
+    }, [API_BASE_URL, apiToken]);
 
     const fetchItems = useCallback(async () => {
         try {
             const stores = await fetchStores();
-            
+
             if (stores.length === 0) {
                 setItems([]);
                 return [];
             }
-            
+
             let allItems = [];
-            
+
             for (const store of stores) {
                 try {
                     const response = await fetch(`${API_BASE_URL}/api/service_inventory/item/get-by-store/?store_id=${store.id}`, {
                         headers: {
-                            'Authorization': `Bearer ${API_TOKEN}`,
+                            'Authorization': `Bearer ${apiToken}`,
                             'Content-Type': 'application/json',
                         },
                     });
@@ -155,7 +196,7 @@ const ItemRequestApprovalPage = () => {
                     console.error(`Error fetching items for store ${store.id}:`, error);
                 }
             }
-            
+
             const availableItems = allItems.filter(item => item.is_active);
             setItems(availableItems);
             return availableItems;
@@ -164,13 +205,13 @@ const ItemRequestApprovalPage = () => {
             setItems([]);
             return [];
         }
-    }, [API_BASE_URL, API_TOKEN, fetchStores]);
+    }, [API_BASE_URL, apiToken, fetchStores]);
 
     const fetchLocations = useCallback(async () => {
         try {
             let response = await fetch(`${API_BASE_URL}/api/business_company/comapny-location/fetch-all/`, {
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
+                    'Authorization': `Bearer ${apiToken}`,
                     'Content-Type': 'application/json',
                 },
             });
@@ -178,7 +219,7 @@ const ItemRequestApprovalPage = () => {
             if (response.status === 404) {
                 response = await fetch(`${API_BASE_URL}/api/human_resource/company-location/get-all-locations/`, {
                     headers: {
-                        'Authorization': `Bearer ${API_TOKEN}`,
+                        'Authorization': `Bearer ${apiToken}`,
                         'Content-Type': 'application/json',
                     },
                 });
@@ -187,7 +228,7 @@ const ItemRequestApprovalPage = () => {
             if (response.status === 404) {
                 response = await fetch(`${API_BASE_URL}/api/business_company/company-location/fetch-all/`, {
                     headers: {
-                        'Authorization': `Bearer ${API_TOKEN}`,
+                        'Authorization': `Bearer ${apiToken}`,
                         'Content-Type': 'application/json',
                     },
                 });
@@ -207,24 +248,15 @@ const ItemRequestApprovalPage = () => {
             setLocations([]);
             return [];
         }
-    }, [API_BASE_URL, API_TOKEN]);
+    }, [API_BASE_URL, apiToken]);
 
     const fetchRequests = useCallback(async () => {
         try {
             let url = `${API_BASE_URL}/api/service_inventory/item-request/get-all-requests/`;
-            
-            const params = new URLSearchParams();
-            if (employeeFilter) params.append('employee_id', employeeFilter);
-            if (locationFilter) params.append('location_id', locationFilter);
-            if (statusFilter) params.append('status', statusFilter);
-            
-            if (params.toString()) {
-                url += '?' + params.toString();
-            }
 
             const response = await fetch(url, {
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
+                    'Authorization': `Bearer ${apiToken}`,
                     'Content-Type': 'application/json',
                 },
             });
@@ -240,12 +272,14 @@ const ItemRequestApprovalPage = () => {
             console.error('Error fetching requests:', error);
             showAlert('Failed to fetch requests', 'danger');
         }
-    }, [API_BASE_URL, API_TOKEN, employeeFilter, locationFilter, statusFilter, showAlert]);
+    }, [API_BASE_URL, apiToken, showAlert]);
 
     const fetchInitialData = useCallback(async () => {
+        if (!apiToken) return;
+
         try {
             setLoading(true);
-            await Promise.all([fetchEmployees(), fetchLocations()]);
+            await Promise.all([fetchCompanies(), fetchEmployees(), fetchLocations()]);
             await fetchItems();
             await fetchRequests();
         } catch (error) {
@@ -254,25 +288,42 @@ const ItemRequestApprovalPage = () => {
         } finally {
             setLoading(false);
         }
-    }, [fetchEmployees, fetchItems, fetchLocations, fetchRequests, showAlert]);
+    }, [fetchCompanies, fetchEmployees, fetchItems, fetchLocations, fetchRequests, showAlert, apiToken]);
 
     // Effects
     useEffect(() => {
         fetchInitialData();
     }, [fetchInitialData]);
 
-    useEffect(() => {
-        const timeoutId = setTimeout(() => {
-            if (!loading) {
-                fetchRequests();
-            }
-        }, 500);
-        return () => clearTimeout(timeoutId);
-    }, [employeeFilter, locationFilter, statusFilter, fetchRequests, loading]);
+    const handleCompanyFilterChange = (companyId, companyItem) => {
+        setCompanyFilter(companyId || '');
+        setLocationFilter(''); // Reset location when company changes
+        setLocationFilterSearch('');
+        setCurrentPage(1);
+    };
+
+    const filteredLocationsForFilter = useMemo(() => {
+        if (!companyFilter) return locations;
+        return locations.filter(loc =>
+            (loc.company_id || loc.company) == companyFilter
+        );
+    }, [locations, companyFilter]);
 
     const resetActionData = () => {
         setApproveData({ approved_quantity: '' });
         setRejectData({ rejection_reason: '' });
+    };
+
+    // Handle employee filter change
+    const handleEmployeeFilterChange = (employeeId, employeeItem) => {
+        setEmployeeFilter(employeeId);
+        setCurrentPage(1);
+    };
+
+    // Handle location filter change
+    const handleLocationFilterChange = (locationId, locationItem) => {
+        setLocationFilter(locationId);
+        setCurrentPage(1);
     };
 
     // Approval Operations
@@ -288,7 +339,7 @@ const ItemRequestApprovalPage = () => {
                 method: 'PATCH',
                 headers: {
                     'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${API_TOKEN}`,
+                    'Authorization': `Bearer ${apiToken}`,
                 },
                 body: JSON.stringify(approveData),
             });
@@ -318,7 +369,7 @@ const ItemRequestApprovalPage = () => {
                 method: 'PATCH',
                 headers: {
                     'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${API_TOKEN}`,
+                    'Authorization': `Bearer ${apiToken}`,
                 },
                 body: JSON.stringify(rejectData),
             });
@@ -348,11 +399,11 @@ const ItemRequestApprovalPage = () => {
                 method: 'PATCH',
                 headers: {
                     'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${API_TOKEN}`,
+                    'Authorization': `Bearer ${apiToken}`,
                 },
             });
 
-          const data = await response.json();
+            const data = await response.json();
 
             if (response.ok && data.success) {
                 setShowReverseModal(false);
@@ -399,20 +450,20 @@ const ItemRequestApprovalPage = () => {
         if (employee.pk !== undefined) return employee.pk;
         if (employee.user_id !== undefined) return employee.user_id;
         if (employee._id !== undefined) return employee._id;
-        
+
         return `emp_${Math.random().toString(36).substr(2, 9)}`;
     };
 
     const getEmployeeName = (employeeId) => {
         const employee = employees.find(emp => getEmployeeId(emp) == employeeId);
-        if (!employee) return `Employee #${employeeId}`;
-        
+        if (!employee) return `${employeeId}`;
+
         return getEmployeeDisplayName(employee);
     };
 
     const getEmployeeDisplayName = (employee) => {
         if (!employee) return 'Unknown Employee';
-        
+
         if (employee.full_name) return employee.full_name;
         if (employee.name) return employee.name;
         if (employee.first_name && employee.last_name) {
@@ -425,9 +476,9 @@ const ItemRequestApprovalPage = () => {
         if (employee.employee_name) return employee.employee_name;
         if (employee.username) return employee.username;
         if (employee.email) return employee.email;
-        
+
         const empId = getEmployeeId(employee);
-        return `Employee #${empId}`;
+        return `${empId}`;
     };
 
     const getItemName = (itemId) => {
@@ -452,9 +503,23 @@ const ItemRequestApprovalPage = () => {
                 getItemName(request.item).toLowerCase().includes(searchTerm.toLowerCase()) ||
                 (request.reason || '').toLowerCase().includes(searchTerm.toLowerCase());
 
-            return matchesSearch;
+            const matchesEmployee = employeeFilter === '' ||
+                String(request.employee) === String(employeeFilter);
+
+            const matchesLocation = locationFilter === '' ||
+                String(request.location) === String(locationFilter);
+
+            // Add company filter logic
+            const matchesCompany = companyFilter === '' || (() => {
+                const requestLocation = locations.find(loc => loc.id === request.location);
+                if (!requestLocation) return false;
+                const requestCompanyId = requestLocation.company_id || requestLocation.company;
+                return String(requestCompanyId) === String(companyFilter);
+            })();
+
+            return matchesSearch && matchesEmployee && matchesLocation && matchesCompany;
         });
-    }, [requests, searchTerm, employees, items]);
+    }, [requests, searchTerm, employeeFilter, locationFilter, companyFilter, employees, items, locations]);
 
     // Pagination
     const totalPages = Math.ceil(filteredRequests.length / requestsPerPage);
@@ -550,69 +615,65 @@ const ItemRequestApprovalPage = () => {
                         <CardHeader className="border-bottom">
                             <div className="d-flex justify-content-between align-items-center mb-3">
                                 <CardTitle as={'h4'} className="mb-0">Item Request Approval</CardTitle>
-                                <div className="d-flex gap-2 align-items-center">
-                                    <Button
-                                        variant="outline-info"
-                                        size="sm"
-                                        onClick={() => fetchRequests()}
-                                        title="Refresh Requests"
-                                    >
-                                        <IconifyIcon icon="solar:refresh-broken" />
-                                    </Button>
-                                </div>
                             </div>
 
-                            {/* Filters */}
                             <Row className="g-3">
                                 <Col md={3}>
-                                    <Form.Label className="form-label">Search</Form.Label>
-                                    <InputGroup>
-                                        <InputGroup.Text>
-                                            <IconifyIcon icon="solar:magnifer-broken" />
-                                        </InputGroup.Text>
-                                        <Form.Control
-                                            type="text"
-                                            placeholder="Search requests..."
-                                            value={searchTerm}
-                                            onChange={(e) => setSearchTerm(e.target.value)}
-                                        />
-                                    </InputGroup>
+                                    <SearchableDropdown
+                                        label="Filter by Employee ID"
+                                        data={employees}
+                                        value={employeeFilter}
+                                        onChange={handleEmployeeFilterChange}
+                                        searchValue={employeeFilterSearch}
+                                        onSearchChange={setEmployeeFilterSearch}
+                                        placeholder="All Employees"
+                                        emptyMessage="No employees found"
+                                        getItemValue={(item) => String(getEmployeeId(item))}
+                                        getItemDisplay={(item) => getEmployeeDisplayName(item)}
+                                        searchFields={['full_name', 'name', 'first_name', 'last_name', 'employee_name', 'employee_id', 'username', 'email']}
+                                        allowClear={true}
+                                        enableSearch={true}
+                                    />
                                 </Col>
                                 <Col md={3}>
-                                    <Form.Label className="form-label">Employee</Form.Label>
-                                    <Form.Select 
-                                        value={employeeFilter} 
-                                        onChange={(e) => setEmployeeFilter(e.target.value)}
-                                    >
-                                        <option value="">All Employees</option>
-                                        {employees.map((employee, index) => {
-                                            const empId = getEmployeeId(employee);
-                                            return (
-                                                <option key={`emp-filter-${empId}-${index}`} value={empId}>
-                                                    {getEmployeeDisplayName(employee)}
-                                                </option>
-                                            );
-                                        })}
-                                    </Form.Select>
+                                    <SearchableDropdown
+                                        label="Filter by Company"
+                                        data={companies}
+                                        value={companyFilter}
+                                        onChange={handleCompanyFilterChange}
+                                        searchValue={companyFilterSearch}
+                                        onSearchChange={setCompanyFilterSearch}
+                                        placeholder="All Companies"
+                                        emptyMessage="No companies found"
+                                        getItemValue={(item) => String(item.id)}
+                                        getItemDisplay={(item) => item.name}
+                                        searchFields={['name']}
+                                        allowClear={true}
+                                        enableSearch={true}
+                                    />
                                 </Col>
                                 <Col md={2}>
-                                    <Form.Label className="form-label">Location</Form.Label>
-                                    <Form.Select 
-                                        value={locationFilter} 
-                                        onChange={(e) => setLocationFilter(e.target.value)}
-                                    >
-                                        <option value="">All Locations</option>
-                                        {locations.map(location => (
-                                            <option key={`loc-filter-${location.id}`} value={location.id}>
-                                                {location.name}
-                                            </option>
-                                        ))}
-                                    </Form.Select>
+                                    <SearchableDropdown
+                                        label="Filter by Location"
+                                        data={filteredLocationsForFilter}
+                                        value={locationFilter}
+                                        onChange={handleLocationFilterChange}
+                                        searchValue={locationFilterSearch}
+                                        onSearchChange={setLocationFilterSearch}
+                                        placeholder={companyFilter ? "All Locations" : "Select company first"}
+                                        emptyMessage={companyFilter ? "No locations found" : "Please select a company first"}
+                                        getItemValue={(item) => String(item.id)}
+                                        getItemDisplay={(item) => item.name}
+                                        searchFields={['name']}
+                                        allowClear={true}
+                                        disabled={!companyFilter}
+                                        enableSearch={true}
+                                    />
                                 </Col>
                                 <Col md={2}>
                                     <Form.Label className="form-label">Status</Form.Label>
-                                    <Form.Select 
-                                        value={statusFilter} 
+                                    <Form.Select
+                                        value={statusFilter}
                                         onChange={(e) => setStatusFilter(e.target.value)}
                                     >
                                         <option value="">All Status</option>
@@ -630,9 +691,14 @@ const ItemRequestApprovalPage = () => {
                                             setSearchTerm('');
                                             setEmployeeFilter('');
                                             setLocationFilter('');
+                                            setCompanyFilter('');
                                             setStatusFilter('');
+                                            setEmployeeFilterSearch('');
+                                            setLocationFilterSearch('');
+                                            setCompanyFilterSearch('');
                                             setCurrentPage(1);
                                         }}
+                                        title="Clear all filters"
                                     >
                                         Clear
                                     </Button>
@@ -646,8 +712,8 @@ const ItemRequestApprovalPage = () => {
                                     <IconifyIcon icon="solar:document-broken" className="fs-48 text-muted mb-3" />
                                     <h5 className="text-muted">No Requests Found</h5>
                                     <p className="text-muted mb-3">
-                                        {searchTerm || employeeFilter || locationFilter || statusFilter ? 
-                                            'No requests match your search criteria' : 
+                                        {searchTerm || employeeFilter || locationFilter || statusFilter ?
+                                            'No requests match your search criteria' :
                                             'No requests available for approval'
                                         }
                                     </p>
@@ -669,7 +735,7 @@ const ItemRequestApprovalPage = () => {
                                         </thead>
                                         <tbody>
                                             {currentRequests.map((request, idx) => (
-                                                <tr key={request.id || idx}>
+                                                <tr key={`approval-${request.id}-${idx}`}>
                                                     <td>{startIndex + idx + 1}</td>
                                                     <td>
                                                         <div className="d-flex align-items-center gap-2">
@@ -787,7 +853,7 @@ const ItemRequestApprovalPage = () => {
                                                     else pageNum = currentPage - 2 + i;
                                                 }
                                                 return (
-                                                    <li key={`page-${pageNum}`} className={`page-item ${currentPage === pageNum ? 'active' : ''}`}>
+                                                    <li key={`approval-page-${pageNum}`} className={`page-item ${currentPage === pageNum ? 'active' : ''}`}>
                                                         <Button
                                                             className="page-link"
                                                             variant="link"
@@ -985,16 +1051,16 @@ const ItemRequestApprovalPage = () => {
                     )}
                 </Modal.Body>
                 <Modal.Footer>
-                    <Button 
-                        variant="secondary" 
+                    <Button
+                        variant="secondary"
                         onClick={() => setShowApproveModal(false)}
                         disabled={actionLoading}
                     >
                         Cancel
                     </Button>
-                    <Button 
-                        variant="success" 
-                        onClick={handleApproveRequest} 
+                    <Button
+                        variant="success"
+                        onClick={handleApproveRequest}
                         disabled={actionLoading}
                     >
                         {actionLoading ? (
@@ -1056,16 +1122,16 @@ const ItemRequestApprovalPage = () => {
                     )}
                 </Modal.Body>
                 <Modal.Footer>
-                    <Button 
-                        variant="secondary" 
+                    <Button
+                        variant="secondary"
                         onClick={() => setShowRejectModal(false)}
                         disabled={actionLoading}
                     >
                         Cancel
                     </Button>
-                    <Button 
-                        variant="danger" 
-                        onClick={handleRejectRequest} 
+                    <Button
+                        variant="danger"
+                        onClick={handleRejectRequest}
                         disabled={actionLoading}
                     >
                         {actionLoading ? (
@@ -1121,16 +1187,16 @@ const ItemRequestApprovalPage = () => {
                     )}
                 </Modal.Body>
                 <Modal.Footer>
-                    <Button 
-                        variant="secondary" 
+                    <Button
+                        variant="secondary"
                         onClick={() => setShowReverseModal(false)}
                         disabled={actionLoading}
                     >
                         Cancel
                     </Button>
-                    <Button 
-                        variant="warning" 
-                        onClick={handleReverseApproval} 
+                    <Button
+                        variant="warning"
+                        onClick={handleReverseApproval}
                         disabled={actionLoading}
                     >
                         {actionLoading ? (

@@ -1,21 +1,27 @@
-
-
 'use client';
 
 import PageTitle from '@/components/PageTitle';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
+import SearchableDropdown from '@/components/SearchableDropdown';
 import { Button, Card, CardBody, CardFooter, CardHeader, CardTitle, Col, Row, Form, Modal, InputGroup, Alert, Badge } from 'react-bootstrap';
 import { useState, useEffect, useMemo, useCallback } from 'react';
 
 const StoreManagementPage = () => {
     const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || 'http://127.0.0.1:8000';
-    const API_TOKEN = localStorage.getItem('access_token') || '';
+    const [apiToken, setApiToken] = useState('');
+
+    useEffect(() => {
+        if (typeof window !== 'undefined') {
+            const token = localStorage.getItem('access_token') || '';
+            setApiToken(token);
+        }
+    }, []);
 
     // States
     const [stores, setStores] = useState([]);
     const [companies, setCompanies] = useState([]);
     const [locations, setLocations] = useState([]);
-    const [filteredLocations, setFilteredLocations] = useState([]);
+    const [filteredLocations, setFilteredLocations] = useState([]); // For form modals - company specific
     const [loading, setLoading] = useState(true);
     const [submitLoading, setSubmitLoading] = useState(false);
 
@@ -45,6 +51,17 @@ const StoreManagementPage = () => {
     const [currentPage, setCurrentPage] = useState(1);
     const [itemsPerPage] = useState(10);
 
+    // Search states for filters
+    const [companyFilterSearch, setCompanyFilterSearch] = useState('');
+    const [locationFilterSearch, setLocationFilterSearch] = useState('');
+
+    // Search states for form modals
+    const [formCompanySearch, setFormCompanySearch] = useState('');
+    const [formLocationSearch, setFormLocationSearch] = useState('');
+
+    // Filtered locations for filter dropdown (based on selected company filter)
+    const [filteredLocationsForFilter, setFilteredLocationsForFilter] = useState([]);
+
     // Helper functions
     const showAlert = useCallback((message, type) => {
         setAlert({ show: true, message, type });
@@ -70,10 +87,11 @@ const StoreManagementPage = () => {
 
     // API Functions
     const fetchCompanies = useCallback(async () => {
+        if (!apiToken) return [];
         try {
             const response = await fetch(`${API_BASE_URL}/api/business_company/company/fetch-all/`, {
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
+                    'Authorization': `Bearer ${apiToken}`,
                     'Content-Type': 'application/json',
                 },
             });
@@ -90,7 +108,7 @@ const StoreManagementPage = () => {
             showAlert('Failed to load companies', 'danger');
             return [];
         }
-    }, [API_BASE_URL, API_TOKEN, showAlert]);
+    }, [API_BASE_URL, apiToken, showAlert]);
 
     const fetchLocations = useCallback(async (companyId = null) => {
         try {
@@ -99,9 +117,11 @@ const StoreManagementPage = () => {
                 url += `?company_id=${companyId}`;
             }
 
+            console.log('Fetching locations with URL:', url); // Debug log
+
             const response = await fetch(url, {
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
+                    'Authorization': `Bearer ${apiToken}`,
                     'Content-Type': 'application/json',
                 },
             });
@@ -109,12 +129,21 @@ const StoreManagementPage = () => {
             if (response.ok) {
                 const data = await response.json();
                 const locations = Array.isArray(data) ? data : (data.results || data.data || []);
+
+                console.log('Fetched locations:', locations); // Debug log
+
                 if (companyId) {
-                    setFilteredLocations(locations);
+                    // For form modals - set filtered locations for the specific company
+                    console.log('Setting filtered locations for company:', companyId, locations); // Debug log
+                    const companyLocations = locations.filter(loc => loc.company == companyId);
+                    setLocations(companyLocations);
+                    return companyLocations;
+
                 } else {
+                    // For initial load - set all locations
                     setLocations(locations);
+                    return locations;
                 }
-                return locations;
             }
             throw new Error('Failed to fetch locations');
         } catch (error) {
@@ -122,13 +151,13 @@ const StoreManagementPage = () => {
             showAlert('Failed to load locations', 'danger');
             return [];
         }
-    }, [API_BASE_URL, API_TOKEN, showAlert]);
+    }, [API_BASE_URL, apiToken, showAlert]);
 
     const fetchStores = useCallback(async () => {
         try {
             const response = await fetch(`${API_BASE_URL}/api/service_inventory/store/get-all-stores/`, {
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
+                    'Authorization': `Bearer ${apiToken}`,
                     'Content-Type': 'application/json',
                 },
             });
@@ -144,9 +173,10 @@ const StoreManagementPage = () => {
             console.error('Error fetching stores:', error);
             showAlert('Failed to fetch stores', 'danger');
         }
-    }, [API_BASE_URL, API_TOKEN, showAlert]);
+    }, [API_BASE_URL, apiToken, showAlert]);
 
     const fetchInitialData = useCallback(async () => {
+        if (!apiToken) return;
         try {
             setLoading(true);
             await Promise.all([fetchCompanies(), fetchLocations(), fetchStores()]);
@@ -156,21 +186,43 @@ const StoreManagementPage = () => {
         } finally {
             setLoading(false);
         }
-    }, [fetchCompanies, fetchLocations, fetchStores, showAlert]);
+    }, [fetchCompanies, fetchLocations, fetchStores, showAlert, apiToken]);
 
     // Effects
     useEffect(() => {
-        fetchInitialData();
-    }, [fetchInitialData]);
+        if (apiToken) {
+            fetchInitialData();
+        }
+    }, [fetchInitialData, apiToken]);
 
-    // Update filtered locations when company changes
+    // Update filtered locations when company changes in form
     useEffect(() => {
+        console.log('Form company changed, formData.company:', formData.company); // Debug log
         if (formData.company) {
+            // Fetch locations specific to the selected company
             fetchLocations(formData.company);
         } else {
+            // Clear filtered locations if no company selected
+            console.log('No form company, clearing form locations'); // Debug log
             setFilteredLocations([]);
         }
     }, [formData.company, fetchLocations]);
+
+    // Update filtered locations for filter dropdown when company filter changes
+    useEffect(() => {
+        console.log('Filter company changed, companyFilter:', companyFilter); // Debug log
+        if (companyFilter) {
+            // Fetch locations specific to the selected company for filtering
+            fetchLocations(companyFilter).then(companyLocations => {
+                console.log('Setting filter locations:', companyLocations); // Debug log
+                setFilteredLocationsForFilter(companyLocations);
+            });
+        } else {
+            // If no company selected, clear the locations for filter
+            console.log('No company filter, clearing filter locations'); // Debug log
+            setFilteredLocationsForFilter([]);
+        }
+    }, [companyFilter, fetchLocations]);
 
     // Form Functions
     const resetForm = () => {
@@ -183,6 +235,8 @@ const StoreManagementPage = () => {
         setFormErrors({});
         setSelectedStore(null);
         setFilteredLocations([]);
+        setFormCompanySearch('');
+        setFormLocationSearch('');
     };
 
     const validateForm = () => {
@@ -192,7 +246,7 @@ const StoreManagementPage = () => {
         }
         if (!formData.company) errors.company = 'Company is required';
         if (!formData.location) errors.location = 'Location is required';
-        
+
         setFormErrors(errors);
         return Object.keys(errors).length === 0;
     };
@@ -200,24 +254,73 @@ const StoreManagementPage = () => {
     const handleInputChange = (e) => {
         const { name, value, type, checked } = e.target;
         let processedValue = value;
-        
+
         if (type === 'checkbox') {
             processedValue = checked;
         }
-        
+
         setFormData({
             ...formData,
             [name]: processedValue
         });
 
-        // Clear location when company changes
-        if (name === 'company') {
-            setFormData(prev => ({ ...prev, [name]: processedValue, location: '' }));
-        }
-
         if (formErrors[name]) {
             setFormErrors(prev => ({ ...prev, [name]: '' }));
         }
+    };
+
+    // Handle company selection in form
+    const handleFormCompanyChange = (companyId, companyItem) => {
+        console.log('Form company changed to:', companyId); // Debug log
+        setFormData(prev => ({
+            ...prev,
+            company: companyId,
+            location: '' // Clear location when company changes
+        }));
+        setFormLocationSearch(''); // Clear location search
+
+        // Clear filtered locations immediately, will be populated by useEffect
+        if (!companyId) {
+            setFilteredLocations([]);
+        }
+
+        if (formErrors.company) {
+            setFormErrors(prev => ({ ...prev, company: '' }));
+        }
+        if (formErrors.location) {
+            setFormErrors(prev => ({ ...prev, location: '' }));
+        }
+    };
+
+    // Handle location selection in form
+    const handleFormLocationChange = (locationId, locationItem) => {
+        setFormData(prev => ({
+            ...prev,
+            location: locationId
+        }));
+        if (formErrors.location) {
+            setFormErrors(prev => ({ ...prev, location: '' }));
+        }
+    };
+
+    // Handle company filter change
+    const handleCompanyFilterChange = (companyId, companyItem) => {
+        console.log('Company filter changed to:', companyId); // Debug log
+        setCompanyFilter(companyId);
+        setLocationFilter(''); // Clear location filter when company changes
+        setLocationFilterSearch(''); // Clear location filter search
+        setCurrentPage(1); // Reset to first page
+
+        // Clear filtered locations immediately if no company selected
+        if (!companyId) {
+            setFilteredLocationsForFilter([]);
+        }
+    };
+
+    // Handle location filter change
+    const handleLocationFilterChange = (locationId, locationItem) => {
+        setLocationFilter(locationId);
+        setCurrentPage(1); // Reset to first page
     };
 
     // CRUD Operations
@@ -230,7 +333,7 @@ const StoreManagementPage = () => {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${API_TOKEN}`,
+                    'Authorization': `Bearer ${apiToken}`,
                 },
                 body: JSON.stringify(formData),
             });
@@ -268,7 +371,7 @@ const StoreManagementPage = () => {
                 method: 'PATCH',
                 headers: {
                     'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${API_TOKEN}`,
+                    'Authorization': `Bearer ${apiToken}`,
                 },
                 body: JSON.stringify(formData),
             });
@@ -305,7 +408,7 @@ const StoreManagementPage = () => {
             const response = await fetch(`${API_BASE_URL}/api/service_inventory/store/${selectedStore.id}/delete-store/`, {
                 method: 'DELETE',
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
+                    'Authorization': `Bearer ${apiToken}`,
                 },
             });
 
@@ -336,14 +439,29 @@ const StoreManagementPage = () => {
         setShowCreateModal(true);
     };
 
-    const handleEditClick = (store) => {
+    const handleEditClick = async (store) => {
         setSelectedStore(store);
+
+        // Set form data
         setFormData({
             name: store.name || '',
             company: store.company || '',
             location: store.location || '',
             is_active: store.is_active !== undefined ? store.is_active : true
         });
+
+        // Set search values for display
+        const selectedCompany = companies.find(comp => comp.id === store.company);
+        const selectedLocation = locations.find(loc => loc.id === store.location);
+
+        setFormCompanySearch(selectedCompany ? selectedCompany.name : '');
+        setFormLocationSearch(selectedLocation ? selectedLocation.name : '');
+
+        // Fetch company-specific locations if company is selected
+        if (store.company) {
+            await fetchLocations(store.company);
+        }
+
         setShowEditModal(true);
     };
 
@@ -378,7 +496,7 @@ const StoreManagementPage = () => {
 
             const matchesCompany = companyFilter === '' || store.company === parseInt(companyFilter);
             const matchesLocation = locationFilter === '' || store.location === parseInt(locationFilter);
-            const matchesStatus = statusFilter === '' || 
+            const matchesStatus = statusFilter === '' ||
                 (statusFilter === 'active' && store.is_active) ||
                 (statusFilter === 'inactive' && !store.is_active);
 
@@ -440,51 +558,70 @@ const StoreManagementPage = () => {
                                         <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
                                         Create Store
                                     </Button>
-                                    <Badge bg="info" className="fs-12">
-                                        Total: {stores.length}
-                                    </Badge>
                                 </div>
                             </div>
+                            {/* Search Input */}
+                            <Row className="g-3 mb-3">
+                                <Col md={12}>
+                                    <Form.Control
+                                        type="text"
+                                        placeholder="Search stores by name, company, or location..."
+                                        value={searchTerm}
+                                        onChange={(e) => {
+                                            setSearchTerm(e.target.value);
+                                            setCurrentPage(1);
+                                        }}
+                                    />
+                                </Col>
+                            </Row>
 
                             {/* Filters */}
                             <Row className="g-3">
-                                <Col md={3}>
-                                    <InputGroup>
-                                        <InputGroup.Text>
-                                            <IconifyIcon icon="solar:magnifer-broken" />
-                                        </InputGroup.Text>
-                                        <Form.Control
-                                            type="text"
-                                            placeholder="Search stores..."
-                                            value={searchTerm}
-                                            onChange={(e) => setSearchTerm(e.target.value)}
-                                        />
-                                    </InputGroup>
+                                <Col md={4}>
+                                    <SearchableDropdown
+                                        label="Filter by Company"
+                                        data={companies}
+                                        value={companyFilter}
+                                        onChange={handleCompanyFilterChange}
+                                        searchValue={companyFilterSearch}
+                                        onSearchChange={setCompanyFilterSearch}
+                                        placeholder="All Companies"
+                                        emptyMessage="No companies found"
+                                        getItemValue={(item) => String(item.id)}
+                                        getItemDisplay={(item) => item.name}
+                                        searchFields={['name']}
+                                        allowClear={true}
+                                        enableSearch={true}
+                                    />
+                                </Col>
+                                <Col md={4}>
+                                    <SearchableDropdown
+                                        label="Filter by Location"
+                                        data={filteredLocationsForFilter}
+                                        value={locationFilter}
+                                        onChange={handleLocationFilterChange}
+                                        searchValue={locationFilterSearch}
+                                        onSearchChange={setLocationFilterSearch}
+                                        placeholder={companyFilter ? "All Locations" : "Select company first"}
+                                        emptyMessage={companyFilter ? "No locations found" : "Please select a company first"}
+                                        getItemValue={(item) => String(item.id)}
+                                        getItemDisplay={(item) => item.name}
+                                        searchFields={['name']}
+                                        allowClear={true}
+                                        disabled={!companyFilter}
+                                        enableSearch={true}
+                                    />
                                 </Col>
                                 <Col md={2}>
-                                    <Form.Select value={companyFilter} onChange={(e) => setCompanyFilter(e.target.value)}>
-                                        <option value="">All Companies</option>
-                                        {companies.map(company => (
-                                            <option key={company.id} value={company.id}>{company.name}</option>
-                                        ))}
-                                    </Form.Select>
-                                </Col>
-                                <Col md={2}>
-                                    <Form.Select value={locationFilter} onChange={(e) => setLocationFilter(e.target.value)}>
-                                        <option value="">All Locations</option>
-                                        {locations.map(location => (
-                                            <option key={location.id} value={location.id}>{location.name}</option>
-                                        ))}
-                                    </Form.Select>
-                                </Col>
-                                <Col md={2}>
+                                    <Form.Label className="form-label">Status</Form.Label>
                                     <Form.Select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>
                                         <option value="">All Status</option>
                                         <option value="active">Active</option>
                                         <option value="inactive">Inactive</option>
                                     </Form.Select>
                                 </Col>
-                                <Col md={1}>
+                                <Col md={2}>
+                                    <Form.Label className="form-label">&nbsp;</Form.Label>
                                     <Button
                                         variant="outline-secondary"
                                         className="w-100"
@@ -493,7 +630,12 @@ const StoreManagementPage = () => {
                                             setCompanyFilter('');
                                             setLocationFilter('');
                                             setStatusFilter('');
+                                            setCompanyFilterSearch('');
+                                            setLocationFilterSearch('');
+                                            setFilteredLocationsForFilter([]);
+                                            setCurrentPage(1);
                                         }}
+                                        title="Clear all filters"
                                     >
                                         Clear
                                     </Button>
@@ -528,7 +670,7 @@ const StoreManagementPage = () => {
                                         </thead>
                                         <tbody>
                                             {currentStores.map((store, idx) => (
-                                                <tr key={store.id || idx}>
+                                                <tr key={`store-${store.id}-${idx}`}>
                                                     <td>{startIndex + idx + 1}</td>
                                                     <td>
                                                         <div className="d-flex align-items-center gap-2">
@@ -626,7 +768,7 @@ const StoreManagementPage = () => {
                                                     else pageNum = currentPage - 2 + i;
                                                 }
                                                 return (
-                                                    <li key={pageNum} className={`page-item ${currentPage === pageNum ? 'active' : ''}`}>
+                                                    <li key={`store-page-${pageNum}`} className={`page-item ${currentPage === pageNum ? 'active' : ''}`}>
                                                         <Button
                                                             className="page-link"
                                                             variant="link"
@@ -684,46 +826,43 @@ const StoreManagementPage = () => {
                         </Row>
                         <Row>
                             <Col md={6}>
-                                <Form.Group className="mb-3">
-                                    <Form.Label>Company <span className="text-danger">*</span></Form.Label>
-                                    <Form.Select
-                                        name="company"
-                                        value={formData.company}
-                                        onChange={handleInputChange}
-                                        isInvalid={!!formErrors.company}
-                                    >
-                                        <option value="">Select Company</option>
-                                        {companies.map(company => (
-                                            <option key={company.id} value={company.id}>
-                                                {company.name}
-                                            </option>
-                                        ))}
-                                    </Form.Select>
-                                    <Form.Control.Feedback type="invalid">{formErrors.company}</Form.Control.Feedback>
-                                </Form.Group>
+                                <SearchableDropdown
+                                    label="Company"
+                                    required={true}
+                                    data={companies}
+                                    value={formData.company}
+                                    onChange={handleFormCompanyChange}
+                                    searchValue={formCompanySearch}
+                                    onSearchChange={setFormCompanySearch}
+                                    placeholder="Search and select company..."
+                                    isInvalid={!!formErrors.company}
+                                    errorMessage={formErrors.company}
+                                    getItemValue={(item) => item.id}
+                                    getItemDisplay={(item) => item.name}
+                                    searchFields={['name']}
+                                    emptyMessage="No companies found"
+                                    showSelectedConfirmation={true}
+                                />
                             </Col>
                             <Col md={6}>
-                                <Form.Group className="mb-3">
-                                    <Form.Label>Location <span className="text-danger">*</span></Form.Label>
-                                    <Form.Select
-                                        name="location"
-                                        value={formData.location}
-                                        onChange={handleInputChange}
-                                        isInvalid={!!formErrors.location}
-                                        disabled={!formData.company}
-                                    >
-                                        <option value="">Select Location</option>
-                                        {filteredLocations.map(location => (
-                                            <option key={location.id} value={location.id}>
-                                                {location.name}
-                                            </option>
-                                        ))}
-                                    </Form.Select>
-                                    <Form.Control.Feedback type="invalid">{formErrors.location}</Form.Control.Feedback>
-                                    {!formData.company && (
-                                        <Form.Text className="text-muted">Please select a company first</Form.Text>
-                                    )}
-                                </Form.Group>
+                                <SearchableDropdown
+                                    label="Location"
+                                    required={true}
+                                    data={filteredLocations}
+                                    value={formData.location}
+                                    onChange={handleFormLocationChange}
+                                    searchValue={formLocationSearch}
+                                    onSearchChange={setFormLocationSearch}
+                                    placeholder={formData.company ? "Search and select location..." : "Select company first"}
+                                    isInvalid={!!formErrors.location}
+                                    errorMessage={formErrors.location}
+                                    disabled={!formData.company}
+                                    getItemValue={(item) => item.id}
+                                    getItemDisplay={(item) => item.name}
+                                    searchFields={['name']}
+                                    emptyMessage={!formData.company ? "Please select a company first" : "No locations found for this company"}
+                                    showSelectedConfirmation={true}
+                                />
                             </Col>
                         </Row>
                         <Row>
@@ -789,43 +928,43 @@ const StoreManagementPage = () => {
                         </Row>
                         <Row>
                             <Col md={6}>
-                                <Form.Group className="mb-3">
-                                    <Form.Label>Company <span className="text-danger">*</span></Form.Label>
-                                    <Form.Select
-                                        name="company"
-                                        value={formData.company}
-                                        onChange={handleInputChange}
-                                        isInvalid={!!formErrors.company}
-                                    >
-                                        <option value="">Select Company</option>
-                                        {companies.map(company => (
-                                            <option key={company.id} value={company.id}>
-                                                {company.name}
-                                            </option>
-                                        ))}
-                                    </Form.Select>
-                                    <Form.Control.Feedback type="invalid">{formErrors.company}</Form.Control.Feedback>
-                                </Form.Group>
+                                <SearchableDropdown
+                                    label="Company"
+                                    required={true}
+                                    data={companies}
+                                    value={formData.company}
+                                    onChange={handleFormCompanyChange}
+                                    searchValue={formCompanySearch}
+                                    onSearchChange={setFormCompanySearch}
+                                    placeholder="Search and select company..."
+                                    isInvalid={!!formErrors.company}
+                                    errorMessage={formErrors.company}
+                                    getItemValue={(item) => item.id}
+                                    getItemDisplay={(item) => item.name}
+                                    searchFields={['name']}
+                                    emptyMessage="No companies found"
+                                    showSelectedConfirmation={true}
+                                />
                             </Col>
                             <Col md={6}>
-                                <Form.Group className="mb-3">
-                                    <Form.Label>Location <span className="text-danger">*</span></Form.Label>
-                                    <Form.Select
-                                        name="location"
-                                        value={formData.location}
-                                        onChange={handleInputChange}
-                                        isInvalid={!!formErrors.location}
-                                        disabled={!formData.company}
-                                    >
-                                        <option value="">Select Location</option>
-                                        {filteredLocations.map(location => (
-                                            <option key={location.id} value={location.id}>
-                                                {location.name}
-                                            </option>
-                                        ))}
-                                    </Form.Select>
-                                    <Form.Control.Feedback type="invalid">{formErrors.location}</Form.Control.Feedback>
-                                </Form.Group>
+                                <SearchableDropdown
+                                    label="Location"
+                                    required={true}
+                                    data={filteredLocations}
+                                    value={formData.location}
+                                    onChange={handleFormLocationChange}
+                                    searchValue={formLocationSearch}
+                                    onSearchChange={setFormLocationSearch}
+                                    placeholder={formData.company ? "Search and select location..." : "Select company first"}
+                                    isInvalid={!!formErrors.location}
+                                    errorMessage={formErrors.location}
+                                    disabled={!formData.company}
+                                    getItemValue={(item) => item.id}
+                                    getItemDisplay={(item) => item.name}
+                                    searchFields={['name']}
+                                    emptyMessage={!formData.company ? "Please select a company first" : "No locations found for this company"}
+                                    showSelectedConfirmation={true}
+                                />
                             </Col>
                         </Row>
                         <Row>
@@ -970,7 +1109,7 @@ const StoreManagementPage = () => {
                                         <strong>Location:</strong> {getLocationName(selectedStore.location)}
                                     </div>
                                     <div className="col-12">
-                                        <strong>Status:</strong> 
+                                        <strong>Status:</strong>
                                         <Badge bg={getStatusBadge(selectedStore.is_active)} className="ms-1">
                                             {selectedStore.is_active ? 'Active' : 'Inactive'}
                                         </Badge>
@@ -985,16 +1124,16 @@ const StoreManagementPage = () => {
                     )}
                 </Modal.Body>
                 <Modal.Footer>
-                    <Button 
-                        variant="secondary" 
+                    <Button
+                        variant="secondary"
                         onClick={() => setShowDeleteModal(false)}
                         disabled={deleteLoading}
                     >
                         Cancel
                     </Button>
-                    <Button 
-                        variant="danger" 
-                        onClick={handleDelete} 
+                    <Button
+                        variant="danger"
+                        onClick={handleDelete}
                         disabled={deleteLoading}
                     >
                         {deleteLoading ? (

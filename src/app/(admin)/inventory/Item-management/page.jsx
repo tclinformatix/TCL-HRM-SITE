@@ -137,12 +137,12 @@ const ItemManagementPage = () => {
             }
 
             let url = `${API_BASE_URL}/api/service_inventory/item/get-by-store/?store_id=${storeFilter}`;
-            
+
             // Add filters
             const params = new URLSearchParams();
             if (categoryFilter) params.append('category_id', categoryFilter);
             if (searchTerm) params.append('search', searchTerm);
-            
+
             if (params.toString()) {
                 url += '&' + params.toString();
             }
@@ -220,43 +220,43 @@ const ItemManagementPage = () => {
 
     const validateForm = () => {
         const errors = {};
-        
+
         // Name validation
         if (!formData.name || formData.name.trim().length < 2) {
             errors.name = 'Item name is required and must be at least 2 characters long';
         }
-        
+
         // Store validation
         if (!formData.store) {
             errors.store = 'Store is required';
         } else if (isNaN(parseInt(formData.store))) {
             errors.store = 'Invalid store selected';
         }
-        
+
         // Category validation
         if (!formData.category) {
             errors.category = 'Category is required';
         } else if (isNaN(parseInt(formData.category))) {
             errors.category = 'Invalid category selected';
         }
-        
+
         // Handle number validation properly
         const totalQty = formData.total_quantity === '' ? 0 : Number(formData.total_quantity);
         const availableQty = formData.quantity_available === '' ? 0 : Number(formData.quantity_available);
-        
+
         // Quantity validation
         if (isNaN(totalQty) || totalQty < 0) {
             errors.total_quantity = 'Total quantity must be a valid non-negative number';
         }
-        
+
         if (isNaN(availableQty) || availableQty < 0) {
             errors.quantity_available = 'Available quantity must be a valid non-negative number';
         }
-        
+
         if (!isNaN(totalQty) && !isNaN(availableQty) && availableQty > totalQty) {
             errors.quantity_available = 'Available quantity cannot exceed total quantity';
         }
-        
+
         console.log('Form validation errors:', errors); // Debug log
         setFormErrors(errors);
         return Object.keys(errors).length === 0;
@@ -265,14 +265,14 @@ const ItemManagementPage = () => {
     const handleInputChange = (e) => {
         const { name, value, type, checked } = e.target;
         let processedValue = value;
-        
+
         if (type === 'checkbox') {
             processedValue = checked;
         } else if (type === 'number') {
             // Handle number inputs properly - don't default to 0
             processedValue = value === '' ? '' : parseFloat(value);
         }
-        
+
         setFormData({
             ...formData,
             [name]: processedValue
@@ -548,7 +548,7 @@ const ItemManagementPage = () => {
                 (item.serial_number || '').toLowerCase().includes(searchTerm.toLowerCase());
 
             const matchesCategory = categoryFilter === '' || item.category === parseInt(categoryFilter);
-            const matchesStatus = statusFilter === '' || 
+            const matchesStatus = statusFilter === '' ||
                 (statusFilter === 'active' && item.is_active) ||
                 (statusFilter === 'inactive' && !item.is_active) ||
                 (statusFilter === 'available' && item.quantity_available > 0) ||
@@ -608,17 +608,14 @@ const ItemManagementPage = () => {
                             <div className="d-flex justify-content-between align-items-center mb-3">
                                 <CardTitle as={'h4'} className="mb-0">Item Management</CardTitle>
                                 <div className="d-flex gap-2 align-items-center">
-                                    <Button 
-                                        variant="primary" 
-                                        size="sm" 
+                                    <Button
+                                        variant="primary"
+                                        size="sm"
                                         onClick={handleCreateClick}
                                     >
                                         <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
                                         Add Item
                                     </Button>
-                                    <Badge bg="info" className="fs-12">
-                                        Total: {items.length}
-                                    </Badge>
                                 </div>
                             </div>
 
@@ -626,8 +623,8 @@ const ItemManagementPage = () => {
                             <Row className="g-3">
                                 <Col md={3}>
                                     <Form.Label className="form-label">Store <span className="text-danger">*</span></Form.Label>
-                                    <Form.Select 
-                                        value={storeFilter} 
+                                    <Form.Select
+                                        value={storeFilter}
                                         onChange={(e) => {
                                             setStoreFilter(e.target.value);
                                             setCategoryFilter('');
@@ -657,8 +654,8 @@ const ItemManagementPage = () => {
                                 </Col>
                                 <Col md={2}>
                                     <Form.Label className="form-label">Category</Form.Label>
-                                    <Form.Select 
-                                        value={categoryFilter} 
+                                    <Form.Select
+                                        value={categoryFilter}
                                         onChange={(e) => setCategoryFilter(e.target.value)}
                                         disabled={!storeFilter}
                                     >
@@ -670,8 +667,8 @@ const ItemManagementPage = () => {
                                 </Col>
                                 <Col md={2}>
                                     <Form.Label className="form-label">Status</Form.Label>
-                                    <Form.Select 
-                                        value={statusFilter} 
+                                    <Form.Select
+                                        value={statusFilter}
                                         onChange={(e) => setStatusFilter(e.target.value)}
                                         disabled={!storeFilter}
                                     >
@@ -713,8 +710,8 @@ const ItemManagementPage = () => {
                                     <IconifyIcon icon="solar:box-broken" className="fs-48 text-muted mb-3" />
                                     <h5 className="text-muted">No Items Found</h5>
                                     <p className="text-muted mb-3">
-                                        {searchTerm || categoryFilter || statusFilter ? 
-                                            'No items match your search criteria' : 
+                                        {searchTerm || categoryFilter || statusFilter ?
+                                            'No items match your search criteria' :
                                             'Get started by creating your first item'
                                         }
                                     </p>
@@ -736,7 +733,7 @@ const ItemManagementPage = () => {
                                                 <th>Quantity</th>
                                                 <th>Status</th>
                                                 <th>Created</th>
-                                                <th style={{ width: '150px' }}>Actions</th>
+                                                <th style={{ width: '150px', textAlign: 'center' }}>Actions</th>
                                             </tr>
                                         </thead>
                                         <tbody>
@@ -785,7 +782,7 @@ const ItemManagementPage = () => {
                                                     </td>
                                                     <td>{formatDate(item.created_at)}</td>
                                                     <td>
-                                                        <div className="d-flex gap-1 flex-wrap">
+                                                        <div className="d-flex gap-1">
                                                             <Button
                                                                 variant="light"
                                                                 size="sm"
@@ -811,16 +808,6 @@ const ItemManagementPage = () => {
                                                                     disabled={qrLoading}
                                                                 >
                                                                     <IconifyIcon icon="solar:qr-code-broken" className="fs-16" />
-                                                                </Button>
-                                                            )}
-                                                            {item.is_active && (
-                                                                <Button
-                                                                    variant="soft-success"
-                                                                    size="sm"
-                                                                    title="Download QR"
-                                                                    onClick={() => handleDownloadQR(item)}
-                                                                >
-                                                                    <IconifyIcon icon="solar:download-broken" className="fs-16" />
                                                                 </Button>
                                                             )}
                                                             {item.is_active && (
@@ -1434,16 +1421,16 @@ const ItemManagementPage = () => {
                     )}
                 </Modal.Body>
                 <Modal.Footer>
-                    <Button 
-                        variant="secondary" 
+                    <Button
+                        variant="secondary"
                         onClick={() => setShowDeleteModal(false)}
                         disabled={deleteLoading}
                     >
                         Cancel
                     </Button>
-                    <Button 
-                        variant="danger" 
-                        onClick={handleDelete} 
+                    <Button
+                        variant="danger"
+                        onClick={handleDelete}
                         disabled={deleteLoading}
                     >
                         {deleteLoading ? (
@@ -1475,9 +1462,9 @@ const ItemManagementPage = () => {
                     {qrCodeData && (
                         <div className="text-center">
                             <div className="mb-3">
-                                <img 
-                                    src={`data:image/png;base64,${qrCodeData.qr_code}`} 
-                                    alt="QR Code" 
+                                <img
+                                    src={`data:image/png;base64,${qrCodeData.qr_code}`}
+                                    alt="QR Code"
                                     className="img-fluid border rounded"
                                     style={{ maxWidth: '300px' }}
                                 />
