@@ -254,17 +254,23 @@ const TerminationApprovalAdminPage = () => {
 
     useEffect(() => {
         const loadData = async () => {
-            setLoading(true);
-            await Promise.all([
-                fetchPendingResignations(),
-                fetchPendingTerminations(),
-                fetchApprovals(),
-                fetchStatistics()
-            ]);
-            setLoading(false);
+            if (!permissionsLoading && uiPermissions.canView) {
+                console.log('✅ User has view permission, loading initial data...');
+                setLoading(true);
+                await Promise.all([
+                    fetchPendingResignations(),
+                    fetchPendingTerminations(),
+                    fetchApprovals(),
+                    fetchStatistics()
+                ]);
+                setLoading(false);
+            } else if (!permissionsLoading && !uiPermissions.canView) {
+                console.log('❌ User does not have view permission, skipping data load');
+                setLoading(false);
+            }
         };
         loadData();
-    }, [fetchPendingResignations, fetchPendingTerminations, fetchApprovals, fetchStatistics]);
+    }, [fetchPendingResignations, fetchPendingTerminations, fetchApprovals, fetchStatistics, permissionsLoading, uiPermissions.canView]);
 
     // Form Functions
     const resetWorkflowForm = () => {

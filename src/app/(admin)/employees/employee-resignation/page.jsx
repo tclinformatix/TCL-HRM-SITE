@@ -187,12 +187,18 @@ const EmployeeResignationPage = () => {
 
     useEffect(() => {
         const loadData = async () => {
-            setLoading(true);
-            await fetchResignations();
-            setLoading(false);
+            if (!permissionsLoading && uiPermissions.canView) {
+                console.log('✅ User has view permission, loading initial data...');
+                setLoading(true);
+                await fetchResignations();
+                setLoading(false);
+            } else if (!permissionsLoading && !uiPermissions.canView) {
+                console.log('❌ User does not have view permission, skipping data load');
+                setLoading(false);
+            }
         };
         loadData();
-    }, [fetchResignations]);
+    }, [fetchResignations, permissionsLoading, uiPermissions.canView]);
 
     const refreshResignations = useCallback(async () => {
         await fetchResignations();

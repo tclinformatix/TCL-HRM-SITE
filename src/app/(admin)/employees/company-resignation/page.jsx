@@ -215,10 +215,15 @@ const CompanyTerminationPage = () => {
         }
     }, [fetchEmployees, fetchTerminations, showAlert]);
 
-    // Effects
     useEffect(() => {
-        fetchInitialData();
-    }, [fetchInitialData]);
+        if (!permissionsLoading && uiPermissions.canView) {
+            console.log('✅ User has view permission, loading initial data...');
+            fetchInitialData();
+        } else if (!permissionsLoading && !uiPermissions.canView) {
+            console.log('❌ User does not have view permission, skipping data load');
+            setLoading(false);
+        }
+    }, [fetchInitialData, permissionsLoading, uiPermissions.canView]);
 
     // Add this useEffect after the existing useEffect
     useEffect(() => {
