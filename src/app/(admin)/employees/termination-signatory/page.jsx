@@ -2,6 +2,7 @@
 
 import PageTitle from '@/components/PageTitle';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
+import SearchableDropdown from '@/components/SearchableDropdown';
 import { Button, Card, CardBody, CardFooter, CardHeader, CardTitle, Col, Row, Form, Modal, InputGroup, Alert, Badge } from 'react-bootstrap';
 import { useState, useEffect, useMemo, useCallback } from 'react';
 
@@ -36,6 +37,13 @@ const TerminationSignatoryPage = () => {
     });
     const [formErrors, setFormErrors] = useState({});
     const [alert, setAlert] = useState({ show: false, message: '', type: '' });
+
+    // Search states for dropdowns
+    const [createEmployeeSearch, setCreateEmployeeSearch] = useState('');
+    const [createDepartmentSearch, setCreateDepartmentSearch] = useState('');
+    const [editEmployeeSearch, setEditEmployeeSearch] = useState('');
+    const [editDepartmentSearch, setEditDepartmentSearch] = useState('');
+    const [filterDepartmentSearch, setFilterDepartmentSearch] = useState('');
 
     // Filter states
     const [searchTerm, setSearchTerm] = useState('');
@@ -194,6 +202,12 @@ const TerminationSignatoryPage = () => {
         });
         setFormErrors({});
         setSelectedLayer(null);
+
+        // Reset search states
+        setCreateEmployeeSearch('');
+        setCreateDepartmentSearch('');
+        setEditEmployeeSearch('');
+        setEditDepartmentSearch('');
     };
 
     const validateForm = () => {
@@ -201,12 +215,12 @@ const TerminationSignatoryPage = () => {
         if (!formData.signatory) errors.signatory = 'Signatory is required';
         if (!formData.signatory_department) errors.signatory_department = 'Department is required';
         if (!formData.signatory_layer) errors.signatory_layer = 'Signatory layer is required';
-        
+
         // At least one role must be selected
         if (!formData.is_dept_head && !formData.is_hr && !formData.is_management) {
             errors.roles = 'At least one role must be selected';
         }
-        
+
         setFormErrors(errors);
         return Object.keys(errors).length === 0;
     };
@@ -214,13 +228,13 @@ const TerminationSignatoryPage = () => {
     const handleInputChange = (e) => {
         const { name, value, type, checked } = e.target;
         let processedValue = value;
-        
+
         if (type === 'checkbox') {
             processedValue = checked;
         } else if (type === 'number') {
             processedValue = parseInt(value) || '';
         }
-        
+
         setFormData({
             ...formData,
             [name]: processedValue
@@ -333,6 +347,9 @@ const TerminationSignatoryPage = () => {
 
     const handleEditClick = (layer) => {
         setSelectedLayer(layer);
+        const selectedEmployee = employees.find(emp => (emp.employee_id || emp.id) === (layer.signatory?.employee_id || layer.signatory));
+        const selectedDepartment = departments.find(dept => dept.id === (layer.signatory_department?.id || layer.signatory_department));
+
         setFormData({
             signatory_layer: layer.signatory_layer || 1,
             signatory: layer.signatory?.employee_id || layer.signatory || '',
@@ -342,6 +359,15 @@ const TerminationSignatoryPage = () => {
             is_hr: layer.is_hr || false,
             is_management: layer.is_management || false
         });
+
+        // Set search values for edit
+        if (selectedEmployee) {
+            setEditEmployeeSearch(`${selectedEmployee.employee_first_name} ${selectedEmployee.employee_last_name} (${selectedEmployee.employee_id || selectedEmployee.id})`);
+        }
+        if (selectedDepartment) {
+            setEditDepartmentSearch(`${selectedDepartment.department_name || selectedDepartment.name} (${selectedDepartment.company?.company_name || selectedDepartment.company_name || 'N/A'})`);
+        }
+
         setShowEditModal(true);
     };
 
@@ -366,10 +392,10 @@ const TerminationSignatoryPage = () => {
 
             const matchesLayer = layerFilter === '' || layer.signatory_layer.toString() === layerFilter;
             const matchesStatus = statusFilter === '' || layer.approval_status === statusFilter;
-            const matchesDepartment = departmentFilter === '' || 
+            const matchesDepartment = departmentFilter === '' ||
                 (layer.signatory_department?.id || layer.signatory_department) === departmentFilter;
 
-            const matchesRole = roleFilter === '' || 
+            const matchesRole = roleFilter === '' ||
                 (roleFilter === 'dept_head' && layer.is_dept_head) ||
                 (roleFilter === 'hr' && layer.is_hr) ||
                 (roleFilter === 'management' && layer.is_management);
@@ -395,10 +421,17 @@ const TerminationSignatoryPage = () => {
 
     const getDepartmentName = (department) => {
         if (typeof department === 'object' && department !== null) {
-            return department.department_name || department.name || '';
+            const deptName = department.department_name || department.name || '';
+            const companyName = department.company?.company_name || department.company_name || '';
+            return companyName ? `${deptName} (${companyName})` : deptName;
         }
         const dept = departments.find(d => d.id === department);
-        return dept ? (dept.department_name || dept.name || '') : department;
+        if (dept) {
+            const deptName = dept.department_name || dept.name || '';
+            const companyName = dept.company?.company_name || dept.company_name || '';
+            return companyName ? `${deptName} (${companyName})` : deptName;
+        }
+        return department;
     };
 
     const getRoles = (layer) => {
@@ -407,6 +440,16 @@ const TerminationSignatoryPage = () => {
         if (layer.is_hr) roles.push('HR');
         if (layer.is_management) roles.push('Management');
         return roles.join(', ') || 'No roles';
+    };
+
+    // Clear all filters
+    const clearAllFilters = () => {
+        setSearchTerm('');
+        setLayerFilter('');
+        setStatusFilter('');
+        setDepartmentFilter('');
+        setRoleFilter('');
+        setFilterDepartmentSearch('');
     };
 
     if (loading) {
@@ -457,9 +500,6 @@ const TerminationSignatoryPage = () => {
                                         <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
                                         Add Signatory Layer
                                     </Button>
-                                    <Badge bg="info" className="fs-12">
-                                        Total: {signatoryLayers.length}
-                                    </Badge>
                                 </div>
                             </div>
 
@@ -495,14 +535,40 @@ const TerminationSignatoryPage = () => {
                                     </Form.Select>
                                 </Col>
                                 <Col md={2}>
-                                    <Form.Select value={departmentFilter} onChange={(e) => setDepartmentFilter(e.target.value)}>
-                                        <option value="">All Departments</option>
-                                        {departments.map(dept => (
-                                            <option key={dept.id} value={dept.id}>
-                                                {dept.department_name || dept.name}
-                                            </option>
-                                        ))}
-                                    </Form.Select>
+                                    <SearchableDropdown
+                                        data={departments}
+                                        value={departmentFilter}
+                                        onChange={(value) => setDepartmentFilter(value)}
+                                        searchValue={filterDepartmentSearch}
+                                        onSearchChange={setFilterDepartmentSearch}
+                                        searchFields={['department_name', 'name', 'company.company_name', 'company_name']}
+                                        placeholder="Filter by department..."
+                                        showClearOption
+                                        clearOptionText="All Departments"
+                                        getItemValue={(item) => item.id}
+                                        getItemDisplay={(item) => `${item.department_name || item.name} (${item.company?.company_name || item.company_name || 'N/A'})`}
+                                        size=""
+                                        className="mb-0"
+                                        renderItem={(item, index, onSelect) => (
+                                            <div
+                                                key={item.id}
+                                                className="p-2 border-bottom cursor-pointer hover-bg-light"
+                                                style={{ cursor: 'pointer' }}
+                                                onClick={() => onSelect(item)}
+                                                onMouseEnter={(e) => e.target.style.backgroundColor = '#f8f9fa'}
+                                                onMouseLeave={(e) => e.target.style.backgroundColor = 'transparent'}
+                                            >
+                                                <div>
+                                                    <div className="fw-medium fs-13">
+                                                        {item.department_name || item.name}
+                                                    </div>
+                                                    <small className="text-muted">
+                                                        Company: {item.company?.company_name || item.company_name || 'N/A'}
+                                                    </small>
+                                                </div>
+                                            </div>
+                                        )}
+                                    />
                                 </Col>
                                 <Col md={2}>
                                     <Form.Select value={roleFilter} onChange={(e) => setRoleFilter(e.target.value)}>
@@ -516,13 +582,7 @@ const TerminationSignatoryPage = () => {
                                     <Button
                                         variant="outline-secondary"
                                         className="w-100"
-                                        onClick={() => {
-                                            setSearchTerm('');
-                                            setLayerFilter('');
-                                            setStatusFilter('');
-                                            setDepartmentFilter('');
-                                            setRoleFilter('');
-                                        }}
+                                        onClick={clearAllFilters}
                                     >
                                         Clear
                                     </Button>
@@ -731,42 +791,103 @@ const TerminationSignatoryPage = () => {
                         </Row>
                         <Row>
                             <Col md={6}>
-                                <Form.Group className="mb-3">
-                                    <Form.Label>Signatory <span className="text-danger">*</span></Form.Label>
-                                    <Form.Select
-                                        name="signatory"
-                                        value={formData.signatory}
-                                        onChange={handleInputChange}
-                                        isInvalid={!!formErrors.signatory}
-                                    >
-                                        <option value="">Select Signatory</option>
-                                        {employees.map(employee => (
-                                            <option key={employee.employee_id || employee.id} value={employee.employee_id || employee.id}>
-                                                {employee.employee_first_name} {employee.employee_last_name} ({employee.employee_id || employee.id})
-                                            </option>
-                                        ))}
-                                    </Form.Select>
-                                    <Form.Control.Feedback type="invalid">{formErrors.signatory}</Form.Control.Feedback>
-                                </Form.Group>
+                                <SearchableDropdown
+                                    label="Signatory"
+                                    required
+                                    data={employees}
+                                    value={formData.signatory}
+                                    onChange={(value, item) => {
+                                        setFormData(prev => ({ ...prev, signatory: value }));
+                                        if (formErrors.signatory) {
+                                            setFormErrors(prev => ({ ...prev, signatory: '' }));
+                                        }
+                                    }}
+                                    searchValue={createEmployeeSearch}
+                                    onSearchChange={setCreateEmployeeSearch}
+                                    searchFields={['employee_first_name', 'employee_last_name', 'employee_id']}
+                                    placeholder="Search employee by name or ID..."
+                                    isInvalid={!!formErrors.signatory}
+                                    errorMessage={formErrors.signatory}
+                                    showSelectedConfirmation
+                                    getItemValue={(item) => item.employee_id || item.id}
+                                    getItemDisplay={(item) => `${item.employee_first_name} ${item.employee_last_name} (${item.employee_id || item.id})`}
+                                    getSelectedDisplay={(item) => `${item.employee_first_name} ${item.employee_last_name}`}
+                                    emptyMessage="No employees found"
+                                    emptyIcon="solar:user-cross-broken"
+                                    className="mb-3"
+                                    renderItem={(item, index, onSelect) => (
+                                        <div
+                                            key={item.employee_id || item.id}
+                                            className="p-2 border-bottom cursor-pointer hover-bg-light"
+                                            style={{ cursor: 'pointer' }}
+                                            onClick={() => onSelect(item)}
+                                            onMouseEnter={(e) => e.target.style.backgroundColor = '#f8f9fa'}
+                                            onMouseLeave={(e) => e.target.style.backgroundColor = 'transparent'}
+                                        >
+                                            <div className="d-flex align-items-center">
+                                                <div className="avatar-sm bg-primary bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center me-2">
+                                                    <IconifyIcon icon="solar:user-broken" className="text-primary fs-16" />
+                                                </div>
+                                                <div>
+                                                    <div className="fw-medium">
+                                                        {item.employee_first_name} {item.employee_last_name}
+                                                    </div>
+                                                    <small className="text-muted">ID: {item.employee_id || item.id}</small>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    )}
+                                />
                             </Col>
                             <Col md={6}>
-                                <Form.Group className="mb-3">
-                                    <Form.Label>Department <span className="text-danger">*</span></Form.Label>
-                                    <Form.Select
-                                        name="signatory_department"
-                                        value={formData.signatory_department}
-                                        onChange={handleInputChange}
-                                        isInvalid={!!formErrors.signatory_department}
-                                    >
-                                        <option value="">Select Department</option>
-                                        {departments.map(dept => (
-                                            <option key={dept.id} value={dept.id}>
-                                                {dept.department_name || dept.name}
-                                            </option>
-                                        ))}
-                                    </Form.Select>
-                                    <Form.Control.Feedback type="invalid">{formErrors.signatory_department}</Form.Control.Feedback>
-                                </Form.Group>
+                                <SearchableDropdown
+                                    label="Department"
+                                    required
+                                    data={departments}
+                                    value={formData.signatory_department}
+                                    onChange={(value, item) => {
+                                        setFormData(prev => ({ ...prev, signatory_department: value }));
+                                        if (formErrors.signatory_department) {
+                                            setFormErrors(prev => ({ ...prev, signatory_department: '' }));
+                                        }
+                                    }}
+                                    searchValue={createDepartmentSearch}
+                                    onSearchChange={setCreateDepartmentSearch}
+                                    searchFields={['department_name', 'name', 'company.company_name', 'company_name']}
+                                    placeholder="Search department by name or company..."
+                                    isInvalid={!!formErrors.signatory_department}
+                                    errorMessage={formErrors.signatory_department}
+                                    showSelectedConfirmation
+                                    getItemValue={(item) => item.id}
+                                    getItemDisplay={(item) => `${item.department_name || item.name} (${item.company?.company_name || item.company_name || 'N/A'})`}
+                                    emptyMessage="No departments found"
+                                    emptyIcon="solar:buildings-broken"
+                                    className="mb-3"
+                                    renderItem={(item, index, onSelect) => (
+                                        <div
+                                            key={item.id}
+                                            className="p-2 border-bottom cursor-pointer hover-bg-light"
+                                            style={{ cursor: 'pointer' }}
+                                            onClick={() => onSelect(item)}
+                                            onMouseEnter={(e) => e.target.style.backgroundColor = '#f8f9fa'}
+                                            onMouseLeave={(e) => e.target.style.backgroundColor = 'transparent'}
+                                        >
+                                            <div className="d-flex align-items-center">
+                                                <div className="avatar-sm bg-info bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center me-2">
+                                                    <IconifyIcon icon="solar:buildings-broken" className="text-info fs-16" />
+                                                </div>
+                                                <div>
+                                                    <div className="fw-medium">
+                                                        {item.department_name || item.name}
+                                                    </div>
+                                                    <small className="text-muted">
+                                                        Company: {item.company?.company_name || item.company_name || 'N/A'}
+                                                    </small>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    )}
+                                />
                             </Col>
                         </Row>
                         <Form.Group className="mb-3">
@@ -862,42 +983,103 @@ const TerminationSignatoryPage = () => {
                         </Row>
                         <Row>
                             <Col md={6}>
-                                <Form.Group className="mb-3">
-                                    <Form.Label>Signatory <span className="text-danger">*</span></Form.Label>
-                                    <Form.Select
-                                        name="signatory"
-                                        value={formData.signatory}
-                                        onChange={handleInputChange}
-                                        isInvalid={!!formErrors.signatory}
-                                    >
-                                        <option value="">Select Signatory</option>
-                                        {employees.map(employee => (
-                                            <option key={employee.employee_id || employee.id} value={employee.employee_id || employee.id}>
-                                                {employee.employee_first_name} {employee.employee_last_name} ({employee.employee_id || employee.id})
-                                            </option>
-                                        ))}
-                                    </Form.Select>
-                                    <Form.Control.Feedback type="invalid">{formErrors.signatory}</Form.Control.Feedback>
-                                </Form.Group>
+                                <SearchableDropdown
+                                    label="Signatory"
+                                    required
+                                    data={employees}
+                                    value={formData.signatory}
+                                    onChange={(value, item) => {
+                                        setFormData(prev => ({ ...prev, signatory: value }));
+                                        if (formErrors.signatory) {
+                                            setFormErrors(prev => ({ ...prev, signatory: '' }));
+                                        }
+                                    }}
+                                    searchValue={editEmployeeSearch}
+                                    onSearchChange={setEditEmployeeSearch}
+                                    searchFields={['employee_first_name', 'employee_last_name', 'employee_id']}
+                                    placeholder="Search employee by name or ID..."
+                                    isInvalid={!!formErrors.signatory}
+                                    errorMessage={formErrors.signatory}
+                                    showSelectedConfirmation
+                                    getItemValue={(item) => item.employee_id || item.id}
+                                    getItemDisplay={(item) => `${item.employee_first_name} ${item.employee_last_name} (${item.employee_id || item.id})`}
+                                    getSelectedDisplay={(item) => `${item.employee_first_name} ${item.employee_last_name}`}
+                                    emptyMessage="No employees found"
+                                    emptyIcon="solar:user-cross-broken"
+                                    className="mb-3"
+                                    renderItem={(item, index, onSelect) => (
+                                        <div
+                                            key={item.employee_id || item.id}
+                                            className="p-2 border-bottom cursor-pointer hover-bg-light"
+                                            style={{ cursor: 'pointer' }}
+                                            onClick={() => onSelect(item)}
+                                            onMouseEnter={(e) => e.target.style.backgroundColor = '#f8f9fa'}
+                                            onMouseLeave={(e) => e.target.style.backgroundColor = 'transparent'}
+                                        >
+                                            <div className="d-flex align-items-center">
+                                                <div className="avatar-sm bg-primary bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center me-2">
+                                                    <IconifyIcon icon="solar:user-broken" className="text-primary fs-16" />
+                                                </div>
+                                                <div>
+                                                    <div className="fw-medium">
+                                                        {item.employee_first_name} {item.employee_last_name}
+                                                    </div>
+                                                    <small className="text-muted">ID: {item.employee_id || item.id}</small>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    )}
+                                />
                             </Col>
                             <Col md={6}>
-                                <Form.Group className="mb-3">
-                                    <Form.Label>Department <span className="text-danger">*</span></Form.Label>
-                                    <Form.Select
-                                        name="signatory_department"
-                                        value={formData.signatory_department}
-                                        onChange={handleInputChange}
-                                        isInvalid={!!formErrors.signatory_department}
-                                    >
-                                        <option value="">Select Department</option>
-                                        {departments.map(dept => (
-                                            <option key={dept.id} value={dept.id}>
-                                                {dept.department_name || dept.name}
-                                            </option>
-                                        ))}
-                                    </Form.Select>
-                                    <Form.Control.Feedback type="invalid">{formErrors.signatory_department}</Form.Control.Feedback>
-                                </Form.Group>
+                                <SearchableDropdown
+                                    label="Department"
+                                    required
+                                    data={departments}
+                                    value={formData.signatory_department}
+                                    onChange={(value, item) => {
+                                        setFormData(prev => ({ ...prev, signatory_department: value }));
+                                        if (formErrors.signatory_department) {
+                                            setFormErrors(prev => ({ ...prev, signatory_department: '' }));
+                                        }
+                                    }}
+                                    searchValue={editDepartmentSearch}
+                                    onSearchChange={setEditDepartmentSearch}
+                                    searchFields={['department_name', 'name', 'company.company_name', 'company_name']}
+                                    placeholder="Search department by name or company..."
+                                    isInvalid={!!formErrors.signatory_department}
+                                    errorMessage={formErrors.signatory_department}
+                                    showSelectedConfirmation
+                                    getItemValue={(item) => item.id}
+                                    getItemDisplay={(item) => `${item.department_name || item.name} (${item.company?.company_name || item.company_name || 'N/A'})`}
+                                    emptyMessage="No departments found"
+                                    emptyIcon="solar:buildings-broken"
+                                    className="mb-3"
+                                    renderItem={(item, index, onSelect) => (
+                                        <div
+                                            key={item.id}
+                                            className="p-2 border-bottom cursor-pointer hover-bg-light"
+                                            style={{ cursor: 'pointer' }}
+                                            onClick={() => onSelect(item)}
+                                            onMouseEnter={(e) => e.target.style.backgroundColor = '#f8f9fa'}
+                                            onMouseLeave={(e) => e.target.style.backgroundColor = 'transparent'}
+                                        >
+                                            <div className="d-flex align-items-center">
+                                                <div className="avatar-sm bg-info bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center me-2">
+                                                    <IconifyIcon icon="solar:buildings-broken" className="text-info fs-16" />
+                                                </div>
+                                                <div>
+                                                    <div className="fw-medium">
+                                                        {item.department_name || item.name}
+                                                    </div>
+                                                    <small className="text-muted">
+                                                        Company: {item.company?.company_name || item.company_name || 'N/A'}
+                                                    </small>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    )}
+                                />
                             </Col>
                         </Row>
                         <Form.Group className="mb-3">
@@ -1046,7 +1228,7 @@ const TerminationSignatoryPage = () => {
                                         <strong>Department:</strong> {getDepartmentName(selectedLayer.signatory_department)}
                                     </div>
                                     <div className="col-6 mb-2">
-                                        <strong>Status:</strong> 
+                                        <strong>Status:</strong>
                                         <Badge bg={getStatusBadge(selectedLayer.approval_status)} className="ms-1">
                                             {selectedLayer.approval_status}
                                         </Badge>
@@ -1064,16 +1246,16 @@ const TerminationSignatoryPage = () => {
                     )}
                 </Modal.Body>
                 <Modal.Footer>
-                    <Button 
-                        variant="secondary" 
+                    <Button
+                        variant="secondary"
                         onClick={() => setShowDeleteModal(false)}
                         disabled={deleteLoading}
                     >
                         Cancel
                     </Button>
-                    <Button 
-                        variant="danger" 
-                        onClick={handleDelete} 
+                    <Button
+                        variant="danger"
+                        onClick={handleDelete}
                         disabled={deleteLoading}
                     >
                         {deleteLoading ? (

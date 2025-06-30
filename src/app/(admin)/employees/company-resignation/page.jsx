@@ -9,6 +9,10 @@ const CompanyTerminationPage = () => {
     const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || 'http://127.0.0.1:8000';
     const API_TOKEN = localStorage.getItem('access_token') || '';
 
+    // Add these new states after the existing form states
+    const [employeeSearch, setEmployeeSearch] = useState('');
+    const [showEmployeeDropdown, setShowEmployeeDropdown] = useState(false);
+
     // States
     const [terminations, setTerminations] = useState([]);
     const [employees, setEmployees] = useState([]);
@@ -194,6 +198,18 @@ const CompanyTerminationPage = () => {
         fetchInitialData();
     }, [fetchInitialData]);
 
+    // Add this useEffect after the existing useEffect
+    useEffect(() => {
+        const handleClickOutside = (event) => {
+            if (showEmployeeDropdown && !event.target.closest('.position-relative')) {
+                setShowEmployeeDropdown(false);
+            }
+        };
+
+        document.addEventListener('mousedown', handleClickOutside);
+        return () => document.removeEventListener('mousedown', handleClickOutside);
+    }, [showEmployeeDropdown]);
+
     // Form Functions
     const resetForm = () => {
         setFormData({
@@ -214,6 +230,9 @@ const CompanyTerminationPage = () => {
         });
         setFormErrors({});
         setSelectedTermination(null);
+        // Add these lines
+        setEmployeeSearch('');
+        setShowEmployeeDropdown(false);
     };
 
     const validateForm = () => {
@@ -222,27 +241,38 @@ const CompanyTerminationPage = () => {
         if (!formData.termination_type) errors.termination_type = 'Termination type is required';
         if (!formData.termination_reason) errors.termination_reason = 'Termination reason is required';
         if (formData.standard_notice_period_days < 0) errors.standard_notice_period_days = 'Notice period cannot be negative';
-        
+
         // Validate mutual agreement requirements
         const mutualTypes = ['mutual_agreement', 'early_retirement', 'voluntary_redundancy'];
         if (mutualTypes.includes(formData.termination_type)) {
             if (!formData.settlement_amount) errors.settlement_amount = 'Settlement amount is required for mutual agreement types';
             if (!formData.employee_agreement) errors.employee_agreement = 'Employee agreement is required for mutual agreement types';
         }
-        
+
         // Validate payment in lieu requirement
         if (formData.notice_period_type === 'payment_in_lieu' && !formData.payment_in_lieu_amount) {
             errors.payment_in_lieu_amount = 'Payment amount is required for payment in lieu notice type';
         }
-        
+
         setFormErrors(errors);
         return Object.keys(errors).length === 0;
     };
 
+    // Add this after the existing helper functions
+    const filteredEmployees = useMemo(() => {
+        if (!employeeSearch) return employees;
+        return employees.filter(employee => {
+            const fullName = `${employee.employee_first_name || ''} ${employee.employee_last_name || ''}`.toLowerCase();
+            const employeeId = (employee.employee_id || employee.id || '').toString().toLowerCase();
+            const searchTerm = employeeSearch.toLowerCase();
+            return fullName.includes(searchTerm) || employeeId.includes(searchTerm);
+        });
+    }, [employees, employeeSearch]);
+
     const handleInputChange = (e) => {
         const { name, value, type, checked } = e.target;
         let processedValue = value;
-        
+
         if (type === 'checkbox') {
             processedValue = checked;
         } else if (type === 'number' && value === '') {
@@ -250,7 +280,7 @@ const CompanyTerminationPage = () => {
         } else if (type === 'number') {
             processedValue = parseFloat(value) || 0;
         }
-        
+
         setFormData({
             ...formData,
             [name]: processedValue
@@ -259,11 +289,11 @@ const CompanyTerminationPage = () => {
         // Clear settlement and agreement when type changes from mutual
         const mutualTypes = ['mutual_agreement', 'early_retirement', 'voluntary_redundancy'];
         if (name === 'termination_type' && !mutualTypes.includes(value)) {
-            setFormData(prev => ({ 
-                ...prev, 
-                [name]: processedValue, 
-                settlement_amount: '', 
-                employee_agreement: false 
+            setFormData(prev => ({
+                ...prev,
+                [name]: processedValue,
+                settlement_amount: '',
+                employee_agreement: false
             }));
         }
 
@@ -280,17 +310,17 @@ const CompanyTerminationPage = () => {
     // Prepare data for API submission
     const prepareFormData = (data) => {
         const prepared = { ...data };
-        
+
         // Convert empty strings to null for optional numeric fields
         if (prepared.actual_notice_period_days === '') prepared.actual_notice_period_days = null;
         if (prepared.payment_in_lieu_amount === '') prepared.payment_in_lieu_amount = null;
         if (prepared.settlement_amount === '') prepared.settlement_amount = null;
-        
+
         // Convert empty strings to null for optional text fields
         if (prepared.reason_details === '') prepared.reason_details = null;
         if (prepared.employee_comments === '') prepared.employee_comments = null;
         if (prepared.notice_period_start_date === '') prepared.notice_period_start_date = null;
-        
+
         return prepared;
     };
 
@@ -356,35 +386,35 @@ const CompanyTerminationPage = () => {
             setSubmitLoading(false);
         }
     };
-   const handleDelete = async () => {
-    if (!selectedTermination) return;
+    const handleDelete = async () => {
+        if (!selectedTermination) return;
 
-    setDeleteLoading(true);
-    try {
-        const response = await fetch(`${API_BASE_URL}/api/employee/company-resignation/${selectedTermination.id}/delete/`, {
-            method: 'DELETE',
-            headers: {
-                'Authorization': `Bearer ${API_TOKEN}`,
-            },
-        });
+        setDeleteLoading(true);
+        try {
+            const response = await fetch(`${API_BASE_URL}/api/employee/company-resignation/${selectedTermination.id}/delete/`, {
+                method: 'DELETE',
+                headers: {
+                    'Authorization': `Bearer ${API_TOKEN}`,
+                },
+            });
 
-        if (response.ok) {
-            setShowDeleteModal(false);
-            await fetchTerminations();
-            showAlert('Company termination request deleted successfully!', 'success');
-        } else {
-            const errorData = await response.json();
-            showAlert(errorData.message || 'Failed to delete termination request', 'danger');
+            if (response.ok) {
+                setShowDeleteModal(false);
+                await fetchTerminations();
+                showAlert('Company termination request deleted successfully!', 'success');
+            } else {
+                const errorData = await response.json();
+                showAlert(errorData.message || 'Failed to delete termination request', 'danger');
+            }
+        } catch (error) {
+            showAlert('Failed to delete termination request', 'danger');
+        } finally {
+            setDeleteLoading(false);
+            setSelectedTermination(null);
         }
-    } catch (error) {
-        showAlert('Failed to delete termination request', 'danger');
-    } finally {
-        setDeleteLoading(false);
-        setSelectedTermination(null);
-    }
-};
+    };
 
-// Add this function to handle delete click
+    // Add this function to handle delete click
     const handleDeleteClick = (termination) => {
         setSelectedTermination(termination);
         setShowDeleteModal(true);
@@ -506,9 +536,6 @@ const CompanyTerminationPage = () => {
                                         <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
                                         Add Termination
                                     </Button>
-                                    <Badge bg="info" className="fs-12">
-                                        Total: {terminations.length}
-                                    </Badge>
                                 </div>
                             </div>
 
@@ -641,14 +668,14 @@ const CompanyTerminationPage = () => {
                                                                 <IconifyIcon icon="solar:pen-2-broken" className="fs-16" />
                                                             </Button>
                                                             <Button
-                                                            variant="soft-danger"
-                                                            size="sm"
-                                                            title="Delete"
-                                                            onClick={() => handleDeleteClick(termination)}
-                                                            disabled={['completed', 'approved'].includes(termination.status)}
-                                                        >
-                                                            <IconifyIcon icon="solar:trash-bin-trash-broken" className="fs-16" />
-                                                        </Button>
+                                                                variant="soft-danger"
+                                                                size="sm"
+                                                                title="Delete"
+                                                                onClick={() => handleDeleteClick(termination)}
+                                                                disabled={['completed', 'approved'].includes(termination.status)}
+                                                            >
+                                                                <IconifyIcon icon="solar:trash-bin-trash-broken" className="fs-16" />
+                                                            </Button>
                                                         </div>
                                                     </td>
                                                 </tr>
@@ -730,20 +757,76 @@ const CompanyTerminationPage = () => {
                             <Col md={6}>
                                 <Form.Group className="mb-3">
                                     <Form.Label>Employee <span className="text-danger">*</span></Form.Label>
-                                    <Form.Select
-                                        name="employee"
-                                        value={formData.employee}
-                                        onChange={handleInputChange}
-                                        isInvalid={!!formErrors.employee}
-                                    >
-                                        <option value="">Select Employee</option>
-                                        {employees.map(employee => (
-                                            <option key={employee.employee_id || employee.id} value={employee.employee_id || employee.id}>
-                                                {employee.employee_first_name} {employee.employee_last_name} ({employee.employee_id || employee.id})
-                                            </option>
-                                        ))}
-                                    </Form.Select>
-                                    <Form.Control.Feedback type="invalid">{formErrors.employee}</Form.Control.Feedback>
+                                    <div className="position-relative">
+                                        <Form.Control
+                                            type="text"
+                                            placeholder="Search employee by name or ID..."
+                                            value={employeeSearch}
+                                            onChange={(e) => {
+                                                setEmployeeSearch(e.target.value);
+                                                setShowEmployeeDropdown(true);
+                                                if (formData.employee) {
+                                                    setFormData(prev => ({ ...prev, employee: '' }));
+                                                }
+                                            }}
+                                            onFocus={() => setShowEmployeeDropdown(true)}
+                                            isInvalid={!!formErrors.employee}
+                                        />
+                                        {showEmployeeDropdown && (
+                                            <div
+                                                className="position-absolute w-100 bg-white border rounded shadow-sm mt-1"
+                                                style={{ zIndex: 1050, maxHeight: '200px', overflowY: 'auto' }}
+                                            >
+                                                {filteredEmployees.length > 0 ? (
+                                                    filteredEmployees.map(employee => (
+                                                        <div
+                                                            key={employee.employee_id || employee.id}
+                                                            className="p-2 border-bottom cursor-pointer hover-bg-light"
+                                                            style={{ cursor: 'pointer' }}
+                                                            onClick={() => {
+                                                                const employeeId = employee.employee_id || employee.id;
+                                                                const employeeName = `${employee.employee_first_name || ''} ${employee.employee_last_name || ''}`.trim();
+                                                                setFormData(prev => ({ ...prev, employee: employeeId }));
+                                                                setEmployeeSearch(`${employeeName} (${employeeId})`);
+                                                                setShowEmployeeDropdown(false);
+                                                                if (formErrors.employee) {
+                                                                    setFormErrors(prev => ({ ...prev, employee: '' }));
+                                                                }
+                                                            }}
+                                                            onMouseEnter={(e) => e.target.style.backgroundColor = '#f8f9fa'}
+                                                            onMouseLeave={(e) => e.target.style.backgroundColor = 'transparent'}
+                                                        >
+                                                            <div className="d-flex align-items-center">
+                                                                <div className="avatar-sm bg-primary bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center me-2">
+                                                                    <IconifyIcon icon="solar:user-broken" className="text-primary fs-16" />
+                                                                </div>
+                                                                <div>
+                                                                    <div className="fw-medium">
+                                                                        {employee.employee_first_name} {employee.employee_last_name}
+                                                                    </div>
+                                                                    <small className="text-muted">ID: {employee.employee_id || employee.id}</small>
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                                                    ))
+                                                ) : (
+                                                    <div className="p-3 text-center text-muted">
+                                                        <IconifyIcon icon="solar:user-cross-broken" className="fs-24 mb-2" />
+                                                        <div>No employees found</div>
+                                                    </div>
+                                                )}
+                                            </div>
+                                        )}
+                                        <Form.Control.Feedback type="invalid">{formErrors.employee}</Form.Control.Feedback>
+                                    </div>
+                                    {formData.employee && (
+                                        <div className="mt-1">
+                                            <small className="text-success">
+                                                <IconifyIcon icon="solar:check-circle-broken" className="me-1" />
+                                                Selected: {getEmployeeName(formData.employee)}
+                                            </small>
+                                        </div>
+                                    )}
                                 </Form.Group>
                             </Col>
                             <Col md={6}>
@@ -852,7 +935,7 @@ const CompanyTerminationPage = () => {
                                 </Form.Group>
                             </Col>
                         </Row>
-                        
+
                         {/* Mutual Agreement Fields */}
                         {['mutual_agreement', 'early_retirement', 'voluntary_redundancy'].includes(formData.termination_type) && (
                             <Row>
@@ -1174,74 +1257,74 @@ const CompanyTerminationPage = () => {
                 </Modal.Footer>
             </Modal>
             <Modal show={showDeleteModal} onHide={() => setShowDeleteModal(false)} size="md" centered>
-    <Modal.Header closeButton>
-            <Modal.Title>
-                <IconifyIcon icon="solar:trash-bin-trash-broken" className="me-2 text-danger" />
-                Delete Termination Request
-            </Modal.Title>
-        </Modal.Header>
-        <Modal.Body>
-            {selectedTermination && (
-                <div className="text-center">
-                    <div className="avatar-xl bg-danger bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center mx-auto mb-3">
-                        <IconifyIcon icon="solar:trash-bin-trash-broken" className="text-danger fs-48" />
-                    </div>
-                    <h5 className="mb-3">Are you sure you want to delete this termination request?</h5>
-                    <div className="bg-light rounded p-3 mb-3">
-                        <div className="row">
-                            <div className="col-12 mb-2">
-                                <strong>Employee:</strong> {selectedTermination.employee_name || getEmployeeName(selectedTermination.employee)}
+                <Modal.Header closeButton>
+                    <Modal.Title>
+                        <IconifyIcon icon="solar:trash-bin-trash-broken" className="me-2 text-danger" />
+                        Delete Termination Request
+                    </Modal.Title>
+                </Modal.Header>
+                <Modal.Body>
+                    {selectedTermination && (
+                        <div className="text-center">
+                            <div className="avatar-xl bg-danger bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center mx-auto mb-3">
+                                <IconifyIcon icon="solar:trash-bin-trash-broken" className="text-danger fs-48" />
                             </div>
-                            <div className="col-6 mb-2">
-                                <strong>Type:</strong> {getTypeLabel(selectedTermination.termination_type)}
-                            </div>
-                            <div className="col-6 mb-2">
-                                <strong>Status:</strong> 
-                                <Badge bg={getStatusBadge(selectedTermination.status)} className="ms-1">
-                                    {selectedTermination.status_display || selectedTermination.status}
-                                </Badge>
-                            </div>
-                            <div className="col-12">
-                                <strong>Initiation Date:</strong> {formatDate(selectedTermination.initiation_date)}
-                            </div>
-                        </div>
-                    </div>
-                    <p className="text-muted mb-0">
-                        <IconifyIcon icon="solar:info-circle-broken" className="me-1" />
-                        This action cannot be undone. The termination request will be permanently removed.
-                    </p>
-                </div>
-            )}
-                    </Modal.Body>
-                    <Modal.Footer>
-                        <Button 
-                            variant="secondary" 
-                            onClick={() => setShowDeleteModal(false)}
-                            disabled={deleteLoading}
-                        >
-                            Cancel
-                        </Button>
-                        <Button 
-                            variant="danger" 
-                            onClick={handleDelete} 
-                            disabled={deleteLoading}
-                        >
-                            {deleteLoading ? (
-                                <>
-                                    <div className="spinner-border spinner-border-sm me-2" role="status">
-                                        <span className="visually-hidden">Loading...</span>
+                            <h5 className="mb-3">Are you sure you want to delete this termination request?</h5>
+                            <div className="bg-light rounded p-3 mb-3">
+                                <div className="row">
+                                    <div className="col-12 mb-2">
+                                        <strong>Employee:</strong> {selectedTermination.employee_name || getEmployeeName(selectedTermination.employee)}
                                     </div>
-                                    Deleting...
-                                </>
-                            ) : (
-                                <>
-                                    <IconifyIcon icon="solar:trash-bin-trash-broken" className="me-1" />
-                                    Delete Termination
-                                </>
-                            )}
-                        </Button>
-                    </Modal.Footer>
-                </Modal>
+                                    <div className="col-6 mb-2">
+                                        <strong>Type:</strong> {getTypeLabel(selectedTermination.termination_type)}
+                                    </div>
+                                    <div className="col-6 mb-2">
+                                        <strong>Status:</strong>
+                                        <Badge bg={getStatusBadge(selectedTermination.status)} className="ms-1">
+                                            {selectedTermination.status_display || selectedTermination.status}
+                                        </Badge>
+                                    </div>
+                                    <div className="col-12">
+                                        <strong>Initiation Date:</strong> {formatDate(selectedTermination.initiation_date)}
+                                    </div>
+                                </div>
+                            </div>
+                            <p className="text-muted mb-0">
+                                <IconifyIcon icon="solar:info-circle-broken" className="me-1" />
+                                This action cannot be undone. The termination request will be permanently removed.
+                            </p>
+                        </div>
+                    )}
+                </Modal.Body>
+                <Modal.Footer>
+                    <Button
+                        variant="secondary"
+                        onClick={() => setShowDeleteModal(false)}
+                        disabled={deleteLoading}
+                    >
+                        Cancel
+                    </Button>
+                    <Button
+                        variant="danger"
+                        onClick={handleDelete}
+                        disabled={deleteLoading}
+                    >
+                        {deleteLoading ? (
+                            <>
+                                <div className="spinner-border spinner-border-sm me-2" role="status">
+                                    <span className="visually-hidden">Loading...</span>
+                                </div>
+                                Deleting...
+                            </>
+                        ) : (
+                            <>
+                                <IconifyIcon icon="solar:trash-bin-trash-broken" className="me-1" />
+                                Delete Termination
+                            </>
+                        )}
+                    </Button>
+                </Modal.Footer>
+            </Modal>
         </>
     );
 };

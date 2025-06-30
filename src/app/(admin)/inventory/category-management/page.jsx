@@ -58,9 +58,6 @@ const CategoryManagementPage = () => {
     const fetchCategories = useCallback(async () => {
         try {
             let url = `${API_BASE_URL}/api/service_inventory/category/get-all-category/`;
-            if (searchTerm) {
-                url += `?search=${encodeURIComponent(searchTerm)}`;
-            }
 
             const response = await fetch(url, {
                 headers: {
@@ -80,7 +77,7 @@ const CategoryManagementPage = () => {
             console.error('Error fetching categories:', error);
             showAlert('Failed to fetch categories', 'danger');
         }
-    }, [API_BASE_URL, API_TOKEN, searchTerm, showAlert]);
+    }, [API_BASE_URL, API_TOKEN, showAlert]);
 
     const fetchInitialData = useCallback(async () => {
         try {
@@ -99,16 +96,6 @@ const CategoryManagementPage = () => {
         fetchInitialData();
     }, [fetchInitialData]);
 
-    // Search effect with debounce
-    useEffect(() => {
-        const timeoutId = setTimeout(() => {
-            if (!loading) {
-                fetchCategories();
-            }
-        }, 500);
-        return () => clearTimeout(timeoutId);
-    }, [searchTerm, fetchCategories, loading]);
-
     // Form Functions
     const resetForm = () => {
         setFormData({
@@ -124,14 +111,14 @@ const CategoryManagementPage = () => {
         if (!formData.name || formData.name.trim().length < 2) {
             errors.name = 'Category name is required and must be at least 2 characters long';
         }
-        
+
         setFormErrors(errors);
         return Object.keys(errors).length === 0;
     };
 
     const handleInputChange = (e) => {
         const { name, value } = e.target;
-        
+
         setFormData({
             ...formData,
             [name]: value
@@ -286,7 +273,7 @@ const CategoryManagementPage = () => {
     // Filtering
     const filteredCategories = useMemo(() => {
         if (!searchTerm) return categories;
-        return categories.filter(category => 
+        return categories.filter(category =>
             (category.name || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
             (category.description || '').toLowerCase().includes(searchTerm.toLowerCase())
         );
@@ -346,9 +333,6 @@ const CategoryManagementPage = () => {
                                         <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
                                         Create Category
                                     </Button>
-                                    <Badge bg="info" className="fs-12">
-                                        Total: {categories.length}
-                                    </Badge>
                                 </div>
                             </div>
 
@@ -366,15 +350,6 @@ const CategoryManagementPage = () => {
                                             onChange={(e) => setSearchTerm(e.target.value)}
                                         />
                                     </InputGroup>
-                                </Col>
-                                <Col md={2}>
-                                    <Button
-                                        variant="outline-secondary"
-                                        className="w-100"
-                                        onClick={() => setSearchTerm('')}
-                                    >
-                                        Clear
-                                    </Button>
                                 </Col>
                             </Row>
                         </CardHeader>
@@ -428,9 +403,9 @@ const CategoryManagementPage = () => {
                                                     <td>
                                                         <span className="text-muted">
                                                             {category.description ? (
-                                                                category.description.length > 50 ? 
-                                                                `${category.description.substring(0, 50)}...` : 
-                                                                category.description
+                                                                category.description.length > 50 ?
+                                                                    `${category.description.substring(0, 50)}...` :
+                                                                    category.description
                                                             ) : 'No description'}
                                                         </span>
                                                     </td>
@@ -746,23 +721,23 @@ const CategoryManagementPage = () => {
                             </div>
                             <p className="text-muted mb-0">
                                 <IconifyIcon icon="solar:info-circle-broken" className="me-1" />
-                                This action cannot be undone. The category will be permanently removed. 
+                                This action cannot be undone. The category will be permanently removed.
                                 <strong className="text-danger"> Make sure no items are associated with this category.</strong>
                             </p>
                         </div>
                     )}
                 </Modal.Body>
                 <Modal.Footer>
-                    <Button 
-                        variant="secondary" 
+                    <Button
+                        variant="secondary"
                         onClick={() => setShowDeleteModal(false)}
                         disabled={deleteLoading}
                     >
                         Cancel
                     </Button>
-                    <Button 
-                        variant="danger" 
-                        onClick={handleDelete} 
+                    <Button
+                        variant="danger"
+                        onClick={handleDelete}
                         disabled={deleteLoading}
                     >
                         {deleteLoading ? (

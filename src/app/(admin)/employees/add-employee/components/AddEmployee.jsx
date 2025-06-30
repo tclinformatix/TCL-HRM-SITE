@@ -137,11 +137,11 @@ const AddEmployee = ({
     employee_passport_number: yup.string(),
     employe_ssn: yup.string(),
 
-    // Bank Information
-    bank_name: yup.string().required('Bank name is required'),
-    branch_name: yup.string().required('Branch name is required'),
-    account_number: yup.string().required('Account number is required'),
-    account_type: yup.string().required('Account type is required'),
+    // Bank Information (ALL OPTIONAL - NO REQUIRED FIELDS)
+    bank_name: yup.string(),
+    branch_name: yup.string(),
+    account_number: yup.string(),
+    account_type: yup.string(),
     account_holder_name: yup.string(),
     bank_address: yup.string(),
 
@@ -353,15 +353,8 @@ const AddEmployee = ({
     // Police case is optional
     completed.police_case = true;
 
-    // Bank Info validation
-    const bankRequired = ['bank_name', 'branch_name', 'account_number', 'account_type'];
-    const bankErrors = bankRequired.filter(field => !formData[field] || formData[field] === '');
-    if (bankErrors.length > 0) {
-      errors.bank = `Missing: ${bankErrors.join(', ')}`;
-      completed.bank = false;
-    } else {
-      completed.bank = true;
-    }
+    // ✅ UPDATED: Bank Info is completely optional - always mark as completed
+    completed.bank = true;
 
     return { errors, completed };
   };
@@ -679,18 +672,22 @@ const AddEmployee = ({
 
       await createEmployeeNationalityInfo(nationalityData, nationalityFiles);
 
-      // Step 7: Create bank information
-      const bankData = {
-        employee_id: employeeId,
-        bank_name: data.bank_name,
-        branch_name: data.branch_name,
-        account_number: data.account_number,
-        account_type: data.account_type,
-        account_holder_name: data.account_holder_name || `${data.employee_first_name} ${data.employee_last_name}`,
-        bank_address: data.bank_address || '',
-      };
+      // ✅ UPDATED: Step 7: Create bank information (only if any bank data is provided)
+      const hasBankData = data.bank_name || data.branch_name || data.account_number || data.account_type || data.account_holder_name || data.bank_address;
 
-      await createEmployeeBankInfo(bankData);
+      if (hasBankData) {
+        const bankData = {
+          employee_id: employeeId,
+          bank_name: data.bank_name || '',
+          branch_name: data.branch_name || '',
+          account_number: data.account_number || '',
+          account_type: data.account_type || 'Salary',
+          account_holder_name: data.account_holder_name || `${data.employee_first_name} ${data.employee_last_name}`,
+          bank_address: data.bank_address || '',
+        };
+
+        await createEmployeeBankInfo(bankData);
+      }
 
       // Step 8: Create medical history
       const medicalData = {
@@ -1824,16 +1821,30 @@ const AddEmployee = ({
     </Row>
   );
 
+  // ✅ UPDATED: Bank Information render function with clear optional messaging
   const renderBankInformation = () => (
     <Row>
+      <Col lg={12}>
+        <div className="mb-3">
+          <Alert variant="info">
+            <IconifyIcon icon="solar:card-broken" className="me-2" />
+            <strong>Bank information is completely optional.</strong> You can skip this section and complete it later if needed.
+            {uiPermissions.isReadOnly && (
+              <span className="text-warning ms-2">
+                <IconifyIcon icon="solar:eye-broken" className="me-1" />
+                Read-only mode active
+              </span>
+            )}
+          </Alert>
+        </div>
+      </Col>
       <Col lg={6}>
         <div className="mb-3">
           <TextFormInput
             control={control}
             name="bank_name"
             placeholder="Bank Name"
-            label="Bank Name *"
-            error={errors.bank_name?.message}
+            label="Bank Name"
             disabled={uiPermissions.isReadOnly}
           />
         </div>
@@ -1844,8 +1855,7 @@ const AddEmployee = ({
             control={control}
             name="branch_name"
             placeholder="Branch Name"
-            label="Branch Name *"
-            error={errors.branch_name?.message}
+            label="Branch Name"
             disabled={uiPermissions.isReadOnly}
           />
         </div>
@@ -1868,15 +1878,14 @@ const AddEmployee = ({
             control={control}
             name="account_number"
             placeholder="Account Number"
-            label="Account Number *"
-            error={errors.account_number?.message}
+            label="Account Number"
             disabled={uiPermissions.isReadOnly}
           />
         </div>
       </Col>
       <Col lg={6}>
         <div className="mb-3">
-          <label htmlFor="account_type" className="form-label">Account Type *</label>
+          <label htmlFor="account_type" className="form-label">Account Type</label>
           <Controller
             name="account_type"
             control={control}

@@ -266,14 +266,14 @@ const TerminationApprovalAdminPage = () => {
 
     const validateWorkflowForm = () => {
         const errors = {};
-        
+
         if (workflowFormData.type === 'resignation' && !workflowFormData.employee_resignation_id) {
             errors.employee_resignation_id = 'Please select a resignation request';
         }
         if (workflowFormData.type === 'company_termination' && !workflowFormData.company_termination_id) {
             errors.company_termination_id = 'Please select a termination request';
         }
-        
+
         setFormErrors(errors);
         return Object.keys(errors).length === 0;
     };
@@ -343,7 +343,7 @@ const TerminationApprovalAdminPage = () => {
         try {
             const { action } = approvalFormData;
             let endpoint = '';
-            
+
             switch (action) {
                 case 'approve':
                     endpoint = `${API_BASE_URL}/api/employee/termination-approval/${selectedApproval.id}/approve/`;
@@ -414,15 +414,15 @@ const TerminationApprovalAdminPage = () => {
     const filteredApprovals = useMemo(() => {
         return approvals.filter(approval => {
             // Try multiple possible data structures for employee ID
-            const employeeId = 
-                getEmployeeId(approval.employee_resignation?.employee) || 
+            const employeeId =
+                getEmployeeId(approval.employee_resignation?.employee) ||
                 getEmployeeId(approval.company_termination?.employee) ||
                 approval.employee_resignation?.employee_id ||
                 approval.company_termination?.employee_id ||
                 approval.employee_resignation?.employee ||
-                approval.company_termination?.employee ||
+                approval.company_termination?.employee || approval.employee_id ||
                 '';
-            
+
             const matchesSearch = searchTerm === '' || employeeId.toString().toLowerCase().includes(searchTerm.toLowerCase());
 
             return matchesSearch;
@@ -799,13 +799,7 @@ const TerminationApprovalAdminPage = () => {
                                                                     <td>
                                                                         <div>
                                                                             <span className="fw-medium">
-                                                                                {getEmployeeId(approval.employee_resignation?.employee) || 
-                                                                                 getEmployeeId(approval.company_termination?.employee) ||
-                                                                                 approval.employee_resignation?.employee_id ||
-                                                                                 approval.company_termination?.employee_id ||
-                                                                                 approval.employee_resignation?.employee ||
-                                                                                 approval.company_termination?.employee ||
-                                                                                 'N/A'}
+                                                                                {approval.employee_id}
                                                                             </span>
                                                                         </div>
                                                                     </td>
@@ -1000,25 +994,24 @@ const TerminationApprovalAdminPage = () => {
             <Modal show={showApprovalModal} onHide={() => setShowApprovalModal(false)} centered>
                 <Modal.Header closeButton>
                     <Modal.Title>
-                        <IconifyIcon 
-                            icon={approvalFormData.action === 'approve' ? 'solar:check-circle-broken' : 
-                                  approvalFormData.action === 'reject' ? 'solar:close-circle-broken' : 'solar:restart-broken'} 
-                            className="me-2" 
+                        <IconifyIcon
+                            icon={approvalFormData.action === 'approve' ? 'solar:check-circle-broken' :
+                                approvalFormData.action === 'reject' ? 'solar:close-circle-broken' : 'solar:restart-broken'}
+                            className="me-2"
                         />
-                        {approvalFormData.action === 'approve' ? 'Approve' : 
-                         approvalFormData.action === 'reject' ? 'Reject' : 'Reverse'} Approval
+                        {approvalFormData.action === 'approve' ? 'Approve' :
+                            approvalFormData.action === 'reject' ? 'Reject' : 'Reverse'} Approval
                     </Modal.Title>
                 </Modal.Header>
                 <Modal.Body>
                     <Form>
                         {selectedApproval && (
-                            <div className="mb-3">
+                            < div className="mb-3">
                                 <div className="bg-light p-3 rounded">
                                     <div className="row">
                                         <div className="col-6">
                                             <strong>Employee:</strong><br />
-                                            {getEmployeeId(selectedApproval.employee_resignation?.employee) || 
-                                             getEmployeeId(selectedApproval.company_termination?.employee)}
+                                            {selectedApproval?.employee_id}
                                         </div>
                                         <div className="col-6">
                                             <strong>Approval Type:</strong><br />
@@ -1045,10 +1038,10 @@ const TerminationApprovalAdminPage = () => {
                 </Modal.Body>
                 <Modal.Footer>
                     <Button variant="secondary" onClick={() => setShowApprovalModal(false)}>Cancel</Button>
-                    <Button 
-                        variant={approvalFormData.action === 'approve' ? 'success' : 
-                                approvalFormData.action === 'reject' ? 'danger' : 'warning'} 
-                        onClick={handleApprovalAction} 
+                    <Button
+                        variant={approvalFormData.action === 'approve' ? 'success' :
+                            approvalFormData.action === 'reject' ? 'danger' : 'warning'}
+                        onClick={handleApprovalAction}
                         disabled={submitLoading}
                     >
                         {submitLoading ? (
@@ -1060,21 +1053,21 @@ const TerminationApprovalAdminPage = () => {
                             </>
                         ) : (
                             <>
-                                <IconifyIcon 
-                                    icon={approvalFormData.action === 'approve' ? 'solar:check-circle-broken' : 
-                                          approvalFormData.action === 'reject' ? 'solar:close-circle-broken' : 'solar:restart-broken'} 
-                                    className="me-1" 
+                                <IconifyIcon
+                                    icon={approvalFormData.action === 'approve' ? 'solar:check-circle-broken' :
+                                        approvalFormData.action === 'reject' ? 'solar:close-circle-broken' : 'solar:restart-broken'}
+                                    className="me-1"
                                 />
-                                {approvalFormData.action === 'approve' ? 'Approve' : 
-                                 approvalFormData.action === 'reject' ? 'Reject' : 'Reverse'}
+                                {approvalFormData.action === 'approve' ? 'Approve' :
+                                    approvalFormData.action === 'reject' ? 'Reject' : 'Reverse'}
                             </>
                         )}
                     </Button>
                 </Modal.Footer>
-            </Modal>
+            </Modal >
 
             {/* View Modal */}
-            <Modal show={showViewModal} onHide={() => setShowViewModal(false)} size="lg" centered>
+            < Modal show={showViewModal} onHide={() => setShowViewModal(false)} size="lg" centered >
                 <Modal.Header closeButton>
                     <Modal.Title>
                         <IconifyIcon icon="solar:eye-broken" className="me-2" />
@@ -1159,7 +1152,7 @@ const TerminationApprovalAdminPage = () => {
                 <Modal.Footer>
                     <Button variant="secondary" onClick={() => setShowViewModal(false)}>Close</Button>
                 </Modal.Footer>
-            </Modal>
+            </Modal >
         </>
     );
 };

@@ -4,10 +4,27 @@ import PageTitle from '@/components/PageTitle';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { Button, Card, CardBody, CardFooter, CardHeader, CardTitle, Col, Row, Form, Modal, InputGroup, Alert, Badge } from 'react-bootstrap';
 import { useState, useEffect, useMemo, useCallback } from 'react';
+import SearchableDropdown from '@/components/SearchableDropdown';
 
 const ItemAssignmentManagementPage = () => {
     const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || 'http://127.0.0.1:8000';
-    const API_TOKEN = localStorage.getItem('access_token') || '';
+    const [apiToken, setApiToken] = useState('');
+
+    useEffect(() => {
+        if (typeof window !== 'undefined') {
+            const token = localStorage.getItem('access_token') || '';
+            setApiToken(token);
+        }
+    }, []);
+
+    const [companyFilter, setCompanyFilter] = useState('');
+    const [locationFilter, setLocationFilter] = useState('');
+    const [companies, setCompanies] = useState([]);
+    const [locations, setLocations] = useState([]);
+
+    const [employeeFilterSearch, setEmployeeFilterSearch] = useState('');
+    const [companyFilterSearch, setCompanyFilterSearch] = useState('');
+    const [locationFilterSearch, setLocationFilterSearch] = useState('');
 
     // States
     const [assignments, setAssignments] = useState([]);
@@ -104,7 +121,7 @@ const ItemAssignmentManagementPage = () => {
     
     const getEmployeeDisplayName = (employee) => {
         if (!employee) return 'Unknown Employee';
-        
+
         if (employee.employee_first_name && employee.employee_last_name) {
             return `${employee.employee_first_name} ${employee.employee_last_name}`;
         }
@@ -113,25 +130,19 @@ const ItemAssignmentManagementPage = () => {
         if (employee.employee_first_name) return employee.employee_first_name;
         if (employee.username) return employee.username;
         if (employee.email) return employee.email;
-        
-        return `Employee #${employee.id || 'Unknown'}`;
+
+        return `${employee.id || 'Unknown'}`;
     };
 
     // API Functions
     const fetchAssignments = useCallback(async () => {
+        if (!apiToken) return;
         try {
-            const params = new URLSearchParams();
-            if (employeeFilter) params.append('employee_id', employeeFilter);
-            if (statusFilter) params.append('status', statusFilter);
-            if (searchTerm) params.append('search', searchTerm);
-            if (dateFromFilter) params.append('date_from', dateFromFilter);
-            if (dateToFilter) params.append('date_to', dateToFilter);
-
-            const url = `${API_BASE_URL}/api/service_inventory/item-assignments/get-all-assignments/${params.toString() ? '?' + params.toString() : ''}`;
+            const url = `${API_BASE_URL}/api/service_inventory/item-assignments/get-all-assignments/`;
 
             const response = await fetch(url, {
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
+                    'Authorization': `Bearer ${apiToken}`,
                     'Content-Type': 'application/json',
                 },
             });
@@ -140,7 +151,7 @@ const ItemAssignmentManagementPage = () => {
                 const data = await response.json();
                 const assignmentList = data.assignments || [];
                 setAssignments(assignmentList);
-                
+
                 // Calculate statistics
                 const stats = {
                     total: assignmentList.length,
@@ -156,13 +167,15 @@ const ItemAssignmentManagementPage = () => {
             console.error('Error fetching assignments:', error);
             showAlert('Failed to fetch assignments', 'danger');
         }
-    }, [API_BASE_URL, API_TOKEN, employeeFilter, statusFilter, searchTerm, dateFromFilter, dateToFilter, showAlert]);
+    }, [API_BASE_URL, apiToken, showAlert]);
 
     const fetchEmployees = useCallback(async () => {
+        if (!apiToken) return;
+
         try {
             const response = await fetch(`${API_BASE_URL}/api/employee/employees/fetch-all/`, {
                 headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
+                    'Authorization': `Bearer ${apiToken}`,
                     'Content-Type': 'application/json',
                 },
             });
@@ -180,33 +193,101 @@ const ItemAssignmentManagementPage = () => {
             console.error('Error fetching employees:', error);
             setEmployees([]);
         }
-    }, [API_BASE_URL, API_TOKEN]);
+    }, [API_BASE_URL, apiToken]);
+
+    const fetchCompanies = useCallback(async () => {
+        if (!apiToken) return [];
+
+        try {
+            const response = await fetch(`${API_BASE_URL}/api/business_company/company/fetch-all/`, {
+                headers: {
+                    'Authorization': `Bearer ${apiToken}`,
+                    'Content-Type': 'application/json',
+                },
+            });
+
+            if (response.ok) {
+                const data = await response.json();
+                const companies = Array.isArray(data) ? data : (data.results || data.data || []);
+                setCompanies(companies);
+                return companies;
+            }
+            return [];
+        } catch (error) {
+            console.error('Error fetching companies:', error);
+            return [];
+        }
+    }, [API_BASE_URL, apiToken]);
+
+    const fetchLocations = useCallback(async () => {
+        if (!apiToken) return [];
+
+        try {
+            const response = await fetch(`${API_BASE_URL}/api/business_company/company-location/fetch-all/`, {
+                headers: {
+                    'Authorization': `Bearer ${apiToken}`,
+                    'Content-Type': 'application/json',
+                },
+            });
+
+            if (response.ok) {
+                const data = await response.json();
+                const locations = Array.isArray(data) ? data : (data.locations || data.results || data.data || []);
+                setLocations(locations.filter(loc => loc.is_active !== false));
+                return locations;
+            }
+            return [];
+        } catch (error) {
+            console.error('Error fetching locations:', error);
+            return [];
+        }
+    }, [API_BASE_URL, apiToken]);
 
     const fetchInitialData = useCallback(async () => {
+        if (!apiToken) return;
+
         try {
             setLoading(true);
-            await Promise.all([fetchEmployees(), fetchAssignments()]);
+            await Promise.all([fetchCompanies(), fetchLocations(), fetchEmployees()]);
+            await fetchAssignments();
         } catch (error) {
             console.error('Error fetching initial data:', error);
             showAlert('Failed to load data', 'danger');
         } finally {
             setLoading(false);
         }
-    }, [fetchEmployees, fetchAssignments, showAlert]);
+    }, [fetchCompanies, fetchLocations, fetchEmployees, fetchAssignments, showAlert, apiToken]);
 
     // Effects 
     useEffect(() => {
-        fetchInitialData();
-    }, [fetchInitialData]);
+        if (apiToken) {
+            fetchInitialData();
+        }
+    }, [fetchInitialData, apiToken]);
 
-    useEffect(() => {
-        const timeoutId = setTimeout(() => {
-            if (!loading) {
-                fetchAssignments();
-            }
-        }, 500);
-        return () => clearTimeout(timeoutId);
-    }, [employeeFilter, statusFilter, searchTerm, dateFromFilter, dateToFilter, fetchAssignments, loading]);
+    const handleEmployeeFilterChange = (employeeId, employeeItem) => {
+        setEmployeeFilter(employeeId || '');
+        setCurrentPage(1);
+    };
+
+    const handleCompanyFilterChange = (companyId, companyItem) => {
+        setCompanyFilter(companyId || '');
+        setLocationFilter(''); // Reset location when company changes
+        setLocationFilterSearch('');
+        setCurrentPage(1);
+    };
+
+    const handleLocationFilterChange = (locationId, locationItem) => {
+        setLocationFilter(locationId || '');
+        setCurrentPage(1);
+    };
+
+    const filteredLocationsForFilter = useMemo(() => {
+        if (!companyFilter) return locations;
+        return locations.filter(loc =>
+            (loc.company_id || loc.company) == companyFilter
+        );
+    }, [locations, companyFilter]);
 
     // Form Functions
     const resetReturnForm = () => {
@@ -221,18 +302,18 @@ const ItemAssignmentManagementPage = () => {
 
     const validateReturnForm = () => {
         const errors = {};
-        
+
         if (!returnFormData.quantity_to_return || returnFormData.quantity_to_return <= 0) {
             errors.quantity_to_return = 'Valid return quantity is required';
         }
-        
+
         if (selectedAssignment) {
             const outstanding = selectedAssignment.quantity_assigned - selectedAssignment.quantity_returned;
             if (parseInt(returnFormData.quantity_to_return) > outstanding) {
                 errors.quantity_to_return = `Cannot return more than ${outstanding} items`;
             }
         }
-        
+
         setFormErrors(errors);
         return Object.keys(errors).length === 0;
     };
@@ -259,7 +340,7 @@ const ItemAssignmentManagementPage = () => {
                 method: 'PATCH',
                 headers: {
                     'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${API_TOKEN}`,
+                    'Authorization': `Bearer ${apiToken}`,
                 },
                 body: JSON.stringify({
                     quantity_to_return: parseInt(returnFormData.quantity_to_return),
@@ -320,9 +401,22 @@ const ItemAssignmentManagementPage = () => {
                 (assignment.item?.name || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
                 (assignment.notes || '').toLowerCase().includes(searchTerm.toLowerCase());
 
-            return matchesSearch;
+            const matchesEmployee = employeeFilter === '' ||
+                String(getEmployeeId(assignment.employee)) === String(employeeFilter);
+
+            const matchesLocation = locationFilter === '' ||
+                String(assignment.location) === String(locationFilter);
+
+            const matchesCompany = companyFilter === '' || (() => {
+                const assignmentLocation = locations.find(loc => loc.id === assignment.location);
+                if (!assignmentLocation) return false;
+                const assignmentCompanyId = assignmentLocation.company_id || assignmentLocation.company;
+                return String(assignmentCompanyId) === String(companyFilter);
+            })();
+
+            return matchesSearch && matchesEmployee && matchesLocation && matchesCompany;
         });
-    }, [assignments, searchTerm]);
+    }, [assignments, searchTerm, employeeFilter, locationFilter, companyFilter, locations]);
 
     // Pagination
     const totalPages = Math.ceil(filteredAssignments.length / assignmentsPerPage);
@@ -435,60 +529,79 @@ const ItemAssignmentManagementPage = () => {
                 <Col xl={12}>
                     <Card>
                         <CardHeader className="border-bottom">
-                            <div className="d-flex justify-content-between align-items-center mb-3">
-                                <CardTitle as={'h4'} className="mb-0">Item Assignment Management</CardTitle>
-                                <div className="d-flex gap-2 align-items-center">
-                                    <Badge bg="info" className="fs-12">
-                                        Total: {assignments.length}
-                                    </Badge>
-                                    <Button
-                                        variant="outline-info"
-                                        size="sm"
-                                        onClick={() => fetchAssignments()}
-                                        title="Refresh Assignments"
-                                    >
-                                        <IconifyIcon icon="solar:refresh-broken" />
-                                    </Button>
-                                </div>
-                            </div>
 
                             {/* Filters */}
+                            <Row className="g-3 mb-3">
+                                <Col md={12}>
+                                    <Form.Control
+                                        type="text"
+                                        placeholder="Search by employee name, item name, or notes..."
+                                        value={searchTerm}
+                                        onChange={(e) => {
+                                            setSearchTerm(e.target.value);
+                                            setCurrentPage(1);
+                                        }}
+                                    />
+                                </Col>
+                            </Row>
+
                             <Row className="g-3">
                                 <Col md={2}>
-                                    <Form.Label className="form-label">Search</Form.Label>
-                                    <InputGroup>
-                                        <InputGroup.Text>
-                                            <IconifyIcon icon="solar:magnifer-broken" />
-                                        </InputGroup.Text>
-                                        <Form.Control
-                                            type="text"
-                                            placeholder="Search..."
-                                            value={searchTerm}
-                                            onChange={(e) => setSearchTerm(e.target.value)}
-                                        />
-                                    </InputGroup>
+                                    <SearchableDropdown
+                                        label="Filter by Employee"
+                                        data={employees}
+                                        value={employeeFilter}
+                                        onChange={handleEmployeeFilterChange}
+                                        searchValue={employeeFilterSearch}
+                                        onSearchChange={setEmployeeFilterSearch}
+                                        placeholder="All Employees"
+                                        emptyMessage="No employees found"
+                                        getItemValue={(item) => String(getEmployeeId(item))}
+                                        getItemDisplay={(item) => getEmployeeDisplayName(item)}
+                                        searchFields={['employee_first_name', 'employee_last_name', 'full_name', 'name', 'username', 'email']}
+                                        allowClear={true}
+                                        enableSearch={true}
+                                    />
                                 </Col>
                                 <Col md={2}>
-                                    <Form.Label className="form-label">Employee</Form.Label>
-                                    <Form.Select 
-                                        value={employeeFilter} 
-                                        onChange={(e) => setEmployeeFilter(e.target.value)}
-                                    >
-                                        <option value="">All Employees</option>
-                                        {employees.map((employee, index) => {
-                                            const empId = getEmployeeId(employee);
-                                            return (
-                                                <option key={`emp-filter-${empId}-${index}`} value={empId}>
-                                                    {getEmployeeDisplayName(employee)}
-                                                </option>
-                                            );
-                                        })}
-                                    </Form.Select>
+                                    <SearchableDropdown
+                                        label="Filter by Company"
+                                        data={companies}
+                                        value={companyFilter}
+                                        onChange={handleCompanyFilterChange}
+                                        searchValue={companyFilterSearch}
+                                        onSearchChange={setCompanyFilterSearch}
+                                        placeholder="All Companies"
+                                        emptyMessage="No companies found"
+                                        getItemValue={(item) => String(item.id)}
+                                        getItemDisplay={(item) => item.name}
+                                        searchFields={['name']}
+                                        allowClear={true}
+                                        enableSearch={true}
+                                    />
+                                </Col>
+                                <Col md={2}>
+                                    <SearchableDropdown
+                                        label="Filter by Location"
+                                        data={filteredLocationsForFilter}
+                                        value={locationFilter}
+                                        onChange={handleLocationFilterChange}
+                                        searchValue={locationFilterSearch}
+                                        onSearchChange={setLocationFilterSearch}
+                                        placeholder={companyFilter ? "All Locations" : "Select company first"}
+                                        emptyMessage={companyFilter ? "No locations found" : "Please select a company first"}
+                                        getItemValue={(item) => String(item.id)}
+                                        getItemDisplay={(item) => item.name}
+                                        searchFields={['name']}
+                                        allowClear={true}
+                                        disabled={!companyFilter}
+                                        enableSearch={true}
+                                    />
                                 </Col>
                                 <Col md={2}>
                                     <Form.Label className="form-label">Status</Form.Label>
-                                    <Form.Select 
-                                        value={statusFilter} 
+                                    <Form.Select
+                                        value={statusFilter}
                                         onChange={(e) => setStatusFilter(e.target.value)}
                                     >
                                         <option value="">All Status</option>
@@ -499,16 +612,16 @@ const ItemAssignmentManagementPage = () => {
                                         ))}
                                     </Form.Select>
                                 </Col>
-                                <Col md={2}>
-                                    <Form.Label className="form-label">Date From</Form.Label>
+                                <Col md={1}>
+                                    <Form.Label className="form-label">From</Form.Label>
                                     <Form.Control
                                         type="date"
                                         value={dateFromFilter}
                                         onChange={(e) => setDateFromFilter(e.target.value)}
                                     />
                                 </Col>
-                                <Col md={2}>
-                                    <Form.Label className="form-label">Date To</Form.Label>
+                                <Col md={1}>
+                                    <Form.Label className="form-label">To</Form.Label>
                                     <Form.Control
                                         type="date"
                                         value={dateToFilter}
@@ -523,11 +636,17 @@ const ItemAssignmentManagementPage = () => {
                                         onClick={() => {
                                             setSearchTerm('');
                                             setEmployeeFilter('');
+                                            setCompanyFilter('');
+                                            setLocationFilter('');
                                             setStatusFilter('');
                                             setDateFromFilter('');
                                             setDateToFilter('');
+                                            setEmployeeFilterSearch('');
+                                            setCompanyFilterSearch('');
+                                            setLocationFilterSearch('');
                                             setCurrentPage(1);
                                         }}
+                                        title="Clear all filters"
                                     >
                                         Clear
                                     </Button>
@@ -541,8 +660,8 @@ const ItemAssignmentManagementPage = () => {
                                     <IconifyIcon icon="solar:box-broken" className="fs-48 text-muted mb-3" />
                                     <h5 className="text-muted">No Assignments Found</h5>
                                     <p className="text-muted mb-3">
-                                        {searchTerm || employeeFilter || statusFilter ? 
-                                            'No assignments match your search criteria' : 
+                                        {searchTerm || employeeFilter || statusFilter ?
+                                            'No assignments match your search criteria' :
                                             'No item assignments have been made yet'
                                         }
                                     </p>
@@ -563,7 +682,7 @@ const ItemAssignmentManagementPage = () => {
                                         </thead>
                                         <tbody>
                                             {currentAssignments.map((assignment, idx) => (
-                                                <tr key={assignment.id || idx}>
+                                                <tr key={`assignment-${assignment.id}-${idx}`}>
                                                     <td>{startIndex + idx + 1}</td>
                                                     <td>
                                                         <div className="d-flex align-items-center gap-2">
@@ -679,7 +798,7 @@ const ItemAssignmentManagementPage = () => {
                                                     else pageNum = currentPage - 2 + i;
                                                 }
                                                 return (
-                                                    <li key={`page-${pageNum}`} className={`page-item ${currentPage === pageNum ? 'active' : ''}`}>
+                                                    <li key={`assignment-page-${pageNum}`} className={`page-item ${currentPage === pageNum ? 'active' : ''}`}>
                                                         <Button
                                                             className="page-link"
                                                             variant="link"

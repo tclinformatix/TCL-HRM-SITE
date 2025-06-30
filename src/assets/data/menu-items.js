@@ -96,6 +96,26 @@ export const MENU_ITEMS = [
       label: 'Add Employee',
       url: '/employees/add-employee',
       parentKey: 'employees'
+    }, {
+      key: 'company-resignation',
+      label: 'Company Resignation',
+      url: '/employees/company-resignation',
+      parentKey: 'employees'
+    }, {
+      key: 'employee-resignation',
+      label: 'My Resignation Requests',
+      url: '/employees/employee-resignation',
+      parentKey: 'employees'
+    }, {
+      key: 'termination-approval',
+      label: 'Termination Approval',
+      url: '/employees/termination-approval',
+      parentKey: 'employees'
+    }, {
+      key: 'termination-signatory',
+      label: 'Termination Signatory',
+      url: '/employees/termination-signatory',
+      parentKey: 'employees'
     }]
   }, {
     key: 'attendance',
@@ -152,6 +172,49 @@ export const MENU_ITEMS = [
       url: '/leave-management/leave-signatory',
       parentKey: 'leave-management'
     }]
+  },
+  {
+    key: 'inventory',
+    label: 'Inventory',
+    icon: 'ri:shopping-cart-line',
+    children: [
+      {
+        key: 'store-management',
+        label: 'Store Management',
+        url: '/inventory/store-management',
+        parentKey: 'inventory'
+      },
+      {
+        key: 'category-management',
+        label: 'Category Management',
+        url: '/inventory/category-management',
+        parentKey: 'inventory'
+      },
+      {
+        key: 'item-management',
+        label: 'Item Management',
+        url: '/inventory/item-management',
+        parentKey: 'inventory'
+      },
+      {
+        key: 'item-request',
+        label: 'Item Request',
+        url: '/inventory/item-request',
+        parentKey: 'inventory'
+      }, {
+        key: 'item-request-approval',
+        label: 'Item Request Approval',
+        url: '/inventory/item-request-approval',
+        parentKey: 'inventory'
+      },
+      {
+        key: 'item-assignment',
+        label: 'Item Assignment',
+        url: '/inventory/item-assignment',
+        parentKey: 'inventory'
+      },
+
+    ]
   },
   // {
   //   key: 'property',
