@@ -4,11 +4,33 @@ import PageTitle from '@/components/PageTitle';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { Button, Card, CardBody, CardFooter, CardHeader, CardTitle, Col, Row, Form, Modal, InputGroup, Alert, Badge, Nav, Tab } from 'react-bootstrap';
 import { useState, useEffect, useMemo, useCallback } from 'react';
+import BaseURL from '@/components/BaseURL';
+import { usePagePermissions } from '@/hooks/usePermissions';
+import PageAccessGuard from '@/components/PageAccessGuard';
 
 const TerminationApprovalAdminPage = () => {
-    const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || 'http://127.0.0.1:8000';
+    const API_BASE_URL = BaseURL;
     const API_TOKEN = localStorage.getItem('access_token') || '';
     const CURRENT_USER = JSON.parse(localStorage.getItem('user') || '{}');
+
+    const {
+        permissions,
+        loading: permissionsLoading,
+        hasPermission,
+        hasAnyPermission,
+        isSuperUser
+    } = usePagePermissions('termination-approval', ['view', 'create', 'approve', 'reject', 'reverse']);
+
+    const uiPermissions = useMemo(() => ({
+        canView: hasPermission('view'),
+        canCreate: hasPermission('create'),
+        canApprove: hasPermission('approve'),
+        canReject: hasPermission('reject'),
+        canReverse: hasPermission('reverse'),
+        canManage: hasAnyPermission(['create', 'approve', 'reject', 'reverse']),
+        isReadOnly: hasPermission('view') && !hasAnyPermission(['create', 'approve', 'reject', 'reverse']),
+        isSuperUser: isSuperUser
+    }), [permissions, isSuperUser]);
 
     // States
     const [activeTab, setActiveTab] = useState('pending-resignations');
@@ -435,6 +457,28 @@ const TerminationApprovalAdminPage = () => {
     const endIndex = startIndex + itemsPerPage;
     const currentApprovals = filteredApprovals.slice(startIndex, endIndex);
 
+    if (permissionsLoading) {
+        return (
+            <>
+                <PageTitle subName="Admin Panel" title="Termination Approval Management" />
+                <Row>
+                    <Col xl={12}>
+                        <Card>
+                            <CardBody className="text-center py-5">
+                                <div className="d-flex justify-content-center align-items-center">
+                                    <div className="spinner-border text-primary" role="status">
+                                        <span className="visually-hidden">Loading...</span>
+                                    </div>
+                                    <span className="ms-2">Checking permissions...</span>
+                                </div>
+                            </CardBody>
+                        </Card>
+                    </Col>
+                </Row>
+            </>
+        );
+    }
+
     if (loading) {
         return (
             <>
@@ -458,702 +502,716 @@ const TerminationApprovalAdminPage = () => {
     }
 
     return (
-        <>
-            <PageTitle subName="Admin Panel" title="Termination Approval Management" />
+        <PageAccessGuard featureName="termination-approval" requiredAction="view">
+            <>
+                <PageTitle subName="Admin Panel" title="Termination Approval Management" />
 
-            {alert.show && (
-                <Row>
-                    <Col xl={12}>
-                        <Alert variant={alert.type} dismissible onClose={() => setAlert({ show: false, message: '', type: '' })}>
-                            {alert.message}
-                        </Alert>
+                {alert.show && (
+                    <Row>
+                        <Col xl={12}>
+                            <Alert variant={alert.type} dismissible onClose={() => setAlert({ show: false, message: '', type: '' })}>
+                                {alert.message}
+                            </Alert>
+                        </Col>
+                    </Row>
+                )}
+
+                {/* Statistics Cards */}
+                <Row className="mb-4">
+                    <Col md={3}>
+                        <Card className="border-0 bg-primary bg-opacity-10">
+                            <CardBody>
+                                <div className="d-flex align-items-center">
+                                    <div className="avatar-md bg-primary rounded-circle d-flex align-items-center justify-content-center">
+                                        <IconifyIcon icon="solar:document-text-broken" className="text-white fs-24" />
+                                    </div>
+                                    <div className="ms-3">
+                                        <h5 className="mb-0">{statistics.resignations?.pending_approval || 0}</h5>
+                                        <p className="text-muted mb-0">Pending Employee Resignations</p>
+                                    </div>
+                                </div>
+                            </CardBody>
+                        </Card>
+                    </Col>
+                    <Col md={3}>
+                        <Card className="border-0 bg-warning bg-opacity-10">
+                            <CardBody>
+                                <div className="d-flex align-items-center">
+                                    <div className="avatar-md bg-warning rounded-circle d-flex align-items-center justify-content-center">
+                                        <IconifyIcon icon="solar:buildings-broken" className="text-white fs-24" />
+                                    </div>
+                                    <div className="ms-3">
+                                        <h5 className="mb-0">{statistics.company_terminations?.pending_approval || 0}</h5>
+                                        <p className="text-muted mb-0">Pending Company Terminations</p>
+                                    </div>
+                                </div>
+                            </CardBody>
+                        </Card>
+                    </Col>
+                    <Col md={3}>
+                        <Card className="border-0 bg-success bg-opacity-10">
+                            <CardBody>
+                                <div className="d-flex align-items-center">
+                                    <div className="avatar-md bg-success rounded-circle d-flex align-items-center justify-content-center">
+                                        <IconifyIcon icon="solar:check-circle-broken" className="text-white fs-24" />
+                                    </div>
+                                    <div className="ms-3">
+                                        <h5 className="mb-0">{statistics.approvals?.pending || 0}</h5>
+                                        <p className="text-muted mb-0">Pending Approvals</p>
+                                    </div>
+                                </div>
+                            </CardBody>
+                        </Card>
+                    </Col>
+                    <Col md={3}>
+                        <Card className="border-0 bg-info bg-opacity-10">
+                            <CardBody>
+                                <div className="d-flex align-items-center">
+                                    <div className="avatar-md bg-info rounded-circle d-flex align-items-center justify-content-center">
+                                        <IconifyIcon icon="solar:chart-broken" className="text-white fs-24" />
+                                    </div>
+                                    <div className="ms-3">
+                                        <h5 className="mb-0">{statistics.approvals?.total || 0}</h5>
+                                        <p className="text-muted mb-0">Total Approvals</p>
+                                    </div>
+                                </div>
+                            </CardBody>
+                        </Card>
                     </Col>
                 </Row>
-            )}
 
-            {/* Statistics Cards */}
-            <Row className="mb-4">
-                <Col md={3}>
-                    <Card className="border-0 bg-primary bg-opacity-10">
-                        <CardBody>
-                            <div className="d-flex align-items-center">
-                                <div className="avatar-md bg-primary rounded-circle d-flex align-items-center justify-content-center">
-                                    <IconifyIcon icon="solar:document-text-broken" className="text-white fs-24" />
-                                </div>
-                                <div className="ms-3">
-                                    <h5 className="mb-0">{statistics.resignations?.pending_approval || 0}</h5>
-                                    <p className="text-muted mb-0">Pending Employee Resignations</p>
-                                </div>
-                            </div>
-                        </CardBody>
-                    </Card>
-                </Col>
-                <Col md={3}>
-                    <Card className="border-0 bg-warning bg-opacity-10">
-                        <CardBody>
-                            <div className="d-flex align-items-center">
-                                <div className="avatar-md bg-warning rounded-circle d-flex align-items-center justify-content-center">
-                                    <IconifyIcon icon="solar:buildings-broken" className="text-white fs-24" />
-                                </div>
-                                <div className="ms-3">
-                                    <h5 className="mb-0">{statistics.company_terminations?.pending_approval || 0}</h5>
-                                    <p className="text-muted mb-0">Pending Company Terminations</p>
-                                </div>
-                            </div>
-                        </CardBody>
-                    </Card>
-                </Col>
-                <Col md={3}>
-                    <Card className="border-0 bg-success bg-opacity-10">
-                        <CardBody>
-                            <div className="d-flex align-items-center">
-                                <div className="avatar-md bg-success rounded-circle d-flex align-items-center justify-content-center">
-                                    <IconifyIcon icon="solar:check-circle-broken" className="text-white fs-24" />
-                                </div>
-                                <div className="ms-3">
-                                    <h5 className="mb-0">{statistics.approvals?.pending || 0}</h5>
-                                    <p className="text-muted mb-0">Pending Approvals</p>
-                                </div>
-                            </div>
-                        </CardBody>
-                    </Card>
-                </Col>
-                <Col md={3}>
-                    <Card className="border-0 bg-info bg-opacity-10">
-                        <CardBody>
-                            <div className="d-flex align-items-center">
-                                <div className="avatar-md bg-info rounded-circle d-flex align-items-center justify-content-center">
-                                    <IconifyIcon icon="solar:chart-broken" className="text-white fs-24" />
-                                </div>
-                                <div className="ms-3">
-                                    <h5 className="mb-0">{statistics.approvals?.total || 0}</h5>
-                                    <p className="text-muted mb-0">Total Approvals</p>
-                                </div>
-                            </div>
-                        </CardBody>
-                    </Card>
-                </Col>
-            </Row>
+                {/* Main Content */}
+                <Row>
+                    <Col xl={12}>
+                        <Card>
+                            <CardHeader className="border-bottom">
+                                <CardTitle as={'h4'} className="mb-0">
+                                    Termination Approval Management
+                                </CardTitle>
+                            </CardHeader>
 
-            {/* Main Content */}
-            <Row>
-                <Col xl={12}>
-                    <Card>
-                        <CardHeader className="border-bottom">
-                            <CardTitle as={'h4'} className="mb-0">
-                                Termination Approval Management
-                            </CardTitle>
-                        </CardHeader>
+                            <CardBody className="p-0">
+                                <Tab.Container activeKey={activeTab} onSelect={(k) => setActiveTab(k)}>
+                                    <Nav variant="tabs" className="nav-tabs-custom">
+                                        <Nav.Item>
+                                            <Nav.Link eventKey="pending-resignations">
+                                                <IconifyIcon icon="solar:document-text-broken" className="me-1" />
+                                                Pending Employee Resignations ({pendingResignations.length})
+                                            </Nav.Link>
+                                        </Nav.Item>
+                                        <Nav.Item>
+                                            <Nav.Link eventKey="pending-terminations">
+                                                <IconifyIcon icon="solar:buildings-broken" className="me-1" />
+                                                Pending Company Terminations ({pendingTerminations.length})
+                                            </Nav.Link>
+                                        </Nav.Item>
+                                        <Nav.Item>
+                                            <Nav.Link eventKey="approvals">
+                                                <IconifyIcon icon="solar:check-circle-broken" className="me-1" />
+                                                All Approvals ({approvals.length})
+                                            </Nav.Link>
+                                        </Nav.Item>
+                                    </Nav>
 
-                        <CardBody className="p-0">
-                            <Tab.Container activeKey={activeTab} onSelect={(k) => setActiveTab(k)}>
-                                <Nav variant="tabs" className="nav-tabs-custom">
-                                    <Nav.Item>
-                                        <Nav.Link eventKey="pending-resignations">
-                                            <IconifyIcon icon="solar:document-text-broken" className="me-1" />
-                                            Pending Employee Resignations ({pendingResignations.length})
-                                        </Nav.Link>
-                                    </Nav.Item>
-                                    <Nav.Item>
-                                        <Nav.Link eventKey="pending-terminations">
-                                            <IconifyIcon icon="solar:buildings-broken" className="me-1" />
-                                            Pending Company Terminations ({pendingTerminations.length})
-                                        </Nav.Link>
-                                    </Nav.Item>
-                                    <Nav.Item>
-                                        <Nav.Link eventKey="approvals">
-                                            <IconifyIcon icon="solar:check-circle-broken" className="me-1" />
-                                            All Approvals ({approvals.length})
-                                        </Nav.Link>
-                                    </Nav.Item>
-                                </Nav>
-
-                                <Tab.Content>
-                                    {/* Pending Resignations Tab */}
-                                    <Tab.Pane eventKey="pending-resignations">
-                                        <div className="p-3">
-                                            {pendingResignations.length === 0 ? (
-                                                <div className="text-center py-5">
-                                                    <IconifyIcon icon="solar:document-text-broken" className="fs-48 text-muted mb-3" />
-                                                    <h5 className="text-muted">No Pending Resignation Requests</h5>
-                                                    <p className="text-muted">All resignation requests have been processed</p>
-                                                </div>
-                                            ) : (
-                                                <div className="table-responsive">
-                                                    <table className="table align-middle text-nowrap table-hover table-centered mb-0">
-                                                        <thead className="bg-light-subtle">
-                                                            <tr>
-                                                                <th>#</th>
-                                                                <th>Employee</th>
-                                                                <th>Reason</th>
-                                                                <th>Status</th>
-                                                                <th>Submission Date</th>
-                                                                <th>Actions</th>
-                                                            </tr>
-                                                        </thead>
-                                                        <tbody>
-                                                            {pendingResignations.map((resignation, idx) => (
-                                                                <tr key={resignation.id || idx}>
-                                                                    <td>{idx + 1}</td>
-                                                                    <td>
-                                                                        <div>
-                                                                            <span className="fw-medium">{getEmployeeId(resignation.employee)}</span>
-                                                                            <div className="small text-muted">
-                                                                                {getEmployeeName(resignation.employee)}
-                                                                            </div>
-                                                                        </div>
-                                                                    </td>
-                                                                    <td>
-                                                                        <Badge bg="info" className="fs-12">
-                                                                            {resignation.resignation_reason}
-                                                                        </Badge>
-                                                                    </td>
-                                                                    <td>
-                                                                        <Badge bg={getStatusBadge(resignation.status)} className="fs-12">
-                                                                            {resignation.status}
-                                                                        </Badge>
-                                                                    </td>
-                                                                    <td>{formatDate(resignation.submission_date)}</td>
-                                                                    <td>
-                                                                        <div className="d-flex gap-1">
-                                                                            <Button
-                                                                                variant="light"
-                                                                                size="sm"
-                                                                                title="View"
-                                                                                onClick={() => handleViewClick(resignation)}
-                                                                            >
-                                                                                <IconifyIcon icon="solar:eye-broken" className="fs-16" />
-                                                                            </Button>
-                                                                            <Button
-                                                                                variant="soft-success"
-                                                                                size="sm"
-                                                                                title="Create Workflow"
-                                                                                onClick={() => handleCreateWorkflowClick(resignation, 'resignation')}
-                                                                                disabled={resignation.status === 'pending_approval'}
-                                                                            >
-                                                                                <IconifyIcon icon="solar:settings-broken" className="fs-16" />
-                                                                            </Button>
-                                                                        </div>
-                                                                    </td>
+                                    <Tab.Content>
+                                        {/* Pending Resignations Tab */}
+                                        <Tab.Pane eventKey="pending-resignations">
+                                            <div className="p-3">
+                                                {pendingResignations.length === 0 ? (
+                                                    <div className="text-center py-5">
+                                                        <IconifyIcon icon="solar:document-text-broken" className="fs-48 text-muted mb-3" />
+                                                        <h5 className="text-muted">No Pending Resignation Requests</h5>
+                                                        <p className="text-muted">All resignation requests have been processed</p>
+                                                    </div>
+                                                ) : (
+                                                    <div className="table-responsive">
+                                                        <table className="table align-middle text-nowrap table-hover table-centered mb-0">
+                                                            <thead className="bg-light-subtle">
+                                                                <tr>
+                                                                    <th>#</th>
+                                                                    <th>Employee</th>
+                                                                    <th>Reason</th>
+                                                                    <th>Status</th>
+                                                                    <th>Submission Date</th>
+                                                                    <th>Actions</th>
                                                                 </tr>
-                                                            ))}
-                                                        </tbody>
-                                                    </table>
-                                                </div>
-                                            )}
-                                        </div>
-                                    </Tab.Pane>
-
-                                    {/* Pending Terminations Tab */}
-                                    <Tab.Pane eventKey="pending-terminations">
-                                        <div className="p-3">
-                                            {pendingTerminations.length === 0 ? (
-                                                <div className="text-center py-5">
-                                                    <IconifyIcon icon="solar:buildings-broken" className="fs-48 text-muted mb-3" />
-                                                    <h5 className="text-muted">No Pending Termination Requests</h5>
-                                                    <p className="text-muted">All termination requests have been processed</p>
-                                                </div>
-                                            ) : (
-                                                <div className="table-responsive">
-                                                    <table className="table align-middle text-nowrap table-hover table-centered mb-0">
-                                                        <thead className="bg-light-subtle">
-                                                            <tr>
-                                                                <th>#</th>
-                                                                <th>Employee</th>
-                                                                <th>Reason</th>
-                                                                <th>Status</th>
-                                                                <th>Termination Date</th>
-                                                                <th>Actions</th>
-                                                            </tr>
-                                                        </thead>
-                                                        <tbody>
-                                                            {pendingTerminations.map((termination, idx) => (
-                                                                <tr key={termination.id || idx}>
-                                                                    <td>{idx + 1}</td>
-                                                                    <td>
-                                                                        <div>
-                                                                            <span className="fw-medium">{getEmployeeId(termination.employee)}</span>
-                                                                            <div className="small text-muted">
-                                                                                {getEmployeeName(termination.employee)}
+                                                            </thead>
+                                                            <tbody>
+                                                                {pendingResignations.map((resignation, idx) => (
+                                                                    <tr key={resignation.id || idx}>
+                                                                        <td>{idx + 1}</td>
+                                                                        <td>
+                                                                            <div>
+                                                                                <span className="fw-medium">{getEmployeeId(resignation.employee)}</span>
+                                                                                <div className="small text-muted">
+                                                                                    {getEmployeeName(resignation.employee)}
+                                                                                </div>
                                                                             </div>
-                                                                        </div>
-                                                                    </td>
-                                                                    <td>
-                                                                        <Badge bg="warning" className="fs-12">
-                                                                            {termination.termination_reason}
-                                                                        </Badge>
-                                                                    </td>
-                                                                    <td>
-                                                                        <Badge bg={getStatusBadge(termination.status)} className="fs-12">
-                                                                            {termination.status}
-                                                                        </Badge>
-                                                                    </td>
-                                                                    <td>{formatDate(termination.termination_date)}</td>
-                                                                    <td>
-                                                                        <div className="d-flex gap-1">
-                                                                            <Button
-                                                                                variant="light"
-                                                                                size="sm"
-                                                                                title="View"
-                                                                                onClick={() => handleViewClick(termination)}
-                                                                            >
-                                                                                <IconifyIcon icon="solar:eye-broken" className="fs-16" />
-                                                                            </Button>
-                                                                            <Button
-                                                                                variant="soft-success"
-                                                                                size="sm"
-                                                                                title="Create Workflow"
-                                                                                onClick={() => handleCreateWorkflowClick(termination, 'company_termination')}
-                                                                                disabled={termination.status === 'pending_approval'}
-                                                                            >
-                                                                                <IconifyIcon icon="solar:settings-broken" className="fs-16" />
-                                                                            </Button>
-                                                                        </div>
-                                                                    </td>
-                                                                </tr>
-                                                            ))}
-                                                        </tbody>
-                                                    </table>
-                                                </div>
-                                            )}
-                                        </div>
-                                    </Tab.Pane>
-
-                                    {/* All Approvals Tab */}
-                                    <Tab.Pane eventKey="approvals">
-                                        <div className="p-3">
-                                            {/* Filters */}
-                                            <Row className="g-3 mb-3">
-                                                <Col md={3}>
-                                                    <InputGroup>
-                                                        <InputGroup.Text>
-                                                            <IconifyIcon icon="solar:magnifer-broken" />
-                                                        </InputGroup.Text>
-                                                        <Form.Control
-                                                            type="text"
-                                                            placeholder="Search by Employee ID..."
-                                                            value={searchTerm}
-                                                            onChange={(e) => setSearchTerm(e.target.value)}
-                                                        />
-                                                    </InputGroup>
-                                                </Col>
-                                                <Col md={3}>
-                                                    <Form.Select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>
-                                                        <option value="">All Status</option>
-                                                        {APPROVAL_STATUSES.map(status => (
-                                                            <option key={status.value} value={status.value}>{status.label}</option>
-                                                        ))}
-                                                    </Form.Select>
-                                                </Col>
-                                                <Col md={3}>
-                                                    <Form.Select value={approvalTypeFilter} onChange={(e) => setApprovalTypeFilter(e.target.value)}>
-                                                        <option value="">All Types</option>
-                                                        {APPROVAL_TYPES.map(type => (
-                                                            <option key={type.value} value={type.value}>{type.label}</option>
-                                                        ))}
-                                                    </Form.Select>
-                                                </Col>
-                                                <Col md={3}>
-                                                    <Button
-                                                        variant="outline-secondary"
-                                                        className="w-100"
-                                                        onClick={() => {
-                                                            setSearchTerm('');
-                                                            setStatusFilter('');
-                                                            setApprovalTypeFilter('');
-                                                            setTerminationTypeFilter('');
-                                                        }}
-                                                    >
-                                                        Clear
-                                                    </Button>
-                                                </Col>
-                                            </Row>
-
-                                            {filteredApprovals.length === 0 ? (
-                                                <div className="text-center py-5">
-                                                    <IconifyIcon icon="solar:check-circle-broken" className="fs-48 text-muted mb-3" />
-                                                    <h5 className="text-muted">No Approvals Found</h5>
-                                                    <p className="text-muted">
-                                                        {approvals.length === 0 ? "No approval workflows have been created yet" : "No approvals match your current filters"}
-                                                    </p>
-                                                </div>
-                                            ) : (
-                                                <div className="table-responsive">
-                                                    <table className="table align-middle text-nowrap table-hover table-centered mb-0">
-                                                        <thead className="bg-light-subtle">
-                                                            <tr>
-                                                                <th>#</th>
-                                                                <th>Employee</th>
-                                                                <th>Type</th>
-                                                                <th>Approval Type</th>
-                                                                <th>Status</th>
-                                                                <th>Sequence</th>
-                                                                <th>Approved By</th>
-                                                                <th>Actions</th>
-                                                            </tr>
-                                                        </thead>
-                                                        <tbody>
-                                                            {currentApprovals.map((approval, idx) => (
-                                                                <tr key={approval.id || idx}>
-                                                                    <td>{startIndex + idx + 1}</td>
-                                                                    <td>
-                                                                        <div>
-                                                                            <span className="fw-medium">
-                                                                                {approval.employee_id}
-                                                                            </span>
-                                                                        </div>
-                                                                    </td>
-                                                                    <td>
-                                                                        <Badge bg={approval.employee_resignation ? 'info' : 'warning'} className="fs-12">
-                                                                            {approval.employee_resignation ? 'Resignation' : 'Termination'}
-                                                                        </Badge>
-                                                                    </td>
-                                                                    <td>
-                                                                        <Badge bg={getApprovalTypeBadge(approval.approval_type)} className="fs-12">
-                                                                            {approval.approval_type}
-                                                                        </Badge>
-                                                                    </td>
-                                                                    <td>
-                                                                        <Badge bg={getStatusBadge(approval.approval_status)} className="fs-12">
-                                                                            {approval.approval_status}
-                                                                        </Badge>
-                                                                    </td>
-                                                                    <td>
-                                                                        <span className="badge bg-secondary">{approval.sequence_order}</span>
-                                                                    </td>
-                                                                    <td>
-                                                                        <small className="text-muted">
-                                                                            {approval.approved_by?.username || 'N/A'}
-                                                                        </small>
-                                                                    </td>
-                                                                    <td>
-                                                                        <div className="d-flex gap-1">
-                                                                            <Button
-                                                                                variant="light"
-                                                                                size="sm"
-                                                                                title="View"
-                                                                                onClick={() => handleViewClick(approval)}
-                                                                            >
-                                                                                <IconifyIcon icon="solar:eye-broken" className="fs-16" />
-                                                                            </Button>
-                                                                            {approval.approval_status === 'pending' && (
-                                                                                <>
+                                                                        </td>
+                                                                        <td>
+                                                                            <Badge bg="info" className="fs-12">
+                                                                                {resignation.resignation_reason}
+                                                                            </Badge>
+                                                                        </td>
+                                                                        <td>
+                                                                            <Badge bg={getStatusBadge(resignation.status)} className="fs-12">
+                                                                                {resignation.status}
+                                                                            </Badge>
+                                                                        </td>
+                                                                        <td>{formatDate(resignation.submission_date)}</td>
+                                                                        <td>
+                                                                            <div className="d-flex gap-1">
+                                                                                <Button
+                                                                                    variant="light"
+                                                                                    size="sm"
+                                                                                    title="View"
+                                                                                    onClick={() => handleViewClick(resignation)}
+                                                                                >
+                                                                                    <IconifyIcon icon="solar:eye-broken" className="fs-16" />
+                                                                                </Button>
+                                                                                {uiPermissions.canCreate && (
                                                                                     <Button
                                                                                         variant="soft-success"
                                                                                         size="sm"
-                                                                                        title="Approve"
-                                                                                        onClick={() => handleApprovalClick(approval, 'approve')}
+                                                                                        title="Create Workflow"
+                                                                                        onClick={() => handleCreateWorkflowClick(resignation, 'resignation')}
+                                                                                        disabled={resignation.status === 'pending_approval'}
                                                                                     >
-                                                                                        <IconifyIcon icon="solar:check-circle-broken" className="fs-16" />
+                                                                                        <IconifyIcon icon="solar:settings-broken" className="fs-16" />
                                                                                     </Button>
-                                                                                    <Button
-                                                                                        variant="soft-danger"
-                                                                                        size="sm"
-                                                                                        title="Reject"
-                                                                                        onClick={() => handleApprovalClick(approval, 'reject')}
-                                                                                    >
-                                                                                        <IconifyIcon icon="solar:close-circle-broken" className="fs-16" />
-                                                                                    </Button>
-                                                                                </>
-                                                                            )}
-                                                                            {(approval.approval_status === 'approved' || approval.approval_status === 'rejected') && (
-                                                                                <Button
-                                                                                    variant="soft-warning"
-                                                                                    size="sm"
-                                                                                    title="Reverse"
-                                                                                    onClick={() => handleApprovalClick(approval, 'reverse')}
-                                                                                >
-                                                                                    <IconifyIcon icon="solar:restart-broken" className="fs-16" />
-                                                                                </Button>
-                                                                            )}
-                                                                        </div>
-                                                                    </td>
-                                                                </tr>
-                                                            ))}
-                                                        </tbody>
-                                                    </table>
-                                                </div>
-                                            )}
-                                        </div>
-
-                                        {totalPages > 1 && (
-                                            <CardFooter>
-                                                <div className="d-flex justify-content-between align-items-center">
-                                                    <div className="text-muted">
-                                                        Showing {startIndex + 1} to {Math.min(endIndex, filteredApprovals.length)} of {filteredApprovals.length} approvals
+                                                                                )}
+                                                                            </div>
+                                                                        </td>
+                                                                    </tr>
+                                                                ))}
+                                                            </tbody>
+                                                        </table>
                                                     </div>
-                                                    <nav>
-                                                        <ul className="pagination justify-content-end mb-0">
-                                                            <li className={`page-item ${currentPage === 1 ? 'disabled' : ''}`}>
-                                                                <Button
-                                                                    className="page-link"
-                                                                    variant="link"
-                                                                    onClick={() => setCurrentPage(currentPage - 1)}
-                                                                    disabled={currentPage === 1}
-                                                                >
-                                                                    Previous
-                                                                </Button>
-                                                            </li>
-                                                            {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
-                                                                let pageNum = i + 1;
-                                                                if (totalPages > 5) {
-                                                                    if (currentPage <= 3) pageNum = i + 1;
-                                                                    else if (currentPage >= totalPages - 2) pageNum = totalPages - 4 + i;
-                                                                    else pageNum = currentPage - 2 + i;
-                                                                }
-                                                                return (
-                                                                    <li key={pageNum} className={`page-item ${currentPage === pageNum ? 'active' : ''}`}>
-                                                                        <Button
-                                                                            className="page-link"
-                                                                            variant="link"
-                                                                            onClick={() => setCurrentPage(pageNum)}
-                                                                        >
-                                                                            {pageNum}
-                                                                        </Button>
-                                                                    </li>
-                                                                );
-                                                            })}
-                                                            <li className={`page-item ${currentPage === totalPages ? 'disabled' : ''}`}>
-                                                                <Button
-                                                                    className="page-link"
-                                                                    variant="link"
-                                                                    onClick={() => setCurrentPage(currentPage + 1)}
-                                                                    disabled={currentPage === totalPages}
-                                                                >
-                                                                    Next
-                                                                </Button>
-                                                            </li>
-                                                        </ul>
-                                                    </nav>
-                                                </div>
-                                            </CardFooter>
-                                        )}
-                                    </Tab.Pane>
-                                </Tab.Content>
-                            </Tab.Container>
-                        </CardBody>
-                    </Card>
-                </Col>
-            </Row>
+                                                )}
+                                            </div>
+                                        </Tab.Pane>
 
-            {/* Create Workflow Modal */}
-            <Modal show={showCreateWorkflowModal} onHide={() => setShowCreateWorkflowModal(false)} centered>
-                <Modal.Header closeButton>
-                    <Modal.Title>
-                        <IconifyIcon icon="solar:settings-broken" className="me-2" />
-                        Create Approval Workflow
-                    </Modal.Title>
-                </Modal.Header>
-                <Modal.Body>
-                    <Form>
-                        <Form.Group className="mb-3">
-                            <Form.Label>Selected Request</Form.Label>
-                            <Form.Control
-                                type="text"
-                                value={selectedItem ? `${getEmployeeId(selectedItem.employee)} - ${workflowFormData.type === 'resignation' ? selectedItem.resignation_reason : selectedItem.termination_reason}` : ''}
-                                disabled
-                                className="bg-light"
-                            />
-                        </Form.Group>
-                        <Form.Group className="mb-3">
-                            <Form.Label>Workflow Type</Form.Label>
-                            <Form.Control
-                                type="text"
-                                value={workflowFormData.type === 'resignation' ? 'Employee Resignation' : 'Company Termination'}
-                                disabled
-                                className="bg-light"
-                            />
-                        </Form.Group>
-                        <Alert variant="info">
-                            <IconifyIcon icon="solar:info-circle-broken" className="me-2" />
-                            This will create an approval workflow with the appropriate sequence based on the employee's role and the type of termination.
-                        </Alert>
-                    </Form>
-                </Modal.Body>
-                <Modal.Footer>
-                    <Button variant="secondary" onClick={() => setShowCreateWorkflowModal(false)}>Cancel</Button>
-                    <Button variant="primary" onClick={handleCreateWorkflow} disabled={submitLoading}>
-                        {submitLoading ? (
-                            <>
-                                <div className="spinner-border spinner-border-sm me-2" role="status">
-                                    <span className="visually-hidden">Loading...</span>
-                                </div>
-                                Creating...
-                            </>
-                        ) : (
-                            <>
-                                <IconifyIcon icon="solar:check-circle-broken" className="me-1" />
-                                Create Workflow
-                            </>
-                        )}
-                    </Button>
-                </Modal.Footer>
-            </Modal>
+                                        {/* Pending Terminations Tab */}
+                                        <Tab.Pane eventKey="pending-terminations">
+                                            <div className="p-3">
+                                                {pendingTerminations.length === 0 ? (
+                                                    <div className="text-center py-5">
+                                                        <IconifyIcon icon="solar:buildings-broken" className="fs-48 text-muted mb-3" />
+                                                        <h5 className="text-muted">No Pending Termination Requests</h5>
+                                                        <p className="text-muted">All termination requests have been processed</p>
+                                                    </div>
+                                                ) : (
+                                                    <div className="table-responsive">
+                                                        <table className="table align-middle text-nowrap table-hover table-centered mb-0">
+                                                            <thead className="bg-light-subtle">
+                                                                <tr>
+                                                                    <th>#</th>
+                                                                    <th>Employee</th>
+                                                                    <th>Reason</th>
+                                                                    <th>Status</th>
+                                                                    <th>Termination Date</th>
+                                                                    <th>Actions</th>
+                                                                </tr>
+                                                            </thead>
+                                                            <tbody>
+                                                                {pendingTerminations.map((termination, idx) => (
+                                                                    <tr key={termination.id || idx}>
+                                                                        <td>{idx + 1}</td>
+                                                                        <td>
+                                                                            <div>
+                                                                                <span className="fw-medium">{getEmployeeId(termination.employee)}</span>
+                                                                                <div className="small text-muted">
+                                                                                    {getEmployeeName(termination.employee)}
+                                                                                </div>
+                                                                            </div>
+                                                                        </td>
+                                                                        <td>
+                                                                            <Badge bg="warning" className="fs-12">
+                                                                                {termination.termination_reason}
+                                                                            </Badge>
+                                                                        </td>
+                                                                        <td>
+                                                                            <Badge bg={getStatusBadge(termination.status)} className="fs-12">
+                                                                                {termination.status}
+                                                                            </Badge>
+                                                                        </td>
+                                                                        <td>{formatDate(termination.termination_date)}</td>
+                                                                        <td>
+                                                                            <div className="d-flex gap-1">
+                                                                                <Button
+                                                                                    variant="light"
+                                                                                    size="sm"
+                                                                                    title="View"
+                                                                                    onClick={() => handleViewClick(termination)}
+                                                                                >
+                                                                                    <IconifyIcon icon="solar:eye-broken" className="fs-16" />
+                                                                                </Button>
+                                                                                {uiPermissions.canCreate && (
+                                                                                    <Button
+                                                                                        variant="soft-success"
+                                                                                        size="sm"
+                                                                                        title="Create Workflow"
+                                                                                        onClick={() => handleCreateWorkflowClick(termination, 'company_termination')}
+                                                                                        disabled={termination.status === 'pending_approval'}
+                                                                                    >
+                                                                                        <IconifyIcon icon="solar:settings-broken" className="fs-16" />
+                                                                                    </Button>
+                                                                                )}
+                                                                            </div>
+                                                                        </td>
+                                                                    </tr>
+                                                                ))}
+                                                            </tbody>
+                                                        </table>
+                                                    </div>
+                                                )}
+                                            </div>
+                                        </Tab.Pane>
 
-            {/* Approval Action Modal */}
-            <Modal show={showApprovalModal} onHide={() => setShowApprovalModal(false)} centered>
-                <Modal.Header closeButton>
-                    <Modal.Title>
-                        <IconifyIcon
-                            icon={approvalFormData.action === 'approve' ? 'solar:check-circle-broken' :
-                                approvalFormData.action === 'reject' ? 'solar:close-circle-broken' : 'solar:restart-broken'}
-                            className="me-2"
-                        />
-                        {approvalFormData.action === 'approve' ? 'Approve' :
-                            approvalFormData.action === 'reject' ? 'Reject' : 'Reverse'} Approval
-                    </Modal.Title>
-                </Modal.Header>
-                <Modal.Body>
-                    <Form>
-                        {selectedApproval && (
-                            < div className="mb-3">
-                                <div className="bg-light p-3 rounded">
-                                    <div className="row">
-                                        <div className="col-6">
-                                            <strong>Employee:</strong><br />
-                                            {selectedApproval?.employee_id}
-                                        </div>
-                                        <div className="col-6">
-                                            <strong>Approval Type:</strong><br />
-                                            {selectedApproval.approval_type}
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                        )}
-                        <Form.Group className="mb-3">
-                            <Form.Label>Comments <span className="text-danger">*</span></Form.Label>
-                            <Form.Control
-                                as="textarea"
-                                rows={3}
-                                name="comments"
-                                value={approvalFormData.comments}
-                                onChange={handleApprovalInputChange}
-                                placeholder={`Enter comments for ${approvalFormData.action}...`}
-                                isInvalid={!!formErrors.comments}
-                            />
-                            <Form.Control.Feedback type="invalid">{formErrors.comments}</Form.Control.Feedback>
-                        </Form.Group>
-                    </Form>
-                </Modal.Body>
-                <Modal.Footer>
-                    <Button variant="secondary" onClick={() => setShowApprovalModal(false)}>Cancel</Button>
-                    <Button
-                        variant={approvalFormData.action === 'approve' ? 'success' :
-                            approvalFormData.action === 'reject' ? 'danger' : 'warning'}
-                        onClick={handleApprovalAction}
-                        disabled={submitLoading}
-                    >
-                        {submitLoading ? (
-                            <>
-                                <div className="spinner-border spinner-border-sm me-2" role="status">
-                                    <span className="visually-hidden">Loading...</span>
-                                </div>
-                                Processing...
-                            </>
-                        ) : (
-                            <>
-                                <IconifyIcon
-                                    icon={approvalFormData.action === 'approve' ? 'solar:check-circle-broken' :
-                                        approvalFormData.action === 'reject' ? 'solar:close-circle-broken' : 'solar:restart-broken'}
-                                    className="me-1"
+                                        {/* All Approvals Tab */}
+                                        <Tab.Pane eventKey="approvals">
+                                            <div className="p-3">
+                                                {/* Filters */}
+                                                <Row className="g-3 mb-3">
+                                                    <Col md={3}>
+                                                        <InputGroup>
+                                                            <InputGroup.Text>
+                                                                <IconifyIcon icon="solar:magnifer-broken" />
+                                                            </InputGroup.Text>
+                                                            <Form.Control
+                                                                type="text"
+                                                                placeholder="Search by Employee ID..."
+                                                                value={searchTerm}
+                                                                onChange={(e) => setSearchTerm(e.target.value)}
+                                                            />
+                                                        </InputGroup>
+                                                    </Col>
+                                                    <Col md={3}>
+                                                        <Form.Select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>
+                                                            <option value="">All Status</option>
+                                                            {APPROVAL_STATUSES.map(status => (
+                                                                <option key={status.value} value={status.value}>{status.label}</option>
+                                                            ))}
+                                                        </Form.Select>
+                                                    </Col>
+                                                    <Col md={3}>
+                                                        <Form.Select value={approvalTypeFilter} onChange={(e) => setApprovalTypeFilter(e.target.value)}>
+                                                            <option value="">All Types</option>
+                                                            {APPROVAL_TYPES.map(type => (
+                                                                <option key={type.value} value={type.value}>{type.label}</option>
+                                                            ))}
+                                                        </Form.Select>
+                                                    </Col>
+                                                    <Col md={3}>
+                                                        <Button
+                                                            variant="outline-secondary"
+                                                            className="w-100"
+                                                            onClick={() => {
+                                                                setSearchTerm('');
+                                                                setStatusFilter('');
+                                                                setApprovalTypeFilter('');
+                                                                setTerminationTypeFilter('');
+                                                            }}
+                                                        >
+                                                            Clear
+                                                        </Button>
+                                                    </Col>
+                                                </Row>
+
+                                                {filteredApprovals.length === 0 ? (
+                                                    <div className="text-center py-5">
+                                                        <IconifyIcon icon="solar:check-circle-broken" className="fs-48 text-muted mb-3" />
+                                                        <h5 className="text-muted">No Approvals Found</h5>
+                                                        <p className="text-muted">
+                                                            {approvals.length === 0 ? "No approval workflows have been created yet" : "No approvals match your current filters"}
+                                                        </p>
+                                                    </div>
+                                                ) : (
+                                                    <div className="table-responsive">
+                                                        <table className="table align-middle text-nowrap table-hover table-centered mb-0">
+                                                            <thead className="bg-light-subtle">
+                                                                <tr>
+                                                                    <th>#</th>
+                                                                    <th>Employee</th>
+                                                                    <th>Type</th>
+                                                                    <th>Approval Type</th>
+                                                                    <th>Status</th>
+                                                                    <th>Sequence</th>
+                                                                    <th>Approved By</th>
+                                                                    <th>Actions</th>
+                                                                </tr>
+                                                            </thead>
+                                                            <tbody>
+                                                                {currentApprovals.map((approval, idx) => (
+                                                                    <tr key={approval.id || idx}>
+                                                                        <td>{startIndex + idx + 1}</td>
+                                                                        <td>
+                                                                            <div>
+                                                                                <span className="fw-medium">
+                                                                                    {approval.employee_id}
+                                                                                </span>
+                                                                            </div>
+                                                                        </td>
+                                                                        <td>
+                                                                            <Badge bg={approval.employee_resignation ? 'info' : 'warning'} className="fs-12">
+                                                                                {approval.employee_resignation ? 'Resignation' : 'Termination'}
+                                                                            </Badge>
+                                                                        </td>
+                                                                        <td>
+                                                                            <Badge bg={getApprovalTypeBadge(approval.approval_type)} className="fs-12">
+                                                                                {approval.approval_type}
+                                                                            </Badge>
+                                                                        </td>
+                                                                        <td>
+                                                                            <Badge bg={getStatusBadge(approval.approval_status)} className="fs-12">
+                                                                                {approval.approval_status}
+                                                                            </Badge>
+                                                                        </td>
+                                                                        <td>
+                                                                            <span className="badge bg-secondary">{approval.sequence_order}</span>
+                                                                        </td>
+                                                                        <td>
+                                                                            <small className="text-muted">
+                                                                                {approval.approved_by?.username || 'N/A'}
+                                                                            </small>
+                                                                        </td>
+                                                                        <td>
+                                                                            <div className="d-flex gap-1">
+                                                                                <Button
+                                                                                    variant="light"
+                                                                                    size="sm"
+                                                                                    title="View"
+                                                                                    onClick={() => handleViewClick(approval)}
+                                                                                >
+                                                                                    <IconifyIcon icon="solar:eye-broken" className="fs-16" />
+                                                                                </Button>
+                                                                                {approval.approval_status === 'pending' && (
+                                                                                    <>
+                                                                                        {uiPermissions.canApprove && (
+                                                                                            <Button
+                                                                                                variant="soft-success"
+                                                                                                size="sm"
+                                                                                                title="Approve"
+                                                                                                onClick={() => handleApprovalClick(approval, 'approve')}
+                                                                                            >
+                                                                                                <IconifyIcon icon="solar:check-circle-broken" className="fs-16" />
+                                                                                            </Button>
+                                                                                        )}
+                                                                                        {uiPermissions.canReject && (
+                                                                                            <Button
+                                                                                                variant="soft-danger"
+                                                                                                size="sm"
+                                                                                                title="Reject"
+                                                                                                onClick={() => handleApprovalClick(approval, 'reject')}
+                                                                                            >
+                                                                                                <IconifyIcon icon="solar:close-circle-broken" className="fs-16" />
+                                                                                            </Button>
+                                                                                        )}
+                                                                                    </>
+                                                                                )}
+                                                                                {(approval.approval_status === 'approved' || approval.approval_status === 'rejected') && (
+                                                                                    <>
+                                                                                        {uiPermissions.canReject && (
+                                                                                            <Button
+                                                                                                variant="soft-warning"
+                                                                                                size="sm"
+                                                                                                title="Reverse"
+                                                                                                onClick={() => handleApprovalClick(approval, 'reverse')}
+                                                                                            >
+                                                                                                <IconifyIcon icon="solar:restart-broken" className="fs-16" />
+                                                                                            </Button>
+                                                                                        )}
+                                                                                    </>
+                                                                                )}
+                                                                            </div>
+                                                                        </td>
+                                                                    </tr>
+                                                                ))}
+                                                            </tbody>
+                                                        </table>
+                                                    </div>
+                                                )}
+                                            </div>
+
+                                            {totalPages > 1 && (
+                                                <CardFooter>
+                                                    <div className="d-flex justify-content-between align-items-center">
+                                                        <div className="text-muted">
+                                                            Showing {startIndex + 1} to {Math.min(endIndex, filteredApprovals.length)} of {filteredApprovals.length} approvals
+                                                        </div>
+                                                        <nav>
+                                                            <ul className="pagination justify-content-end mb-0">
+                                                                <li className={`page-item ${currentPage === 1 ? 'disabled' : ''}`}>
+                                                                    <Button
+                                                                        className="page-link"
+                                                                        variant="link"
+                                                                        onClick={() => setCurrentPage(currentPage - 1)}
+                                                                        disabled={currentPage === 1}
+                                                                    >
+                                                                        Previous
+                                                                    </Button>
+                                                                </li>
+                                                                {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
+                                                                    let pageNum = i + 1;
+                                                                    if (totalPages > 5) {
+                                                                        if (currentPage <= 3) pageNum = i + 1;
+                                                                        else if (currentPage >= totalPages - 2) pageNum = totalPages - 4 + i;
+                                                                        else pageNum = currentPage - 2 + i;
+                                                                    }
+                                                                    return (
+                                                                        <li key={pageNum} className={`page-item ${currentPage === pageNum ? 'active' : ''}`}>
+                                                                            <Button
+                                                                                className="page-link"
+                                                                                variant="link"
+                                                                                onClick={() => setCurrentPage(pageNum)}
+                                                                            >
+                                                                                {pageNum}
+                                                                            </Button>
+                                                                        </li>
+                                                                    );
+                                                                })}
+                                                                <li className={`page-item ${currentPage === totalPages ? 'disabled' : ''}`}>
+                                                                    <Button
+                                                                        className="page-link"
+                                                                        variant="link"
+                                                                        onClick={() => setCurrentPage(currentPage + 1)}
+                                                                        disabled={currentPage === totalPages}
+                                                                    >
+                                                                        Next
+                                                                    </Button>
+                                                                </li>
+                                                            </ul>
+                                                        </nav>
+                                                    </div>
+                                                </CardFooter>
+                                            )}
+                                        </Tab.Pane>
+                                    </Tab.Content>
+                                </Tab.Container>
+                            </CardBody>
+                        </Card>
+                    </Col>
+                </Row>
+
+                {/* Create Workflow Modal */}
+                <Modal show={showCreateWorkflowModal} onHide={() => setShowCreateWorkflowModal(false)} centered>
+                    <Modal.Header closeButton>
+                        <Modal.Title>
+                            <IconifyIcon icon="solar:settings-broken" className="me-2" />
+                            Create Approval Workflow
+                        </Modal.Title>
+                    </Modal.Header>
+                    <Modal.Body>
+                        <Form>
+                            <Form.Group className="mb-3">
+                                <Form.Label>Selected Request</Form.Label>
+                                <Form.Control
+                                    type="text"
+                                    value={selectedItem ? `${getEmployeeId(selectedItem.employee)} - ${workflowFormData.type === 'resignation' ? selectedItem.resignation_reason : selectedItem.termination_reason}` : ''}
+                                    disabled
+                                    className="bg-light"
                                 />
-                                {approvalFormData.action === 'approve' ? 'Approve' :
-                                    approvalFormData.action === 'reject' ? 'Reject' : 'Reverse'}
-                            </>
-                        )}
-                    </Button>
-                </Modal.Footer>
-            </Modal >
+                            </Form.Group>
+                            <Form.Group className="mb-3">
+                                <Form.Label>Workflow Type</Form.Label>
+                                <Form.Control
+                                    type="text"
+                                    value={workflowFormData.type === 'resignation' ? 'Employee Resignation' : 'Company Termination'}
+                                    disabled
+                                    className="bg-light"
+                                />
+                            </Form.Group>
+                            <Alert variant="info">
+                                <IconifyIcon icon="solar:info-circle-broken" className="me-2" />
+                                This will create an approval workflow with the appropriate sequence based on the employee's role and the type of termination.
+                            </Alert>
+                        </Form>
+                    </Modal.Body>
+                    <Modal.Footer>
+                        <Button variant="secondary" onClick={() => setShowCreateWorkflowModal(false)}>Cancel</Button>
+                        <Button variant="primary" onClick={handleCreateWorkflow} disabled={submitLoading}>
+                            {submitLoading ? (
+                                <>
+                                    <div className="spinner-border spinner-border-sm me-2" role="status">
+                                        <span className="visually-hidden">Loading...</span>
+                                    </div>
+                                    Creating...
+                                </>
+                            ) : (
+                                <>
+                                    <IconifyIcon icon="solar:check-circle-broken" className="me-1" />
+                                    Create Workflow
+                                </>
+                            )}
+                        </Button>
+                    </Modal.Footer>
+                </Modal>
 
-            {/* View Modal */}
-            < Modal show={showViewModal} onHide={() => setShowViewModal(false)} size="lg" centered >
-                <Modal.Header closeButton>
-                    <Modal.Title>
-                        <IconifyIcon icon="solar:eye-broken" className="me-2" />
-                        View Details
-                    </Modal.Title>
-                </Modal.Header>
-                <Modal.Body>
-                    {selectedItem && (
-                        <div>
-                            <div className="text-center mb-4">
-                                <div className="avatar-xl bg-primary bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center mx-auto mb-3">
-                                    <IconifyIcon icon="solar:document-text-broken" className="text-primary fs-48" />
+                {/* Approval Action Modal */}
+                <Modal show={showApprovalModal} onHide={() => setShowApprovalModal(false)} centered>
+                    <Modal.Header closeButton>
+                        <Modal.Title>
+                            <IconifyIcon
+                                icon={approvalFormData.action === 'approve' ? 'solar:check-circle-broken' :
+                                    approvalFormData.action === 'reject' ? 'solar:close-circle-broken' : 'solar:restart-broken'}
+                                className="me-2"
+                            />
+                            {approvalFormData.action === 'approve' ? 'Approve' :
+                                approvalFormData.action === 'reject' ? 'Reject' : 'Reverse'} Approval
+                        </Modal.Title>
+                    </Modal.Header>
+                    <Modal.Body>
+                        <Form>
+                            {selectedApproval && (
+                                < div className="mb-3">
+                                    <div className="bg-light p-3 rounded">
+                                        <div className="row">
+                                            <div className="col-6">
+                                                <strong>Employee:</strong><br />
+                                                {selectedApproval?.employee_id}
+                                            </div>
+                                            <div className="col-6">
+                                                <strong>Approval Type:</strong><br />
+                                                {selectedApproval.approval_type}
+                                            </div>
+                                        </div>
+                                    </div>
                                 </div>
-                                <h4 className="mb-1">{getEmployeeId(selectedItem.employee)}</h4>
-                                <p className="text-muted mb-0">
-                                    {getEmployeeName(selectedItem.employee)}
-                                </p>
-                            </div>
+                            )}
+                            <Form.Group className="mb-3">
+                                <Form.Label>Comments <span className="text-danger">*</span></Form.Label>
+                                <Form.Control
+                                    as="textarea"
+                                    rows={3}
+                                    name="comments"
+                                    value={approvalFormData.comments}
+                                    onChange={handleApprovalInputChange}
+                                    placeholder={`Enter comments for ${approvalFormData.action}...`}
+                                    isInvalid={!!formErrors.comments}
+                                />
+                                <Form.Control.Feedback type="invalid">{formErrors.comments}</Form.Control.Feedback>
+                            </Form.Group>
+                        </Form>
+                    </Modal.Body>
+                    <Modal.Footer>
+                        <Button variant="secondary" onClick={() => setShowApprovalModal(false)}>Cancel</Button>
+                        <Button
+                            variant={approvalFormData.action === 'approve' ? 'success' :
+                                approvalFormData.action === 'reject' ? 'danger' : 'warning'}
+                            onClick={handleApprovalAction}
+                            disabled={submitLoading}
+                        >
+                            {submitLoading ? (
+                                <>
+                                    <div className="spinner-border spinner-border-sm me-2" role="status">
+                                        <span className="visually-hidden">Loading...</span>
+                                    </div>
+                                    Processing...
+                                </>
+                            ) : (
+                                <>
+                                    <IconifyIcon
+                                        icon={approvalFormData.action === 'approve' ? 'solar:check-circle-broken' :
+                                            approvalFormData.action === 'reject' ? 'solar:close-circle-broken' : 'solar:restart-broken'}
+                                        className="me-1"
+                                    />
+                                    {approvalFormData.action === 'approve' ? 'Approve' :
+                                        approvalFormData.action === 'reject' ? 'Reject' : 'Reverse'}
+                                </>
+                            )}
+                        </Button>
+                    </Modal.Footer>
+                </Modal >
 
-                            <Row>
-                                <Col md={6}>
-                                    <div className="mb-3">
-                                        <label className="form-label fw-semibold">Status</label>
-                                        <p className="mb-0">
-                                            <Badge bg={getStatusBadge(selectedItem.status)}>
-                                                {selectedItem.status}
-                                            </Badge>
-                                        </p>
+                {/* View Modal */}
+                < Modal show={showViewModal} onHide={() => setShowViewModal(false)} size="lg" centered >
+                    <Modal.Header closeButton>
+                        <Modal.Title>
+                            <IconifyIcon icon="solar:eye-broken" className="me-2" />
+                            View Details
+                        </Modal.Title>
+                    </Modal.Header>
+                    <Modal.Body>
+                        {selectedItem && (
+                            <div>
+                                <div className="text-center mb-4">
+                                    <div className="avatar-xl bg-primary bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center mx-auto mb-3">
+                                        <IconifyIcon icon="solar:document-text-broken" className="text-primary fs-48" />
                                     </div>
-                                </Col>
-                                <Col md={6}>
-                                    <div className="mb-3">
-                                        <label className="form-label fw-semibold">
-                                            {selectedItem.resignation_reason ? 'Resignation Reason' : 'Termination Reason'}
-                                        </label>
-                                        <p className="text-muted mb-0">
-                                            {selectedItem.resignation_reason || selectedItem.termination_reason}
-                                        </p>
-                                    </div>
-                                </Col>
-                            </Row>
-
-                            <Row>
-                                <Col md={6}>
-                                    <div className="mb-3">
-                                        <label className="form-label fw-semibold">
-                                            {selectedItem.submission_date ? 'Submission Date' : 'Termination Date'}
-                                        </label>
-                                        <p className="text-muted mb-0">
-                                            {formatDate(selectedItem.submission_date || selectedItem.termination_date)}
-                                        </p>
-                                    </div>
-                                </Col>
-                                <Col md={6}>
-                                    <div className="mb-3">
-                                        <label className="form-label fw-semibold">Last Working Day</label>
-                                        <p className="text-muted mb-0">
-                                            {formatDate(selectedItem.last_working_day)}
-                                        </p>
-                                    </div>
-                                </Col>
-                            </Row>
-
-                            {(selectedItem.reason_details || selectedItem.termination_details) && (
-                                <div className="mb-3">
-                                    <label className="form-label fw-semibold">Details</label>
+                                    <h4 className="mb-1">{getEmployeeId(selectedItem.employee) || selectedItem.employee_id}</h4>
                                     <p className="text-muted mb-0">
-                                        {selectedItem.reason_details || selectedItem.termination_details}
+                                        {getEmployeeName(selectedItem.employee)}
                                     </p>
                                 </div>
-                            )}
 
-                            {selectedItem.employee_comments && (
-                                <div className="mb-3">
-                                    <label className="form-label fw-semibold">Employee Comments</label>
-                                    <p className="text-muted mb-0">{selectedItem.employee_comments}</p>
-                                </div>
-                            )}
-                        </div>
-                    )}
-                </Modal.Body>
-                <Modal.Footer>
-                    <Button variant="secondary" onClick={() => setShowViewModal(false)}>Close</Button>
-                </Modal.Footer>
-            </Modal >
-        </>
+                                <Row>
+                                    <Col md={6}>
+                                        <div className="mb-3">
+                                            <label className="form-label fw-semibold">Status</label>
+                                            <p className="mb-0">
+                                                <Badge bg={getStatusBadge(selectedItem.status)}>
+                                                    {selectedItem.status}
+                                                </Badge>
+                                            </p>
+                                        </div>
+                                    </Col>
+                                    <Col md={6}>
+                                        <div className="mb-3">
+                                            <label className="form-label fw-semibold">
+                                                {selectedItem.resignation_reason ? 'Resignation Reason' : 'Termination Reason'}
+                                            </label>
+                                            <p className="text-muted mb-0">
+                                                {selectedItem.resignation_reason || selectedItem.termination_reason}
+                                            </p>
+                                        </div>
+                                    </Col>
+                                </Row>
+
+                                <Row>
+                                    <Col md={6}>
+                                        <div className="mb-3">
+                                            <label className="form-label fw-semibold">
+                                                {selectedItem.submission_date ? 'Submission Date' : 'Termination Date'}
+                                            </label>
+                                            <p className="text-muted mb-0">
+                                                {formatDate(selectedItem.submission_date || selectedItem.termination_date)}
+                                            </p>
+                                        </div>
+                                    </Col>
+                                    <Col md={6}>
+                                        <div className="mb-3">
+                                            <label className="form-label fw-semibold">Last Working Day</label>
+                                            <p className="text-muted mb-0">
+                                                {formatDate(selectedItem.last_working_day)}
+                                            </p>
+                                        </div>
+                                    </Col>
+                                </Row>
+
+                                {(selectedItem.reason_details || selectedItem.termination_details) && (
+                                    <div className="mb-3">
+                                        <label className="form-label fw-semibold">Details</label>
+                                        <p className="text-muted mb-0">
+                                            {selectedItem.reason_details || selectedItem.termination_details}
+                                        </p>
+                                    </div>
+                                )}
+
+                                {selectedItem.employee_comments && (
+                                    <div className="mb-3">
+                                        <label className="form-label fw-semibold">Employee Comments</label>
+                                        <p className="text-muted mb-0">{selectedItem.employee_comments}</p>
+                                    </div>
+                                )}
+                            </div>
+                        )}
+                    </Modal.Body>
+                    <Modal.Footer>
+                        <Button variant="secondary" onClick={() => setShowViewModal(false)}>Close</Button>
+                    </Modal.Footer>
+                </Modal >
+            </>
+        </PageAccessGuard>
     );
 };
 
