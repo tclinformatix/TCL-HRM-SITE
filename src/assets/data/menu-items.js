@@ -75,11 +75,6 @@ export const MENU_ITEMS = [
       label: 'Company Relationship',
       url: '/business-company/company-relationship',
       parentKey: 'business-company'
-    }, {
-      key: 'holiday',
-      label: 'Holiday',
-      url: '/business-company/holiday',
-      parentKey: 'business-company'
     }]
   },
   {
@@ -145,6 +140,11 @@ export const MENU_ITEMS = [
       key: 'attendance-regularization-request',
       label: 'Regularization Request',
       url: '/attendance/attendance-regularization-request',
+      parentKey: 'attendance'
+    }, {
+      key: 'holiday',
+      label: 'Holiday',
+      url: '/attendance/holiday',
       parentKey: 'attendance'
     }]
   }, {
