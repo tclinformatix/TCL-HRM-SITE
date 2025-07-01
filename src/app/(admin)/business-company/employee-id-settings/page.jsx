@@ -1554,7 +1554,7 @@ const EmployeeIDSettingsManagementPage = () => {
                                                 <small className="text-muted">Sample ID:</small>
                                                 <div>
                                                     <code className="fs-5 text-primary fw-bold">
-                                                        {previewData.sample_id || 'N/A'}
+                                                        {previewData.preview_id || 'N/A'}
                                                     </code>
                                                 </div>
                                             </div>
