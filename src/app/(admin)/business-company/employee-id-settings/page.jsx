@@ -1554,7 +1554,7 @@ const EmployeeIDSettingsManagementPage = () => {
                                                 <small className="text-muted">Sample ID:</small>
                                                 <div>
                                                     <code className="fs-5 text-primary fw-bold">
-                                                        {previewData.sample_id || 'N/A'}
+                                                        {previewData.preview_id || 'N/A'}
                                                     </code>
                                                 </div>
                                             </div>
@@ -1649,162 +1649,82 @@ const EmployeeIDSettingsManagementPage = () => {
                     {selectedSettings && analysisData && (
                         <div>
                             <div className="mb-4">
-                                <h6 className="fw-semibold">Company: {selectedSettings.company_name}</h6>
+                                <h6 className="fw-semibold">Company: {analysisData.company || selectedSettings.company_name}</h6>
                                 <p className="text-muted mb-0">
                                     Analysis of existing employee IDs based on format:
                                     <code className="ms-1">{selectedSettings.id_format}</code>
                                 </p>
                             </div>
 
-                            <Row>
-                                <Col md={3}>
+                            <Row className="mb-4">
+                                <Col md={6}>
                                     <Card className="bg-primary bg-opacity-10 border-primary border-opacity-25 mb-3">
                                         <CardBody className="text-center py-3">
-                                            <h4 className="text-primary mb-1">{analysisData.total_employees || 0}</h4>
-                                            <p className="text-muted mb-0 fs-13">Total Employees</p>
+                                            <h4 className="text-primary mb-1">{analysisData.total_combinations || 0}</h4>
+                                            <p className="text-muted mb-0 fs-13">Total Location/Department Combinations</p>
                                         </CardBody>
                                     </Card>
                                 </Col>
-                                <Col md={3}>
+                                <Col md={6}>
                                     <Card className="bg-success bg-opacity-10 border-success border-opacity-25 mb-3">
                                         <CardBody className="text-center py-3">
-                                            <h4 className="text-success mb-1">{analysisData.valid_ids || 0}</h4>
-                                            <p className="text-muted mb-0 fs-13">Valid IDs</p>
-                                        </CardBody>
-                                    </Card>
-                                </Col>
-                                <Col md={3}>
-                                    <Card className="bg-warning bg-opacity-10 border-warning border-opacity-25 mb-3">
-                                        <CardBody className="text-center py-3">
-                                            <h4 className="text-warning mb-1">{analysisData.invalid_ids || 0}</h4>
-                                            <p className="text-muted mb-0 fs-13">Invalid IDs</p>
-                                        </CardBody>
-                                    </Card>
-                                </Col>
-                                <Col md={3}>
-                                    <Card className="bg-info bg-opacity-10 border-info border-opacity-25 mb-3">
-                                        <CardBody className="text-center py-3">
-                                            <h4 className="text-info mb-1">{analysisData.next_available || 'N/A'}</h4>
-                                            <p className="text-muted mb-0 fs-13">Next Available</p>
+                                            <h4 className="text-success mb-1">
+                                                {analysisData.analysis_results ?
+                                                    analysisData.analysis_results.reduce((sum, result) => sum + result.matching_count, 0) : 0}
+                                            </h4>
+                                            <p className="text-muted mb-0 fs-13">Total Matching Employee IDs</p>
                                         </CardBody>
                                     </Card>
                                 </Col>
                             </Row>
 
-                            {analysisData.location_breakdown && (
+                            {analysisData.analysis_results && analysisData.analysis_results.length > 0 && (
                                 <div className="mb-4">
-                                    <h6 className="fw-semibold mb-3">Breakdown by Location</h6>
+                                    <h6 className="fw-semibold mb-3">Analysis Results by Location & Department</h6>
                                     <div className="table-responsive">
                                         <table className="table table-sm table-hover">
                                             <thead className="bg-light">
                                                 <tr>
                                                     <th>Location</th>
-                                                    <th>Total IDs</th>
-                                                    <th>Last Used</th>
-                                                    <th>Next Available</th>
-                                                </tr>
-                                            </thead>
-                                            <tbody>
-                                                {Object.entries(analysisData.location_breakdown).map(([locationId, data]) => (
-                                                    <tr key={locationId}>
-                                                        <td>
-                                                            <span className="fw-medium">
-                                                                {data.location_name || `Location ${locationId}`}
-                                                            </span>
-                                                        </td>
-                                                        <td>
-                                                            <Badge bg="primary" className="fs-12">
-                                                                {data.count || 0}
-                                                            </Badge>
-                                                        </td>
-                                                        <td>
-                                                            <code className="fs-12">{data.last_used || 'None'}</code>
-                                                        </td>
-                                                        <td>
-                                                            <Badge bg="success" className="fs-12">
-                                                                {data.next_available || 'N/A'}
-                                                            </Badge>
-                                                        </td>
-                                                    </tr>
-                                                ))}
-                                            </tbody>
-                                        </table>
-                                    </div>
-                                </div>
-                            )}
-
-                            {analysisData.department_breakdown && (
-                                <div className="mb-4">
-                                    <h6 className="fw-semibold mb-3">Breakdown by Department</h6>
-                                    <div className="table-responsive">
-                                        <table className="table table-sm table-hover">
-                                            <thead className="bg-light">
-                                                <tr>
                                                     <th>Department</th>
-                                                    <th>Total IDs</th>
-                                                    <th>Last Used</th>
+                                                    <th>Expected Prefix</th>
+                                                    <th>Matching IDs</th>
+                                                    <th>Max Number Used</th>
                                                     <th>Next Available</th>
                                                 </tr>
                                             </thead>
                                             <tbody>
-                                                {Object.entries(analysisData.department_breakdown).map(([deptId, data]) => (
-                                                    <tr key={deptId}>
-                                                        <td>
-                                                            <span className="fw-medium">
-                                                                {data.department_name || `Department ${deptId}`}
-                                                            </span>
-                                                        </td>
-                                                        <td>
-                                                            <Badge bg="info" className="fs-12">
-                                                                {data.count || 0}
-                                                            </Badge>
-                                                        </td>
-                                                        <td>
-                                                            <code className="fs-12">{data.last_used || 'None'}</code>
-                                                        </td>
-                                                        <td>
-                                                            <Badge bg="success" className="fs-12">
-                                                                {data.next_available || 'N/A'}
-                                                            </Badge>
-                                                        </td>
-                                                    </tr>
-                                                ))}
-                                            </tbody>
-                                        </table>
-                                    </div>
-                                </div>
-                            )}
-
-                            {analysisData.duplicate_ids && analysisData.duplicate_ids.length > 0 && (
-                                <div className="mb-4">
-                                    <h6 className="fw-semibold mb-3 text-danger">
-                                        <IconifyIcon icon="solar:danger-circle-broken" className="me-1" />
-                                        Duplicate IDs Found
-                                    </h6>
-                                    <div className="table-responsive">
-                                        <table className="table table-sm table-hover">
-                                            <thead className="bg-danger bg-opacity-10">
-                                                <tr>
-                                                    <th>Employee ID</th>
-                                                    <th>Count</th>
-                                                    <th>Employees</th>
-                                                </tr>
-                                            </thead>
-                                            <tbody>
-                                                {analysisData.duplicate_ids.map((duplicate, index) => (
+                                                {analysisData.analysis_results.map((result, index) => (
                                                     <tr key={index}>
                                                         <td>
-                                                            <code className="text-danger">{duplicate.employee_id}</code>
+                                                            <span className="fw-medium">
+                                                                {result.location || 'N/A'}
+                                                            </span>
                                                         </td>
                                                         <td>
-                                                            <Badge bg="danger" className="fs-12">
-                                                                {duplicate.count}
+                                                            <span className="text-muted">
+                                                                {result.department || 'No Department'}
+                                                            </span>
+                                                        </td>
+                                                        <td>
+                                                            <code className="text-primary fs-12">
+                                                                {result.expected_prefix}
+                                                            </code>
+                                                        </td>
+                                                        <td>
+                                                            <Badge bg={result.matching_count > 0 ? "success" : "secondary"} className="fs-12">
+                                                                {result.matching_count}
                                                             </Badge>
                                                         </td>
                                                         <td>
-                                                            <small className="text-muted">
-                                                                {duplicate.employee_names ? duplicate.employee_names.join(', ') : 'N/A'}
-                                                            </small>
+                                                            <Badge bg={result.max_number > 0 ? "info" : "light"} className="fs-12">
+                                                                {result.max_number > 0 ? result.max_number : 'None'}
+                                                            </Badge>
+                                                        </td>
+                                                        <td>
+                                                            <Badge bg="warning" className="fs-12">
+                                                                {result.next_number}
+                                                            </Badge>
                                                         </td>
                                                     </tr>
                                                 ))}
@@ -1814,19 +1734,70 @@ const EmployeeIDSettingsManagementPage = () => {
                                 </div>
                             )}
 
-                            {analysisData.recommendations && analysisData.recommendations.length > 0 && (
-                                <div className="mb-4">
-                                    <h6 className="fw-semibold mb-3 text-info">
-                                        <IconifyIcon icon="solar:lightbulb-broken" className="me-1" />
-                                        Recommendations
-                                    </h6>
-                                    <div className="bg-info bg-opacity-10 p-3 rounded">
-                                        {analysisData.recommendations.map((recommendation, index) => (
-                                            <div key={index} className="d-flex align-items-start gap-2 mb-2">
-                                                <IconifyIcon icon="solar:check-circle-broken" className="text-info mt-1" />
-                                                <span className="text-info fs-14">{recommendation}</span>
+                            {/* Summary Information */}
+                            <div className="mb-4">
+                                <h6 className="fw-semibold mb-3 text-info">
+                                    <IconifyIcon icon="solar:info-circle-broken" className="me-1" />
+                                    Summary
+                                </h6>
+                                <div className="bg-info bg-opacity-10 p-3 rounded">
+                                    <div className="row">
+                                        <div className="col-md-4">
+                                            <small className="text-muted">Active Locations:</small>
+                                            <div className="fw-medium">
+                                                {analysisData.analysis_results ?
+                                                    new Set(analysisData.analysis_results.map(r => r.location)).size : 0}
                                             </div>
-                                        ))}
+                                        </div>
+                                        <div className="col-md-4">
+                                            <small className="text-muted">Locations with IDs:</small>
+                                            <div className="fw-medium">
+                                                {analysisData.analysis_results ?
+                                                    analysisData.analysis_results.filter(r => r.matching_count > 0).length : 0}
+                                            </div>
+                                        </div>
+                                        <div className="col-md-4">
+                                            <small className="text-muted">Unused Combinations:</small>
+                                            <div className="fw-medium">
+                                                {analysisData.analysis_results ?
+                                                    analysisData.analysis_results.filter(r => r.matching_count === 0).length : 0}
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            {/* Show locations with existing IDs */}
+                            {analysisData.analysis_results && analysisData.analysis_results.filter(r => r.matching_count > 0).length > 0 && (
+                                <div className="mb-4">
+                                    <h6 className="fw-semibold mb-3 text-success">
+                                        <IconifyIcon icon="solar:check-circle-broken" className="me-1" />
+                                        Locations with Existing Employee IDs
+                                    </h6>
+                                    <div className="row">
+                                        {analysisData.analysis_results
+                                            .filter(r => r.matching_count > 0)
+                                            .map((result, index) => (
+                                                <div key={index} className="col-md-6 mb-3">
+                                                    <div className="bg-success bg-opacity-10 p-3 rounded">
+                                                        <div className="d-flex justify-content-between align-items-start">
+                                                            <div>
+                                                                <h6 className="mb-1 text-success">{result.location}</h6>
+                                                                <small className="text-muted">{result.department}</small>
+                                                            </div>
+                                                            <Badge bg="success" className="fs-11">
+                                                                {result.matching_count} IDs
+                                                            </Badge>
+                                                        </div>
+                                                        <div className="mt-2">
+                                                            <small className="text-muted">Next ID will be: </small>
+                                                            <code className="text-success">
+                                                                {result.expected_prefix}{String(result.next_number).padStart(selectedSettings.id_length, '0')}
+                                                            </code>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            ))}
                                     </div>
                                 </div>
                             )}

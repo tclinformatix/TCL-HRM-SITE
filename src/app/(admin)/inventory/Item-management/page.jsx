@@ -4,10 +4,32 @@ import PageTitle from '@/components/PageTitle';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { Button, Card, CardBody, CardFooter, CardHeader, CardTitle, Col, Row, Form, Modal, InputGroup, Alert, Badge } from 'react-bootstrap';
 import { useState, useEffect, useMemo, useCallback } from 'react';
+import BaseURL from '@/components/BaseURL';
+import { usePagePermissions } from '@/hooks/usePermissions';
+import PageAccessGuard from '@/components/PageAccessGuard';
 
 const ItemManagementPage = () => {
-    const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || 'http://127.0.0.1:8000';
+    const API_BASE_URL = BaseURL;
     const API_TOKEN = localStorage.getItem('access_token') || '';
+
+    const {
+        permissions,
+        loading: permissionsLoading,
+        hasPermission,
+        hasAnyPermission,
+        isSuperUser
+    } = usePagePermissions('item-management', ['view', 'create', 'update', 'generate', 'delete']);
+
+    const uiPermissions = useMemo(() => ({
+        canView: hasPermission('view'),
+        canCreate: hasPermission('create'),
+        canUpdate: hasPermission('update'),
+        canGenerate: hasPermission('generate'),
+        canDelete: hasPermission('delete'),
+        canManage: hasAnyPermission(['create', 'update', 'generate', 'delete']),
+        isReadOnly: hasPermission('view') && !hasAnyPermission(['create', 'update', 'generate', 'delete']),
+        isSuperUser: isSuperUser
+    }), [permissions, isSuperUser]);
 
     // States
     const [items, setItems] = useState([]);
@@ -179,10 +201,15 @@ const ItemManagementPage = () => {
         }
     }, [fetchStores, fetchCategories, showAlert]);
 
-    // Effects
     useEffect(() => {
-        fetchInitialData();
-    }, [fetchInitialData]);
+        if (!permissionsLoading && uiPermissions.canView) {
+            console.log('✅ User has view permission, loading initial data...');
+            fetchInitialData();
+        } else if (!permissionsLoading && !uiPermissions.canView) {
+            console.log('❌ User does not have view permission, skipping data load');
+            setLoading(false);
+        }
+    }, [fetchInitialData, permissionsLoading, uiPermissions.canView]);
 
     useEffect(() => {
         if (storeFilter) {
@@ -285,6 +312,10 @@ const ItemManagementPage = () => {
 
     // CRUD Operations
     const handleCreate = async () => {
+        if (!uiPermissions.canCreate) {
+            showAlert('You do not have permission to create items', 'warning');
+            return;
+        }
         if (!validateForm()) return;
 
         setSubmitLoading(true);
@@ -345,6 +376,10 @@ const ItemManagementPage = () => {
     };
 
     const handleEdit = async () => {
+        if (!uiPermissions.canUpdate) {
+            showAlert('You do not have permission to update items', 'warning');
+            return;
+        }
         if (!validateForm()) return;
 
         setSubmitLoading(true);
@@ -404,6 +439,10 @@ const ItemManagementPage = () => {
     };
 
     const handleDelete = async () => {
+        if (!uiPermissions.canDelete) {
+            showAlert('You do not have permission to delete items', 'warning');
+            return;
+        }
         if (!selectedItem) return;
 
         setDeleteLoading(true);
@@ -437,6 +476,10 @@ const ItemManagementPage = () => {
     };
 
     const handleGenerateQR = async (item) => {
+        if (!uiPermissions.canGenerate) {
+            showAlert('You do not have permission to generate QR codes', 'warning');
+            return;
+        }
         setQrLoading(true);
         try {
             const response = await fetch(`${API_BASE_URL}/api/service_inventory/item/${item.id}/generate-qr/?store_id=${item.store}`, {
@@ -564,6 +607,28 @@ const ItemManagementPage = () => {
     const endIndex = startIndex + itemsPerPage;
     const currentItems = filteredItems.slice(startIndex, endIndex);
 
+    if (permissionsLoading) {
+        return (
+            <>
+                <PageTitle subName="Inventory Management" title="Item Management" />
+                <Row>
+                    <Col xl={12}>
+                        <Card>
+                            <CardBody className="text-center py-5">
+                                <div className="d-flex justify-content-center align-items-center">
+                                    <div className="spinner-border text-primary" role="status">
+                                        <span className="visually-hidden">Loading...</span>
+                                    </div>
+                                    <span className="ms-2">Checking permissions...</span>
+                                </div>
+                            </CardBody>
+                        </Card>
+                    </Col>
+                </Row>
+            </>
+        );
+    }
+
     if (loading) {
         return (
             <>
@@ -587,923 +652,933 @@ const ItemManagementPage = () => {
     }
 
     return (
-        <>
-            <PageTitle subName="Inventory Management" title="Item Management" />
+        <PageAccessGuard featureName="item-management" requiredAction="view">
+            <>
+                <PageTitle subName="Inventory Management" title="Item Management" />
 
-            {/* Alert */}
-            {alert.show && (
+                {/* Alert */}
+                {alert.show && (
+                    <Row>
+                        <Col xl={12}>
+                            <Alert variant={alert.type} dismissible onClose={() => setAlert({ show: false, message: '', type: '' })}>
+                                {alert.message}
+                            </Alert>
+                        </Col>
+                    </Row>
+                )}
+
                 <Row>
                     <Col xl={12}>
-                        <Alert variant={alert.type} dismissible onClose={() => setAlert({ show: false, message: '', type: '' })}>
-                            {alert.message}
-                        </Alert>
-                    </Col>
-                </Row>
-            )}
-
-            <Row>
-                <Col xl={12}>
-                    <Card>
-                        <CardHeader className="border-bottom">
-                            <div className="d-flex justify-content-between align-items-center mb-3">
-                                <CardTitle as={'h4'} className="mb-0">Item Management</CardTitle>
-                                <div className="d-flex gap-2 align-items-center">
-                                    <Button
-                                        variant="primary"
-                                        size="sm"
-                                        onClick={handleCreateClick}
-                                    >
-                                        <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
-                                        Add Item
-                                    </Button>
-                                </div>
-                            </div>
-
-                            {/* Filters */}
-                            <Row className="g-3">
-                                <Col md={3}>
-                                    <Form.Label className="form-label">Store <span className="text-danger">*</span></Form.Label>
-                                    <Form.Select
-                                        value={storeFilter}
-                                        onChange={(e) => {
-                                            setStoreFilter(e.target.value);
-                                            setCategoryFilter('');
-                                            setSearchTerm('');
-                                        }}
-                                    >
-                                        <option value="">Select Store</option>
-                                        {stores.map(store => (
-                                            <option key={store.id} value={store.id}>{store.name}</option>
-                                        ))}
-                                    </Form.Select>
-                                </Col>
-                                <Col md={3}>
-                                    <Form.Label className="form-label">Search</Form.Label>
-                                    <InputGroup>
-                                        <InputGroup.Text>
-                                            <IconifyIcon icon="solar:magnifer-broken" />
-                                        </InputGroup.Text>
-                                        <Form.Control
-                                            type="text"
-                                            placeholder="Search items..."
-                                            value={searchTerm}
-                                            onChange={(e) => setSearchTerm(e.target.value)}
-                                            disabled={!storeFilter}
-                                        />
-                                    </InputGroup>
-                                </Col>
-                                <Col md={2}>
-                                    <Form.Label className="form-label">Category</Form.Label>
-                                    <Form.Select
-                                        value={categoryFilter}
-                                        onChange={(e) => setCategoryFilter(e.target.value)}
-                                        disabled={!storeFilter}
-                                    >
-                                        <option value="">All Categories</option>
-                                        {categories.map(category => (
-                                            <option key={category.id} value={category.id}>{category.name}</option>
-                                        ))}
-                                    </Form.Select>
-                                </Col>
-                                <Col md={2}>
-                                    <Form.Label className="form-label">Status</Form.Label>
-                                    <Form.Select
-                                        value={statusFilter}
-                                        onChange={(e) => setStatusFilter(e.target.value)}
-                                        disabled={!storeFilter}
-                                    >
-                                        <option value="">All Status</option>
-                                        <option value="active">Active</option>
-                                        <option value="inactive">Inactive</option>
-                                        <option value="available">Available</option>
-                                        <option value="out_of_stock">Out of Stock</option>
-                                    </Form.Select>
-                                </Col>
-                                <Col md={2}>
-                                    <Form.Label className="form-label">&nbsp;</Form.Label>
-                                    <Button
-                                        variant="outline-secondary"
-                                        className="w-100"
-                                        onClick={() => {
-                                            setSearchTerm('');
-                                            setCategoryFilter('');
-                                            setStatusFilter('');
-                                        }}
-                                        disabled={!storeFilter}
-                                    >
-                                        Clear
-                                    </Button>
-                                </Col>
-                            </Row>
-                        </CardHeader>
-
-                        <CardBody className="p-0">
-                            {!storeFilter ? (
-                                <div className="text-center py-5">
-                                    <IconifyIcon icon="solar:shop-broken" className="fs-48 text-muted mb-3" />
-                                    <h5 className="text-muted">Select a Store to View Items</h5>
-                                    <p className="text-muted mb-3">Please select a store to view and manage existing items.</p>
-                                    <p className="text-muted mb-0">You can also create new items directly by clicking the "Add Item" button above.</p>
-                                </div>
-                            ) : currentItems.length === 0 ? (
-                                <div className="text-center py-5">
-                                    <IconifyIcon icon="solar:box-broken" className="fs-48 text-muted mb-3" />
-                                    <h5 className="text-muted">No Items Found</h5>
-                                    <p className="text-muted mb-3">
-                                        {searchTerm || categoryFilter || statusFilter ?
-                                            'No items match your search criteria' :
-                                            'Get started by creating your first item'
-                                        }
-                                    </p>
-                                    {!searchTerm && !categoryFilter && !statusFilter && (
-                                        <Button variant="primary" onClick={handleCreateClick}>
-                                            <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
-                                            Add Item
-                                        </Button>
+                        <Card>
+                            <CardHeader className="border-bottom">
+                                <div className="d-flex justify-content-between align-items-center mb-3">
+                                    <CardTitle as={'h4'} className="mb-0">Item Management</CardTitle>
+                                    {uiPermissions.canCreate && (
+                                        <div className="d-flex gap-2 align-items-center">
+                                            <Button
+                                                variant="primary"
+                                                size="sm"
+                                                onClick={handleCreateClick}
+                                            >
+                                                <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
+                                                Add Item
+                                            </Button>
+                                        </div>
                                     )}
                                 </div>
-                            ) : (
-                                <div className="table-responsive">
-                                    <table className="table align-middle text-nowrap table-hover table-centered mb-0">
-                                        <thead className="bg-light-subtle">
-                                            <tr>
-                                                <th style={{ width: '50px' }}>#</th>
-                                                <th>Item Details</th>
-                                                <th>Category</th>
-                                                <th>Quantity</th>
-                                                <th>Status</th>
-                                                <th>Created</th>
-                                                <th style={{ width: '150px', textAlign: 'center' }}>Actions</th>
-                                            </tr>
-                                        </thead>
-                                        <tbody>
-                                            {currentItems.map((item, idx) => (
-                                                <tr key={item.id || idx} className={!item.is_active ? 'bg-light bg-opacity-50' : ''}>
-                                                    <td>{startIndex + idx + 1}</td>
-                                                    <td>
-                                                        <div className="d-flex align-items-center gap-2">
-                                                            <div className={`avatar-sm ${item.is_active ? 'bg-primary bg-opacity-10' : 'bg-secondary bg-opacity-10'} rounded-circle d-flex align-items-center justify-content-center`}>
-                                                                <IconifyIcon icon="solar:box-broken" className={`${item.is_active ? 'text-primary' : 'text-secondary'} fs-18`} />
-                                                            </div>
-                                                            <div>
-                                                                <span className={`${item.is_active ? 'text-dark' : 'text-muted'} fw-medium fs-15`}>
-                                                                    {item.name}
-                                                                    {!item.is_active && <span className="text-muted fs-12 ms-1">(Inactive)</span>}
-                                                                </span>
-                                                                <div className="small text-muted">
-                                                                    {item.brand && <span>Brand: {item.brand}</span>}
-                                                                    {item.model && <span> | Model: {item.model}</span>}
+
+                                {/* Filters */}
+                                <Row className="g-3">
+                                    <Col md={3}>
+                                        <Form.Label className="form-label">Store <span className="text-danger">*</span></Form.Label>
+                                        <Form.Select
+                                            value={storeFilter}
+                                            onChange={(e) => {
+                                                setStoreFilter(e.target.value);
+                                                setCategoryFilter('');
+                                                setSearchTerm('');
+                                            }}
+                                        >
+                                            <option value="">Select Store</option>
+                                            {stores.map(store => (
+                                                <option key={store.id} value={store.id}>{store.name}</option>
+                                            ))}
+                                        </Form.Select>
+                                    </Col>
+                                    <Col md={3}>
+                                        <Form.Label className="form-label">Search</Form.Label>
+                                        <InputGroup>
+                                            <InputGroup.Text>
+                                                <IconifyIcon icon="solar:magnifer-broken" />
+                                            </InputGroup.Text>
+                                            <Form.Control
+                                                type="text"
+                                                placeholder="Search items..."
+                                                value={searchTerm}
+                                                onChange={(e) => setSearchTerm(e.target.value)}
+                                                disabled={!storeFilter}
+                                            />
+                                        </InputGroup>
+                                    </Col>
+                                    <Col md={2}>
+                                        <Form.Label className="form-label">Category</Form.Label>
+                                        <Form.Select
+                                            value={categoryFilter}
+                                            onChange={(e) => setCategoryFilter(e.target.value)}
+                                            disabled={!storeFilter}
+                                        >
+                                            <option value="">All Categories</option>
+                                            {categories.map(category => (
+                                                <option key={category.id} value={category.id}>{category.name}</option>
+                                            ))}
+                                        </Form.Select>
+                                    </Col>
+                                    <Col md={2}>
+                                        <Form.Label className="form-label">Status</Form.Label>
+                                        <Form.Select
+                                            value={statusFilter}
+                                            onChange={(e) => setStatusFilter(e.target.value)}
+                                            disabled={!storeFilter}
+                                        >
+                                            <option value="">All Status</option>
+                                            <option value="active">Active</option>
+                                            <option value="inactive">Inactive</option>
+                                            <option value="available">Available</option>
+                                            <option value="out_of_stock">Out of Stock</option>
+                                        </Form.Select>
+                                    </Col>
+                                    <Col md={2}>
+                                        <Form.Label className="form-label">&nbsp;</Form.Label>
+                                        <Button
+                                            variant="outline-secondary"
+                                            className="w-100"
+                                            onClick={() => {
+                                                setSearchTerm('');
+                                                setCategoryFilter('');
+                                                setStatusFilter('');
+                                            }}
+                                            disabled={!storeFilter}
+                                        >
+                                            Clear
+                                        </Button>
+                                    </Col>
+                                </Row>
+                            </CardHeader>
+
+                            <CardBody className="p-0">
+                                {!storeFilter ? (
+                                    <div className="text-center py-5">
+                                        <IconifyIcon icon="solar:shop-broken" className="fs-48 text-muted mb-3" />
+                                        <h5 className="text-muted">Select a Store to View Items</h5>
+                                        <p className="text-muted mb-3">Please select a store to view and manage existing items.</p>
+                                        {uiPermissions.canCreate && (
+                                            <p className="text-muted mb-0">You can also create new items directly by clicking the "Add Item" button above.</p>
+                                        )}
+                                    </div>
+                                ) : currentItems.length === 0 ? (
+                                    <div className="text-center py-5">
+                                        <IconifyIcon icon="solar:box-broken" className="fs-48 text-muted mb-3" />
+                                        <h5 className="text-muted">No Items Found</h5>
+                                        <p className="text-muted mb-3">
+                                            {searchTerm || categoryFilter || statusFilter ?
+                                                'No items match your search criteria' :
+                                                'Get started by creating your first item'
+                                            }
+                                        </p>
+                                        {!searchTerm && !categoryFilter && !statusFilter && uiPermissions.canCreate && (
+                                            <Button variant="primary" onClick={handleCreateClick}>
+                                                <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
+                                                Add Item
+                                            </Button>
+                                        )}
+                                    </div>
+                                ) : (
+                                    <div className="table-responsive">
+                                        <table className="table align-middle text-nowrap table-hover table-centered mb-0">
+                                            <thead className="bg-light-subtle">
+                                                <tr>
+                                                    <th style={{ width: '50px' }}>#</th>
+                                                    <th>Item Details</th>
+                                                    <th>Category</th>
+                                                    <th>Quantity</th>
+                                                    <th>Status</th>
+                                                    <th>Created</th>
+                                                    <th style={{ width: '150px', textAlign: 'center' }}>Actions</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                {currentItems.map((item, idx) => (
+                                                    <tr key={item.id || idx} className={!item.is_active ? 'bg-light bg-opacity-50' : ''}>
+                                                        <td>{startIndex + idx + 1}</td>
+                                                        <td>
+                                                            <div className="d-flex align-items-center gap-2">
+                                                                <div className={`avatar-sm ${item.is_active ? 'bg-primary bg-opacity-10' : 'bg-secondary bg-opacity-10'} rounded-circle d-flex align-items-center justify-content-center`}>
+                                                                    <IconifyIcon icon="solar:box-broken" className={`${item.is_active ? 'text-primary' : 'text-secondary'} fs-18`} />
                                                                 </div>
-                                                                {item.serial_number && (
+                                                                <div>
+                                                                    <span className={`${item.is_active ? 'text-dark' : 'text-muted'} fw-medium fs-15`}>
+                                                                        {item.name}
+                                                                        {!item.is_active && <span className="text-muted fs-12 ms-1">(Inactive)</span>}
+                                                                    </span>
                                                                     <div className="small text-muted">
-                                                                        SN: {item.serial_number}
+                                                                        {item.brand && <span>Brand: {item.brand}</span>}
+                                                                        {item.model && <span> | Model: {item.model}</span>}
                                                                     </div>
+                                                                    {item.serial_number && (
+                                                                        <div className="small text-muted">
+                                                                            SN: {item.serial_number}
+                                                                        </div>
+                                                                    )}
+                                                                </div>
+                                                            </div>
+                                                        </td>
+                                                        <td>
+                                                            <Badge bg="info" className="fs-12">
+                                                                {getCategoryName(item.category)}
+                                                            </Badge>
+                                                        </td>
+                                                        <td>
+                                                            <div className="d-flex flex-column">
+                                                                <Badge bg={getAvailabilityBadge(item.quantity_available, item.total_quantity)} className="fs-12 mb-1">
+                                                                    Available: {item.quantity_available}
+                                                                </Badge>
+                                                                <span className="small text-muted">Total: {item.total_quantity}</span>
+                                                            </div>
+                                                        </td>
+                                                        <td>
+                                                            <Badge bg={getStatusBadge(item.is_active)} className="fs-12">
+                                                                {item.is_active ? 'Active' : 'Inactive'}
+                                                            </Badge>
+                                                        </td>
+                                                        <td>{formatDate(item.created_at)}</td>
+                                                        <td>
+                                                            <div className="d-flex gap-1">
+                                                                <Button
+                                                                    variant="light"
+                                                                    size="sm"
+                                                                    title="View"
+                                                                    onClick={() => handleViewClick(item)}
+                                                                >
+                                                                    <IconifyIcon icon="solar:eye-broken" className="fs-16" />
+                                                                </Button>
+                                                                {uiPermissions.canUpdate && (
+                                                                    <Button
+                                                                        variant="soft-primary"
+                                                                        size="sm"
+                                                                        title="Edit"
+                                                                        onClick={() => handleEditClick(item)}
+                                                                    >
+                                                                        <IconifyIcon icon="solar:pen-2-broken" className="fs-16" />
+                                                                    </Button>
+                                                                )}
+                                                                {item.is_active && uiPermissions.canGenerate && (
+                                                                    <Button
+                                                                        variant="soft-info"
+                                                                        size="sm"
+                                                                        title="Generate QR"
+                                                                        onClick={() => handleGenerateQR(item)}
+                                                                        disabled={qrLoading}
+                                                                    >
+                                                                        <IconifyIcon icon="solar:qr-code-broken" className="fs-16" />
+                                                                    </Button>
+                                                                )}
+                                                                {item.is_active && uiPermissions.canDelete && (
+                                                                    <Button
+                                                                        variant="soft-danger"
+                                                                        size="sm"
+                                                                        title="Deactivate"
+                                                                        onClick={() => handleDeleteClick(item)}
+                                                                    >
+                                                                        <IconifyIcon icon="solar:trash-bin-trash-broken" className="fs-16" />
+                                                                    </Button>
                                                                 )}
                                                             </div>
-                                                        </div>
-                                                    </td>
-                                                    <td>
-                                                        <Badge bg="info" className="fs-12">
-                                                            {getCategoryName(item.category)}
-                                                        </Badge>
-                                                    </td>
-                                                    <td>
-                                                        <div className="d-flex flex-column">
-                                                            <Badge bg={getAvailabilityBadge(item.quantity_available, item.total_quantity)} className="fs-12 mb-1">
-                                                                Available: {item.quantity_available}
-                                                            </Badge>
-                                                            <span className="small text-muted">Total: {item.total_quantity}</span>
-                                                        </div>
-                                                    </td>
-                                                    <td>
-                                                        <Badge bg={getStatusBadge(item.is_active)} className="fs-12">
-                                                            {item.is_active ? 'Active' : 'Inactive'}
-                                                        </Badge>
-                                                    </td>
-                                                    <td>{formatDate(item.created_at)}</td>
-                                                    <td>
-                                                        <div className="d-flex gap-1">
+                                                        </td>
+                                                    </tr>
+                                                ))}
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                )}
+                            </CardBody>
+
+                            {/* Pagination */}
+                            {totalPages > 1 && (
+                                <CardFooter>
+                                    <div className="d-flex justify-content-between align-items-center">
+                                        <div className="text-muted">
+                                            Showing {startIndex + 1} to {Math.min(endIndex, filteredItems.length)} of {filteredItems.length} items
+                                        </div>
+                                        <nav>
+                                            <ul className="pagination justify-content-end mb-0">
+                                                <li className={`page-item ${currentPage === 1 ? 'disabled' : ''}`}>
+                                                    <Button
+                                                        className="page-link"
+                                                        variant="link"
+                                                        onClick={() => setCurrentPage(currentPage - 1)}
+                                                        disabled={currentPage === 1}
+                                                    >
+                                                        Previous
+                                                    </Button>
+                                                </li>
+                                                {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
+                                                    let pageNum = i + 1;
+                                                    if (totalPages > 5) {
+                                                        if (currentPage <= 3) pageNum = i + 1;
+                                                        else if (currentPage >= totalPages - 2) pageNum = totalPages - 4 + i;
+                                                        else pageNum = currentPage - 2 + i;
+                                                    }
+                                                    return (
+                                                        <li key={pageNum} className={`page-item ${currentPage === pageNum ? 'active' : ''}`}>
                                                             <Button
-                                                                variant="light"
-                                                                size="sm"
-                                                                title="View"
-                                                                onClick={() => handleViewClick(item)}
+                                                                className="page-link"
+                                                                variant="link"
+                                                                onClick={() => setCurrentPage(pageNum)}
                                                             >
-                                                                <IconifyIcon icon="solar:eye-broken" className="fs-16" />
+                                                                {pageNum}
                                                             </Button>
-                                                            <Button
-                                                                variant="soft-primary"
-                                                                size="sm"
-                                                                title="Edit"
-                                                                onClick={() => handleEditClick(item)}
-                                                            >
-                                                                <IconifyIcon icon="solar:pen-2-broken" className="fs-16" />
-                                                            </Button>
-                                                            {item.is_active && (
-                                                                <Button
-                                                                    variant="soft-info"
-                                                                    size="sm"
-                                                                    title="Generate QR"
-                                                                    onClick={() => handleGenerateQR(item)}
-                                                                    disabled={qrLoading}
-                                                                >
-                                                                    <IconifyIcon icon="solar:qr-code-broken" className="fs-16" />
-                                                                </Button>
-                                                            )}
-                                                            {item.is_active && (
-                                                                <Button
-                                                                    variant="soft-danger"
-                                                                    size="sm"
-                                                                    title="Deactivate"
-                                                                    onClick={() => handleDeleteClick(item)}
-                                                                >
-                                                                    <IconifyIcon icon="solar:trash-bin-trash-broken" className="fs-16" />
-                                                                </Button>
-                                                            )}
-                                                        </div>
-                                                    </td>
-                                                </tr>
-                                            ))}
-                                        </tbody>
-                                    </table>
-                                </div>
+                                                        </li>
+                                                    );
+                                                })}
+                                                <li className={`page-item ${currentPage === totalPages ? 'disabled' : ''}`}>
+                                                    <Button
+                                                        className="page-link"
+                                                        variant="link"
+                                                        onClick={() => setCurrentPage(currentPage + 1)}
+                                                        disabled={currentPage === totalPages}
+                                                    >
+                                                        Next
+                                                    </Button>
+                                                </li>
+                                            </ul>
+                                        </nav>
+                                    </div>
+                                </CardFooter>
                             )}
-                        </CardBody>
+                        </Card>
+                    </Col>
+                </Row>
 
-                        {/* Pagination */}
-                        {totalPages > 1 && (
-                            <CardFooter>
-                                <div className="d-flex justify-content-between align-items-center">
-                                    <div className="text-muted">
-                                        Showing {startIndex + 1} to {Math.min(endIndex, filteredItems.length)} of {filteredItems.length} items
+                {/* Create Modal */}
+                <Modal show={showCreateModal} onHide={() => setShowCreateModal(false)} size="lg" centered>
+                    <Modal.Header closeButton>
+                        <Modal.Title>
+                            <IconifyIcon icon="solar:add-circle-broken" className="me-2" />
+                            Create New Item
+                        </Modal.Title>
+                    </Modal.Header>
+                    <Modal.Body style={{ maxHeight: '70vh', overflowY: 'auto' }}>
+                        <Form>
+                            <Row>
+                                <Col md={6}>
+                                    <Form.Group className="mb-3">
+                                        <Form.Label>Item Name <span className="text-danger">*</span></Form.Label>
+                                        <Form.Control
+                                            type="text"
+                                            name="name"
+                                            value={formData.name}
+                                            onChange={handleInputChange}
+                                            placeholder="Enter item name"
+                                            isInvalid={!!formErrors.name}
+                                        />
+                                        <Form.Control.Feedback type="invalid">{formErrors.name}</Form.Control.Feedback>
+                                    </Form.Group>
+                                </Col>
+                                <Col md={6}>
+                                    <Form.Group className="mb-3">
+                                        <Form.Label>Store <span className="text-danger">*</span></Form.Label>
+                                        <Form.Select
+                                            name="store"
+                                            value={formData.store}
+                                            onChange={handleInputChange}
+                                            isInvalid={!!formErrors.store}
+                                        >
+                                            <option value="">Select Store</option>
+                                            {stores.map(store => (
+                                                <option key={store.id} value={store.id}>
+                                                    {store.name}
+                                                </option>
+                                            ))}
+                                        </Form.Select>
+                                        <Form.Control.Feedback type="invalid">{formErrors.store}</Form.Control.Feedback>
+                                    </Form.Group>
+                                </Col>
+                            </Row>
+                            <Row>
+                                <Col md={12}>
+                                    <Form.Group className="mb-3">
+                                        <Form.Label>Category <span className="text-danger">*</span></Form.Label>
+                                        <Form.Select
+                                            name="category"
+                                            value={formData.category}
+                                            onChange={handleInputChange}
+                                            isInvalid={!!formErrors.category}
+                                        >
+                                            <option value="">Select Category</option>
+                                            {categories.map(category => (
+                                                <option key={category.id} value={category.id}>
+                                                    {category.name}
+                                                </option>
+                                            ))}
+                                        </Form.Select>
+                                        <Form.Control.Feedback type="invalid">{formErrors.category}</Form.Control.Feedback>
+                                    </Form.Group>
+                                </Col>
+                            </Row>
+                            <Row>
+                                <Col md={4}>
+                                    <Form.Group className="mb-3">
+                                        <Form.Label>Brand</Form.Label>
+                                        <Form.Control
+                                            type="text"
+                                            name="brand"
+                                            value={formData.brand}
+                                            onChange={handleInputChange}
+                                            placeholder="Enter brand"
+                                        />
+                                    </Form.Group>
+                                </Col>
+                                <Col md={4}>
+                                    <Form.Group className="mb-3">
+                                        <Form.Label>Model</Form.Label>
+                                        <Form.Control
+                                            type="text"
+                                            name="model"
+                                            value={formData.model}
+                                            onChange={handleInputChange}
+                                            placeholder="Enter model"
+                                        />
+                                    </Form.Group>
+                                </Col>
+                                <Col md={4}>
+                                    <Form.Group className="mb-3">
+                                        <Form.Label>Serial Number</Form.Label>
+                                        <Form.Control
+                                            type="text"
+                                            name="serial_number"
+                                            value={formData.serial_number}
+                                            onChange={handleInputChange}
+                                            placeholder="Enter serial number"
+                                        />
+                                    </Form.Group>
+                                </Col>
+                            </Row>
+                            <Row>
+                                <Col md={6}>
+                                    <Form.Group className="mb-3">
+                                        <Form.Label>Total Quantity <span className="text-danger">*</span></Form.Label>
+                                        <Form.Control
+                                            type="number"
+                                            name="total_quantity"
+                                            value={formData.total_quantity}
+                                            onChange={handleInputChange}
+                                            min="0"
+                                            isInvalid={!!formErrors.total_quantity}
+                                            placeholder="0"
+                                        />
+                                        <Form.Control.Feedback type="invalid">{formErrors.total_quantity}</Form.Control.Feedback>
+                                    </Form.Group>
+                                </Col>
+                                <Col md={6}>
+                                    <Form.Group className="mb-3">
+                                        <Form.Label>Available Quantity <span className="text-danger">*</span></Form.Label>
+                                        <Form.Control
+                                            type="number"
+                                            name="quantity_available"
+                                            value={formData.quantity_available}
+                                            onChange={handleInputChange}
+                                            min="0"
+                                            max={formData.total_quantity || undefined}
+                                            isInvalid={!!formErrors.quantity_available}
+                                            placeholder="0"
+                                        />
+                                        <Form.Control.Feedback type="invalid">{formErrors.quantity_available}</Form.Control.Feedback>
+                                        <Form.Text className="text-muted">Cannot exceed total quantity</Form.Text>
+                                    </Form.Group>
+                                </Col>
+                            </Row>
+                            <Form.Group className="mb-3">
+                                <Form.Label>Description</Form.Label>
+                                <Form.Control
+                                    as="textarea"
+                                    rows={3}
+                                    name="description"
+                                    value={formData.description}
+                                    onChange={handleInputChange}
+                                    placeholder="Enter item description (optional)"
+                                />
+                            </Form.Group>
+                            <Form.Group className="mb-3">
+                                <Form.Check
+                                    type="checkbox"
+                                    name="is_active"
+                                    checked={formData.is_active}
+                                    onChange={handleInputChange}
+                                    label="Active Item"
+                                />
+                            </Form.Group>
+                        </Form>
+                    </Modal.Body>
+                    <Modal.Footer>
+                        <Button variant="secondary" onClick={() => setShowCreateModal(false)}>Cancel</Button>
+                        <Button variant="primary" onClick={handleCreate} disabled={submitLoading}>
+                            {submitLoading ? (
+                                <>
+                                    <div className="spinner-border spinner-border-sm me-2" role="status">
+                                        <span className="visually-hidden">Loading...</span>
                                     </div>
-                                    <nav>
-                                        <ul className="pagination justify-content-end mb-0">
-                                            <li className={`page-item ${currentPage === 1 ? 'disabled' : ''}`}>
-                                                <Button
-                                                    className="page-link"
-                                                    variant="link"
-                                                    onClick={() => setCurrentPage(currentPage - 1)}
-                                                    disabled={currentPage === 1}
-                                                >
-                                                    Previous
-                                                </Button>
-                                            </li>
-                                            {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
-                                                let pageNum = i + 1;
-                                                if (totalPages > 5) {
-                                                    if (currentPage <= 3) pageNum = i + 1;
-                                                    else if (currentPage >= totalPages - 2) pageNum = totalPages - 4 + i;
-                                                    else pageNum = currentPage - 2 + i;
-                                                }
-                                                return (
-                                                    <li key={pageNum} className={`page-item ${currentPage === pageNum ? 'active' : ''}`}>
-                                                        <Button
-                                                            className="page-link"
-                                                            variant="link"
-                                                            onClick={() => setCurrentPage(pageNum)}
-                                                        >
-                                                            {pageNum}
-                                                        </Button>
-                                                    </li>
-                                                );
-                                            })}
-                                            <li className={`page-item ${currentPage === totalPages ? 'disabled' : ''}`}>
-                                                <Button
-                                                    className="page-link"
-                                                    variant="link"
-                                                    onClick={() => setCurrentPage(currentPage + 1)}
-                                                    disabled={currentPage === totalPages}
-                                                >
-                                                    Next
-                                                </Button>
-                                            </li>
-                                        </ul>
-                                    </nav>
-                                </div>
-                            </CardFooter>
-                        )}
-                    </Card>
-                </Col>
-            </Row>
+                                    Creating...
+                                </>
+                            ) : (
+                                <>
+                                    <IconifyIcon icon="solar:check-circle-broken" className="me-1" />
+                                    Create Item
+                                </>
+                            )}
+                        </Button>
+                    </Modal.Footer>
+                </Modal>
 
-            {/* Create Modal */}
-            <Modal show={showCreateModal} onHide={() => setShowCreateModal(false)} size="lg" centered>
-                <Modal.Header closeButton>
-                    <Modal.Title>
-                        <IconifyIcon icon="solar:add-circle-broken" className="me-2" />
-                        Create New Item
-                    </Modal.Title>
-                </Modal.Header>
-                <Modal.Body style={{ maxHeight: '70vh', overflowY: 'auto' }}>
-                    <Form>
-                        <Row>
-                            <Col md={6}>
-                                <Form.Group className="mb-3">
-                                    <Form.Label>Item Name <span className="text-danger">*</span></Form.Label>
-                                    <Form.Control
-                                        type="text"
-                                        name="name"
-                                        value={formData.name}
-                                        onChange={handleInputChange}
-                                        placeholder="Enter item name"
-                                        isInvalid={!!formErrors.name}
-                                    />
-                                    <Form.Control.Feedback type="invalid">{formErrors.name}</Form.Control.Feedback>
-                                </Form.Group>
-                            </Col>
-                            <Col md={6}>
-                                <Form.Group className="mb-3">
-                                    <Form.Label>Store <span className="text-danger">*</span></Form.Label>
-                                    <Form.Select
-                                        name="store"
-                                        value={formData.store}
-                                        onChange={handleInputChange}
-                                        isInvalid={!!formErrors.store}
-                                    >
-                                        <option value="">Select Store</option>
-                                        {stores.map(store => (
-                                            <option key={store.id} value={store.id}>
-                                                {store.name}
-                                            </option>
-                                        ))}
-                                    </Form.Select>
-                                    <Form.Control.Feedback type="invalid">{formErrors.store}</Form.Control.Feedback>
-                                </Form.Group>
-                            </Col>
-                        </Row>
-                        <Row>
-                            <Col md={12}>
-                                <Form.Group className="mb-3">
-                                    <Form.Label>Category <span className="text-danger">*</span></Form.Label>
-                                    <Form.Select
-                                        name="category"
-                                        value={formData.category}
-                                        onChange={handleInputChange}
-                                        isInvalid={!!formErrors.category}
-                                    >
-                                        <option value="">Select Category</option>
-                                        {categories.map(category => (
-                                            <option key={category.id} value={category.id}>
-                                                {category.name}
-                                            </option>
-                                        ))}
-                                    </Form.Select>
-                                    <Form.Control.Feedback type="invalid">{formErrors.category}</Form.Control.Feedback>
-                                </Form.Group>
-                            </Col>
-                        </Row>
-                        <Row>
-                            <Col md={4}>
-                                <Form.Group className="mb-3">
-                                    <Form.Label>Brand</Form.Label>
-                                    <Form.Control
-                                        type="text"
-                                        name="brand"
-                                        value={formData.brand}
-                                        onChange={handleInputChange}
-                                        placeholder="Enter brand"
-                                    />
-                                </Form.Group>
-                            </Col>
-                            <Col md={4}>
-                                <Form.Group className="mb-3">
-                                    <Form.Label>Model</Form.Label>
-                                    <Form.Control
-                                        type="text"
-                                        name="model"
-                                        value={formData.model}
-                                        onChange={handleInputChange}
-                                        placeholder="Enter model"
-                                    />
-                                </Form.Group>
-                            </Col>
-                            <Col md={4}>
-                                <Form.Group className="mb-3">
-                                    <Form.Label>Serial Number</Form.Label>
-                                    <Form.Control
-                                        type="text"
-                                        name="serial_number"
-                                        value={formData.serial_number}
-                                        onChange={handleInputChange}
-                                        placeholder="Enter serial number"
-                                    />
-                                </Form.Group>
-                            </Col>
-                        </Row>
-                        <Row>
-                            <Col md={6}>
-                                <Form.Group className="mb-3">
-                                    <Form.Label>Total Quantity <span className="text-danger">*</span></Form.Label>
-                                    <Form.Control
-                                        type="number"
-                                        name="total_quantity"
-                                        value={formData.total_quantity}
-                                        onChange={handleInputChange}
-                                        min="0"
-                                        isInvalid={!!formErrors.total_quantity}
-                                        placeholder="0"
-                                    />
-                                    <Form.Control.Feedback type="invalid">{formErrors.total_quantity}</Form.Control.Feedback>
-                                </Form.Group>
-                            </Col>
-                            <Col md={6}>
-                                <Form.Group className="mb-3">
-                                    <Form.Label>Available Quantity <span className="text-danger">*</span></Form.Label>
-                                    <Form.Control
-                                        type="number"
-                                        name="quantity_available"
-                                        value={formData.quantity_available}
-                                        onChange={handleInputChange}
-                                        min="0"
-                                        max={formData.total_quantity || undefined}
-                                        isInvalid={!!formErrors.quantity_available}
-                                        placeholder="0"
-                                    />
-                                    <Form.Control.Feedback type="invalid">{formErrors.quantity_available}</Form.Control.Feedback>
-                                    <Form.Text className="text-muted">Cannot exceed total quantity</Form.Text>
-                                </Form.Group>
-                            </Col>
-                        </Row>
-                        <Form.Group className="mb-3">
-                            <Form.Label>Description</Form.Label>
-                            <Form.Control
-                                as="textarea"
-                                rows={3}
-                                name="description"
-                                value={formData.description}
-                                onChange={handleInputChange}
-                                placeholder="Enter item description (optional)"
-                            />
-                        </Form.Group>
-                        <Form.Group className="mb-3">
-                            <Form.Check
-                                type="checkbox"
-                                name="is_active"
-                                checked={formData.is_active}
-                                onChange={handleInputChange}
-                                label="Active Item"
-                            />
-                        </Form.Group>
-                    </Form>
-                </Modal.Body>
-                <Modal.Footer>
-                    <Button variant="secondary" onClick={() => setShowCreateModal(false)}>Cancel</Button>
-                    <Button variant="primary" onClick={handleCreate} disabled={submitLoading}>
-                        {submitLoading ? (
-                            <>
-                                <div className="spinner-border spinner-border-sm me-2" role="status">
-                                    <span className="visually-hidden">Loading...</span>
-                                </div>
-                                Creating...
-                            </>
-                        ) : (
-                            <>
-                                <IconifyIcon icon="solar:check-circle-broken" className="me-1" />
-                                Create Item
-                            </>
-                        )}
-                    </Button>
-                </Modal.Footer>
-            </Modal>
+                {/* Edit Modal */}
+                <Modal show={showEditModal} onHide={() => setShowEditModal(false)} size="lg" centered>
+                    <Modal.Header closeButton>
+                        <Modal.Title>
+                            <IconifyIcon icon="solar:pen-2-broken" className="me-2" />
+                            Edit Item
+                        </Modal.Title>
+                    </Modal.Header>
+                    <Modal.Body style={{ maxHeight: '70vh', overflowY: 'auto' }}>
+                        <Form>
+                            <Row>
+                                <Col md={6}>
+                                    <Form.Group className="mb-3">
+                                        <Form.Label>Item Name <span className="text-danger">*</span></Form.Label>
+                                        <Form.Control
+                                            type="text"
+                                            name="name"
+                                            value={formData.name}
+                                            onChange={handleInputChange}
+                                            placeholder="Enter item name"
+                                            isInvalid={!!formErrors.name}
+                                        />
+                                        <Form.Control.Feedback type="invalid">{formErrors.name}</Form.Control.Feedback>
+                                    </Form.Group>
+                                </Col>
+                                <Col md={6}>
+                                    <Form.Group className="mb-3">
+                                        <Form.Label>Store</Form.Label>
+                                        <Form.Control
+                                            type="text"
+                                            value={getStoreName(formData.store)}
+                                            disabled
+                                            className="bg-light"
+                                        />
+                                        <Form.Text className="text-muted">Store cannot be changed</Form.Text>
+                                    </Form.Group>
+                                </Col>
+                            </Row>
+                            <Row>
+                                <Col md={12}>
+                                    <Form.Group className="mb-3">
+                                        <Form.Label>Category <span className="text-danger">*</span></Form.Label>
+                                        <Form.Select
+                                            name="category"
+                                            value={formData.category}
+                                            onChange={handleInputChange}
+                                            isInvalid={!!formErrors.category}
+                                        >
+                                            <option value="">Select Category</option>
+                                            {categories.map(category => (
+                                                <option key={category.id} value={category.id}>
+                                                    {category.name}
+                                                </option>
+                                            ))}
+                                        </Form.Select>
+                                        <Form.Control.Feedback type="invalid">{formErrors.category}</Form.Control.Feedback>
+                                    </Form.Group>
+                                </Col>
+                            </Row>
+                            <Row>
+                                <Col md={4}>
+                                    <Form.Group className="mb-3">
+                                        <Form.Label>Brand</Form.Label>
+                                        <Form.Control
+                                            type="text"
+                                            name="brand"
+                                            value={formData.brand}
+                                            onChange={handleInputChange}
+                                            placeholder="Enter brand"
+                                        />
+                                    </Form.Group>
+                                </Col>
+                                <Col md={4}>
+                                    <Form.Group className="mb-3">
+                                        <Form.Label>Model</Form.Label>
+                                        <Form.Control
+                                            type="text"
+                                            name="model"
+                                            value={formData.model}
+                                            onChange={handleInputChange}
+                                            placeholder="Enter model"
+                                        />
+                                    </Form.Group>
+                                </Col>
+                                <Col md={4}>
+                                    <Form.Group className="mb-3">
+                                        <Form.Label>Serial Number</Form.Label>
+                                        <Form.Control
+                                            type="text"
+                                            name="serial_number"
+                                            value={formData.serial_number}
+                                            onChange={handleInputChange}
+                                            placeholder="Enter serial number"
+                                        />
+                                    </Form.Group>
+                                </Col>
+                            </Row>
+                            <Row>
+                                <Col md={6}>
+                                    <Form.Group className="mb-3">
+                                        <Form.Label>Total Quantity <span className="text-danger">*</span></Form.Label>
+                                        <Form.Control
+                                            type="number"
+                                            name="total_quantity"
+                                            value={formData.total_quantity}
+                                            onChange={handleInputChange}
+                                            min="0"
+                                            isInvalid={!!formErrors.total_quantity}
+                                            placeholder="0"
+                                        />
+                                        <Form.Control.Feedback type="invalid">{formErrors.total_quantity}</Form.Control.Feedback>
+                                    </Form.Group>
+                                </Col>
+                                <Col md={6}>
+                                    <Form.Group className="mb-3">
+                                        <Form.Label>Available Quantity <span className="text-danger">*</span></Form.Label>
+                                        <Form.Control
+                                            type="number"
+                                            name="quantity_available"
+                                            value={formData.quantity_available}
+                                            onChange={handleInputChange}
+                                            min="0"
+                                            max={formData.total_quantity || undefined}
+                                            isInvalid={!!formErrors.quantity_available}
+                                            placeholder="0"
+                                        />
+                                        <Form.Control.Feedback type="invalid">{formErrors.quantity_available}</Form.Control.Feedback>
+                                        <Form.Text className="text-muted">Cannot exceed total quantity</Form.Text>
+                                    </Form.Group>
+                                </Col>
+                            </Row>
+                            <Form.Group className="mb-3">
+                                <Form.Label>Description</Form.Label>
+                                <Form.Control
+                                    as="textarea"
+                                    rows={3}
+                                    name="description"
+                                    value={formData.description}
+                                    onChange={handleInputChange}
+                                    placeholder="Enter item description (optional)"
+                                />
+                            </Form.Group>
+                            <Form.Group className="mb-3">
+                                <Form.Check
+                                    type="checkbox"
+                                    name="is_active"
+                                    checked={formData.is_active}
+                                    onChange={handleInputChange}
+                                    label="Active Item"
+                                />
+                            </Form.Group>
+                        </Form>
+                    </Modal.Body>
+                    <Modal.Footer>
+                        <Button variant="secondary" onClick={() => setShowEditModal(false)}>Cancel</Button>
+                        <Button variant="primary" onClick={handleEdit} disabled={submitLoading}>
+                            {submitLoading ? (
+                                <>
+                                    <div className="spinner-border spinner-border-sm me-2" role="status">
+                                        <span className="visually-hidden">Loading...</span>
+                                    </div>
+                                    Updating...
+                                </>
+                            ) : (
+                                <>
+                                    <IconifyIcon icon="solar:check-circle-broken" className="me-1" />
+                                    Update Item
+                                </>
+                            )}
+                        </Button>
+                    </Modal.Footer>
+                </Modal>
 
-            {/* Edit Modal */}
-            <Modal show={showEditModal} onHide={() => setShowEditModal(false)} size="lg" centered>
-                <Modal.Header closeButton>
-                    <Modal.Title>
-                        <IconifyIcon icon="solar:pen-2-broken" className="me-2" />
-                        Edit Item
-                    </Modal.Title>
-                </Modal.Header>
-                <Modal.Body style={{ maxHeight: '70vh', overflowY: 'auto' }}>
-                    <Form>
-                        <Row>
-                            <Col md={6}>
-                                <Form.Group className="mb-3">
-                                    <Form.Label>Item Name <span className="text-danger">*</span></Form.Label>
-                                    <Form.Control
-                                        type="text"
-                                        name="name"
-                                        value={formData.name}
-                                        onChange={handleInputChange}
-                                        placeholder="Enter item name"
-                                        isInvalid={!!formErrors.name}
-                                    />
-                                    <Form.Control.Feedback type="invalid">{formErrors.name}</Form.Control.Feedback>
-                                </Form.Group>
-                            </Col>
-                            <Col md={6}>
-                                <Form.Group className="mb-3">
-                                    <Form.Label>Store</Form.Label>
-                                    <Form.Control
-                                        type="text"
-                                        value={getStoreName(formData.store)}
-                                        disabled
-                                        className="bg-light"
-                                    />
-                                    <Form.Text className="text-muted">Store cannot be changed</Form.Text>
-                                </Form.Group>
-                            </Col>
-                        </Row>
-                        <Row>
-                            <Col md={12}>
-                                <Form.Group className="mb-3">
-                                    <Form.Label>Category <span className="text-danger">*</span></Form.Label>
-                                    <Form.Select
-                                        name="category"
-                                        value={formData.category}
-                                        onChange={handleInputChange}
-                                        isInvalid={!!formErrors.category}
-                                    >
-                                        <option value="">Select Category</option>
-                                        {categories.map(category => (
-                                            <option key={category.id} value={category.id}>
-                                                {category.name}
-                                            </option>
-                                        ))}
-                                    </Form.Select>
-                                    <Form.Control.Feedback type="invalid">{formErrors.category}</Form.Control.Feedback>
-                                </Form.Group>
-                            </Col>
-                        </Row>
-                        <Row>
-                            <Col md={4}>
-                                <Form.Group className="mb-3">
-                                    <Form.Label>Brand</Form.Label>
-                                    <Form.Control
-                                        type="text"
-                                        name="brand"
-                                        value={formData.brand}
-                                        onChange={handleInputChange}
-                                        placeholder="Enter brand"
-                                    />
-                                </Form.Group>
-                            </Col>
-                            <Col md={4}>
-                                <Form.Group className="mb-3">
-                                    <Form.Label>Model</Form.Label>
-                                    <Form.Control
-                                        type="text"
-                                        name="model"
-                                        value={formData.model}
-                                        onChange={handleInputChange}
-                                        placeholder="Enter model"
-                                    />
-                                </Form.Group>
-                            </Col>
-                            <Col md={4}>
-                                <Form.Group className="mb-3">
-                                    <Form.Label>Serial Number</Form.Label>
-                                    <Form.Control
-                                        type="text"
-                                        name="serial_number"
-                                        value={formData.serial_number}
-                                        onChange={handleInputChange}
-                                        placeholder="Enter serial number"
-                                    />
-                                </Form.Group>
-                            </Col>
-                        </Row>
-                        <Row>
-                            <Col md={6}>
-                                <Form.Group className="mb-3">
-                                    <Form.Label>Total Quantity <span className="text-danger">*</span></Form.Label>
-                                    <Form.Control
-                                        type="number"
-                                        name="total_quantity"
-                                        value={formData.total_quantity}
-                                        onChange={handleInputChange}
-                                        min="0"
-                                        isInvalid={!!formErrors.total_quantity}
-                                        placeholder="0"
-                                    />
-                                    <Form.Control.Feedback type="invalid">{formErrors.total_quantity}</Form.Control.Feedback>
-                                </Form.Group>
-                            </Col>
-                            <Col md={6}>
-                                <Form.Group className="mb-3">
-                                    <Form.Label>Available Quantity <span className="text-danger">*</span></Form.Label>
-                                    <Form.Control
-                                        type="number"
-                                        name="quantity_available"
-                                        value={formData.quantity_available}
-                                        onChange={handleInputChange}
-                                        min="0"
-                                        max={formData.total_quantity || undefined}
-                                        isInvalid={!!formErrors.quantity_available}
-                                        placeholder="0"
-                                    />
-                                    <Form.Control.Feedback type="invalid">{formErrors.quantity_available}</Form.Control.Feedback>
-                                    <Form.Text className="text-muted">Cannot exceed total quantity</Form.Text>
-                                </Form.Group>
-                            </Col>
-                        </Row>
-                        <Form.Group className="mb-3">
-                            <Form.Label>Description</Form.Label>
-                            <Form.Control
-                                as="textarea"
-                                rows={3}
-                                name="description"
-                                value={formData.description}
-                                onChange={handleInputChange}
-                                placeholder="Enter item description (optional)"
-                            />
-                        </Form.Group>
-                        <Form.Group className="mb-3">
-                            <Form.Check
-                                type="checkbox"
-                                name="is_active"
-                                checked={formData.is_active}
-                                onChange={handleInputChange}
-                                label="Active Item"
-                            />
-                        </Form.Group>
-                    </Form>
-                </Modal.Body>
-                <Modal.Footer>
-                    <Button variant="secondary" onClick={() => setShowEditModal(false)}>Cancel</Button>
-                    <Button variant="primary" onClick={handleEdit} disabled={submitLoading}>
-                        {submitLoading ? (
-                            <>
-                                <div className="spinner-border spinner-border-sm me-2" role="status">
-                                    <span className="visually-hidden">Loading...</span>
+                {/* View Modal */}
+                <Modal show={showViewModal} onHide={() => setShowViewModal(false)} size="lg" centered>
+                    <Modal.Header closeButton>
+                        <Modal.Title>
+                            <IconifyIcon icon="solar:eye-broken" className="me-2" />
+                            Item Details
+                        </Modal.Title>
+                    </Modal.Header>
+                    <Modal.Body>
+                        {selectedItem && (
+                            <div>
+                                <div className="text-center mb-4">
+                                    <div className="avatar-xl bg-primary bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center mx-auto mb-3">
+                                        <IconifyIcon icon="solar:box-broken" className="text-primary fs-48" />
+                                    </div>
+                                    <h4 className="mb-1">{selectedItem.name}</h4>
+                                    <p className="text-muted mb-0">Item Information</p>
                                 </div>
-                                Updating...
-                            </>
-                        ) : (
-                            <>
-                                <IconifyIcon icon="solar:check-circle-broken" className="me-1" />
-                                Update Item
-                            </>
-                        )}
-                    </Button>
-                </Modal.Footer>
-            </Modal>
 
-            {/* View Modal */}
-            <Modal show={showViewModal} onHide={() => setShowViewModal(false)} size="lg" centered>
-                <Modal.Header closeButton>
-                    <Modal.Title>
-                        <IconifyIcon icon="solar:eye-broken" className="me-2" />
-                        Item Details
-                    </Modal.Title>
-                </Modal.Header>
-                <Modal.Body>
-                    {selectedItem && (
-                        <div>
-                            <div className="text-center mb-4">
-                                <div className="avatar-xl bg-primary bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center mx-auto mb-3">
-                                    <IconifyIcon icon="solar:box-broken" className="text-primary fs-48" />
-                                </div>
-                                <h4 className="mb-1">{selectedItem.name}</h4>
-                                <p className="text-muted mb-0">Item Information</p>
+                                <Row>
+                                    <Col md={6}>
+                                        <div className="mb-3">
+                                            <label className="form-label fw-semibold">Item ID</label>
+                                            <p className="text-muted mb-0">{selectedItem.id}</p>
+                                        </div>
+                                    </Col>
+                                    <Col md={6}>
+                                        <div className="mb-3">
+                                            <label className="form-label fw-semibold">Status</label>
+                                            <p className="mb-0">
+                                                <Badge bg={getStatusBadge(selectedItem.is_active)}>
+                                                    {selectedItem.is_active ? 'Active' : 'Inactive'}
+                                                </Badge>
+                                            </p>
+                                        </div>
+                                    </Col>
+                                </Row>
+
+                                <Row>
+                                    <Col md={6}>
+                                        <div className="mb-3">
+                                            <label className="form-label fw-semibold">Category</label>
+                                            <p className="text-muted mb-0">{getCategoryName(selectedItem.category)}</p>
+                                        </div>
+                                    </Col>
+                                    <Col md={6}>
+                                        <div className="mb-3">
+                                            <label className="form-label fw-semibold">Store</label>
+                                            <p className="text-muted mb-0">{getStoreName(selectedItem.store)}</p>
+                                        </div>
+                                    </Col>
+                                </Row>
+
+                                <Row>
+                                    <Col md={4}>
+                                        <div className="mb-3">
+                                            <label className="form-label fw-semibold">Brand</label>
+                                            <p className="text-muted mb-0">{selectedItem.brand || 'N/A'}</p>
+                                        </div>
+                                    </Col>
+                                    <Col md={4}>
+                                        <div className="mb-3">
+                                            <label className="form-label fw-semibold">Model</label>
+                                            <p className="text-muted mb-0">{selectedItem.model || 'N/A'}</p>
+                                        </div>
+                                    </Col>
+                                    <Col md={4}>
+                                        <div className="mb-3">
+                                            <label className="form-label fw-semibold">Serial Number</label>
+                                            <p className="text-muted mb-0">{selectedItem.serial_number || 'N/A'}</p>
+                                        </div>
+                                    </Col>
+                                </Row>
+
+                                <Row>
+                                    <Col md={6}>
+                                        <div className="mb-3">
+                                            <label className="form-label fw-semibold">Total Quantity</label>
+                                            <p className="text-muted mb-0">{selectedItem.total_quantity}</p>
+                                        </div>
+                                    </Col>
+                                    <Col md={6}>
+                                        <div className="mb-3">
+                                            <label className="form-label fw-semibold">Available Quantity</label>
+                                            <p className="mb-0">
+                                                <Badge bg={getAvailabilityBadge(selectedItem.quantity_available, selectedItem.total_quantity)}>
+                                                    {selectedItem.quantity_available}
+                                                </Badge>
+                                            </p>
+                                        </div>
+                                    </Col>
+                                </Row>
+
+                                <Row>
+                                    <Col md={12}>
+                                        <div className="mb-3">
+                                            <label className="form-label fw-semibold">Description</label>
+                                            <p className="text-muted mb-0">{selectedItem.description || 'No description provided'}</p>
+                                        </div>
+                                    </Col>
+                                </Row>
+
+                                <Row>
+                                    <Col md={12}>
+                                        <div className="mb-3">
+                                            <label className="form-label fw-semibold">Created Date</label>
+                                            <p className="text-muted mb-0">{formatDate(selectedItem.created_at)}</p>
+                                        </div>
+                                    </Col>
+                                </Row>
                             </div>
-
-                            <Row>
-                                <Col md={6}>
-                                    <div className="mb-3">
-                                        <label className="form-label fw-semibold">Item ID</label>
-                                        <p className="text-muted mb-0">{selectedItem.id}</p>
-                                    </div>
-                                </Col>
-                                <Col md={6}>
-                                    <div className="mb-3">
-                                        <label className="form-label fw-semibold">Status</label>
-                                        <p className="mb-0">
-                                            <Badge bg={getStatusBadge(selectedItem.is_active)}>
-                                                {selectedItem.is_active ? 'Active' : 'Inactive'}
-                                            </Badge>
-                                        </p>
-                                    </div>
-                                </Col>
-                            </Row>
-
-                            <Row>
-                                <Col md={6}>
-                                    <div className="mb-3">
-                                        <label className="form-label fw-semibold">Category</label>
-                                        <p className="text-muted mb-0">{getCategoryName(selectedItem.category)}</p>
-                                    </div>
-                                </Col>
-                                <Col md={6}>
-                                    <div className="mb-3">
-                                        <label className="form-label fw-semibold">Store</label>
-                                        <p className="text-muted mb-0">{getStoreName(selectedItem.store)}</p>
-                                    </div>
-                                </Col>
-                            </Row>
-
-                            <Row>
-                                <Col md={4}>
-                                    <div className="mb-3">
-                                        <label className="form-label fw-semibold">Brand</label>
-                                        <p className="text-muted mb-0">{selectedItem.brand || 'N/A'}</p>
-                                    </div>
-                                </Col>
-                                <Col md={4}>
-                                    <div className="mb-3">
-                                        <label className="form-label fw-semibold">Model</label>
-                                        <p className="text-muted mb-0">{selectedItem.model || 'N/A'}</p>
-                                    </div>
-                                </Col>
-                                <Col md={4}>
-                                    <div className="mb-3">
-                                        <label className="form-label fw-semibold">Serial Number</label>
-                                        <p className="text-muted mb-0">{selectedItem.serial_number || 'N/A'}</p>
-                                    </div>
-                                </Col>
-                            </Row>
-
-                            <Row>
-                                <Col md={6}>
-                                    <div className="mb-3">
-                                        <label className="form-label fw-semibold">Total Quantity</label>
-                                        <p className="text-muted mb-0">{selectedItem.total_quantity}</p>
-                                    </div>
-                                </Col>
-                                <Col md={6}>
-                                    <div className="mb-3">
-                                        <label className="form-label fw-semibold">Available Quantity</label>
-                                        <p className="mb-0">
-                                            <Badge bg={getAvailabilityBadge(selectedItem.quantity_available, selectedItem.total_quantity)}>
-                                                {selectedItem.quantity_available}
-                                            </Badge>
-                                        </p>
-                                    </div>
-                                </Col>
-                            </Row>
-
-                            <Row>
-                                <Col md={12}>
-                                    <div className="mb-3">
-                                        <label className="form-label fw-semibold">Description</label>
-                                        <p className="text-muted mb-0">{selectedItem.description || 'No description provided'}</p>
-                                    </div>
-                                </Col>
-                            </Row>
-
-                            <Row>
-                                <Col md={12}>
-                                    <div className="mb-3">
-                                        <label className="form-label fw-semibold">Created Date</label>
-                                        <p className="text-muted mb-0">{formatDate(selectedItem.created_at)}</p>
-                                    </div>
-                                </Col>
-                            </Row>
+                        )}
+                    </Modal.Body>
+                    <Modal.Footer>
+                        <Button variant="secondary" onClick={() => setShowViewModal(false)}>Close</Button>
+                        <div className="d-flex gap-2">
+                            {uiPermissions.canUpdate && (
+                                <Button
+                                    variant="primary"
+                                    onClick={() => {
+                                        setShowViewModal(false);
+                                        handleEditClick(selectedItem);
+                                    }}
+                                >
+                                    <IconifyIcon icon="solar:pen-2-broken" className="me-1" />
+                                    Edit Item
+                                </Button>
+                            )}
+                            {selectedItem?.is_active && uiPermissions.canGenerate && (
+                                <Button
+                                    variant="info"
+                                    onClick={() => {
+                                        setShowViewModal(false);
+                                        handleGenerateQR(selectedItem);
+                                    }}
+                                >
+                                    <IconifyIcon icon="solar:qr-code-broken" className="me-1" />
+                                    Generate QR
+                                </Button>
+                            )}
                         </div>
-                    )}
-                </Modal.Body>
-                <Modal.Footer>
-                    <Button variant="secondary" onClick={() => setShowViewModal(false)}>Close</Button>
-                    <div className="d-flex gap-2">
+                    </Modal.Footer>
+                </Modal>
+
+                {/* Delete Modal */}
+                <Modal show={showDeleteModal} onHide={() => setShowDeleteModal(false)} size="md" centered>
+                    <Modal.Header closeButton>
+                        <Modal.Title>
+                            <IconifyIcon icon="solar:trash-bin-trash-broken" className="me-2 text-danger" />
+                            Deactivate Item
+                        </Modal.Title>
+                    </Modal.Header>
+                    <Modal.Body>
+                        {selectedItem && (
+                            <div className="text-center">
+                                <div className="avatar-xl bg-danger bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center mx-auto mb-3">
+                                    <IconifyIcon icon="solar:trash-bin-trash-broken" className="text-danger fs-48" />
+                                </div>
+                                <h5 className="mb-3">Are you sure you want to deactivate this item?</h5>
+                                <div className="bg-light rounded p-3 mb-3">
+                                    <div className="row">
+                                        <div className="col-12 mb-2">
+                                            <strong>Item:</strong> {selectedItem.name}
+                                        </div>
+                                        <div className="col-6 mb-2">
+                                            <strong>Category:</strong> {getCategoryName(selectedItem.category)}
+                                        </div>
+                                        <div className="col-6 mb-2">
+                                            <strong>Brand:</strong> {selectedItem.brand || 'N/A'}
+                                        </div>
+                                        <div className="col-12">
+                                            <strong>Available Quantity:</strong> {selectedItem.quantity_available}
+                                        </div>
+                                    </div>
+                                </div>
+                                <p className="text-muted mb-0">
+                                    <IconifyIcon icon="solar:info-circle-broken" className="me-1" />
+                                    This will deactivate the item. Make sure there are no pending assignments or requests.
+                                </p>
+                            </div>
+                        )}
+                    </Modal.Body>
+                    <Modal.Footer>
                         <Button
-                            variant="primary"
+                            variant="secondary"
+                            onClick={() => setShowDeleteModal(false)}
+                            disabled={deleteLoading}
+                        >
+                            Cancel
+                        </Button>
+                        <Button
+                            variant="danger"
+                            onClick={handleDelete}
+                            disabled={deleteLoading}
+                        >
+                            {deleteLoading ? (
+                                <>
+                                    <div className="spinner-border spinner-border-sm me-2" role="status">
+                                        <span className="visually-hidden">Loading...</span>
+                                    </div>
+                                    Deactivating...
+                                </>
+                            ) : (
+                                <>
+                                    <IconifyIcon icon="solar:trash-bin-trash-broken" className="me-1" />
+                                    Deactivate Item
+                                </>
+                            )}
+                        </Button>
+                    </Modal.Footer>
+                </Modal>
+
+                {/* QR Code Modal */}
+                <Modal show={showQRModal} onHide={() => setShowQRModal(false)} size="md" centered>
+                    <Modal.Header closeButton>
+                        <Modal.Title>
+                            <IconifyIcon icon="solar:qr-code-broken" className="me-2" />
+                            QR Code Generated
+                        </Modal.Title>
+                    </Modal.Header>
+                    <Modal.Body>
+                        {qrCodeData && (
+                            <div className="text-center">
+                                <div className="mb-3">
+                                    <img
+                                        src={`data:image/png;base64,${qrCodeData.qr_code}`}
+                                        alt="QR Code"
+                                        className="img-fluid border rounded"
+                                        style={{ maxWidth: '300px' }}
+                                    />
+                                </div>
+                                <div className="bg-light rounded p-3 mb-3">
+                                    <div className="row">
+                                        <div className="col-12 mb-2">
+                                            <strong>Item:</strong> {qrCodeData.item.name}
+                                        </div>
+                                        <div className="col-12 mb-2">
+                                            <strong>Store:</strong> {qrCodeData.item.store}
+                                        </div>
+                                        <div className="col-12">
+                                            <strong>QR Data:</strong> {qrCodeData.qr_data}
+                                        </div>
+                                    </div>
+                                </div>
+                                <p className="text-muted mb-0">
+                                    <IconifyIcon icon="solar:info-circle-broken" className="me-1" />
+                                    Scan this QR code to quickly access item information
+                                </p>
+                            </div>
+                        )}
+                    </Modal.Body>
+                    <Modal.Footer>
+                        <Button variant="secondary" onClick={() => setShowQRModal(false)}>Close</Button>
+                        <Button
+                            variant="success"
                             onClick={() => {
-                                setShowViewModal(false);
-                                handleEditClick(selectedItem);
+                                handleDownloadQR(selectedItem);
+                                setShowQRModal(false);
                             }}
                         >
-                            <IconifyIcon icon="solar:pen-2-broken" className="me-1" />
-                            Edit Item
+                            <IconifyIcon icon="solar:download-broken" className="me-1" />
+                            Download QR Code
                         </Button>
-                        {selectedItem?.is_active && (
-                            <Button
-                                variant="info"
-                                onClick={() => {
-                                    setShowViewModal(false);
-                                    handleGenerateQR(selectedItem);
-                                }}
-                            >
-                                <IconifyIcon icon="solar:qr-code-broken" className="me-1" />
-                                Generate QR
-                            </Button>
-                        )}
-                    </div>
-                </Modal.Footer>
-            </Modal>
-
-            {/* Delete Modal */}
-            <Modal show={showDeleteModal} onHide={() => setShowDeleteModal(false)} size="md" centered>
-                <Modal.Header closeButton>
-                    <Modal.Title>
-                        <IconifyIcon icon="solar:trash-bin-trash-broken" className="me-2 text-danger" />
-                        Deactivate Item
-                    </Modal.Title>
-                </Modal.Header>
-                <Modal.Body>
-                    {selectedItem && (
-                        <div className="text-center">
-                            <div className="avatar-xl bg-danger bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center mx-auto mb-3">
-                                <IconifyIcon icon="solar:trash-bin-trash-broken" className="text-danger fs-48" />
-                            </div>
-                            <h5 className="mb-3">Are you sure you want to deactivate this item?</h5>
-                            <div className="bg-light rounded p-3 mb-3">
-                                <div className="row">
-                                    <div className="col-12 mb-2">
-                                        <strong>Item:</strong> {selectedItem.name}
-                                    </div>
-                                    <div className="col-6 mb-2">
-                                        <strong>Category:</strong> {getCategoryName(selectedItem.category)}
-                                    </div>
-                                    <div className="col-6 mb-2">
-                                        <strong>Brand:</strong> {selectedItem.brand || 'N/A'}
-                                    </div>
-                                    <div className="col-12">
-                                        <strong>Available Quantity:</strong> {selectedItem.quantity_available}
-                                    </div>
-                                </div>
-                            </div>
-                            <p className="text-muted mb-0">
-                                <IconifyIcon icon="solar:info-circle-broken" className="me-1" />
-                                This will deactivate the item. Make sure there are no pending assignments or requests.
-                            </p>
-                        </div>
-                    )}
-                </Modal.Body>
-                <Modal.Footer>
-                    <Button
-                        variant="secondary"
-                        onClick={() => setShowDeleteModal(false)}
-                        disabled={deleteLoading}
-                    >
-                        Cancel
-                    </Button>
-                    <Button
-                        variant="danger"
-                        onClick={handleDelete}
-                        disabled={deleteLoading}
-                    >
-                        {deleteLoading ? (
-                            <>
-                                <div className="spinner-border spinner-border-sm me-2" role="status">
-                                    <span className="visually-hidden">Loading...</span>
-                                </div>
-                                Deactivating...
-                            </>
-                        ) : (
-                            <>
-                                <IconifyIcon icon="solar:trash-bin-trash-broken" className="me-1" />
-                                Deactivate Item
-                            </>
-                        )}
-                    </Button>
-                </Modal.Footer>
-            </Modal>
-
-            {/* QR Code Modal */}
-            <Modal show={showQRModal} onHide={() => setShowQRModal(false)} size="md" centered>
-                <Modal.Header closeButton>
-                    <Modal.Title>
-                        <IconifyIcon icon="solar:qr-code-broken" className="me-2" />
-                        QR Code Generated
-                    </Modal.Title>
-                </Modal.Header>
-                <Modal.Body>
-                    {qrCodeData && (
-                        <div className="text-center">
-                            <div className="mb-3">
-                                <img
-                                    src={`data:image/png;base64,${qrCodeData.qr_code}`}
-                                    alt="QR Code"
-                                    className="img-fluid border rounded"
-                                    style={{ maxWidth: '300px' }}
-                                />
-                            </div>
-                            <div className="bg-light rounded p-3 mb-3">
-                                <div className="row">
-                                    <div className="col-12 mb-2">
-                                        <strong>Item:</strong> {qrCodeData.item.name}
-                                    </div>
-                                    <div className="col-12 mb-2">
-                                        <strong>Store:</strong> {qrCodeData.item.store}
-                                    </div>
-                                    <div className="col-12">
-                                        <strong>QR Data:</strong> {qrCodeData.qr_data}
-                                    </div>
-                                </div>
-                            </div>
-                            <p className="text-muted mb-0">
-                                <IconifyIcon icon="solar:info-circle-broken" className="me-1" />
-                                Scan this QR code to quickly access item information
-                            </p>
-                        </div>
-                    )}
-                </Modal.Body>
-                <Modal.Footer>
-                    <Button variant="secondary" onClick={() => setShowQRModal(false)}>Close</Button>
-                    <Button
-                        variant="success"
-                        onClick={() => {
-                            handleDownloadQR(selectedItem);
-                            setShowQRModal(false);
-                        }}
-                    >
-                        <IconifyIcon icon="solar:download-broken" className="me-1" />
-                        Download QR Code
-                    </Button>
-                </Modal.Footer>
-            </Modal>
-        </>
+                    </Modal.Footer>
+                </Modal>
+            </>
+        </PageAccessGuard>
     );
 };
 

@@ -23,18 +23,6 @@ const MenuAPIInitializer = ({ children, onError = null }) => {
         } catch (error) {
             console.error('❌ Menu API initialization failed:', error);
             setError(error.message);
-
-            if (onError) {
-                onError(error);
-            }
-
-            // Auto-retry up to 3 times
-            if (retryCount < 3) {
-                console.log('🔄 Retrying menu API initialization...');
-                setTimeout(() => {
-                    setRetryCount(prev => prev + 1);
-                }, 1000 * (retryCount + 1)); // Exponential backoff
-            }
         }
     };
 
