@@ -23,6 +23,28 @@ const DesignationManagementPage = () => {
     const [currentPage, setCurrentPage] = useState(1);
     const [itemsPerPage] = useState(10);
 
+    const [showAssignModal, setShowAssignModal] = useState(false);
+    const [showBulkAssignModal, setShowBulkAssignModal] = useState(false);
+    const [selectedDesignationForAssign, setSelectedDesignationForAssign] = useState(null);
+    const [employees, setEmployees] = useState([]);
+    const [selectedEmployees, setSelectedEmployees] = useState([]);
+    const [employeeSearchTerm, setEmployeeSearchTerm] = useState('');
+    const [employeeStatusFilter, setEmployeeStatusFilter] = useState('Active');
+    const [assignmentLoading, setAssignmentLoading] = useState(false);
+    const [employeesLoading, setEmployeesLoading] = useState(false);
+    const [alreadyAssignedEmployees, setAlreadyAssignedEmployees] = useState([]);
+    const [loadingDesignationEmployees, setLoadingDesignationEmployees] = useState(false);
+    const [designationEmployees, setDesignationEmployees] = useState([]);
+
+    // Bulk assignment states
+    const [bulkSelectedEmployees, setBulkSelectedEmployees] = useState([]);
+    const [bulkEmployeeAssignments, setBulkEmployeeAssignments] = useState({});
+    const [bulkAssignmentLoading, setBulkAssignmentLoading] = useState(false);
+    const [bulkEmployeesData, setBulkEmployeesData] = useState([]);
+    const [bulkSearchTerm, setBulkSearchTerm] = useState('');
+    const [bulkStatusFilter, setBulkStatusFilter] = useState('Active');
+    const [selectedCompanyForBulk, setSelectedCompanyForBulk] = useState('');
+
     // Modal states
     const [showAddModal, setShowAddModal] = useState(false);
     const [showEditModal, setShowEditModal] = useState(false);
@@ -54,7 +76,7 @@ const DesignationManagementPage = () => {
         hasPermission,
         hasAnyPermission,
         isSuperUser
-    } = usePagePermissions('designation', ['view', 'create', 'update', 'delete']);
+    } = usePagePermissions('designation', ['view', 'create', 'update', 'delete', 'assign']);
 
     // ✅ PERMISSIONS: UI permissions object
     const uiPermissions = useMemo(() => ({
@@ -62,8 +84,9 @@ const DesignationManagementPage = () => {
         canCreate: hasPermission('create'),
         canUpdate: hasPermission('update'),
         canDelete: hasPermission('delete'),
-        canManage: hasAnyPermission(['create', 'update', 'delete']),
-        isReadOnly: hasPermission('view') && !hasAnyPermission(['create', 'update', 'delete']),
+        canAssign: hasPermission('assign'),
+        canManage: hasAnyPermission(['create', 'update', 'delete', 'assign']),
+        isReadOnly: hasPermission('view') && !hasAnyPermission(['create', 'update', 'delete', 'assign']),
         isSuperUser: isSuperUser
     }), [permissions, isSuperUser]);
 
@@ -360,6 +383,328 @@ const DesignationManagementPage = () => {
         }
     };
 
+    const fetchEmployeesForCompany = async (companyId) => {
+        try {
+            setEmployeesLoading(true);
+            const response = await fetch(`${API_BASE_URL}/api/employee/employees/fetch-all/?company_id=${companyId}`, {
+                method: 'GET',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${API_TOKEN}`,
+                },
+            });
+
+            if (response.ok) {
+                const data = await response.json();
+                setEmployees(data);
+            }
+        } catch (error) {
+            console.error('Error fetching employees for company:', error);
+            setEmployees([]);
+        } finally {
+            setEmployeesLoading(false);
+        }
+    };
+
+    const fetchEmployeesForBulkAssignment = async (companyId) => {
+        try {
+            setBulkAssignmentLoading(true);
+            const response = await fetch(`${API_BASE_URL}/api/employee/employees/fetch-all/?company_id=${companyId}`, {
+                method: 'GET',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${API_TOKEN}`,
+                },
+            });
+
+            if (response.ok) {
+                const data = await response.json();
+                setBulkEmployeesData(data);
+            }
+        } catch (error) {
+            console.error('Error fetching employees for bulk assignment:', error);
+            setBulkEmployeesData([]);
+        } finally {
+            setBulkAssignmentLoading(false);
+        }
+    };
+
+    const fetchDesignationEmployees = async (designationId) => {
+        try {
+            setLoadingDesignationEmployees(true);
+            const response = await fetch(`${API_BASE_URL}/api/business_company/company-designation/${designationId}/get-employees-desgignation/`, {
+                method: 'GET',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${API_TOKEN}`,
+                },
+            });
+
+            if (response.ok) {
+                const data = await response.json();
+                const assignedIds = data.employees.map(emp => emp.employee_id);
+                setAlreadyAssignedEmployees(assignedIds);
+                setDesignationEmployees(data.employees);
+                setSelectedEmployees(prev => [...new Set([...prev, ...assignedIds])]);
+            }
+        } catch (error) {
+            console.error('Error fetching designation employees:', error);
+            setAlreadyAssignedEmployees([]);
+            setDesignationEmployees([]);
+        } finally {
+            setLoadingDesignationEmployees(false);
+        }
+    };
+
+    const assignEmployeesToDesignation = async (employeeIds, designationId) => {
+        const response = await fetch(`${API_BASE_URL}/api/business_company/company-designation/bulk-assign-employees/`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${API_TOKEN}`,
+            },
+            body: JSON.stringify({
+                employee_ids: employeeIds,
+                designation_id: designationId
+            }),
+        });
+
+        if (!response.ok) {
+            const errorData = await response.json();
+            throw new Error(errorData.error || 'Failed to assign employees');
+        }
+
+        return response.json();
+    };
+
+    const resetAssignmentForm = () => {
+        setSelectedEmployees([]);
+        setEmployeeSearchTerm('');
+        setEmployeeStatusFilter('Active');
+        setEmployees([]);
+        setEmployeesLoading(false);
+        setAlreadyAssignedEmployees([]);
+        setLoadingDesignationEmployees(false);
+        setDesignationEmployees([]);
+    };
+
+    const resetBulkAssignmentForm = () => {
+        setBulkSelectedEmployees([]);
+        setBulkEmployeeAssignments({});
+        setBulkEmployeesData([]);
+        setBulkSearchTerm('');
+        setBulkStatusFilter('Active');
+        setSelectedCompanyForBulk('');
+    };
+
+    const handleEmployeeSelection = (employeeId) => {
+        if (alreadyAssignedEmployees.includes(employeeId)) {
+            return; // Don't allow deselection of already assigned employees
+        }
+
+        setSelectedEmployees(prev => {
+            if (prev.includes(employeeId)) {
+                return prev.filter(id => id !== employeeId);
+            } else {
+                return [...prev, employeeId];
+            }
+        });
+    };
+
+    const handleSelectAllEmployees = (filteredEmployeeList) => {
+        const allIds = filteredEmployeeList.map(emp => emp.employee_id);
+        const selectableIds = allIds.filter(id => !alreadyAssignedEmployees.includes(id));
+        const alreadyAssignedInList = allIds.filter(id => alreadyAssignedEmployees.includes(id));
+
+        const allSelectableSelected = selectableIds.every(id => selectedEmployees.includes(id));
+
+        if (allSelectableSelected) {
+            setSelectedEmployees(prev => [
+                ...prev.filter(id => !selectableIds.includes(id)),
+                ...alreadyAssignedInList
+            ]);
+        } else {
+            setSelectedEmployees(prev => [
+                ...new Set([...prev, ...selectableIds, ...alreadyAssignedInList])
+            ]);
+        }
+    };
+
+    const handleAssignClick = async (designation) => {
+        if (!uiPermissions.canAssign) {
+            showAlert('You do not have permission to assign employees to designations', 'warning');
+            return;
+        }
+
+        resetAssignmentForm();
+        setSelectedDesignationForAssign(designation);
+        setShowAssignModal(true);
+
+        const promises = [
+            fetchDesignationEmployees(designation.id)
+        ];
+
+        if (designation.company) {
+            promises.push(fetchEmployeesForCompany(designation.company));
+        }
+
+        await Promise.all(promises);
+    };
+
+    const handleBulkAssignClick = () => {
+        if (!uiPermissions.canAssign) {
+            showAlert('You do not have permission to bulk assign employees', 'warning');
+            return;
+        }
+
+        resetBulkAssignmentForm();
+        setShowBulkAssignModal(true);
+    };
+
+    const handleBulkEmployeeSelection = (employeeId) => {
+        setBulkSelectedEmployees(prev => {
+            if (prev.includes(employeeId)) {
+                // Remove employee and their assignment
+                const newAssignments = { ...bulkEmployeeAssignments };
+                delete newAssignments[employeeId];
+                setBulkEmployeeAssignments(newAssignments);
+                return prev.filter(id => id !== employeeId);
+            } else {
+                return [...prev, employeeId];
+            }
+        });
+    };
+
+    const handleBulkDesignationAssignment = (employeeId, designationId) => {
+        setBulkEmployeeAssignments(prev => ({
+            ...prev,
+            [employeeId]: designationId
+        }));
+    };
+
+    const handleBulkAssignSubmit = async () => {
+        const assignments = bulkSelectedEmployees
+            .filter(empId => bulkEmployeeAssignments[empId])
+            .map(empId => ({
+                employee_id: empId,
+                designation_id: bulkEmployeeAssignments[empId]
+            }));
+
+        if (assignments.length === 0) {
+            showAlert('Please assign designations to selected employees', 'warning');
+            return;
+        }
+
+        setBulkAssignmentLoading(true);
+        try {
+            // Process assignments by designation
+            const assignmentsByDesignation = assignments.reduce((acc, assignment) => {
+                if (!acc[assignment.designation_id]) {
+                    acc[assignment.designation_id] = [];
+                }
+                acc[assignment.designation_id].push(assignment.employee_id);
+                return acc;
+            }, {});
+
+            const promises = Object.entries(assignmentsByDesignation).map(([designationId, employeeIds]) =>
+                assignEmployeesToDesignation(employeeIds, parseInt(designationId))
+            );
+
+            await Promise.all(promises);
+
+            setShowBulkAssignModal(false);
+            resetBulkAssignmentForm();
+
+            showAlert(`Successfully assigned ${assignments.length} employees to their respective designations!`, 'success');
+        } catch (error) {
+            showAlert(error.message, 'danger');
+        } finally {
+            setBulkAssignmentLoading(false);
+        }
+    };
+
+    const handleAssignSubmit = async () => {
+        const newEmployeesToAssign = selectedEmployees.filter(id => !alreadyAssignedEmployees.includes(id));
+
+        if (newEmployeesToAssign.length === 0) {
+            showAlert('Please select at least one new employee to assign', 'warning');
+            return;
+        }
+
+        setAssignmentLoading(true);
+        try {
+            const result = await assignEmployeesToDesignation(
+                newEmployeesToAssign,
+                selectedDesignationForAssign.id
+            );
+
+            setShowAssignModal(false);
+            resetAssignmentForm();
+
+            if (result.updated_employees) {
+                showAlert(`Successfully assigned ${result.updated_employees.length} employees to ${selectedDesignationForAssign.title}`, 'success');
+            } else {
+                showAlert('Employees assigned successfully!', 'success');
+            }
+        } catch (error) {
+            showAlert(error.message, 'danger');
+        } finally {
+            setAssignmentLoading(false);
+        }
+    };
+
+    const filteredEmployeesForAssignment = useMemo(() => {
+        if (!selectedDesignationForAssign || employees.length === 0) {
+            return [];
+        }
+
+        return employees.filter(employee => {
+            const firstName = (employee.employee_first_name || '').toString().toLowerCase();
+            const lastName = (employee.employee_last_name || '').toString().toLowerCase();
+            const employeeId = (employee.employee_id || '').toString().toLowerCase();
+            const fullName = `${firstName} ${lastName}`.toLowerCase().trim();
+            const searchTerm = employeeSearchTerm.toLowerCase().trim();
+
+            const matchesSearch = searchTerm === '' ||
+                fullName.includes(searchTerm) ||
+                firstName.includes(searchTerm) ||
+                lastName.includes(searchTerm) ||
+                employeeId.includes(searchTerm);
+
+            const employeeStatus = employee.employee_status || 'Active';
+            const matchesStatus = employeeStatusFilter === 'All' || employeeStatus === employeeStatusFilter;
+
+            const employeeCompany = employee.employee_company;
+            const designationCompany = selectedDesignationForAssign.company;
+            const matchesCompany = employeeCompany === designationCompany;
+
+            return matchesSearch && matchesStatus && matchesCompany;
+        });
+    }, [employees, employeeSearchTerm, employeeStatusFilter, selectedDesignationForAssign]);
+
+    const filteredBulkEmployees = useMemo(() => {
+        if (!bulkEmployeesData.length) return [];
+
+        return bulkEmployeesData.filter(employee => {
+            const firstName = (employee.employee_first_name || '').toString().toLowerCase();
+            const lastName = (employee.employee_last_name || '').toString().toLowerCase();
+            const employeeId = (employee.employee_id || '').toString().toLowerCase();
+            const fullName = `${firstName} ${lastName}`.toLowerCase().trim();
+            const searchTerm = bulkSearchTerm.toLowerCase().trim();
+
+            const matchesSearch = searchTerm === '' ||
+                fullName.includes(searchTerm) ||
+                firstName.includes(searchTerm) ||
+                lastName.includes(searchTerm) ||
+                employeeId.includes(searchTerm);
+
+            const employeeStatus = employee.employee_status || 'Active';
+            const matchesStatus = bulkStatusFilter === 'All' || employeeStatus === bulkStatusFilter;
+
+            return matchesSearch && matchesStatus;
+        });
+    }, [bulkEmployeesData, bulkSearchTerm, bulkStatusFilter]);
+
     // Get designation level based on flags
     const getDesignationLevel = (designation) => {
         if (designation.is_executive) return 'Executive';
@@ -488,12 +833,20 @@ const DesignationManagementPage = () => {
                             <CardHeader className="border-bottom">
                                 <div className="d-flex justify-content-between align-items-center mb-3">
                                     <CardTitle as={'h4'} className="mb-0">Designation List</CardTitle>
-                                    {uiPermissions.canCreate && (
-                                        <Button variant="primary" size="sm" onClick={handleAddClick}>
-                                            <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
-                                            Add Designation
-                                        </Button>
-                                    )}
+                                    <div className="d-flex gap-2">
+                                        {uiPermissions.canAssign && (
+                                            <Button variant="success" size="sm" onClick={handleBulkAssignClick}>
+                                                <IconifyIcon icon="solar:users-group-rounded-broken" className="me-1" />
+                                                Bulk Assign
+                                            </Button>
+                                        )}
+                                        {uiPermissions.canCreate && (
+                                            <Button variant="primary" size="sm" onClick={handleAddClick}>
+                                                <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
+                                                Add Designation
+                                            </Button>
+                                        )}
+                                    </div>
                                 </div>
 
                                 {/* Search and Filters */}
@@ -624,7 +977,12 @@ const DesignationManagementPage = () => {
                                                                     <IconifyIcon icon="solar:user-id-broken" className="text-primary fs-18" />
                                                                 </div>
                                                                 <div>
-                                                                    <span className="text-dark fw-medium fs-15">
+                                                                    <span
+                                                                        className={`text-dark fw-medium fs-15 ${uiPermissions.canAssign ? 'cursor-pointer text-decoration-underline' : ''}`}
+                                                                        onClick={() => uiPermissions.canAssign ? handleAssignClick(designation) : null}
+                                                                        style={{ cursor: uiPermissions.canAssign ? 'pointer' : 'default' }}
+                                                                        title={uiPermissions.canAssign ? "Click to assign employees" : ""}
+                                                                    >
                                                                         {designation.title}
                                                                     </span>
                                                                 </div>
@@ -662,15 +1020,25 @@ const DesignationManagementPage = () => {
                                                             </span>
                                                         </td>
                                                         <td>
-                                                            <div className="d-flex gap-2">
+                                                            <div className="d-flex gap-1">
                                                                 <Button
                                                                     variant="light"
                                                                     size="sm"
                                                                     title="View Designation"
                                                                     onClick={() => handleViewClick(designation)}
                                                                 >
-                                                                    <IconifyIcon icon="solar:eye-broken" className="align-middle fs-18" />
+                                                                    <IconifyIcon icon="solar:eye-broken" className="align-middle fs-16" />
                                                                 </Button>
+                                                                {uiPermissions.canAssign && (
+                                                                    <Button
+                                                                        variant="soft-success"
+                                                                        size="sm"
+                                                                        title="Assign Employees"
+                                                                        onClick={() => handleAssignClick(designation)}
+                                                                    >
+                                                                        <IconifyIcon icon="solar:users-group-two-rounded-broken" className="align-middle fs-16" />
+                                                                    </Button>
+                                                                )}
                                                                 {uiPermissions.canUpdate && (
                                                                     <Button
                                                                         variant="soft-primary"
@@ -678,7 +1046,7 @@ const DesignationManagementPage = () => {
                                                                         title="Edit Designation"
                                                                         onClick={() => handleEditClick(designation)}
                                                                     >
-                                                                        <IconifyIcon icon="solar:pen-2-broken" className="align-middle fs-18" />
+                                                                        <IconifyIcon icon="solar:pen-2-broken" className="align-middle fs-16" />
                                                                     </Button>
                                                                 )}
                                                                 {uiPermissions.canDelete && (
@@ -688,7 +1056,7 @@ const DesignationManagementPage = () => {
                                                                         title="Delete Designation"
                                                                         onClick={() => handleDeleteClick(designation)}
                                                                     >
-                                                                        <IconifyIcon icon="solar:trash-bin-minimalistic-2-broken" className="align-middle fs-18" />
+                                                                        <IconifyIcon icon="solar:trash-bin-minimalistic-2-broken" className="align-middle fs-16" />
                                                                     </Button>
                                                                 )}
                                                             </div>
@@ -1098,86 +1466,606 @@ const DesignationManagementPage = () => {
                     </Modal.Footer>
                 </Modal>
 
+                {/* Employee Assignment Modal */}
+                <Modal show={showAssignModal} onHide={() => {
+                    setShowAssignModal(false);
+                    setSelectedDesignationForAssign(null);
+                }} size="xl" centered>
+                    <Modal.Header closeButton>
+                        <Modal.Title>
+                            <IconifyIcon icon="solar:users-group-two-rounded-broken" className="me-2" />
+                            Assign Employees to {selectedDesignationForAssign?.title}
+                        </Modal.Title>
+                    </Modal.Header>
+                    <Modal.Body style={{ maxHeight: '70vh', overflowY: 'auto' }}>
+                        {/* Search and Filters */}
+                        <Row className="mb-3">
+                            <Col md={8}>
+                                <InputGroup>
+                                    <InputGroup.Text>
+                                        <IconifyIcon icon="solar:magnifer-broken" />
+                                    </InputGroup.Text>
+                                    <Form.Control
+                                        type="text"
+                                        placeholder="Search by employee name or ID..."
+                                        value={employeeSearchTerm}
+                                        onChange={(e) => setEmployeeSearchTerm(e.target.value)}
+                                    />
+                                </InputGroup>
+                            </Col>
+                            <Col md={4}>
+                                <Form.Select
+                                    value={employeeStatusFilter}
+                                    onChange={(e) => setEmployeeStatusFilter(e.target.value)}
+                                >
+                                    <option value="Active">Active Employees</option>
+                                    <option value="Inactive">Inactive Employees</option>
+                                    <option value="All">All Employees</option>
+                                </Form.Select>
+                            </Col>
+                        </Row>
+
+                        {/* Assignment Summary */}
+                        <div className="alert alert-info mb-3">
+                            <div className="d-flex justify-content-between align-items-center">
+                                <span>
+                                    <strong>Selected:</strong> {selectedEmployees.filter(id => !alreadyAssignedEmployees.includes(id)).length} new employees
+                                    {alreadyAssignedEmployees.length > 0 && (
+                                        <span className="ms-2">
+                                            | <strong>Already assigned:</strong> {alreadyAssignedEmployees.length} employees
+                                        </span>
+                                    )}
+                                </span>
+                                {filteredEmployeesForAssignment.length > 0 && (
+                                    <Button
+                                        variant="outline-primary"
+                                        size="sm"
+                                        onClick={() => handleSelectAllEmployees(filteredEmployeesForAssignment)}
+                                    >
+                                        {filteredEmployeesForAssignment
+                                            .filter(emp => !alreadyAssignedEmployees.includes(emp.employee_id))
+                                            .every(emp => selectedEmployees.includes(emp.employee_id))
+                                            ? 'Deselect All' : 'Select All Available'
+                                        }
+                                    </Button>
+                                )}
+                            </div>
+                        </div>
+
+                        {/* Current Designation Employees */}
+                        {designationEmployees.length > 0 && (
+                            <Card className="mb-3">
+                                <CardHeader>
+                                    <h6 className="mb-0">Current Employees with {selectedDesignationForAssign?.title} ({designationEmployees.length})</h6>
+                                </CardHeader>
+                                <CardBody>
+                                    <div className="table-responsive">
+                                        <table className="table table-sm">
+                                            <thead className="table-success">
+                                                <tr>
+                                                    <th>Employee ID</th>
+                                                    <th>Name</th>
+                                                    <th>Department</th>
+                                                    <th>Status</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                {designationEmployees.map((emp, idx) => (
+                                                    <tr key={idx}>
+                                                        <td>
+                                                            <span className="font-monospace">{emp.employee_id}</span>
+                                                        </td>
+                                                        <td>{emp.full_name}</td>
+                                                        <td>{emp.department || 'Not assigned'}</td>
+                                                        <td>
+                                                            <Badge bg={emp.status === 'Active' ? 'success' : 'secondary'} className="fs-11">
+                                                                {emp.status}
+                                                            </Badge>
+                                                        </td>
+                                                    </tr>
+                                                ))}
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </CardBody>
+                            </Card>
+                        )}
+
+                        {/* Available Employees Table */}
+                        <h6 className="mb-3">Available Employees</h6>
+                        {(employeesLoading || loadingDesignationEmployees) ? (
+                            <div className="text-center py-4">
+                                <div className="spinner-border text-primary" role="status">
+                                    <span className="visually-hidden">Loading...</span>
+                                </div>
+                                <p className="text-muted mt-2">Loading employees...</p>
+                            </div>
+                        ) : filteredEmployeesForAssignment.length === 0 ? (
+                            <div className="text-center py-4">
+                                <IconifyIcon icon="solar:users-group-rounded-broken" className="fs-48 text-muted mb-3" />
+                                <h5 className="text-muted">No Employees Found</h5>
+                                <p className="text-muted">
+                                    {employeeSearchTerm || employeeStatusFilter !== 'Active'
+                                        ? "Try adjusting your search or filter criteria"
+                                        : `No employees available for this designation`
+                                    }
+                                </p>
+                            </div>
+                        ) : (
+                            <div className="table-responsive">
+                                <table className="table table-hover table-sm align-middle">
+                                    <thead className="table-light">
+                                        <tr>
+                                            <th style={{ width: '40px' }}>
+                                                <Form.Check
+                                                    type="checkbox"
+                                                    checked={
+                                                        filteredEmployeesForAssignment
+                                                            .filter(emp => !alreadyAssignedEmployees.includes(emp.employee_id))
+                                                            .every(emp => selectedEmployees.includes(emp.employee_id)) &&
+                                                        filteredEmployeesForAssignment
+                                                            .filter(emp => !alreadyAssignedEmployees.includes(emp.employee_id)).length > 0
+                                                    }
+                                                    onChange={() => handleSelectAllEmployees(filteredEmployeesForAssignment)}
+                                                />
+                                            </th>
+                                            <th>Employee ID</th>
+                                            <th>Name</th>
+                                            <th>Current Designation</th>
+                                            <th>Department</th>
+                                            <th>Status</th>
+                                            <th>Assignment Status</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {filteredEmployeesForAssignment.map((employee) => {
+                                            const firstName = employee.employee_first_name || '';
+                                            const lastName = employee.employee_last_name || '';
+                                            const employeeId = employee.employee_id || '';
+                                            const status = employee.employee_status || 'Active';
+                                            const currentDesignation = employee.employee_designation_name || '';
+                                            const departmentName = employee.employee_department_name || '';
+
+                                            const isAlreadyAssigned = alreadyAssignedEmployees.includes(employeeId);
+                                            const isSelected = selectedEmployees.includes(employeeId);
+
+                                            return (
+                                                <tr
+                                                    key={employeeId}
+                                                    className={`${isSelected ? 'table-primary' : ''} ${isAlreadyAssigned ? 'table-success' : ''}`}
+                                                    style={{ cursor: isAlreadyAssigned ? 'not-allowed' : 'pointer' }}
+                                                    onClick={() => !isAlreadyAssigned && handleEmployeeSelection(employeeId)}
+                                                >
+                                                    <td>
+                                                        <Form.Check
+                                                            type="checkbox"
+                                                            checked={isSelected}
+                                                            onChange={() => !isAlreadyAssigned && handleEmployeeSelection(employeeId)}
+                                                            disabled={isAlreadyAssigned}
+                                                        />
+                                                    </td>
+                                                    <td>
+                                                        <span className="font-monospace">{employeeId}</span>
+                                                    </td>
+                                                    <td>
+                                                        <div className="d-flex align-items-center gap-2">
+                                                            <div className="avatar-xs bg-primary bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center">
+                                                                <IconifyIcon icon="solar:user-broken" className="text-primary fs-14" />
+                                                            </div>
+                                                            <span>{firstName} {lastName}</span>
+                                                        </div>
+                                                    </td>
+                                                    <td>
+                                                        {currentDesignation ? (
+                                                            <Badge bg="info" className="fs-11">{currentDesignation}</Badge>
+                                                        ) : (
+                                                            <span className="text-muted">Not assigned</span>
+                                                        )}
+                                                    </td>
+                                                    <td>
+                                                        {departmentName ? (
+                                                            <span className="text-muted">{departmentName}</span>
+                                                        ) : (
+                                                            <span className="text-muted">Not assigned</span>
+                                                        )}
+                                                    </td>
+                                                    <td>
+                                                        <Badge
+                                                            bg={status === 'Active' ? 'success' : 'secondary'}
+                                                            className="fs-11"
+                                                        >
+                                                            {status}
+                                                        </Badge>
+                                                    </td>
+                                                    <td>
+                                                        {isAlreadyAssigned ? (
+                                                            <Badge bg="success" className="fs-11">
+                                                                Has Designation
+                                                            </Badge>
+                                                        ) : isSelected ? (
+                                                            <Badge bg="primary" className="fs-11">
+                                                                Selected
+                                                            </Badge>
+                                                        ) : (
+                                                            <span className="text-muted">Available</span>
+                                                        )}
+                                                    </td>
+                                                </tr>
+                                            );
+                                        })}
+                                    </tbody>
+                                </table>
+                            </div>
+                        )}
+                    </Modal.Body>
+                    <Modal.Footer>
+                        <Button variant="secondary" onClick={() => setShowAssignModal(false)}>
+                            Cancel
+                        </Button>
+                        <Button
+                            variant="primary"
+                            onClick={handleAssignSubmit}
+                            disabled={assignmentLoading || selectedEmployees.filter(id => !alreadyAssignedEmployees.includes(id)).length === 0}
+                        >
+                            {assignmentLoading ? (
+                                <>
+                                    <div className="spinner-border spinner-border-sm me-2" role="status">
+                                        <span className="visually-hidden">Loading...</span>
+                                    </div>
+                                    Assigning...
+                                </>
+                            ) : (
+                                <>
+                                    <IconifyIcon icon="solar:check-circle-broken" className="me-1" />
+                                    Assign {selectedEmployees.filter(id => !alreadyAssignedEmployees.includes(id)).length} Employee{selectedEmployees.filter(id => !alreadyAssignedEmployees.includes(id)).length !== 1 ? 's' : ''}
+                                </>
+                            )}
+                        </Button>
+                    </Modal.Footer>
+                </Modal>
+
+                {/* Bulk Assignment Modal */}
+                <Modal show={showBulkAssignModal} onHide={() => setShowBulkAssignModal(false)} size="xl" centered>
+                    <Modal.Header closeButton>
+                        <Modal.Title>
+                            <IconifyIcon icon="solar:users-group-rounded-broken" className="me-2" />
+                            Bulk Employee Designation Assignment
+                        </Modal.Title>
+                    </Modal.Header>
+                    <Modal.Body style={{ maxHeight: '80vh', overflowY: 'auto' }}>
+                        {/* Company Selection */}
+                        <Row className="mb-3">
+                            <Col md={12}>
+                                <Form.Group>
+                                    <Form.Label>Select Company <span className="text-danger">*</span></Form.Label>
+                                    <Form.Select
+                                        value={selectedCompanyForBulk}
+                                        onChange={(e) => {
+                                            setSelectedCompanyForBulk(e.target.value);
+                                            if (e.target.value) {
+                                                fetchEmployeesForBulkAssignment(e.target.value);
+                                            } else {
+                                                setBulkEmployeesData([]);
+                                            }
+                                            setBulkSelectedEmployees([]);
+                                            setBulkEmployeeAssignments({});
+                                        }}
+                                    >
+                                        <option value="">Choose a company to load employees...</option>
+                                        {companies.map(company => (
+                                            <option key={company.id} value={company.id}>
+                                                {company.name}
+                                            </option>
+                                        ))}
+                                    </Form.Select>
+                                </Form.Group>
+                            </Col>
+                        </Row>
+
+                        {selectedCompanyForBulk && (
+                            <>
+                                {/* Search and Filters */}
+                                <Row className="mb-3">
+                                    <Col md={8}>
+                                        <InputGroup>
+                                            <InputGroup.Text>
+                                                <IconifyIcon icon="solar:magnifer-broken" />
+                                            </InputGroup.Text>
+                                            <Form.Control
+                                                type="text"
+                                                placeholder="Search by employee name or ID..."
+                                                value={bulkSearchTerm}
+                                                onChange={(e) => setBulkSearchTerm(e.target.value)}
+                                            />
+                                        </InputGroup>
+                                    </Col>
+                                    <Col md={4}>
+                                        <Form.Select
+                                            value={bulkStatusFilter}
+                                            onChange={(e) => setBulkStatusFilter(e.target.value)}
+                                        >
+                                            <option value="Active">Active Employees</option>
+                                            <option value="Inactive">Inactive Employees</option>
+                                            <option value="All">All Employees</option>
+                                        </Form.Select>
+                                    </Col>
+                                </Row>
+
+                                {/* Assignment Summary */}
+                                <div className="alert alert-info mb-3">
+                                    <div className="d-flex justify-content-between align-items-center">
+                                        <span>
+                                            <strong>Selected:</strong> {bulkSelectedEmployees.length} employees
+                                            {bulkSelectedEmployees.length > 0 && (
+                                                <span className="ms-2">
+                                                    | <strong>Assigned:</strong> {Object.keys(bulkEmployeeAssignments).length} designations
+                                                </span>
+                                            )}
+                                        </span>
+                                        {filteredBulkEmployees.length > 0 && (
+                                            <Button
+                                                variant="outline-primary"
+                                                size="sm"
+                                                onClick={() => {
+                                                    if (bulkSelectedEmployees.length === filteredBulkEmployees.length) {
+                                                        setBulkSelectedEmployees([]);
+                                                        setBulkEmployeeAssignments({});
+                                                    } else {
+                                                        setBulkSelectedEmployees(filteredBulkEmployees.map(emp => emp.employee_id));
+                                                    }
+                                                }}
+                                            >
+                                                {bulkSelectedEmployees.length === filteredBulkEmployees.length ? 'Deselect All' : 'Select All'}
+                                            </Button>
+                                        )}
+                                    </div>
+                                </div>
+
+                                {/* Employees List */}
+                                {bulkAssignmentLoading ? (
+                                    <div className="text-center py-4">
+                                        <div className="spinner-border text-primary" role="status">
+                                            <span className="visually-hidden">Loading...</span>
+                                        </div>
+                                        <p className="text-muted mt-2">Loading employees...</p>
+                                    </div>
+                                ) : filteredBulkEmployees.length === 0 ? (
+                                    <div className="text-center py-4">
+                                        <IconifyIcon icon="solar:users-group-rounded-broken" className="fs-48 text-muted mb-3" />
+                                        <h5 className="text-muted">No Employees Found</h5>
+                                        <p className="text-muted">
+                                            {bulkSearchTerm || bulkStatusFilter !== 'Active'
+                                                ? "Try adjusting your search or filter criteria"
+                                                : "No employees available in this company"
+                                            }
+                                        </p>
+                                    </div>
+                                ) : (
+                                    <div className="table-responsive">
+                                        <table className="table table-hover table-sm align-middle">
+                                            <thead className="table-light">
+                                                <tr>
+                                                    <th style={{ width: '40px' }}>Select</th>
+                                                    <th>Employee ID</th>
+                                                    <th>Name</th>
+                                                    <th>Current Designation</th>
+                                                    <th>Department</th>
+                                                    <th>Status</th>
+                                                    <th style={{ width: '250px' }}>Assign to Designation</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                {filteredBulkEmployees.map((employee) => {
+                                                    const firstName = employee.employee_first_name || '';
+                                                    const lastName = employee.employee_last_name || '';
+                                                    const employeeId = employee.employee_id || '';
+                                                    const status = employee.employee_status || 'Active';
+                                                    const currentDesignation = employee.employee_designation_name || '';
+                                                    const currentDepartment = employee.employee_department_name || '';
+
+                                                    const isSelected = bulkSelectedEmployees.includes(employeeId);
+                                                    const assignedDesignationId = bulkEmployeeAssignments[employeeId];
+
+                                                    return (
+                                                        <tr
+                                                            key={employeeId}
+                                                            className={isSelected ? 'table-primary' : ''}
+                                                        >
+                                                            <td>
+                                                                <Form.Check
+                                                                    type="checkbox"
+                                                                    checked={isSelected}
+                                                                    onChange={() => handleBulkEmployeeSelection(employeeId)}
+                                                                />
+                                                            </td>
+                                                            <td>
+                                                                <span className="font-monospace">{employeeId}</span>
+                                                            </td>
+                                                            <td>
+                                                                <div className="d-flex align-items-center gap-2">
+                                                                    <div className="avatar-xs bg-primary bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center">
+                                                                        <IconifyIcon icon="solar:user-broken" className="text-primary fs-14" />
+                                                                    </div>
+                                                                    <span>{firstName} {lastName}</span>
+                                                                </div>
+                                                            </td>
+                                                            <td>
+                                                                {currentDesignation ? (
+                                                                    <Badge bg="info" className="fs-11">{currentDesignation}</Badge>
+                                                                ) : (
+                                                                    <span className="text-muted">Not assigned</span>
+                                                                )}
+                                                            </td>
+                                                            <td>
+                                                                <span className="text-muted">
+                                                                    {currentDepartment || 'Not assigned'}
+                                                                </span>
+                                                            </td>
+                                                            <td>
+                                                                <Badge
+                                                                    bg={status === 'Active' ? 'success' : 'secondary'}
+                                                                    className="fs-11"
+                                                                >
+                                                                    {status}
+                                                                </Badge>
+                                                            </td>
+                                                            <td>
+                                                                <Form.Select
+                                                                    size="sm"
+                                                                    value={assignedDesignationId || ''}
+                                                                    onChange={(e) => handleBulkDesignationAssignment(employeeId, e.target.value)}
+                                                                    disabled={!isSelected}
+                                                                >
+                                                                    <option value="">Select Designation</option>
+                                                                    {designations
+                                                                        .filter(desig => desig.company == selectedCompanyForBulk)
+                                                                        .map(desig => (
+                                                                            <option key={desig.id} value={desig.id}>
+                                                                                {desig.title} ({desig.department_name || 'Company-wide'})
+                                                                            </option>
+                                                                        ))
+                                                                    }
+                                                                </Form.Select>
+                                                            </td>
+                                                        </tr>
+                                                    );
+                                                })}
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                )}
+                            </>
+                        )}
+                    </Modal.Body>
+                    <Modal.Footer>
+                        <Button variant="secondary" onClick={() => setShowBulkAssignModal(false)}>
+                            Cancel
+                        </Button>
+                        <Button
+                            variant="primary"
+                            onClick={handleBulkAssignSubmit}
+                            disabled={bulkAssignmentLoading || bulkSelectedEmployees.length === 0 || Object.keys(bulkEmployeeAssignments).length === 0}
+                        >
+                            {bulkAssignmentLoading ? (
+                                <>
+                                    <div className="spinner-border spinner-border-sm me-2" role="status">
+                                        <span className="visually-hidden">Loading...</span>
+                                    </div>
+                                    Assigning...
+                                </>
+                            ) : (
+                                <>
+                                    <IconifyIcon icon="solar:check-circle-broken" className="me-1" />
+                                    Assign {Object.keys(bulkEmployeeAssignments).length} Employees
+                                </>
+                            )}
+                        </Button>
+                    </Modal.Footer>
+                </Modal>
+
                 {/* View Designation Modal */}
                 <Modal show={showViewModal} onHide={() => setShowViewModal(false)} size="lg" centered>
                     <Modal.Header closeButton>
                         <Modal.Title>
                             <IconifyIcon icon="solar:eye-broken" className="me-2" />
-                            Designation Details
+                            Designation Details - {selectedDesignation?.title}
                         </Modal.Title>
                     </Modal.Header>
-                    <Modal.Body>
+                    <Modal.Body style={{ maxHeight: '70vh', overflowY: 'auto' }}>
                         {selectedDesignation && (
                             <div>
-                                <Row>
-                                    <Col md={6}>
-                                        <div className="mb-3">
-                                            <label className="form-label fw-semibold">Designation Title</label>
-                                            <p className="text-muted mb-0">{selectedDesignation.title}</p>
-                                        </div>
-                                    </Col>
-                                    <Col md={6}>
-                                        <div className="mb-3">
-                                            <label className="form-label fw-semibold">Company</label>
-                                            <p className="text-muted mb-0">{selectedDesignation.company_name || 'Not provided'}</p>
-                                        </div>
-                                    </Col>
-                                </Row>
-
-                                <Row>
-                                    <Col md={6}>
-                                        <div className="mb-3">
-                                            <label className="form-label fw-semibold">Department</label>
-                                            <p className="text-muted mb-0">{selectedDesignation.department_name || 'Not assigned'}</p>
-                                        </div>
-                                    </Col>
-                                    <Col md={6}>
-                                        <div className="mb-3">
-                                            <label className="form-label fw-semibold">Designation Weight</label>
-                                            <p className="mb-0">
-                                                <Badge bg="secondary" className="fs-12">
-                                                    {selectedDesignation.designation_weight}
-                                                </Badge>
-                                            </p>
-                                        </div>
-                                    </Col>
-                                </Row>
-
-                                <Row>
-                                    <Col md={6}>
-                                        <div className="mb-3">
-                                            <label className="form-label fw-semibold">Level</label>
-                                            <p className="mb-0">
-                                                <span className={`badge ${getLevelBadgeClass(selectedDesignation)} fs-12 px-2 py-1`}>
-                                                    {getDesignationLevel(selectedDesignation)}
-                                                </span>
-                                            </p>
-                                        </div>
-                                    </Col>
-                                    <Col md={6}>
-                                        <div className="mb-3">
-                                            <label className="form-label fw-semibold">Position Type</label>
-                                            <div className="d-flex gap-2">
-                                                {selectedDesignation.is_management && (
-                                                    <Badge bg="warning" className="fs-12">Management</Badge>
-                                                )}
-                                                {selectedDesignation.is_executive && (
-                                                    <Badge bg="danger" className="fs-12">Executive</Badge>
-                                                )}
-                                                {!selectedDesignation.is_management && !selectedDesignation.is_executive && (
-                                                    <Badge bg="info" className="fs-12">Staff</Badge>
-                                                )}
+                                {/* Basic Information */}
+                                <Card className="mb-3">
+                                    <CardHeader>
+                                        <h6 className="mb-0">Basic Information</h6>
+                                    </CardHeader>
+                                    <CardBody>
+                                        <Row>
+                                            <Col md={6}>
+                                                <div className="mb-3">
+                                                    <label className="form-label fw-semibold">Designation Title</label>
+                                                    <p className="text-muted mb-0">{selectedDesignation.title}</p>
+                                                </div>
+                                            </Col>
+                                            <Col md={6}>
+                                                <div className="mb-3">
+                                                    <label className="form-label fw-semibold">Company</label>
+                                                    <p className="text-muted mb-0">{selectedDesignation.company_name || 'Not provided'}</p>
+                                                </div>
+                                            </Col>
+                                            <Col md={6}>
+                                                <div className="mb-3">
+                                                    <label className="form-label fw-semibold">Department</label>
+                                                    <p className="text-muted mb-0">{selectedDesignation.department_name || 'Company-wide'}</p>
+                                                </div>
+                                            </Col>
+                                            <Col md={6}>
+                                                <div className="mb-3">
+                                                    <label className="form-label fw-semibold">Designation Weight</label>
+                                                    <p className="mb-0">
+                                                        <Badge bg="secondary" className="fs-12">
+                                                            {selectedDesignation.designation_weight}
+                                                        </Badge>
+                                                    </p>
+                                                </div>
+                                            </Col>
+                                            <Col md={6}>
+                                                <div className="mb-3">
+                                                    <label className="form-label fw-semibold">Level</label>
+                                                    <p className="mb-0">
+                                                        <span className={`badge ${getLevelBadgeClass(selectedDesignation)} fs-12 px-2 py-1`}>
+                                                            {getDesignationLevel(selectedDesignation)}
+                                                        </span>
+                                                    </p>
+                                                </div>
+                                            </Col>
+                                            <Col md={6}>
+                                                <div className="mb-3">
+                                                    <label className="form-label fw-semibold">Position Type</label>
+                                                    <div className="d-flex gap-2">
+                                                        {selectedDesignation.is_management && (
+                                                            <Badge bg="warning" className="fs-12">Management</Badge>
+                                                        )}
+                                                        {selectedDesignation.is_executive && (
+                                                            <Badge bg="danger" className="fs-12">Executive</Badge>
+                                                        )}
+                                                        {!selectedDesignation.is_management && !selectedDesignation.is_executive && (
+                                                            <Badge bg="info" className="fs-12">Staff</Badge>
+                                                        )}
+                                                    </div>
+                                                </div>
+                                            </Col>
+                                        </Row>
+                                        {selectedDesignation.description && (
+                                            <div className="mb-3">
+                                                <label className="form-label fw-semibold">Description</label>
+                                                <p className="text-muted mb-0">{selectedDesignation.description}</p>
                                             </div>
-                                        </div>
-                                    </Col>
-                                </Row>
+                                        )}
+                                    </CardBody>
+                                </Card>
 
-                                {selectedDesignation.description && (
-                                    <div className="mb-3">
-                                        <label className="form-label fw-semibold">Description</label>
-                                        <p className="text-muted mb-0">{selectedDesignation.description}</p>
-                                    </div>
-                                )}
+                                {/* Employees with this Designation */}
+                                <Card>
+                                    <CardHeader>
+                                        <h6 className="mb-0">Employees with this Designation</h6>
+                                    </CardHeader>
+                                    <CardBody>
+                                        {/* This would be populated when view modal opens */}
+                                        <div className="text-center py-3">
+                                            <Button
+                                                variant="outline-primary"
+                                                onClick={() => {
+                                                    setShowViewModal(false);
+                                                    handleAssignClick(selectedDesignation);
+                                                }}
+                                            >
+                                                <IconifyIcon icon="solar:users-group-two-rounded-broken" className="me-1" />
+                                                View/Assign Employees
+                                            </Button>
+                                        </div>
+                                    </CardBody>
+                                </Card>
                             </div>
                         )}
                     </Modal.Body>
@@ -1186,16 +2074,29 @@ const DesignationManagementPage = () => {
                             Close
                         </Button>
                         {uiPermissions.canUpdate && (
-                            <Button
-                                variant="primary"
-                                onClick={() => {
-                                    setShowViewModal(false);
-                                    handleEditClick(selectedDesignation);
-                                }}
-                            >
-                                <IconifyIcon icon="solar:pen-2-broken" className="me-1" />
-                                Edit Designation
-                            </Button>
+                            <>
+                                <Button
+                                    variant="success"
+                                    onClick={() => {
+                                        setShowViewModal(false);
+                                        handleAssignClick(selectedDesignation);
+                                    }}
+                                    className="me-2"
+                                >
+                                    <IconifyIcon icon="solar:users-group-two-rounded-broken" className="me-1" />
+                                    Assign Employees
+                                </Button>
+                                <Button
+                                    variant="primary"
+                                    onClick={() => {
+                                        setShowViewModal(false);
+                                        handleEditClick(selectedDesignation);
+                                    }}
+                                >
+                                    <IconifyIcon icon="solar:pen-2-broken" className="me-1" />
+                                    Edit Designation
+                                </Button>
+                            </>
                         )}
                     </Modal.Footer>
                 </Modal>
@@ -1254,6 +2155,418 @@ const DesignationManagementPage = () => {
                         </Button>
                     </Modal.Footer>
                 </Modal>
+
+                {/* Custom Styles */}
+                <style jsx>{`
+                    .hover-shadow:hover {
+                        box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+                        transform: translateY(-1px);
+                        transition: all 0.2s ease;
+                    }
+
+                    .transition {
+                        transition: all 0.2s ease;
+                    }
+
+                    .cursor-pointer {
+                        cursor: pointer;
+                    }
+
+                    .table-hover tbody tr:hover {
+                        background-color: rgba(0, 0, 0, 0.02);
+                    }
+
+                    .font-monospace {
+                        font-family: 'Courier New', Courier, monospace;
+                        font-size: 0.875rem;
+                    }
+
+                    .avatar-xs {
+                        width: 24px;
+                        height: 24px;
+                        font-size: 0.75rem;
+                    }
+
+                    .avatar-sm {
+                        width: 32px;
+                        height: 32px;
+                        font-size: 0.875rem;
+                    }
+
+                    .avatar-md {
+                        width: 48px;
+                        height: 48px;
+                        font-size: 1.25rem;
+                    }
+
+                    .fs-11 {
+                        font-size: 0.6875rem;
+                    }
+
+                    .fs-12 {
+                        font-size: 0.75rem;
+                    }
+
+                    .fs-14 {
+                        font-size: 0.875rem;
+                    }
+
+                    .fs-15 {
+                        font-size: 0.9375rem;
+                    }
+
+                    .fs-16 {
+                        font-size: 1rem;
+                    }
+
+                    .fs-18 {
+                        font-size: 1.125rem;
+                    }
+
+                    .fs-24 {
+                        font-size: 1.5rem;
+                    }
+
+                    .fs-32 {
+                        font-size: 2rem;
+                    }
+
+                    .fs-48 {
+                        font-size: 3rem;
+                    }
+
+                    .employee-card-selectable {
+                        transition: all 0.2s ease;
+                        cursor: pointer;
+                    }
+
+                    .employee-card-selectable:hover {
+                        transform: translateY(-2px);
+                        box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+                    }
+
+                    .employee-card-disabled {
+                        cursor: not-allowed;
+                        opacity: 0.7;
+                    }
+
+                    .bg-light-subtle {
+                        background-color: #f8f9fa !important;
+                    }
+
+                    .text-decoration-underline {
+                        text-decoration: underline !important;
+                    }
+
+                    .btn-soft-primary {
+                        color: #0d6efd;
+                        background-color: rgba(13, 110, 253, 0.1);
+                        border-color: transparent;
+                    }
+
+                    .btn-soft-primary:hover {
+                        color: #fff;
+                        background-color: #0d6efd;
+                        border-color: #0d6efd;
+                    }
+
+                    .btn-soft-success {
+                        color: #198754;
+                        background-color: rgba(25, 135, 84, 0.1);
+                        border-color: transparent;
+                    }
+
+                    .btn-soft-success:hover {
+                        color: #fff;
+                        background-color: #198754;
+                        border-color: #198754;
+                    }
+
+                    .btn-soft-danger {
+                        color: #dc3545;
+                        background-color: rgba(220, 53, 69, 0.1);
+                        border-color: transparent;
+                    }
+
+                    .btn-soft-danger:hover {
+                        color: #fff;
+                        background-color: #dc3545;
+                        border-color: #dc3545;
+                    }
+
+                    .table-centered th,
+                    .table-centered td {
+                        vertical-align: middle;
+                    }
+
+                    .text-nowrap {
+                        white-space: nowrap;
+                    }
+
+                    .bg-opacity-10 {
+                        background-color: rgba(var(--bs-primary-rgb), 0.1) !important;
+                    }
+
+                    .rounded-circle {
+                        border-radius: 50% !important;
+                    }
+
+                    .align-middle {
+                        vertical-align: middle !important;
+                    }
+
+                    /* Responsive adjustments */
+                    @media (max-width: 768px) {
+                        .table-responsive {
+                            font-size: 0.875rem;
+                        }
+
+                        .btn-sm {
+                            padding: 0.25rem 0.5rem;
+                            font-size: 0.75rem;
+                        }
+
+                        .d-flex.gap-1 {
+                            flex-direction: column;
+                            gap: 0.25rem !important;
+                        }
+
+                        .avatar-sm {
+                            width: 28px;
+                            height: 28px;
+                            font-size: 0.75rem;
+                        }
+                    }
+
+                    /* Loading states */
+                    .spinner-border-sm {
+                        width: 1rem;
+                        height: 1rem;
+                    }
+
+                    /* Badge customizations */
+                    .badge.fs-11 {
+                        font-weight: 500;
+                        padding: 0.25em 0.5em;
+                    }
+
+                    .badge.fs-12 {
+                        font-weight: 500;
+                        padding: 0.35em 0.65em;
+                    }
+
+                    /* Modal customizations */
+                    .modal-header .btn-close {
+                        margin: -0.5rem -0.5rem -0.5rem auto;
+                    }
+
+                    .modal-body::-webkit-scrollbar {
+                        width: 6px;
+                    }
+
+                    .modal-body::-webkit-scrollbar-track {
+                        background: #f1f1f1;
+                        border-radius: 3px;
+                    }
+
+                    .modal-body::-webkit-scrollbar-thumb {
+                        background: #c1c1c1;
+                        border-radius: 3px;
+                    }
+
+                    .modal-body::-webkit-scrollbar-thumb:hover {
+                        background: #a8a8a8;
+                    }
+
+                    /* Table row hover effects */
+                    .table-hover tbody tr {
+                        transition: background-color 0.15s ease-in-out;
+                    }
+
+                    .table-primary {
+                        background-color: rgba(13, 110, 253, 0.1) !important;
+                    }
+
+                    .table-success {
+                        background-color: rgba(25, 135, 84, 0.1) !important;
+                    }
+
+                    /* Form enhancements */
+                    .form-select:focus,
+                    .form-control:focus {
+                        border-color: #86b7fe;
+                        box-shadow: 0 0 0 0.25rem rgba(13, 110, 253, 0.25);
+                    }
+
+                    .form-check-input:checked {
+                        background-color: #0d6efd;
+                        border-color: #0d6efd;
+                    }
+
+                    /* Alert enhancements */
+                    .alert {
+                        border: none;
+                        border-radius: 0.5rem;
+                    }
+
+                    .alert-info {
+                        background-color: #cff4fc;
+                        color: #055160;
+                    }
+
+                    .alert-success {
+                        background-color: #d1e7dd;
+                        color: #0a3622;
+                    }
+
+                    .alert-danger {
+                        background-color: #f8d7da;
+                        color: #58151c;
+                    }
+
+                    .alert-warning {
+                        background-color: #fff3cd;
+                        color: #664d03;
+                    }
+
+                    /* Card enhancements */
+                    .card {
+                        border: 1px solid #dee2e6;
+                        border-radius: 0.5rem;
+                        box-shadow: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.075);
+                    }
+
+                    .card-header {
+                        background-color: #f8f9fa;
+                        border-bottom: 1px solid #dee2e6;
+                        border-radius: 0.5rem 0.5rem 0 0;
+                    }
+
+                    /* Pagination enhancements */
+                    .page-link {
+                        color: #0d6efd;
+                        border: 1px solid #dee2e6;
+                        padding: 0.375rem 0.75rem;
+                    }
+
+                    .page-link:hover {
+                        color: #0a58ca;
+                        background-color: #e9ecef;
+                        border-color: #dee2e6;
+                    }
+
+                    .page-item.active .page-link {
+                        background-color: #0d6efd;
+                        border-color: #0d6efd;
+                        color: #fff;
+                    }
+
+                    .page-item.disabled .page-link {
+                        color: #6c757d;
+                        background-color: #fff;
+                        border-color: #dee2e6;
+                    }
+
+                    /* Input group enhancements */
+                    .input-group-text {
+                        background-color: #f8f9fa;
+                        border: 1px solid #ced4da;
+                        color: #495057;
+                    }
+
+                    /* Button group enhancements */
+                    .btn-group .btn:not(:last-child) {
+                        border-right: none;
+                    }
+
+                    .btn-group .btn:not(:first-child) {
+                        border-left: none;
+                    }
+
+                    /* Utility classes */
+                    .w-auto {
+                        width: auto !important;
+                    }
+
+                    .h-auto {
+                        height: auto !important;
+                    }
+
+                    .mw-100 {
+                        max-width: 100% !important;
+                    }
+
+                    .mh-100 {
+                        max-height: 100% !important;
+                    }
+
+                    .min-vw-100 {
+                        min-width: 100vw !important;
+                    }
+
+                    .min-vh-100 {
+                        min-height: 100vh !important;
+                    }
+
+                    /* Text utilities */
+                    .text-break {
+                        word-wrap: break-word !important;
+                        word-break: break-word !important;
+                    }
+
+                    .text-decoration-none {
+                        text-decoration: none !important;
+                    }
+
+                    .text-decoration-underline {
+                        text-decoration: underline !important;
+                    }
+
+                    .text-decoration-line-through {
+                        text-decoration: line-through !important;
+                    }
+
+                    /* Flex utilities */
+                    .flex-fill {
+                        flex: 1 1 auto !important;
+                    }
+
+                    .flex-grow-0 {
+                        flex-grow: 0 !important;
+                    }
+
+                    .flex-grow-1 {
+                        flex-grow: 1 !important;
+                    }
+
+                    .flex-shrink-0 {
+                        flex-shrink: 0 !important;
+                    }
+
+                    .flex-shrink-1 {
+                        flex-shrink: 1 !important;
+                    }
+
+                    /* Print styles */
+                    @media print {
+                        .btn,
+                        .pagination,
+                        .modal,
+                        .alert {
+                            display: none !important;
+                        }
+
+                        .table {
+                            font-size: 12px;
+                        }
+
+                        .card {
+                            border: 1px solid #000;
+                            box-shadow: none;
+                        }
+                    }
+                `}
+                </style>
             </>
         </PageAccessGuard>
     );
