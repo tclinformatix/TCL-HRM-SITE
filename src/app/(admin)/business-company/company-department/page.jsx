@@ -917,6 +917,7 @@ const CompanyDepartmentManagementPage = () => {
         setShowBulkAssignModal(true);
     };
 
+
     // Manager handlers
     const handleCreateManagerClick = async () => {
         setManagerLoading(true);
@@ -932,6 +933,11 @@ const CompanyDepartmentManagementPage = () => {
             await createManagerDesignation(selectedDepartment.id, managerData);
             await checkManagerDesignation(selectedDepartment.id);
             showAlert('Manager designation created successfully!', 'success');
+
+            // If you want to maintain the same flow, you might want to open the assign modal
+            // setShowViewModal(false);
+            // setShowManagerModal(true);
+            // await fetchAvailableEmployeesForManager(selectedDepartment.company);
         } catch (error) {
             showAlert(error.message, 'danger');
         } finally {
@@ -942,6 +948,7 @@ const CompanyDepartmentManagementPage = () => {
     const handleAssignManagerClick = async () => {
         setManagerLoading(true);
         resetManagerForm();
+        setShowViewModal(false); // ✅ ADD THIS LINE - Close view modal
         setShowManagerModal(true);
 
         try {
@@ -981,6 +988,8 @@ const CompanyDepartmentManagementPage = () => {
 
             const action = currentManager ? 'reassigned' : 'assigned';
             showAlert(`Manager ${action} successfully!`, 'success');
+
+            setShowViewModal(true); // ✅ ADD THIS LINE - Reopen view modal
         } catch (error) {
             showAlert(error.message, 'danger');
         } finally {
@@ -2125,7 +2134,10 @@ const CompanyDepartmentManagementPage = () => {
                 </Modal> */}
 
                 {/* Assign Manager Modal */}
-                <Modal show={showManagerModal} onHide={() => setShowManagerModal(false)} size="lg" centered>
+                <Modal show={showManagerModal} onHide={() => {
+                    setShowManagerModal(false);
+                    setShowViewModal(true); // ✅ ADD THIS - Reopen view modal on cancel
+                }} size="lg" centered>
                     <Modal.Header closeButton>
                         <Modal.Title>
                             <IconifyIcon icon="solar:user-check-broken" className="me-2" />
@@ -2179,61 +2191,90 @@ const CompanyDepartmentManagementPage = () => {
                                         </p>
                                     </div>
                                 ) : (
-                                    <div className="manager-employee-list">
-                                        {filteredManagerEmployees.map((employee) => {
-                                            const firstName = employee.employee_first_name || '';
-                                            const lastName = employee.employee_last_name || '';
-                                            const employeeId = employee.employee_id || '';
-                                            const currentDesignation = employee.employee_designation_name || '';
-                                            const departmentName = employee.employee_department_name || '';
+                                    <div className="table-responsive">
+                                        <table className="table table-hover table-sm align-middle">
+                                            <thead className="table-light">
+                                                <tr>
+                                                    <th style={{ width: '40px' }}>Select</th>
+                                                    <th>Employee ID</th>
+                                                    <th>Name</th>
+                                                    <th>Current Designation</th>
+                                                    <th>Current Department</th>
+                                                    <th>Status</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                {filteredManagerEmployees.map((employee) => {
+                                                    const firstName = employee.employee_first_name || '';
+                                                    const lastName = employee.employee_last_name || '';
+                                                    const employeeId = employee.employee_id || '';
+                                                    const currentDesignation = employee.employee_designation_name || '';
+                                                    const departmentName = employee.employee_department_name || '';
+                                                    const status = employee.employee_status || 'Active';
 
-                                            return (
-                                                <div
-                                                    key={employeeId}
-                                                    className={`border rounded p-3 mb-2 cursor-pointer transition ${selectedManagerEmployee === employeeId
-                                                        ? 'border-primary bg-primary bg-opacity-10'
-                                                        : 'border-light hover-shadow'
-                                                        }`}
-                                                    onClick={() => setSelectedManagerEmployee(employeeId)}
-                                                    style={{ cursor: 'pointer' }}
-                                                >
-                                                    <div className="d-flex align-items-center gap-3">
-                                                        <Form.Check
-                                                            type="radio"
-                                                            name="manager-employee"
-                                                            checked={selectedManagerEmployee === employeeId}
-                                                            onChange={() => setSelectedManagerEmployee(employeeId)}
-                                                            className="mt-1"
-                                                        />
-                                                        <div className="avatar-sm bg-primary bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center">
-                                                            <IconifyIcon icon="solar:user-broken" className="text-primary fs-18" />
-                                                        </div>
-                                                        <div className="flex-grow-1">
-                                                            <h6 className="mb-1">{firstName} {lastName}</h6>
-                                                            <p className="text-muted mb-1 fs-12">ID: {employeeId}</p>
-                                                            <div className="d-flex gap-2 mb-1">
-                                                                {currentDesignation && (
+                                                    const isSelected = selectedManagerEmployee === employeeId;
+
+                                                    return (
+                                                        <tr
+                                                            key={employeeId}
+                                                            className={isSelected ? 'table-primary' : ''}
+                                                            style={{ cursor: 'pointer' }}
+                                                            onClick={() => setSelectedManagerEmployee(employeeId)}
+                                                        >
+                                                            <td>
+                                                                <Form.Check
+                                                                    type="radio"
+                                                                    name="manager-employee"
+                                                                    checked={isSelected}
+                                                                    onChange={() => setSelectedManagerEmployee(employeeId)}
+                                                                />
+                                                            </td>
+                                                            <td>
+                                                                <span className="font-monospace">{employeeId}</span>
+                                                            </td>
+                                                            <td>
+                                                                <div className="d-flex align-items-center gap-2">
+                                                                    <div className="avatar-xs bg-primary bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center">
+                                                                        <IconifyIcon icon="solar:user-broken" className="text-primary fs-14" />
+                                                                    </div>
+                                                                    <span>{firstName} {lastName}</span>
+                                                                </div>
+                                                            </td>
+                                                            <td>
+                                                                {currentDesignation ? (
                                                                     <Badge bg="info" className="fs-11">{currentDesignation}</Badge>
+                                                                ) : (
+                                                                    <span className="text-muted">Not assigned</span>
                                                                 )}
-                                                                <Badge bg="success" className="fs-11">{employee.employee_status}</Badge>
-                                                            </div>
-                                                            {departmentName && (
-                                                                <p className="text-muted mb-0 fs-12">
-                                                                    Current Dept: {departmentName}
-                                                                </p>
-                                                            )}
-                                                        </div>
-                                                    </div>
-                                                </div>
-                                            );
-                                        })}
+                                                            </td>
+                                                            <td>
+                                                                <span className="text-muted">
+                                                                    {departmentName || 'Not assigned'}
+                                                                </span>
+                                                            </td>
+                                                            <td>
+                                                                <Badge
+                                                                    bg={status === 'Active' ? 'success' : 'secondary'}
+                                                                    className="fs-11"
+                                                                >
+                                                                    {status}
+                                                                </Badge>
+                                                            </td>
+                                                        </tr>
+                                                    );
+                                                })}
+                                            </tbody>
+                                        </table>
                                     </div>
                                 )}
                             </>
                         )}
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={() => setShowManagerModal(false)}>
+                        <Button variant="secondary" onClick={() => {
+                            setShowManagerModal(false);
+                            setShowViewModal(true); // ✅ ADD THIS - Reopen view modal on cancel
+                        }}>
                             Cancel
                         </Button>
                         <Button
@@ -2415,11 +2456,9 @@ const CompanyDepartmentManagementPage = () => {
                                                         )}
                                                     </td>
                                                     <td>
-                                                        {departmentName ? (
-                                                            <span className="text-muted">{departmentName}</span>
-                                                        ) : (
-                                                            <span className="text-muted">Not assigned</span>
-                                                        )}
+                                                        <span className="text-muted">
+                                                            {departmentName || 'Not assigned'}
+                                                        </span>
                                                     </td>
                                                     <td>
                                                         <Badge
@@ -3410,6 +3449,40 @@ const CompanyDepartmentManagementPage = () => {
             flex-direction: column;
             gap: 4px;
         }
+    }
+        .modal.show:has(~ .modal.show) .modal-content {
+        filter: blur(2px);
+        opacity: 0.7;
+    }
+    
+    /* Ensure proper z-index layering */
+    .modal:nth-of-type(1) {
+        z-index: 1050;
+    }
+    
+    .modal:nth-of-type(2) {
+        z-index: 1060;
+    }
+    
+    .modal-backdrop:nth-of-type(2) {
+        backdrop-filter: blur(4px);
+        background-color: rgba(0, 0, 0, 0.7) !important;
+        z-index: 1055;
+    }
+    
+    .modal:nth-of-type(3) {
+        z-index: 1070;
+    }
+    
+    .modal-backdrop + .modal-backdrop {
+        backdrop-filter: blur(8px);
+        background-color: rgba(0, 0, 0, 0.8) !important;
+    }
+    
+    /* Blur the previous modal when a new one opens */
+    body.modal-open .modal:not(:last-of-type) .modal-content {
+        filter: blur(2px);
+        opacity: 0.7;
     }
                 `}</style>
             </>
