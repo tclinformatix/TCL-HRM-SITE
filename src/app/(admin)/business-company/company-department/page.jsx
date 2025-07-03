@@ -31,6 +31,21 @@ const CompanyDepartmentManagementPage = () => {
     const [showViewModal, setShowViewModal] = useState(false);
     const [showAssignModal, setShowAssignModal] = useState(false);
     const [showBulkAssignModal, setShowBulkAssignModal] = useState(false);
+    const [bulkDepartments, setBulkDepartments] = useState([
+    { name: '', description: '', department_id_prefix: '0' }
+]);
+
+    const [commonData,setCommonData]=useState({
+        company:'',
+        location:'',
+        parent_department:'',
+        department_type:[]
+    })
+
+    const [bulkErrors,setBulkErrors]=useState({});
+    const [inputMode, setInputMode]=useState('individual');
+    const [textAreaInput,setTextAreaInput]=useState('');
+    const [bulkSubmitLoading,setBulkSubmitLoading]=useState(false);
 
     // Manager-related states
     const [showManagerModal, setShowManagerModal] = useState(false);
@@ -520,6 +535,206 @@ const CompanyDepartmentManagementPage = () => {
 
         return response.json();
     };
+
+    const resetBulkForm = () => {
+        setBulkDepartments([{ name: '', description: '', department_id_prefix: '0' }]);
+        setCommonData({
+            company: '',
+            location: '',
+            parent_department: '',
+            department_type: []
+        });
+        setBulkErrors({});
+        setInputMode('individual');
+        setTextareaInput('');
+    };
+
+    const handleBulkAddClick = () => {
+        if (!uiPermissions.canCreate) {
+            showAlert('You do not have permission to create departments', 'warning');
+            return;
+        }
+        resetBulkForm();
+        setShowBulkAddModal(true);
+    };
+
+    const handleCommonDataChange = (e) => {
+        const { name, value } = e.target;
+        setCommonData(prev => ({
+            ...prev,
+            [name]: value
+        }));
+
+        if (name === 'company') {
+            setCommonData(prev => ({
+                ...prev,
+                location: '',
+                parent_department: '',
+                department_type: []
+            }));
+        }
+    };
+
+    const handleBulkDepartmentTypeChange = (e) => {
+        const typeId = parseInt(e.target.value);
+        const isChecked = e.target.checked;
+
+        setCommonData(prev => ({
+            ...prev,
+            department_type: isChecked
+                ? [...prev.department_type, typeId]
+                : prev.department_type.filter(id => id !== typeId)
+        }));
+    };
+
+    const handleDepartmentChange = (index, field, value) => {
+        setBulkDepartments(prev => {
+            const updated = [...prev];
+            updated[index] = { ...updated[index], [field]: value };
+            return updated;
+        });
+
+        // Clear error for this field
+        setBulkErrors(prev => ({
+            ...prev,
+            [`${index}_${field}`]: ''
+        }));
+    };
+
+    const addDepartmentRow = () => {
+        setBulkDepartments(prev => [...prev, { name: '', description: '', department_id_prefix: '0' }]);
+    };
+
+    const removeDepartmentRow = (index) => {
+        if (bulkDepartments.length > 1) {
+            setBulkDepartments(prev => prev.filter((_, i) => i !== index));
+        }
+    };
+
+    const handleTextareaInputChange = (e) => {
+        setTextareaInput(e.target.value);
+    };
+
+    const parseTextareaInput = () => {
+        const lines = textareaInput.split('\n').filter(line => line.trim() !== '');
+        const departments = lines.map(line => {
+            const parts = line.split(',').map(part => part.trim());
+            return {
+                name: parts[0] || '',
+                description: parts[1] || '',
+                department_id_prefix: parts[2] || '0'
+            };
+        });
+        setBulkDepartments(departments.length > 0 ? departments : [{ name: '', description: '', department_id_prefix: '0' }]);
+    };
+
+    const validateBulkForm = () => {
+        const errors = {};
+
+        // Validate common data
+        if (!commonData.company) {
+            errors.company = 'Company is required';
+        }
+
+        // Validate departments
+        bulkDepartments.forEach((dept, index) => {
+            if (!dept.name.trim()) {
+                errors[`${index}_name`] = 'Department name is required';
+            }
+        });
+
+        setBulkErrors(errors);
+        return Object.keys(errors).length === 0;
+    };
+
+    const toggleInputMode = () => {
+        if (inputMode === 'individual') {
+            // Convert individual inputs to textarea
+            const textLines = bulkDepartments.map(dept => {
+                const parts = [dept.name, dept.description, dept.department_id_prefix].filter(p => p);
+                return parts.join(', ');
+            }).filter(line => line);
+            setTextareaInput(textLines.join('\n'));
+            setInputMode('textarea');
+        } else {
+            // Convert textarea to individual inputs
+            parseTextareaInput();
+            setInputMode('individual');
+        }
+    };
+
+
+    const exportTemplate = () => {
+        const template = [
+            'Department Name, Description, ID Prefix',
+            'Human Resources, Manages employee relations and policies, HR',
+            'Information Technology, Handles technical infrastructure, IT',
+            'Finance, Manages financial operations, FIN',
+            'Marketing, Handles marketing and promotions, MKT'
+        ].join('\n');
+        
+        const blob = new Blob([template], { type: 'text/csv' });
+        const url = window.URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'department_template.csv';
+        a.click();
+        window.URL.revokeObjectURL(url);
+    };
+
+    const getBulkParentDepartmentOptions = () => {
+        return departments.filter(dept => dept.company == commonData.company);
+    };
+
+    const getBulkFilteredLocations = () => {
+        if (commonData.company) {
+            return locations.filter(loc => loc.company == commonData.company);
+        }
+        return [];
+    };
+
+    const getBulkFilteredDepartmentTypes = () => {
+        if (commonData.company) {
+            return departmentTypes.filter(type => type.company == commonData.company);
+        }
+        return departmentTypes;
+    };
+
+    const handleBulkSubmit = async () => {
+        if (!validateBulkForm()) return;
+
+        setBulkSubmitLoading(true);
+        try {
+            const departmentsToCreate = bulkDepartments.map(dept => ({
+                ...dept,
+                ...commonData
+            }));
+
+            // Create departments one by one (you can modify this to use bulk API if available)
+            const results = await Promise.allSettled(
+                departmentsToCreate.map(dept => createDepartment(dept))
+            );
+
+            const successful = results.filter(r => r.status === 'fulfilled').length;
+            const failed = results.filter(r => r.status === 'rejected').length;
+
+            setShowBulkAddModal(false);
+            resetBulkForm();
+            await fetchDepartments();
+
+            if (failed === 0) {
+                showAlert(`Successfully created ${successful} departments!`, 'success');
+            } else {
+                showAlert(`Created ${successful} departments, ${failed} failed. Please check and try again.`, 'warning');
+            }
+        } catch (error) {
+            showAlert(error.message, 'danger');
+        } finally {
+            setBulkSubmitLoading(false);
+        }
+    };
+
+
 
     // ==================== HELPER FUNCTIONS ====================
 
@@ -1402,20 +1617,26 @@ const CompanyDepartmentManagementPage = () => {
                             <CardHeader className="border-bottom">
                                 <div className="d-flex justify-content-between align-items-center mb-3">
                                     <CardTitle as={'h4'} className="mb-0">Company Department List</CardTitle>
-                                    <div className="d-flex gap-2">
-                                        {uiPermissions.canAssign && (
-                                            <Button variant="success" size="sm" onClick={handleBulkAssignClick}>
-                                                <IconifyIcon icon="solar:users-group-rounded-broken" className="me-1" />
-                                                Bulk Assign
-                                            </Button>
-                                        )}
-                                        {uiPermissions.canCreate && (
-                                            <Button variant="primary" size="sm" onClick={handleAddClick}>
-                                                <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
-                                                Add Department
-                                            </Button>
-                                        )}
-                                    </div>
+                                   <div className="d-flex gap-2">
+                                            {uiPermissions.canAssign && (
+                                                <Button variant="success" size="sm" onClick={handleBulkAssignClick}>
+                                                    <IconifyIcon icon="solar:users-group-rounded-broken" className="me-1" />
+                                                    Bulk Assign
+                                                </Button>
+                                            )}
+                                            {uiPermissions.canCreate && (
+                                                <>
+                                                    <Button variant="info" size="sm" onClick={handleBulkAddClick}>
+                                                        <IconifyIcon icon="solar:add-square-broken" className="me-1" />
+                                                        Bulk Add
+                                                    </Button>
+                                                    <Button variant="primary" size="sm" onClick={handleAddClick}>
+                                                        <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
+                                                        Add Department
+                                                    </Button>
+                                                </>
+                                            )}
+                                        </div>
                                 </div>
 
                                 {/* Search and Filters */}
@@ -2653,7 +2874,7 @@ const CompanyDepartmentManagementPage = () => {
                         </Button>
                     </Modal.Footer>
                 </Modal>
-
+                
                 {/* Edit Department Modal */}
                 <Modal show={showEditModal} onHide={() => setShowEditModal(false)} size="lg" centered>
                     <Modal.Header closeButton>
@@ -3110,6 +3331,323 @@ const CompanyDepartmentManagementPage = () => {
                                 <>
                                     <IconifyIcon icon="solar:check-circle-broken" className="me-1" />
                                     Assign {Object.keys(bulkEmployeeAssignments).length} Employees
+                                </>
+                            )}
+                        </Button>
+                    </Modal.Footer>
+                </Modal>
+
+                <Modal show={bulkDepartments} onHide={() => setBulkDepartments(false)} size="xl" centered>
+                    <Modal.Header closeButton>
+                        <Modal.Title>
+                            <IconifyIcon icon="solar:add-square-broken" className="me-2" />
+                            Bulk Add Departments
+                        </Modal.Title>
+                    </Modal.Header>
+                    <Modal.Body style={{ maxHeight: '80vh', overflowY: 'auto' }}>
+                        <Form>
+                            {/* Common Settings */}
+                            <Card className="mb-4">
+                                <CardHeader>
+                                    <div className="d-flex justify-content-between align-items-center">
+                                        <h6 className="mb-0">Common Settings</h6>
+                                        <small className="text-muted">Applied to all departments</small>
+                                    </div>
+                                </CardHeader>
+                                <CardBody>
+                                    <Row>
+                                        <Col md={6}>
+                                            <Form.Group className="mb-3">
+                                                <Form.Label>Company <span className="text-danger">*</span></Form.Label>
+                                                <Form.Select
+                                                    name="company"
+                                                    value={commonData.company}
+                                                    onChange={handleCommonDataChange}
+                                                    isInvalid={!!bulkErrors.company}
+                                                >
+                                                    <option value="">Select Company</option>
+                                                    {companies.map(company => (
+                                                        <option key={company.id} value={company.id}>
+                                                            {company.name}
+                                                        </option>
+                                                    ))}
+                                                </Form.Select>
+                                                <Form.Control.Feedback type="invalid">
+                                                    {bulkErrors.company}
+                                                </Form.Control.Feedback>
+                                            </Form.Group>
+                                        </Col>
+                                        <Col md={6}>
+                                            <Form.Group className="mb-3">
+                                                <Form.Label>Location</Form.Label>
+                                                <Form.Select
+                                                    name="location"
+                                                    value={commonData.location}
+                                                    onChange={handleCommonDataChange}
+                                                    disabled={!commonData.company}
+                                                >
+                                                    <option value="">Select Location (Optional)</option>
+                                                    {getBulkFilteredLocations().map(location => (
+                                                        <option key={location.id} value={location.id}>
+                                                            {location.name}
+                                                        </option>
+                                                    ))}
+                                                </Form.Select>
+                                                <Form.Text className="text-muted">
+                                                    {!commonData.company ? 'Select a company first' : 'Applied to all departments'}
+                                                </Form.Text>
+                                            </Form.Group>
+                                        </Col>
+                                    </Row>
+
+                                    <Row>
+                                        <Col md={6}>
+                                            <Form.Group className="mb-3">
+                                                <Form.Label>Parent Department</Form.Label>
+                                                <Form.Select
+                                                    name="parent_department"
+                                                    value={commonData.parent_department}
+                                                    onChange={handleCommonDataChange}
+                                                    disabled={!commonData.company}
+                                                >
+                                                    <option value="">Select Parent Department (Optional)</option>
+                                                    {getBulkParentDepartmentOptions().map(dept => (
+                                                        <option key={dept.id} value={dept.id}>
+                                                            {dept.name}
+                                                        </option>
+                                                    ))}
+                                                </Form.Select>
+                                                <Form.Text className="text-muted">
+                                                    {!commonData.company ? 'Select a company first' : 'Creates hierarchy for all departments'}
+                                                </Form.Text>
+                                            </Form.Group>
+                                        </Col>
+                                        <Col md={6}>
+                                            <Form.Group className="mb-3">
+                                                <Form.Label>Department Types</Form.Label>
+                                                {getBulkFilteredDepartmentTypes().length > 0 ? (
+                                                    <div className="d-flex flex-wrap gap-2">
+                                                        {getBulkFilteredDepartmentTypes().map(type => (
+                                                            <Form.Check
+                                                                key={type.id}
+                                                                type="checkbox"
+                                                                id={`bulk-dept-type-${type.id}`}
+                                                                value={type.id}
+                                                                checked={commonData.department_type.includes(type.id)}
+                                                                onChange={handleBulkDepartmentTypeChange}
+                                                                label={type.department_type}
+                                                                className="me-3"
+                                                            />
+                                                        ))}
+                                                    </div>
+                                                ) : (
+                                                    <div className="text-muted">
+                                                        {!commonData.company
+                                                            ? 'Select a company first'
+                                                            : 'No department types available'
+                                                        }
+                                                    </div>
+                                                )}
+                                                <Form.Text className="text-muted">
+                                                    Applied to all departments
+                                                </Form.Text>
+                                            </Form.Group>
+                                        </Col>
+                                    </Row>
+                                </CardBody>
+                            </Card>
+
+                            {/* Department Input Section */}
+                            <Card>
+                                <CardHeader>
+                                    <div className="d-flex justify-content-between align-items-center">
+                                        <h6 className="mb-0">Department Details</h6>
+                                        <div className="d-flex gap-2">
+                                            <Button
+                                                variant="outline-info"
+                                                size="sm"
+                                                onClick={exportTemplate}
+                                            >
+                                                <IconifyIcon icon="solar:download-broken" className="me-1" />
+                                                Template
+                                            </Button>
+                                            <Button
+                                                variant="outline-primary"
+                                                size="sm"
+                                                onClick={toggleInputMode}
+                                            >
+                                                <IconifyIcon icon={`solar:${inputMode === 'individual' ? 'list-broken' : 'widget-broken'}`} className="me-1" />
+                                                {inputMode === 'individual' ? 'Bulk Text' : 'Individual'}
+                                            </Button>
+                                        </div>
+                                    </div>
+                                </CardHeader>
+                                <CardBody>
+                                    {inputMode === 'individual' ? (
+                                        <div>
+                                            <div className="d-flex justify-content-between align-items-center mb-3">
+                                                <span className="text-muted">
+                                                    Adding {bulkDepartments.length} department{bulkDepartments.length !== 1 ? 's' : ''}
+                                                </span>
+                                                <Button
+                                                    variant="outline-success"
+                                                    size="sm"
+                                                    onClick={addDepartmentRow}
+                                                >
+                                                    <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
+                                                    Add Row
+                                                </Button>
+                                            </div>
+
+                                            {Array.isArray(bulkDepartments) && bulkDepartments.map((dept, index) => (
+                                                <div key={index} className="border rounded p-3 mb-3 position-relative">
+                                                    <div className="d-flex justify-content-between align-items-center mb-2">
+                                                        <Badge bg="primary" className="fs-12">
+                                                            Department {index + 1}
+                                                        </Badge>
+                                                        {bulkDepartments.length > 1 && (
+                                                            <Button
+                                                                variant="outline-danger"
+                                                                size="sm"
+                                                                onClick={() => removeDepartmentRow(index)}
+                                                            >
+                                                                <IconifyIcon icon="solar:close-circle-broken" />
+                                                            </Button>
+                                                        )}
+                                                    </div>
+
+                                                    <Row>
+                                                        <Col md={4}>
+                                                            <Form.Group className="mb-3">
+                                                                <Form.Label>
+                                                                    Department Name <span className="text-danger">*</span>
+                                                                </Form.Label>
+                                                                <Form.Control
+                                                                    type="text"
+                                                                    value={dept.name}
+                                                                    onChange={(e) => handleDepartmentChange(index, 'name', e.target.value)}
+                                                                    placeholder="Enter department name"
+                                                                    isInvalid={!!bulkErrors[`${index}_name`]}
+                                                                />
+                                                                <Form.Control.Feedback type="invalid">
+                                                                    {bulkErrors[`${index}_name`]}
+                                                                </Form.Control.Feedback>
+                                                            </Form.Group>
+                                                        </Col>
+                                                        <Col md={5}>
+                                                            <Form.Group className="mb-3">
+                                                                <Form.Label>Description</Form.Label>
+                                                                <Form.Control
+                                                                    type="text"
+                                                                    value={dept.description}
+                                                                    onChange={(e) => handleDepartmentChange(index, 'description', e.target.value)}
+                                                                    placeholder="Enter description (optional)"
+                                                                />
+                                                            </Form.Group>
+                                                        </Col>
+                                                        <Col md={3}>
+                                                            <Form.Group className="mb-3">
+                                                                <Form.Label>ID Prefix</Form.Label>
+                                                                <Form.Control
+                                                                    type="text"
+                                                                    value={dept.department_id_prefix}
+                                                                    onChange={(e) => handleDepartmentChange(index, 'department_id_prefix', e.target.value)}
+                                                                    placeholder="ID prefix"
+                                                                />
+                                                            </Form.Group>
+                                                        </Col>
+                                                    </Row>
+                                                </div>
+                                            ))}
+                                        </div>
+                                    ) : (
+                                        <div>
+                                            <div className="mb-3">
+                                                <Alert variant="info" className="mb-3">
+                                                    <h6 className="alert-heading">Bulk Text Input Format</h6>
+                                                    <p className="mb-0">
+                                                        Enter one department per line in the format: 
+                                                        <code className="ms-1">Department Name, Description, ID Prefix</code>
+                                                    </p>
+                                                    <small className="text-muted">
+                                                        Description and ID Prefix are optional. If not provided, defaults will be used.
+                                                    </small>
+                                                </Alert>
+                                            </div>
+
+                                            <Form.Group className="mb-3">
+                                                <Form.Label>Department Data</Form.Label>
+                                                <Form.Control
+                                                    as="textarea"
+                                                    rows={12}
+                                                    value={textareaInput}
+                                                    onChange={handleTextareaInputChange}
+                                                    placeholder={`Human Resources, Manages employee relations and policies, HR
+                Information Technology, Handles technical infrastructure, IT
+                Finance, Manages financial operations, FIN
+                Marketing, Handles marketing and promotions, MKT`}
+                                                />
+                                                <Form.Text className="text-muted">
+                                                    {textareaInput.split('\n').filter(line => line.trim()).length} department{textareaInput.split('\n').filter(line => line.trim()).length !== 1 ? 's' : ''} detected
+                                                </Form.Text>
+                                            </Form.Group>
+
+                                            <Button
+                                                variant="outline-primary"
+                                                size="sm"
+                                                onClick={parseTextareaInput}
+                                            >
+                                                <IconifyIcon icon="solar:refresh-broken" className="me-1" />
+                                                Parse & Preview
+                                            </Button>
+                                        </div>
+                                    )}
+                                </CardBody>
+                            </Card>
+
+                            {/* Summary */}
+                            <div className="mt-4 p-3 bg-light rounded">
+                                <h6>Summary</h6>
+                                <Row>
+                                    <Col md={4}>
+                                        <small className="text-muted">
+                                            <strong>Company:</strong> {commonData.company ? companies.find(c => c.id == commonData.company)?.name : 'Not selected'}
+                                        </small>
+                                    </Col>
+                                    <Col md={4}>
+                                        <small className="text-muted">
+                                            <strong>Location:</strong> {commonData.location ? getBulkFilteredLocations().find(l => l.id == commonData.location)?.name : 'Not set'}
+                                        </small>
+                                    </Col>
+                                    <Col md={4}>
+                                        <small className="text-muted">
+                                            <strong>Departments:</strong> {bulkDepartments.length}
+                                        </small>
+                                    </Col>
+                                </Row>
+                            </div>
+                        </Form>
+                    </Modal.Body>
+                    <Modal.Footer>
+                        <Button variant="secondary" onClick={() => setShowBulkAddModal(false)}>
+                            Cancel
+                        </Button>
+                        <Button
+                            variant="primary"
+                            onClick={handleBulkSubmit}
+                            disabled={bulkSubmitLoading || !commonData.company || bulkDepartments.length === 0}
+                        >
+                            {bulkSubmitLoading ? (
+                                <>
+                                    <div className="spinner-border spinner-border-sm me-2" role="status">
+                                        <span className="visually-hidden">Loading...</span>
+                                    </div>
+                                    Creating {bulkDepartments.length} departments...
+                                </>
+                            ) : (
+                                <>
+                                    <IconifyIcon icon="solar:check-circle-broken" className="me-1" />
+                                    Create {bulkDepartments.length} Department{bulkDepartments.length !== 1 ? 's' : ''}
                                 </>
                             )}
                         </Button>
