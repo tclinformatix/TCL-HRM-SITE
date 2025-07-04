@@ -219,7 +219,7 @@ export const MENU_ITEMS = [
   {
     key: 'payroll',
     label: 'Payroll',
-    icon: 'ri:calendar-check-line',
+    icon: 'ri:bank-card-2-line',
     children: [{
       key: 'payroll-settings',
       label: 'Payroll Settings',
