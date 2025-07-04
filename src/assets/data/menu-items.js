@@ -216,6 +216,27 @@ export const MENU_ITEMS = [
 
     ]
   },
+  {
+    key: 'payroll',
+    label: 'Payroll',
+    icon: 'ri:calendar-check-line',
+    children: [{
+      key: 'payroll-settings',
+      label: 'Payroll Settings',
+      url: '/payroll/payroll-settings',
+      parentKey: 'payroll'
+    }, {
+      key: 'pay-period',
+      label: 'Pay Period',
+      url: '/payroll/pay-period',
+      parentKey: 'payroll'
+    }, {
+      key: 'salary-grade',
+      label: 'Salary Grade',
+      url: '/payroll/salary-grade',
+      parentKey: 'payroll'
+    }]
+  },
   // {
   //   key: 'property',
   //   label: 'Property',
