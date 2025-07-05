@@ -3637,7 +3637,7 @@ const CompanyDepartmentManagementPage = () => {
             <Modal.Header closeButton>
                 <Modal.Title>
                     <IconifyIcon icon="solar:file-upload-broken" className="me-2" />
-                    Bulk Add Departments - CSV Upload
+                    Bulk Add Departments 
                 </Modal.Title>
             </Modal.Header>
             <Modal.Body style={{ maxHeight: '80vh', overflowY: 'auto' }}>
@@ -3782,7 +3782,7 @@ const CompanyDepartmentManagementPage = () => {
                             <Card>
                                 <CardHeader>
                                     <div className="d-flex justify-content-between align-items-center">
-                                        <h6 className="mb-0">Department Details</h6>
+                                        <h6 className="mb-0">Bulk Add Department</h6>
                                         <Button
                                             variant="outline-success"
                                             size="sm"
