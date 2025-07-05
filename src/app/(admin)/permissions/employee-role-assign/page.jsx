@@ -103,6 +103,10 @@ const UserRoleAssignmentPage = () => {
     const [showDeleteModal, setShowDeleteModal] = useState(false);
     const [hasChanges, setHasChanges] = useState(false);
 
+    // Add these new state variables after the existing ones
+    const [selectedAssignedEmployees, setSelectedAssignedEmployees] = useState(new Set());
+    const [selectedUnassignedEmployees, setSelectedUnassignedEmployees] = useState(new Set());
+
     // Selected data for operations
     const [selectedUserRole, setSelectedUserRole] = useState(null);
     const [userRoleHistory, setUserRoleHistory] = useState([]);
@@ -119,6 +123,89 @@ const UserRoleAssignmentPage = () => {
 
     // Employee-Role mapping
     const [employeeRoleMap, setEmployeeRoleMap] = useState(new Map());
+
+    // Add these selection handler functions
+    const handleSelectAssignedEmployee = (employeeId, isSelected) => {
+        setSelectedAssignedEmployees(prev => {
+            const newSet = new Set(prev);
+            if (isSelected) {
+                newSet.add(employeeId);
+            } else {
+                newSet.delete(employeeId);
+            }
+            return newSet;
+        });
+    };
+
+    const handleSelectUnassignedEmployee = (employeeId, isSelected) => {
+        setSelectedUnassignedEmployees(prev => {
+            const newSet = new Set(prev);
+            if (isSelected) {
+                newSet.add(employeeId);
+            } else {
+                newSet.delete(employeeId);
+            }
+            return newSet;
+        });
+    };
+
+    const handleSelectAllAssigned = (selectAll) => {
+        if (selectAll) {
+            setSelectedAssignedEmployees(new Set(filteredAssignedEmployees.map(emp => emp.employee.id)));
+        } else {
+            setSelectedAssignedEmployees(new Set());
+        }
+    };
+
+    const handleSelectAllUnassigned = (selectAll) => {
+        if (selectAll) {
+            setSelectedUnassignedEmployees(new Set(filteredUnassignedEmployees.map(emp => emp.employee.id)));
+        } else {
+            setSelectedUnassignedEmployees(new Set());
+        }
+    };
+
+    const moveSelectedToAssigned = () => {
+        const selectedEmpIds = Array.from(selectedUnassignedEmployees);
+        const employeesToMove = filteredUnassignedEmployees.filter(emp => selectedEmpIds.includes(emp.employee.id));
+
+        // Move employees from unassigned to assigned
+        setUnassignedEmployees(prev => prev.filter(emp => !selectedEmpIds.includes(emp.employee.id)));
+        setAssignedEmployees(prev => [...prev, ...employeesToMove]);
+
+        // Track changes
+        const newAssignments = employeesToMove.map(emp => emp.employee);
+        setPendingChanges(prev => ({
+            toAssign: [...prev.toAssign.filter(emp => !selectedEmpIds.includes(emp.id)), ...newAssignments],
+            toRemove: prev.toRemove.filter(emp => !selectedEmpIds.includes(emp.id))
+        }));
+
+        setHasChanges(true);
+        setSelectedUnassignedEmployees(new Set());
+    };
+
+    const moveSelectedToUnassigned = () => {
+        const selectedEmpIds = Array.from(selectedAssignedEmployees);
+        const employeesToMove = filteredAssignedEmployees.filter(emp => selectedEmpIds.includes(emp.employee.id));
+
+        // Move employees from assigned to unassigned
+        setAssignedEmployees(prev => prev.filter(emp => !selectedEmpIds.includes(emp.employee.id)));
+        setUnassignedEmployees(prev => [...prev, ...employeesToMove]);
+
+        // Track changes
+        const newRemovals = employeesToMove.map(empData => ({
+            ...empData.employee,
+            userRoleId: empData.userRoleId
+        })).filter(emp => emp.userRoleId);
+
+        setPendingChanges(prev => ({
+            toAssign: prev.toAssign.filter(emp => !selectedEmpIds.includes(emp.id)),
+            toRemove: [...prev.toRemove.filter(emp => !selectedEmpIds.includes(emp.id)), ...newRemovals]
+        }));
+
+        setHasChanges(true);
+        setSelectedAssignedEmployees(new Set());
+    };
 
     // Utility functions
     const updateLoadingState = useCallback((key, value) => {
@@ -184,6 +271,9 @@ const UserRoleAssignmentPage = () => {
     const resetChanges = () => {
         setPendingChanges({ toAssign: [], toRemove: [] });
         setHasChanges(false);
+        // Add these lines to reset selections
+        setSelectedAssignedEmployees(new Set());
+        setSelectedUnassignedEmployees(new Set());
         // Refresh modal data
         if (selectedRole) {
             updateRoleAssignmentModal(selectedRole);
@@ -756,6 +846,9 @@ const UserRoleAssignmentPage = () => {
         setEmployeeFilters({ company: '', location: '', department: '', search: '' });
         setPendingChanges({ toAssign: [], toRemove: [] }); // Reset pending changes
         setHasChanges(false);
+
+        setSelectedAssignedEmployees(new Set());
+        setSelectedUnassignedEmployees(new Set());
 
         // Build fresh employee-role mapping and update modal
         const empRoleMap = buildEmployeeRoleMap();
@@ -1656,36 +1749,45 @@ const UserRoleAssignmentPage = () => {
                                     <Col md={5}>
                                         <Card className="h-100">
                                             <CardHeader>
-                                                <h6 className="mb-0">
-                                                    <IconifyIcon icon="solar:user-check-broken" className="me-2" />
-                                                    Assigned Employees ({filteredAssignedEmployees.length})
-                                                </h6>
+                                                <div className="d-flex justify-content-between align-items-center">
+                                                    <h6 className="mb-0">
+                                                        <IconifyIcon icon="solar:user-check-broken" className="me-2" />
+                                                        Assigned Employees ({filteredAssignedEmployees.length})
+                                                    </h6>
+                                                    <div className="d-flex align-items-center gap-2">
+                                                        <Form.Check
+                                                            type="checkbox"
+                                                            label="Select All"
+                                                            checked={selectedAssignedEmployees.size === filteredAssignedEmployees.length && filteredAssignedEmployees.length > 0}
+                                                            onChange={(e) => handleSelectAllAssigned(e.target.checked)}
+                                                            className="fs-12"
+                                                        />
+                                                        <Badge bg="primary" className="fs-11">
+                                                            {selectedAssignedEmployees.size} selected
+                                                        </Badge>
+                                                    </div>
+                                                </div>
                                             </CardHeader>
                                             <CardBody>
-                                                <div
-                                                    style={{ maxHeight: '350px', overflowY: 'auto', minHeight: '200px' }}
-                                                    onDragOver={handleDragOver}
-                                                    onDrop={(e) => handleDrop(e, 'assigned')}
-                                                    className="drop-zone assigned-zone"
-                                                >
+                                                <div style={{ maxHeight: '300px', overflowY: 'auto', minHeight: '200px' }}>
                                                     {filteredAssignedEmployees.length === 0 ? (
-                                                        <div className="text-center py-4 text-muted drop-hint">
+                                                        <div className="text-center py-4 text-muted">
                                                             <IconifyIcon icon="solar:user-broken" className="fs-32 mb-2" />
                                                             <p>No assigned employees</p>
-                                                            <small>Drag employees from the right to assign them</small>
                                                         </div>
                                                     ) : (
                                                         <ListGroup>
                                                             {filteredAssignedEmployees.map(empData => (
                                                                 <ListGroup.Item
                                                                     key={empData.employee.id}
-                                                                    className="d-flex align-items-center p-3 draggable-item"
-                                                                    draggable
-                                                                    onDragStart={(e) => handleDragStart(e, empData.employee, 'assigned')}
+                                                                    className="d-flex align-items-center p-3"
                                                                 >
-                                                                    <div className="drag-handle me-2">
-                                                                        <IconifyIcon icon="solar:hamburger-menu-broken" className="text-muted" />
-                                                                    </div>
+                                                                    <Form.Check
+                                                                        type="checkbox"
+                                                                        checked={selectedAssignedEmployees.has(empData.employee.id)}
+                                                                        onChange={(e) => handleSelectAssignedEmployee(empData.employee.id, e.target.checked)}
+                                                                        className="me-3"
+                                                                    />
                                                                     <div className="avatar-sm rounded-circle d-flex align-items-center justify-content-center me-2 bg-success text-white">
                                                                         <IconifyIcon icon="solar:user-check-broken" />
                                                                     </div>
@@ -1706,21 +1808,44 @@ const UserRoleAssignmentPage = () => {
                                                         </ListGroup>
                                                     )}
                                                 </div>
+                                                {/* <div className="mt-3 d-flex justify-content-between align-items-center">
+                                                    <Button
+                                                        variant="outline-danger"
+                                                        size="sm"
+                                                        onClick={moveSelectedToUnassigned}
+                                                        disabled={selectedAssignedEmployees.size === 0}
+                                                    >
+                                                        <IconifyIcon icon="solar:arrow-left-broken" className="me-1" />
+                                                        Remove Selected ({selectedAssignedEmployees.size})
+                                                    </Button>
+                                                </div> */}
                                             </CardBody>
                                         </Card>
                                     </Col>
 
                                     <Col md={2}>
-                                        <div className="d-flex align-items-center justify-content-center h-100">
-                                            <div className="text-center">
-                                                <div className="mb-2">
-                                                    <IconifyIcon icon="solar:arrow-right-broken" className="fs-24 text-primary" />
-                                                </div>
-                                                <div className="mb-2">
-                                                    <IconifyIcon icon="solar:arrow-left-broken" className="fs-24 text-primary" />
-                                                </div>
-                                                <small className="text-muted">Drag to move</small>
-                                            </div>
+                                        <div className="d-flex flex-column align-items-center justify-content-center h-100 gap-3">
+                                            <Button
+                                                variant="primary"
+                                                size="sm"
+                                                onClick={moveSelectedToAssigned}
+                                                disabled={selectedUnassignedEmployees.size === 0}
+                                                className="d-flex align-items-center gap-1"
+                                            >
+                                                <IconifyIcon icon="solar:arrow-left-broken" />
+                                                Assign ({selectedUnassignedEmployees.size})
+                                            </Button>
+                                            <Button
+                                                variant="secondary"
+                                                size="sm"
+                                                onClick={moveSelectedToUnassigned}
+                                                disabled={selectedAssignedEmployees.size === 0}
+                                                className="d-flex align-items-center gap-1"
+                                            >
+                                                <IconifyIcon icon="solar:arrow-right-broken" />
+                                                Remove ({selectedAssignedEmployees.size})
+                                            </Button>
+                                            <small className="text-muted text-center">Select employees and use buttons to move</small>
                                         </div>
                                     </Col>
 
@@ -1728,36 +1853,45 @@ const UserRoleAssignmentPage = () => {
                                     <Col md={5}>
                                         <Card className="h-100">
                                             <CardHeader>
-                                                <h6 className="mb-0">
-                                                    <IconifyIcon icon="solar:user-plus-broken" className="me-2" />
-                                                    Available Employees ({filteredUnassignedEmployees.length})
-                                                </h6>
+                                                <div className="d-flex justify-content-between align-items-center">
+                                                    <h6 className="mb-0">
+                                                        <IconifyIcon icon="solar:user-plus-broken" className="me-2" />
+                                                        Available Employees ({filteredUnassignedEmployees.length})
+                                                    </h6>
+                                                    <div className="d-flex align-items-center gap-2">
+                                                        <Form.Check
+                                                            type="checkbox"
+                                                            label="Select All"
+                                                            checked={selectedUnassignedEmployees.size === filteredUnassignedEmployees.length && filteredUnassignedEmployees.length > 0}
+                                                            onChange={(e) => handleSelectAllUnassigned(e.target.checked)}
+                                                            className="fs-12"
+                                                        />
+                                                        <Badge bg="primary" className="fs-11">
+                                                            {selectedUnassignedEmployees.size} selected
+                                                        </Badge>
+                                                    </div>
+                                                </div>
                                             </CardHeader>
                                             <CardBody>
-                                                <div
-                                                    style={{ maxHeight: '350px', overflowY: 'auto', minHeight: '200px' }}
-                                                    onDragOver={handleDragOver}
-                                                    onDrop={(e) => handleDrop(e, 'unassigned')}
-                                                    className="drop-zone unassigned-zone"
-                                                >
+                                                <div style={{ maxHeight: '300px', overflowY: 'auto', minHeight: '200px' }}>
                                                     {filteredUnassignedEmployees.length === 0 ? (
-                                                        <div className="text-center py-4 text-muted drop-hint">
+                                                        <div className="text-center py-4 text-muted">
                                                             <IconifyIcon icon="solar:user-broken" className="fs-32 mb-2" />
                                                             <p>No available employees</p>
-                                                            <small>Drag employees from the left to unassign them</small>
                                                         </div>
                                                     ) : (
                                                         <ListGroup>
                                                             {filteredUnassignedEmployees.map(empData => (
                                                                 <ListGroup.Item
                                                                     key={empData.employee.id}
-                                                                    className="d-flex align-items-center p-3 draggable-item"
-                                                                    draggable
-                                                                    onDragStart={(e) => handleDragStart(e, empData.employee, 'unassigned')}
+                                                                    className="d-flex align-items-center p-3"
                                                                 >
-                                                                    <div className="drag-handle me-2">
-                                                                        <IconifyIcon icon="solar:hamburger-menu-broken" className="text-muted" />
-                                                                    </div>
+                                                                    <Form.Check
+                                                                        type="checkbox"
+                                                                        checked={selectedUnassignedEmployees.has(empData.employee.id)}
+                                                                        onChange={(e) => handleSelectUnassignedEmployee(empData.employee.id, e.target.checked)}
+                                                                        className="me-3"
+                                                                    />
                                                                     <div className="avatar-sm rounded-circle d-flex align-items-center justify-content-center me-2 bg-light text-primary">
                                                                         <IconifyIcon icon="solar:user-broken" />
                                                                     </div>
@@ -1778,6 +1912,17 @@ const UserRoleAssignmentPage = () => {
                                                         </ListGroup>
                                                     )}
                                                 </div>
+                                                {/* <div className="mt-3 d-flex justify-content-between align-items-center">
+                                                    <Button
+                                                        variant="outline-primary"
+                                                        size="sm"
+                                                        onClick={moveSelectedToAssigned}
+                                                        disabled={selectedUnassignedEmployees.size === 0}
+                                                    >
+                                                        <IconifyIcon icon="solar:arrow-right-broken" className="me-1" />
+                                                        Assign Selected ({selectedUnassignedEmployees.size})
+                                                    </Button>
+                                                </div> */}
                                             </CardBody>
                                         </Card>
                                     </Col>
