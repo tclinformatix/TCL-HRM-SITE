@@ -62,7 +62,6 @@ const CompanyDepartmentManagementPage = () => {
 
     const [bulkErrors,setBulkErrors]=useState({});
     const [inputMode, setInputMode]=useState('individual');
-    const [textAreaInput,setTextAreaInput]=useState('');
     const [bulkSubmitLoading,setBulkSubmitLoading]=useState(false);
 
     // Manager-related states
@@ -832,7 +831,7 @@ const CompanyDepartmentManagementPage = () => {
             console.log('Headers:', headers);
             
             // Validate headers
-            const requiredHeaders = ['Company', 'Department Name', 'Department Type', 'Parent Department', 'Description', 'ID Prefix'];
+            const requiredHeaders = ['Department Name', 'Department Type', 'Parent Department', 'Description', 'ID Prefix'];
             const missingHeaders = requiredHeaders.filter(header => 
                 !headers.some(h => h && h.toString().trim().toLowerCase() === header.toLowerCase())
             );
@@ -877,6 +876,8 @@ const CompanyDepartmentManagementPage = () => {
         }
     };
 
+
+
     const validateExcelData = async (data) => {
         const validatedData = {
             valid: [],
@@ -888,94 +889,86 @@ const CompanyDepartmentManagementPage = () => {
             return validatedData;
         }
 
+        const company = selectedCompany;
+        console.log('Selected Company:', company);
+        console.log('Loaded departmentTypes:', departmentTypes);
+        console.log('Loaded departments:', departments);
+
+        // Track department names from Excel to allow parent lookup in same file
+        const tempDeptMap = {};
+
         for (let i = 0; i < data.length; i++) {
             const row = data[i];
-            const rowNumber = row._rowNumber || i + 1;
-            
+            const rowNumber = row._rowNumber || i + 2;
+
             try {
-                // Extract and clean the data
-                const companyName = row['Company']?.toString().trim();
                 const departmentName = row['Department Name']?.toString().trim();
                 const departmentTypeName = row['Department Type']?.toString().trim();
                 const parentDepartmentName = row['Parent Department']?.toString().trim();
                 const description = row['Description']?.toString().trim() || '';
                 const idPrefix = row['ID Prefix']?.toString().trim() || '0';
 
-                // Skip empty rows
-                if (!companyName && !departmentName) {
-                    continue;
-                }
-
-                // Validate required fields
-                if (!companyName) {
-                    validatedData.errors.push(`Row ${rowNumber}: Company name is required`);
-                    continue;
-                }
-                
                 if (!departmentName) {
                     validatedData.errors.push(`Row ${rowNumber}: Department name is required`);
                     continue;
                 }
 
-                // Find company
-                const company = companies.find(c => 
-                    c.name.toLowerCase() === companyName.toLowerCase()
-                );
-                
-                if (!company) {
-                    validatedData.errors.push(`Row ${rowNumber}: Company "${companyName}" not found. Please ensure the company exists in the system.`);
-                    continue;
-                }
-
                 // Process department types
                 let departmentTypeIds = [];
-                if (departmentTypeName && departmentTypeName !== 'N/A' && departmentTypeName !== '') {
+                if (departmentTypeName && departmentTypeName !== 'N/A') {
                     const typeNames = departmentTypeName.split(';').map(t => t.trim()).filter(t => t);
                     for (const typeName of typeNames) {
-                        const type = departmentTypes.find(dt => 
-                            dt.department_type.toLowerCase() === typeName.toLowerCase() &&
-                            dt.company == company.id
+                        const type = departmentTypes.find(dt =>
+                            dt.department_type.toLowerCase() === typeName.toLowerCase()
                         );
                         if (!type) {
-                            validatedData.errors.push(`Row ${rowNumber}: Department type "${typeName}" not found for company "${companyName}"`);
+                            validatedData.errors.push(`Row ${rowNumber}: Department type "${typeName}" not found for selected company`);
                         } else {
                             departmentTypeIds.push(type.id);
                         }
                     }
                 }
 
-                // Process parent department
+                // Parent department logic
                 let parentDepartmentId = '';
-                if (parentDepartmentName && parentDepartmentName !== 'N/A' && parentDepartmentName !== '') {
-                    const parentDept = departments.find(d => 
-                        d.name.toLowerCase() === parentDepartmentName.toLowerCase() &&
-                        d.company == company.id
+                if (parentDepartmentName && parentDepartmentName !== 'N/A') {
+                    const parentDeptFromExcel = tempDeptMap[parentDepartmentName.toLowerCase()];
+                    const parentDeptFromBackend = departments.find(d =>
+                        d.name.toLowerCase() === parentDepartmentName.toLowerCase()
                     );
-                    if (!parentDept) {
-                        validatedData.errors.push(`Row ${rowNumber}: Parent department "${parentDepartmentName}" not found for company "${companyName}"`);
+
+                    if (parentDeptFromExcel) {
+                        parentDepartmentId = parentDeptFromExcel.id;
+                    } else if (parentDeptFromBackend) {
+                        parentDepartmentId = parentDeptFromBackend.id;
+                    } else {
+                        validatedData.errors.push(`Row ${rowNumber}: Parent department "${parentDepartmentName}" not found for selected company or above row`);
                         continue;
                     }
-                    parentDepartmentId = parentDept.id;
                 }
 
-                // If we get here, the row is valid
                 const validatedRow = {
                     company: company.id,
-                    // location: '', // Will use common location if set in the modal
                     name: departmentName,
                     description: description,
                     department_type: departmentTypeIds,
                     parent_department: parentDepartmentId,
                     department_id_prefix: idPrefix,
                     _display: {
-                        companyName,
                         departmentTypeName: departmentTypeName || 'None',
                         parentDepartmentName: parentDepartmentName || 'None'
                     }
                 };
 
+                // Add to output
                 validatedData.valid.push(validatedRow);
-                
+
+                // Cache for parent lookup in following rows
+                tempDeptMap[departmentName.toLowerCase()] = {
+                    id: `temp-${i}`, // temporary id (not used in backend, just for lookup)
+                    name: departmentName
+                };
+
             } catch (error) {
                 validatedData.errors.push(`Row ${rowNumber}: ${error.message}`);
             }
@@ -983,6 +976,8 @@ const CompanyDepartmentManagementPage = () => {
 
         return validatedData;
     };
+
+
 
 
     const handleExcelUploadSubmit = async () => {
@@ -1091,22 +1086,6 @@ const CompanyDepartmentManagementPage = () => {
         }
     };
 
-    const handleTextareaInputChange = (e) => {
-        setTextareaInput(e.target.value);
-    };
-
-    const parseTextareaInput = () => {
-        const lines = textareaInput.split('\n').filter(line => line.trim() !== '');
-        const departments = lines.map(line => {
-            const parts = line.split(',').map(part => part.trim());
-            return {
-                name: parts[0] || '',
-                description: parts[1] || '',
-                department_id_prefix: parts[2] || '0'
-            };
-        });
-        setBulkDepartments(departments.length > 0 ? departments : [{ name: '', description: '', department_id_prefix: '0' }]);
-    };
 
     const validateBulkForm = () => {
         const errors = {};
@@ -1127,21 +1106,7 @@ const CompanyDepartmentManagementPage = () => {
         return Object.keys(errors).length === 0;
     };
 
-    const toggleInputMode = () => {
-        if (inputMode === 'individual') {
-            // Convert individual inputs to textarea
-            const textLines = bulkDepartments.map(dept => {
-                const parts = [dept.name, dept.description, dept.department_id_prefix].filter(p => p);
-                return parts.join(', ');
-            }).filter(line => line);
-            setTextareaInput(textLines.join('\n'));
-            setInputMode('textarea');
-        } else {
-            // Convert textarea to individual inputs
-            parseTextareaInput();
-            setInputMode('individual');
-        }
-    };
+
 
 
     
@@ -1149,29 +1114,29 @@ const CompanyDepartmentManagementPage = () => {
 
     const exportExcelTemplate = () => {
         const templateData = [
-            ['Company', 'Department Name', 'Department Type', 'Parent Department', 'Description', 'ID Prefix'],
-            ['Tanvir Constructions Limited', 'Engineering', 'Top Management', 'N/A', 'Handles all software development', '1'],
-            ['Tanvir Constructions Limited', 'QA', 'Top Management', 'Engineering', 'Ensures product quality through testing', '2'],
-            ['Tanvir Constructions Limited', 'HR', 'Top Management', 'N/A', 'Manages employee records and hiring', '3']
+            ['Department Name', 'Department Type', 'Parent Department', 'Description', 'ID Prefix'],
+            ['Engineering', 'Top Management', '','Handles all engineering operations', 1],
+            ['HR', 'Top Management', '', 'Manages employee records and hiring', 2],
+            ['QA', 'Top Management', 'Engineering', 'Ensures quality standards', 3]
         ];
-        
+
         const ws = XLSX.utils.aoa_to_sheet(templateData);
-        
+
         // Set column widths
         ws['!cols'] = [
-            { wch: 25 }, 
-            { wch: 20 },
-            { wch: 18 }, 
-            { wch: 20 }, 
-            { wch: 30 }, 
-            { wch: 12 }  
+            { wch: 25 }, // Department Name
+            { wch: 30 }, // Department Type
+            { wch: 25 }, // Parent Department
+            { wch: 40 }, // Description
+            { wch: 15 }  // ID Prefix
         ];
-        
+
         const wb = XLSX.utils.book_new();
         XLSX.utils.book_append_sheet(wb, ws, 'Department Template');
-        
+
         XLSX.writeFile(wb, 'department_template.xlsx');
-    };
+        };
+
 
 
 
@@ -1194,10 +1159,9 @@ const CompanyDepartmentManagementPage = () => {
     };
 
 
-   const handleBulkSubmit = async () => {
+    const handleBulkSubmit = async () => {
         let departmentsToCreate = [];
 
-        // Ensure company and location are selected
         if (!commonData.company || !commonData.location) {
             showAlert('Please select both Company and Company Location before uploading.', 'warning');
             return;
@@ -1212,11 +1176,10 @@ const CompanyDepartmentManagementPage = () => {
                 const proceed = confirm(`There are ${parseErrors.length} errors in the CSV data. Do you want to proceed with only the valid rows?`);
                 if (!proceed) return;
             }
-            // Append selected company and location to each row
             departmentsToCreate = csvData.map(dept => ({
                 ...dept,
-                company: selectedCompany,
-                company_location: selectedLocation
+                company: commonData.company,
+                company_location: commonData.location
             }));
         } else if (bulkInputMethod === 'excel') {
             if (excelData.length === 0) {
@@ -1227,32 +1190,29 @@ const CompanyDepartmentManagementPage = () => {
                 const proceed = confirm(`There are ${parseErrors.length} errors in the Excel data. Do you want to proceed with only the valid rows?`);
                 if (!proceed) return;
             }
-            // Append selected company and location to each row
             departmentsToCreate = excelData.map(dept => ({
                 ...dept,
-                company: selectedCompany,
-                company_location: selectedLocation
+                company: commonData.company,
+                company_location: commonData.location
             }));
         } else {
             if (!validateBulkForm()) return;
-
-            // Form-based input (e.g., manual)
-            departmentsToCreate = bulkDepartments.map(dept => ({
+           departmentsToCreate = departmentsToCreate.map(dept => ({
                 ...dept,
-                ...commonData,
-                company: selectedCompany,
-                company_location: selectedLocation
-            }));
+                company: commonData.company,
+                company_location: commonData.location,
+                parent_department: dept.parent_department && !isNaN(dept.parent_department) ? dept.parent_department : null,
+                department_id_prefix: dept.department_id_prefix || '0',
+                }));
         }
 
         setBulkSubmitLoading(true);
         try {
-            await bulkCreateDepartment(departmentsToCreate);
-
+            console.log('Departments to create:', departmentsToCreate);
+            await bulkCreateDepartment(departmentsToCreate, commonData.company, commonData.location);
             setShowBulkAddModal(false);
             resetBulkForm();
             await fetchDepartments();
-
             showAlert(`Successfully created ${departmentsToCreate.length} departments!`, 'success');
         } catch (error) {
             showAlert(error.message, 'danger');
@@ -3995,7 +3955,7 @@ const CompanyDepartmentManagementPage = () => {
                                                     <Form.Label>Company <span className="text-danger">*</span></Form.Label>
                                                     <Form.Select
                                                         name="company"
-                                                        value={selectedCompany}
+                                                        value={commonData.company}
                                                         onChange={handleCommonDataChange}
                                                         isInvalid={!!bulkErrors.company}
                                                     >
@@ -4308,30 +4268,6 @@ const CompanyDepartmentManagementPage = () => {
                                         </Button>
                                     </div>
                                 </CardHeader>
-                                <CardBody>
-                                    <Form.Group className="mb-3">
-                                        <Form.Label>Department Names</Form.Label>
-                                        <Form.Control
-                                            as="textarea"
-                                            rows={8}
-                                            value={textAreaInput}
-                                            onChange={handleTextareaInputChange}
-                                            placeholder="Enter department names, one per line:&#10;Engineering&#10;Human Resources&#10;Marketing&#10;Sales"
-                                        />
-                                        <Form.Text className="text-muted">
-                                            Enter one department name per line. You can also include description and ID prefix separated by commas:<br/>
-                                            Example: "Engineering, Software development team, ENG001"
-                                        </Form.Text>
-                                    </Form.Group>
-                                    <Button
-                                        variant="outline-secondary"
-                                        size="sm"
-                                        onClick={parseTextareaInput}
-                                    >
-                                        <IconifyIcon icon="solar:refresh-broken" className="me-1" />
-                                        Parse Input
-                                    </Button>
-                                </CardBody>
                             </Card>
                         )}
                         
@@ -4342,14 +4278,6 @@ const CompanyDepartmentManagementPage = () => {
                                     <div className="d-flex justify-content-between align-items-center">
                                         <h6 className="mb-0">Department Forms</h6>
                                         <div className="d-flex gap-2">
-                                            <Button
-                                                variant="outline-primary"
-                                                size="sm"
-                                                onClick={toggleInputMode}
-                                            >
-                                                <IconifyIcon icon="solar:text-field-broken" className="me-1" />
-                                                Switch to Text
-                                            </Button>
                                             <Button
                                                 variant="outline-success"
                                                 size="sm"
