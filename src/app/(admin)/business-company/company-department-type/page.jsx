@@ -160,7 +160,7 @@ const CompanyDepartmentTypeManagementPage = () => {
             throw new Error(errorData.error || 'Failed to delete department type');
         }
     };
-
+    
     // Helper Functions
     const showAlert = (message, type) => {
         setAlert({ show: true, message, type });
