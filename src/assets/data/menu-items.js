@@ -231,10 +231,26 @@ export const MENU_ITEMS = [
       url: '/payroll/pay-period',
       parentKey: 'payroll'
     }, {
-      key: 'salary-grade',
-      label: 'Salary Grade',
-      url: '/payroll/salary-grade',
-      parentKey: 'payroll'
+      key: 'salary',
+      label: 'Salary',
+      parentKey: 'payroll',
+      children: [{
+        key: 'salary-grade',
+        label: 'Grade',
+        url: '/payroll/salary-grade',
+        parentKey: 'salary'
+      }, {
+        key: 'salary-structure',
+        label: 'Structure',
+        url: '/payroll/salary-structure',
+        parentKey: 'salary'
+      }, {
+        key: 'salary-allowance-deduction',
+        label: 'Allowance and Deduction',
+        url: '/payroll/salary-allowance-deduction',
+        parentKey: 'salary'
+      }]
+
     }, {
       key: 'allowance-type',
       label: 'Allowance Type',
