@@ -2117,14 +2117,14 @@ const CompanyDepartmentManagementPage = () => {
                                             {uiPermissions.canAssign && (
                                                 <Button variant="success" size="sm" onClick={handleBulkAssignClick}>
                                                     <IconifyIcon icon="solar:users-group-rounded-broken" className="me-1" />
-                                                    Bulk Assign
+                                                    Bulk Assign Employee
                                                 </Button>
                                             )}
                                             {uiPermissions.canCreate && (
                                                 <>
                                                     <Button variant="info" size="sm" onClick={handleBulkAddClick}>
                                                         <IconifyIcon icon="solar:add-square-broken" className="me-1" />
-                                                        Bulk Add
+                                                        Bulk Add Department
                                                     </Button>
                                                     <Button variant="primary" size="sm" onClick={handleAddClick}>
                                                         <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
@@ -3264,7 +3264,7 @@ const CompanyDepartmentManagementPage = () => {
                                             onChange={handleInputChange}
                                             disabled={!formData.company}
                                         >
-                                            <option value="">Select Location (Optional)</option>
+                                            <option value="">Select Location</option>
                                             {filteredLocations.map(location => (
                                                 <option key={location.id} value={location.id}>
                                                     {location.name}
@@ -3969,21 +3969,18 @@ const CompanyDepartmentManagementPage = () => {
                                                     <Form.Control.Feedback type="invalid">
                                                         {bulkErrors.company}
                                                     </Form.Control.Feedback>
-                                                    <Form.Text className="text-muted">
-                                                        Company names in Excel must match exactly with this selection
-                                                    </Form.Text>
                                                 </Form.Group>
                                             </Col>
                                             <Col md={6}>
                                                 <Form.Group className="mb-3">
-                                                    <Form.Label>Location</Form.Label>
+                                                    <Form.Label>Location <span className="text-danger">*</span></Form.Label>
                                                     <Form.Select
                                                         name="location"
                                                         value={commonData.location}
                                                         onChange={handleCommonDataChange}
                                                         disabled={!commonData.company}
                                                     >
-                                                        <option value="">Select Location (Optional)</option>
+                                                        <option value="">Select Location</option>
                                                         {getBulkFilteredLocations().map(location => (
                                                             <option key={location.id} value={location.id}>
                                                                 {location.name}
