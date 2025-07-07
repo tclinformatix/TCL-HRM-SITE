@@ -31,6 +31,9 @@ const SalaryGradeManagementPage = () => {
     const [showBulkStatusModal, setShowBulkStatusModal] = useState(false);
     const [showStatisticsModal, setShowStatisticsModal] = useState(false);
 
+    const [showCompanySelectionModal, setShowCompanySelectionModal] = useState(false);
+    const [selectedCompanyForStats, setSelectedCompanyForStats] = useState('');
+
     // Form states
     const [selectedGrade, setSelectedGrade] = useState(null);
     const [selectedGrades, setSelectedGrades] = useState([]);
@@ -494,6 +497,17 @@ const SalaryGradeManagementPage = () => {
         }
     };
 
+    const handleCompanyStatsSubmit = async () => {
+        if (!selectedCompanyForStats) {
+            showAlert('Please select a company', 'warning');
+            return;
+        }
+
+        setShowCompanySelectionModal(false);
+        await fetchStatistics(selectedCompanyForStats);
+        setShowStatisticsModal(true);
+    };
+
     // ==================== COMPUTED VALUES ====================
 
     const filteredGrades = useMemo(() => {
@@ -618,6 +632,13 @@ const SalaryGradeManagementPage = () => {
                                 <div className="d-flex justify-content-between align-items-center mb-3">
                                     <CardTitle as={'h4'} className="mb-0">Salary Grades</CardTitle>
                                     <div className="d-flex gap-2">
+                                        <Button variant="outline-info" size="sm" onClick={() => {
+                                            setSelectedCompanyForStats('');
+                                            setShowCompanySelectionModal(true);
+                                        }}>
+                                            <IconifyIcon icon="solar:chart-2-broken" className="me-1" />
+                                            Statistics
+                                        </Button>
                                         {uiPermissions.canCreate && (
                                             <Button variant="primary" size="sm" onClick={handleAddClick}>
                                                 <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
@@ -1534,6 +1555,120 @@ const SalaryGradeManagementPage = () => {
                     </Modal.Footer>
                 </Modal>
 
+                <Modal show={showCompanySelectionModal} onHide={() => setShowCompanySelectionModal(false)} centered>
+                    <Modal.Header closeButton>
+                        <Modal.Title>
+                            <IconifyIcon icon="solar:buildings-broken" className="me-2" />
+                            Select Company for Statistics
+                        </Modal.Title>
+                    </Modal.Header>
+                    <Modal.Body>
+                        <Form.Group className="mb-3">
+                            <Form.Label>Company <span className="text-danger">*</span></Form.Label>
+                            <Form.Select
+                                value={selectedCompanyForStats}
+                                onChange={(e) => setSelectedCompanyForStats(e.target.value)}
+                            >
+                                <option value="">Select a company</option>
+                                {companies.map(company => (
+                                    <option key={company.id} value={company.id}>
+                                        {company.name}
+                                    </option>
+                                ))}
+                            </Form.Select>
+                            <Form.Text className="text-muted">
+                                Select a company to view salary grade statistics
+                            </Form.Text>
+                        </Form.Group>
+                    </Modal.Body>
+                    <Modal.Footer>
+                        <Button variant="secondary" onClick={() => setShowCompanySelectionModal(false)}>
+                            Cancel
+                        </Button>
+                        <Button
+                            variant="primary"
+                            onClick={handleCompanyStatsSubmit}
+                            disabled={!selectedCompanyForStats}
+                        >
+                            <IconifyIcon icon="solar:chart-2-broken" className="me-1" />
+                            View Statistics
+                        </Button>
+                    </Modal.Footer>
+                </Modal>
+
+                <Modal show={showStatisticsModal} onHide={() => setShowStatisticsModal(false)} size="lg" centered>
+                    <Modal.Header closeButton>
+                        <Modal.Title>
+                            <IconifyIcon icon="solar:chart-2-broken" className="me-2" />
+                            Salary Grade Statistics - {companies.find(c => c.id == selectedCompanyForStats)?.name || 'Company'}
+                        </Modal.Title>
+                    </Modal.Header>
+                    <Modal.Body>
+                        {statistics ? (
+                            <Row>
+                                <Col md={6}>
+                                    <Card className="border-0 bg-light">
+                                        <Card.Body className="text-center">
+                                            <div className="avatar-lg bg-primary bg-opacity-10 rounded-circle mx-auto mb-3 d-flex align-items-center justify-content-center">
+                                                <IconifyIcon icon="solar:medal-ribbon-broken" className="text-primary fs-24" />
+                                            </div>
+                                            <h4 className="mb-1">{statistics.total_grades}</h4>
+                                            <p className="text-muted mb-0">Total Grades</p>
+                                        </Card.Body>
+                                    </Card>
+                                </Col>
+                                <Col md={6}>
+                                    <Card className="border-0 bg-light">
+                                        <Card.Body className="text-center">
+                                            <div className="avatar-lg bg-success bg-opacity-10 rounded-circle mx-auto mb-3 d-flex align-items-center justify-content-center">
+                                                <IconifyIcon icon="solar:check-circle-broken" className="text-success fs-24" />
+                                            </div>
+                                            <h4 className="mb-1">{statistics.active_grades}</h4>
+                                            <p className="text-muted mb-0">Active Grades</p>
+                                        </Card.Body>
+                                    </Card>
+                                </Col>
+                                <Col md={6}>
+                                    <Card className="border-0 bg-light">
+                                        <Card.Body className="text-center">
+                                            <div className="avatar-lg bg-secondary bg-opacity-10 rounded-circle mx-auto mb-3 d-flex align-items-center justify-content-center">
+                                                <IconifyIcon icon="solar:close-circle-broken" className="text-secondary fs-24" />
+                                            </div>
+                                            <h4 className="mb-1">{statistics.inactive_grades}</h4>
+                                            <p className="text-muted mb-0">Inactive Grades</p>
+                                        </Card.Body>
+                                    </Card>
+                                </Col>
+                                <Col md={6}>
+                                    <Card className="border-0 bg-light">
+                                        <Card.Body className="text-center">
+                                            <div className="avatar-lg bg-info bg-opacity-10 rounded-circle mx-auto mb-3 d-flex align-items-center justify-content-center">
+                                                <IconifyIcon icon="solar:dollar-minimalistic-broken" className="text-info fs-24" />
+                                            </div>
+                                            <h6 className="mb-1">
+                                                {formatCurrency(statistics.min_salary_range?.min_salary || 0)} - {formatCurrency(statistics.min_salary_range?.max_salary || 0)}
+                                            </h6>
+                                            <p className="text-muted mb-0">Salary Range</p>
+                                        </Card.Body>
+                                    </Card>
+                                </Col>
+                            </Row>
+                        ) : (
+                            <div className="text-center py-4">
+                                <div className="spinner-border text-primary" role="status">
+                                    <span className="visually-hidden">Loading...</span>
+                                </div>
+                                <p className="text-muted mt-2">Loading statistics...</p>
+                            </div>
+                        )}
+                    </Modal.Body>
+                    <Modal.Footer>
+                        <Button variant="secondary" onClick={() => setShowStatisticsModal(false)}>
+                            Close
+                        </Button>
+                    </Modal.Footer>
+                </Modal>
+
                 {/* Custom Styles */}
                 <style jsx>{`
                     .hover-shadow:hover {
@@ -1602,6 +1737,12 @@ const SalaryGradeManagementPage = () => {
 
                     .fs-48 {
                         font-size: 3rem;
+                    }
+                    
+                    .avatar-lg {
+                        width: 64px;
+                        height: 64px;
+                        font-size: 1.5rem;
                     }
                 `}</style>
             </>
