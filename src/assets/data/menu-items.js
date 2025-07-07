@@ -235,6 +235,16 @@ export const MENU_ITEMS = [
       label: 'Salary Grade',
       url: '/payroll/salary-grade',
       parentKey: 'payroll'
+    }, {
+      key: 'allowance-type',
+      label: 'Allowance Type',
+      url: '/payroll/allowance-type',
+      parentKey: 'payroll'
+    }, {
+      key: 'deduction-type',
+      label: 'Deduction Type',
+      url: '/payroll/deduction-type',
+      parentKey: 'payroll'
     }]
   },
   // {
