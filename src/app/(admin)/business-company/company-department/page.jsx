@@ -80,6 +80,7 @@ const CompanyDepartmentManagementPage = () => {
     const [availableEmployeesForManager, setAvailableEmployeesForManager] = useState([]);
     const [selectedManagerEmployee, setSelectedManagerEmployee] = useState('');
     const [managerSearchTerm, setManagerSearchTerm] = useState('');
+    
 
     // Form states
     const [selectedDepartment, setSelectedDepartment] = useState(null);
@@ -573,8 +574,7 @@ const CompanyDepartmentManagementPage = () => {
             department_type: []
         });
         setBulkErrors({});
-        setBulkInputMethod('excel'); // Default to Excel method
-
+        setBulkInputMethod('individual'); // Set default method
         
         // Reset Excel data
         setExcelData([]);
@@ -585,6 +585,10 @@ const CompanyDepartmentManagementPage = () => {
         // Reset file input
         const fileInput = document.getElementById('excel-file-input');
         if (fileInput) fileInput.value = '';
+        
+        // Reset CSV data if you're using it
+        setCsvData([]);
+        setCsvPreview([]);
     };
 
     const bulkCreateDepartment = async (departmentData, companyId, companyLocationId) => {
@@ -595,9 +599,9 @@ const CompanyDepartmentManagementPage = () => {
                 'Authorization': `Bearer ${API_TOKEN}`,
             },
             body: JSON.stringify({
-                company: companyId,                // Pass selected company id here
-                company_location: companyLocationId,  // Pass selected location id here
-                departments: departmentData,      // The array of department objects
+                company: parseInt(companyId),           // Ensure it's a number
+                company_location: parseInt(companyLocationId),  // Ensure it's a number
+                departments: departmentData,           // The array of department objects
             }),
         });
 
@@ -606,7 +610,7 @@ const CompanyDepartmentManagementPage = () => {
         if (!response.ok) {
             if (contentType && contentType.includes('application/json')) {
                 const errorData = await response.json();
-                throw new Error(errorData.error || 'Failed to create department');
+                throw new Error(errorData.error || 'Failed to create departments');
             } else {
                 const text = await response.text();
                 console.error('Unexpected server response:', text);
@@ -635,6 +639,15 @@ const CompanyDepartmentManagementPage = () => {
             [name]: value
         }));
 
+        // Clear errors for this field
+        if (bulkErrors[name]) {
+            setBulkErrors(prev => ({
+                ...prev,
+                [name]: ''
+            }));
+        }
+
+        // Reset dependent fields when company changes
         if (name === 'company') {
             setCommonData(prev => ({
                 ...prev,
@@ -642,7 +655,32 @@ const CompanyDepartmentManagementPage = () => {
                 parent_department: '',
                 department_type: []
             }));
+            
+            // Clear Excel data if company changes
+            if (bulkInputMethod === 'excel') {
+                setExcelData([]);
+                setExcelPreview([]);
+                setParseErrors([]);
+            }
         }
+    };
+
+    const validateExcelFile = (file) => {
+        const maxSize = 10 * 1024 * 1024; // 10MB
+        const allowedTypes = [
+            'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            'application/vnd.ms-excel'
+        ];
+
+        if (file.size > maxSize) {
+            throw new Error('File size too large. Maximum size is 10MB.');
+        }
+
+        if (!allowedTypes.includes(file.type)) {
+            throw new Error('Invalid file type. Please upload an Excel file (.xlsx or .xls).');
+        }
+
+        return true;
     };
 
     const handleBulkDepartmentTypeChange = (e) => {
@@ -712,10 +750,9 @@ const CompanyDepartmentManagementPage = () => {
         }
     };
 
-// 3. Process individual Excel row
+    // 3. Process individual Excel row
     const processCsvRow = async (row, rowNumber) => {
         const [
-            companyName,
             departmentName,
             departmentTypeName,
             parentDepartmentName,
@@ -723,57 +760,47 @@ const CompanyDepartmentManagementPage = () => {
             idPrefix
         ] = row.map(cell => cell ? cell.toString().trim() : '');
 
-        if (!companyName) {
-            throw new Error('Company name is required');
-        }
         if (!departmentName) {
             throw new Error('Department name is required');
         }
 
-        const company = companies.find(c => 
-            c.name.toLowerCase() === companyName.toLowerCase()
-        );
-        if (!company) {
-            throw new Error(`Company "${companyName}" not found. Please ensure the company exists in the system.`);
-        }
-
-        let departmentTypeIds = [];
+        // Process department types as names
+        let departmentTypeNames = [];
         if (departmentTypeName && departmentTypeName !== 'N/A') {
-            const typeNames = departmentTypeName.split(';').map(t => t.trim());
-            for (const typeName of typeNames) {
-                const type = departmentTypes.find(dt => 
+            departmentTypeNames = departmentTypeName.split(';').map(t => t.trim()).filter(t => t);
+            
+            // Validate types exist for the selected company
+            for (const typeName of departmentTypeNames) {
+                const typeExists = departmentTypes.some(dt => 
                     dt.department_type.toLowerCase() === typeName.toLowerCase() &&
-                    dt.company == company.id
+                    dt.company == commonData.company
                 );
-                if (!type) {
-                    throw new Error(`Department type "${typeName}" not found for company "${companyName}"`);
+                if (!typeExists) {
+                    throw new Error(`Department type "${typeName}" not found for selected company`);
                 }
-                departmentTypeIds.push(type.id);
             }
         }
 
-        let parentDepartmentId = '';
+        // Process parent department as name
+        let parentDepartmentNameFinal = null;
         if (parentDepartmentName && parentDepartmentName !== 'N/A') {
             const parentDept = departments.find(d => 
                 d.name.toLowerCase() === parentDepartmentName.toLowerCase() &&
-                d.company == company.id
+                d.company == commonData.company
             );
             if (!parentDept) {
-                throw new Error(`Parent department "${parentDepartmentName}" not found for company "${companyName}"`);
+                throw new Error(`Parent department "${parentDepartmentName}" not found for selected company`);
             }
-            parentDepartmentId = parentDept.id;
+            parentDepartmentNameFinal = parentDept.name;
         }
 
         return {
-            company: company.id,
-            location: '', // CSV doesn't specify location, will use common location if set
             name: departmentName,
             description: description || '',
-            department_type: departmentTypeIds,
-            parent_department: parentDepartmentId,
+            department_type: departmentTypeNames, // Send as names array
+            parent_department: parentDepartmentNameFinal, // Send as name
             department_id_prefix: idPrefix || '0',
             _display: {
-                companyName,
                 departmentTypeName: departmentTypeName || 'None',
                 parentDepartmentName: parentDepartmentName || 'None'
             }
@@ -783,7 +810,23 @@ const CompanyDepartmentManagementPage = () => {
     const handleExcelUpload = async (event) => {
         const file = event.target.files[0];
         if (!file) {
-            console.log('No file selected');
+            return;
+        }
+        
+        try {
+            // Validate file
+            validateExcelFile(file);
+            
+            // Check if company is selected
+            if (!commonData.company) {
+                showAlert('Please select a company first before uploading Excel file', 'warning');
+                event.target.value = ''; // Clear file input
+                return;
+            }
+            
+        } catch (error) {
+            showAlert(error.message, 'danger');
+            event.target.value = ''; // Clear file input
             return;
         }
         
@@ -831,13 +874,16 @@ const CompanyDepartmentManagementPage = () => {
             console.log('Headers:', headers);
             
             // Validate headers
-            const requiredHeaders = ['Department Name', 'Department Type', 'Parent Department', 'Description', 'ID Prefix'];
-            const missingHeaders = requiredHeaders.filter(header => 
+            const requiredHeaders = ['Department Name'];
+            const optionalHeaders = ['Department Type', 'Parent Department', 'Description', 'Department ID Prefix'];
+            const allExpectedHeaders = [...requiredHeaders, ...optionalHeaders];
+            
+            const missingRequired = requiredHeaders.filter(header => 
                 !headers.some(h => h && h.toString().trim().toLowerCase() === header.toLowerCase())
             );
             
-            if (missingHeaders.length > 0) {
-                setParseErrors([`Missing required headers: ${missingHeaders.join(', ')}`]);
+            if (missingRequired.length > 0) {
+                setParseErrors([`Missing required headers: ${missingRequired.join(', ')}`]);
                 return;
             }
             
@@ -851,7 +897,7 @@ const CompanyDepartmentManagementPage = () => {
                 });
                 obj._rowNumber = index + 2; // +2 because we start from row 1 and skip header
                 return obj;
-            });
+            }).filter(row => row['Department Name']); // Filter out empty rows
             
             console.log('Converted data:', dataRows);
             
@@ -876,7 +922,116 @@ const CompanyDepartmentManagementPage = () => {
         }
     };
 
+    const clearFileInputs = () => {
+        const fileInput = document.getElementById('excel-file-input');
+        if (fileInput) fileInput.value = '';
+        
+        setExcelData([]);
+        setExcelPreview([]);
+        setParseErrors([]);
+        setCsvData([]);
+        setCsvPreview([]);
+        setUploadLoading(false);
+    };
 
+    const handleBulkModalClose = () => {
+        setShowBulkAddModal(false);
+        clearFileInputs();
+        resetBulkForm();
+    };
+
+    const checkDuplicateDepartmentNames = (departments) => {
+        const errors = [];
+        const nameMap = new Map();
+        
+        departments.forEach((dept, index) => {
+            const name = dept.name.trim().toLowerCase();
+            if (nameMap.has(name)) {
+                errors.push(`Duplicate department name "${dept.name}" found at rows ${nameMap.get(name) + 1} and ${index + 1}`);
+            } else {
+                nameMap.set(name, index);
+            }
+        });
+        
+        return errors;
+    };
+
+    const isSubmitDisabled = () => {
+        if (bulkSubmitLoading) return true;
+        if (!commonData.company || !commonData.location) return true;
+        
+        switch (bulkInputMethod) {
+            case 'excel':
+                return excelData.length === 0;
+            case 'individual':
+                return bulkDepartments.length === 0 || 
+                    bulkDepartments.some(dept => !dept.name.trim());
+            case 'textarea':
+                // Add validation for textarea method if implemented
+                return false;
+            default:
+                return true;
+        }
+    };
+
+    const getSubmissionSummary = () => {
+        switch (bulkInputMethod) {
+            case 'excel':
+                return {
+                    count: excelData.length,
+                    method: 'Excel upload',
+                    hasErrors: parseErrors.length > 0
+                };
+            case 'individual':
+                return {
+                    count: bulkDepartments.filter(dept => dept.name.trim()).length,
+                    method: 'Individual forms',
+                    hasErrors: Object.keys(bulkErrors).length > 0
+                };
+            default:
+                return { count: 0, method: 'Unknown', hasErrors: true };
+        }
+    };
+
+    const ErrorDisplay = ({ errors, title }) => {
+        if (!errors || errors.length === 0) return null;
+        
+        return (
+            <Alert variant="danger" className="mb-3">
+                <Alert.Heading className="h6">
+                    <IconifyIcon icon="solar:danger-circle-broken" className="me-2" />
+                    {title} ({errors.length})
+                </Alert.Heading>
+                <div style={{ maxHeight: '200px', overflowY: 'auto' }}>
+                    {errors.map((error, index) => (
+                        <div key={index} className="d-flex align-items-start gap-2 mb-1">
+                            <IconifyIcon icon="solar:close-circle-broken" className="text-danger mt-1 flex-shrink-0" />
+                            <small>{error}</small>
+                        </div>
+                    ))}
+                </div>
+            </Alert>
+        );
+    };
+
+    const SuccessPreview = ({ data, title }) => {
+        if (!data || data.length === 0) return null;
+        
+        return (
+            <Alert variant="success" className="mb-3">
+                <Alert.Heading className="h6">
+                    <IconifyIcon icon="solar:check-circle-broken" className="me-2" />
+                    {title} ({data.length} valid departments)
+                </Alert.Heading>
+                <div className="mt-2">
+                    <small className="text-muted">
+                        Ready to create: {data.slice(0, 3).map(d => d.name).join(', ')}
+                        {data.length > 3 && ` and ${data.length - 3} more...`}
+                    </small>
+                </div>
+            </Alert>
+        );
+    };
 
     const validateExcelData = async (data) => {
         const validatedData = {
@@ -888,11 +1043,6 @@ const CompanyDepartmentManagementPage = () => {
             validatedData.errors.push('Excel file is empty or contains no data rows');
             return validatedData;
         }
-
-        const company = selectedCompany;
-        console.log('Selected Company:', company);
-        console.log('Loaded departmentTypes:', departmentTypes);
-        console.log('Loaded departments:', departments);
 
         // Track department names from Excel to allow parent lookup in same file
         const tempDeptMap = {};
@@ -906,53 +1056,54 @@ const CompanyDepartmentManagementPage = () => {
                 const departmentTypeName = row['Department Type']?.toString().trim();
                 const parentDepartmentName = row['Parent Department']?.toString().trim();
                 const description = row['Description']?.toString().trim() || '';
-                const idPrefix = row['ID Prefix']?.toString().trim() || '0';
+                const idPrefix = row['Department ID Prefix']?.toString().trim() || '0';
 
                 if (!departmentName) {
                     validatedData.errors.push(`Row ${rowNumber}: Department name is required`);
                     continue;
                 }
 
-                // Process department types
-                let departmentTypeIds = [];
+                // Process department types - send as names, not IDs
+                let departmentTypeNames = [];
                 if (departmentTypeName && departmentTypeName !== 'N/A') {
-                    const typeNames = departmentTypeName.split(';').map(t => t.trim()).filter(t => t);
-                    for (const typeName of typeNames) {
-                        const type = departmentTypes.find(dt =>
-                            dt.department_type.toLowerCase() === typeName.toLowerCase()
+                    departmentTypeNames = departmentTypeName.split(';').map(t => t.trim()).filter(t => t);
+                    
+                    // Validate that department types exist
+                    for (const typeName of departmentTypeNames) {
+                        const typeExists = departmentTypes.some(dt => 
+                            dt.department_type.toLowerCase() === typeName.toLowerCase() &&
+                            dt.company == commonData.company
                         );
-                        if (!type) {
+                        if (!typeExists) {
                             validatedData.errors.push(`Row ${rowNumber}: Department type "${typeName}" not found for selected company`);
-                        } else {
-                            departmentTypeIds.push(type.id);
                         }
                     }
                 }
 
-                // Parent department logic
-                let parentDepartmentId = '';
+                // Parent department logic - send as name, not ID
+                let parentDepartmentNameFinal = null;
                 if (parentDepartmentName && parentDepartmentName !== 'N/A') {
                     const parentDeptFromExcel = tempDeptMap[parentDepartmentName.toLowerCase()];
                     const parentDeptFromBackend = departments.find(d =>
-                        d.name.toLowerCase() === parentDepartmentName.toLowerCase()
+                        d.name.toLowerCase() === parentDepartmentName.toLowerCase() &&
+                        d.company == commonData.company
                     );
 
                     if (parentDeptFromExcel) {
-                        parentDepartmentId = parentDeptFromExcel.id;
+                        parentDepartmentNameFinal = parentDeptFromExcel.name;
                     } else if (parentDeptFromBackend) {
-                        parentDepartmentId = parentDeptFromBackend.id;
+                        parentDepartmentNameFinal = parentDeptFromBackend.name;
                     } else {
-                        validatedData.errors.push(`Row ${rowNumber}: Parent department "${parentDepartmentName}" not found for selected company or above row`);
+                        validatedData.errors.push(`Row ${rowNumber}: Parent department "${parentDepartmentName}" not found for selected company or above rows`);
                         continue;
                     }
                 }
 
                 const validatedRow = {
-                    company: company.id,
                     name: departmentName,
                     description: description,
-                    department_type: departmentTypeIds,
-                    parent_department: parentDepartmentId,
+                    department_type: departmentTypeNames, // Send as names array
+                    parent_department: parentDepartmentNameFinal, // Send as name, not ID
                     department_id_prefix: idPrefix,
                     _display: {
                         departmentTypeName: departmentTypeName || 'None',
@@ -965,7 +1116,6 @@ const CompanyDepartmentManagementPage = () => {
 
                 // Cache for parent lookup in following rows
                 tempDeptMap[departmentName.toLowerCase()] = {
-                    id: `temp-${i}`, // temporary id (not used in backend, just for lookup)
                     name: departmentName
                 };
 
@@ -1042,19 +1192,19 @@ const CompanyDepartmentManagementPage = () => {
     };
 
     const handleIndividualDepartmentTypeChange = (deptIndex, typeId, isChecked) => {
-    setBulkDepartments(prev => {
-        const updated = [...prev];
-        const currentTypes = updated[deptIndex].department_type || [];
-        
-        updated[deptIndex] = {
-            ...updated[deptIndex],
-            department_type: isChecked
-                ? [...currentTypes, typeId]
-                : currentTypes.filter(id => id !== typeId)
-        };
-        return updated;
-    });
-};
+        setBulkDepartments(prev => {
+            const updated = [...prev];
+            const currentTypes = updated[deptIndex].department_type || [];
+            
+            updated[deptIndex] = {
+                ...updated[deptIndex],
+                department_type: isChecked
+                    ? [...currentTypes, typeId]
+                    : currentTypes.filter(id => id !== typeId)
+            };
+            return updated;
+        });
+    };
 
     const handleDepartmentChange = (index, field, value) => {
         setBulkDepartments(prev => {
@@ -1085,6 +1235,19 @@ const CompanyDepartmentManagementPage = () => {
             setBulkDepartments(prev => prev.filter((_, i) => i !== index));
         }
     };
+    const getDepartmentTypeNames = (typeIds) => {
+    return typeIds.map(typeId => {
+        const foundType = getBulkFilteredDepartmentTypes().find(dt => dt.id === typeId);
+        return foundType ? foundType.department_type : null;
+    }).filter(name => name !== null);
+    };
+
+    // 9. Add helper function to get parent department name
+    const getParentDepartmentName = (parentId) => {
+        if (!parentId) return null;
+        const foundParent = getBulkParentDepartmentOptions().find(pd => pd.id == parentId);
+        return foundParent ? foundParent.name : null;
+    };
 
 
     const validateBulkForm = () => {
@@ -1094,11 +1257,22 @@ const CompanyDepartmentManagementPage = () => {
         if (!commonData.company) {
             errors.company = 'Company is required';
         }
+        if (!commonData.location) {
+            errors.location = 'Location is required';
+        }
 
         // Validate departments
         bulkDepartments.forEach((dept, index) => {
             if (!dept.name.trim()) {
                 errors[`${index}_name`] = 'Department name is required';
+            }
+            
+            // Check for duplicate names in the same batch
+            const duplicateIndex = bulkDepartments.findIndex((d, i) => 
+                i !== index && d.name.trim().toLowerCase() === dept.name.trim().toLowerCase()
+            );
+            if (duplicateIndex !== -1) {
+                errors[`${index}_name`] = `Duplicate department name with row ${duplicateIndex + 1}`;
             }
         });
 
@@ -1106,18 +1280,14 @@ const CompanyDepartmentManagementPage = () => {
         return Object.keys(errors).length === 0;
     };
 
-
-
-
-    
-
-
     const exportExcelTemplate = () => {
         const templateData = [
-            ['Department Name', 'Department Type', 'Parent Department', 'Description', 'ID Prefix'],
-            ['Engineering', 'Top Management', '','Handles all engineering operations', 1],
-            ['HR', 'Top Management', '', 'Manages employee records and hiring', 2],
-            ['QA', 'Top Management', 'Engineering', 'Ensures quality standards', 3]
+            ['Department Name', 'Department Type', 'Parent Department', 'Description', 'Department ID Prefix'],
+            ['Engineering', 'Top Management', '', 'Handles all engineering operations', '1'],
+            ['HR', 'HR & Admin', '', 'Manages employee records and hiring', '2'],
+            ['QA', 'Technical', 'Engineering', 'Ensures quality standards', '3'],
+            ['Software Development', 'Technical', 'Engineering', 'Develops software products', '4'],
+            ['Finance', 'Finance and Banking', '', 'Manages company finances', '5']
         ];
 
         const ws = XLSX.utils.aoa_to_sheet(templateData);
@@ -1128,17 +1298,34 @@ const CompanyDepartmentManagementPage = () => {
             { wch: 30 }, // Department Type
             { wch: 25 }, // Parent Department
             { wch: 40 }, // Description
-            { wch: 15 }  // ID Prefix
+            { wch: 15 }  // Department ID Prefix
         ];
 
+        // Add comments/instructions
+        const instructions = [
+            'INSTRUCTIONS:',
+            '1. Department Name: Required field',
+            '2. Department Type: Use existing department types from your company',
+            '3. Parent Department: Use existing department names or leave blank',
+            '4. Description: Optional description of the department',
+            '5. Department ID Prefix: Optional prefix for employee ID generation',
+            '',
+            'NOTES:',
+            '- Multiple department types can be separated by semicolons (;)',
+            '- Parent departments must exist in your company or be created in rows above',
+            '- Use exact names as they appear in your system',
+            '- Leave cells blank for optional fields (don\'t use N/A)'
+        ];
+
+        // Add instructions as a separate sheet
+        const instructionWs = XLSX.utils.aoa_to_sheet(instructions.map(line => [line]));
+        
         const wb = XLSX.utils.book_new();
         XLSX.utils.book_append_sheet(wb, ws, 'Department Template');
+        XLSX.utils.book_append_sheet(wb, instructionWs, 'Instructions');
 
-        XLSX.writeFile(wb, 'department_template.xlsx');
-        };
-
-
-
+        XLSX.writeFile(wb, 'department_bulk_upload_template.xlsx');
+    };
 
     const getBulkParentDepartmentOptions = () => {
         return departments.filter(dept => dept.company == commonData.company);
@@ -1167,21 +1354,7 @@ const CompanyDepartmentManagementPage = () => {
             return;
         }
 
-        if (bulkInputMethod === 'csv') {
-            if (csvData.length === 0) {
-                showAlert('No valid CSV data to upload', 'warning');
-                return;
-            }
-            if (parseErrors.length > 0) {
-                const proceed = confirm(`There are ${parseErrors.length} errors in the CSV data. Do you want to proceed with only the valid rows?`);
-                if (!proceed) return;
-            }
-            departmentsToCreate = csvData.map(dept => ({
-                ...dept,
-                company: commonData.company,
-                company_location: commonData.location
-            }));
-        } else if (bulkInputMethod === 'excel') {
+        if (bulkInputMethod === 'excel') {
             if (excelData.length === 0) {
                 showAlert('No valid Excel data to upload', 'warning');
                 return;
@@ -1190,31 +1363,52 @@ const CompanyDepartmentManagementPage = () => {
                 const proceed = confirm(`There are ${parseErrors.length} errors in the Excel data. Do you want to proceed with only the valid rows?`);
                 if (!proceed) return;
             }
-            departmentsToCreate = excelData.map(dept => ({
-                ...dept,
-                company: commonData.company,
-                company_location: commonData.location
-            }));
-        } else {
+            // Excel data is already processed correctly
+            departmentsToCreate = excelData;
+        } else if (bulkInputMethod === 'individual') {
             if (!validateBulkForm()) return;
-           departmentsToCreate = departmentsToCreate.map(dept => ({
-                ...dept,
-                company: commonData.company,
-                company_location: commonData.location,
-                parent_department: dept.parent_department && !isNaN(dept.parent_department) ? dept.parent_department : null,
-                department_id_prefix: dept.department_id_prefix || '0',
-                }));
+            
+            // Process individual forms - convert IDs to names for department_type and parent_department
+            departmentsToCreate = bulkDepartments.map(dept => {
+                // Convert department_type IDs to names
+                const departmentTypeNames = dept.department_type.map(typeId => {
+                    const foundType = getBulkFilteredDepartmentTypes().find(dt => dt.id === typeId);
+                    return foundType ? foundType.department_type : null;
+                }).filter(name => name !== null);
+
+                // Convert parent_department ID to name
+                let parentDepartmentName = null;
+                if (dept.parent_department) {
+                    const foundParent = getBulkParentDepartmentOptions().find(pd => pd.id == dept.parent_department);
+                    parentDepartmentName = foundParent ? foundParent.name : null;
+                }
+
+                return {
+                    name: dept.name.trim(),
+                    description: dept.description.trim() || '',
+                    department_type: departmentTypeNames,
+                    parent_department: parentDepartmentName,
+                    department_id_prefix: dept.department_id_prefix || '0'
+                };
+            });
         }
 
         setBulkSubmitLoading(true);
         try {
             console.log('Departments to create:', departmentsToCreate);
-            await bulkCreateDepartment(departmentsToCreate, commonData.company, commonData.location);
+            const result = await bulkCreateDepartment(departmentsToCreate, commonData.company, commonData.location);
+            
             setShowBulkAddModal(false);
             resetBulkForm();
             await fetchDepartments();
-            showAlert(`Successfully created ${departmentsToCreate.length} departments!`, 'success');
+            
+            if (result.validation_errors && result.validation_errors.length > 0) {
+                showAlert(`Partially successful: ${result.total_created || 0} departments created. ${result.validation_errors.length} had errors.`, 'warning');
+            } else {
+                showAlert(`Successfully created ${departmentsToCreate.length} departments!`, 'success');
+            }
         } catch (error) {
+            console.error('Bulk creation error:', error);
             showAlert(error.message, 'danger');
         } finally {
             setBulkSubmitLoading(false);
@@ -2235,7 +2429,7 @@ const CompanyDepartmentManagementPage = () => {
                                                     <th>Company</th>
                                                     <th>Location</th>
                                                     <th>Parent Department</th>
-                                                    <th>ID Prefix</th>
+                                                    <th>Department ID Prefix</th>
                                                     <th>Types</th>
                                                     <th style={{ width: '150px' }}>Actions</th>
                                                 </tr>
@@ -2459,7 +2653,7 @@ const CompanyDepartmentManagementPage = () => {
                                             </Col>
                                             <Col md={6}>
                                                 <div className="mb-3">
-                                                    <label className="form-label fw-semibold">ID Prefix</label>
+                                                    <label className="form-label fw-semibold">Department ID Prefix</label>
                                                     <p className="mb-0">
                                                         <Badge bg="secondary" className="fs-12">
                                                             {selectedDepartment.department_id_prefix}
@@ -3863,89 +4057,75 @@ const CompanyDepartmentManagementPage = () => {
                 </Modal>                 
 
                 {/* Bulk Assignment Modal */}
-              <Modal show={showBulkAddModal} onHide={() => setShowBulkAddModal(false)} size="xl" centered>
-                <Modal.Header closeButton>
-                    <Modal.Title>
-                        <IconifyIcon icon="solar:file-upload-broken" className="me-2" />
-                        Bulk Add Departments 
-                    </Modal.Title>
-                </Modal.Header>
-                <Modal.Body style={{ maxHeight: '80vh', overflowY: 'auto' }}>
-                    <Form>
-                        {/* Input Method Selection */}
-                        <Card className="mb-4">
-                            <CardHeader>
-                                <h6 className="mb-0">Choose Input Method</h6>
-                            </CardHeader>
-                            <CardBody>
-                                <Row>
-                                    <Col md={4}>
-                                        <Form.Check
-                                            type="radio"
-                                            name="bulkInputMethod"
-                                            id="method-excel"
-                                            value="excel"
-                                            checked={bulkInputMethod === 'excel'}
-                                            onChange={(e) => setBulkInputMethod(e.target.value)}
-                                            label={
-                                                <div className="d-flex align-items-center gap-2">
-                                                    <IconifyIcon icon="solar:file-excel-broken" className="text-success" />
-                                                    <span>Excel Upload</span>
-                                                </div>
-                                            }
-                                            className="mb-2"
-                                        />
-                                        <small className="text-muted d-block">Upload Excel file with department data</small>
-                                    </Col>
-                                    <Col md={4}>
-                                        <Form.Check
-                                            type="radio"
-                                            name="bulkInputMethod"
-                                            id="method-individual"
-                                            value="individual"
-                                            checked={bulkInputMethod === 'individual'}
-                                            onChange={(e) => setBulkInputMethod(e.target.value)}
-                                            label={
-                                                <div className="d-flex align-items-center gap-2">
-                                                    <IconifyIcon icon="solar:document-add-broken" className="text-primary" />
-                                                    <span>Individual Forms</span>
-                                                </div>
-                                            }
-                                            className="mb-2"
-                                        />
-                                        <small className="text-muted d-block">Add departments one by one using forms</small>
-                                    </Col>
-                                    <Col md={4}>
-                                        <Form.Check
-                                            type="radio"
-                                            name="bulkInputMethod"
-                                            id="method-textarea"
-                                            value="textarea"
-                                            checked={bulkInputMethod === 'textarea'}
-                                            onChange={(e) => setBulkInputMethod(e.target.value)}
-                                            label={
-                                                <div className="d-flex align-items-center gap-2">
-                                                    <IconifyIcon icon="solar:text-field-broken" className="text-info" />
-                                                    <span>Text Input</span>
-                                                </div>
-                                            }
-                                            className="mb-2"
-                                        />
-                                        <small className="text-muted d-block">Enter department names in text format</small>
-                                    </Col>
-                                </Row>
-                            </CardBody>
-                        </Card>
+                <Modal show={showBulkAddModal} onHide={handleBulkModalClose} size="xl" centered>
+                    <Modal.Header closeButton>
+                        <Modal.Title>
+                            <IconifyIcon icon="solar:file-upload-broken" className="me-2" />
+                            Bulk Add Departments 
+                        </Modal.Title>
+                    </Modal.Header>
+                    <Modal.Body style={{ maxHeight: '80vh', overflowY: 'auto' }}>
+                        <Form>
+                            {/* Input Method Selection - Keep existing code */}
+                            <Card className="mb-4">
+                                <CardHeader>
+                                    <h6 className="mb-0">Choose Input Method</h6>
+                                </CardHeader>
+                                <CardBody>
+                                    <Row>
+                                        <Col md={4}>
+                                            <Form.Check
+                                                type="radio"
+                                                name="bulkInputMethod"
+                                                id="method-excel"
+                                                value="excel"
+                                                checked={bulkInputMethod === 'excel'}
+                                                onChange={(e) => {
+                                                    setBulkInputMethod(e.target.value);
+                                                    clearFileInputs(); // Clear when switching methods
+                                                }}
+                                                label={
+                                                    <div className="d-flex align-items-center gap-2">
+                                                        <IconifyIcon icon="solar:file-excel-broken" className="text-success" />
+                                                        <span>Excel Upload</span>
+                                                    </div>
+                                                }
+                                                className="mb-2"
+                                            />
+                                            <small className="text-muted d-block">Upload Excel file with department data</small>
+                                        </Col>
+                                        <Col md={4}>
+                                            <Form.Check
+                                                type="radio"
+                                                name="bulkInputMethod"
+                                                id="method-individual"
+                                                value="individual"
+                                                checked={bulkInputMethod === 'individual'}
+                                                onChange={(e) => {
+                                                    setBulkInputMethod(e.target.value);
+                                                    clearFileInputs(); // Clear when switching methods
+                                                }}
+                                                label={
+                                                    <div className="d-flex align-items-center gap-2">
+                                                        <IconifyIcon icon="solar:document-add-broken" className="text-primary" />
+                                                        <span>Individual Forms</span>
+                                                    </div>
+                                                }
+                                                className="mb-2"
+                                            />
+                                            <small className="text-muted d-block">Add departments one by one using forms</small>
+                                        </Col>
+                                    </Row>
+                                </CardBody>
+                            </Card>
 
-                        {/* Excel Upload Section */}
-                        {bulkInputMethod === 'excel' && (
-                            <>
-                                {/* Common Settings for Excel */}
+                            {/* Common Settings - Updated for both methods */}
+                            {(bulkInputMethod === 'excel' || bulkInputMethod === 'individual') && (
                                 <Card className="mb-4">
                                     <CardHeader>
                                         <div className="d-flex justify-content-between align-items-center">
-                                            <h6 className="mb-0">Common Settings</h6>
-                                            <small className="text-muted">Applied to all departments</small>
+                                            <h6 className="mb-0">Company & Location Settings</h6>
+                                            <small className="text-danger">* Required</small>
                                         </div>
                                     </CardHeader>
                                     <CardBody>
@@ -3979,6 +4159,7 @@ const CompanyDepartmentManagementPage = () => {
                                                         value={commonData.location}
                                                         onChange={handleCommonDataChange}
                                                         disabled={!commonData.company}
+                                                        isInvalid={!!bulkErrors.location}
                                                     >
                                                         <option value="">Select Location</option>
                                                         {getBulkFilteredLocations().map(location => (
@@ -3987,495 +4168,429 @@ const CompanyDepartmentManagementPage = () => {
                                                             </option>
                                                         ))}
                                                     </Form.Select>
+                                                    <Form.Control.Feedback type="invalid">
+                                                        {bulkErrors.location}
+                                                    </Form.Control.Feedback>
                                                     <Form.Text className="text-muted">
-                                                        {!commonData.company ? 'Select a company first' : 'Applied to all departments from Excel'}
+                                                        {!commonData.company ? 'Select a company first' : 'Applied to all departments'}
                                                     </Form.Text>
                                                 </Form.Group>
                                             </Col>
                                         </Row>
                                     </CardBody>
                                 </Card>
+                            )}
 
-                                {/* Excel File Upload */}
-                                <Card className="mb-4">
-                                    <CardHeader>
-                                        <div className="d-flex justify-content-between align-items-center">
-                                            <h6 className="mb-0">Upload Excel File</h6>
-                                            <Button
-                                                variant="outline-info"
-                                                size="sm"
-                                                onClick={exportExcelTemplate}
-                                            >
-                                                <IconifyIcon icon="solar:download-broken" className="me-1" />
-                                                Download Template
-                                            </Button>
-                                        </div>
-                                    </CardHeader>
-                                    <CardBody>
-                                        <Alert variant="info" className="mb-3">
-                                            <h6 className="alert-heading">
-                                                <IconifyIcon icon="solar:info-circle-broken" className="me-2" />
-                                                Excel File Requirements:
-                                            </h6>
-                                            <ul className="mb-0">
-                                                <li><strong>Headers Required:</strong> Company, Department Name, Department Type, Parent Department, Description, ID Prefix</li>
-                                                <li><strong>Company names</strong> must already exist in the system and match exactly</li>
-                                                <li><strong>Department types</strong> must already exist for the respective companies</li>
-                                                <li><strong>Parent departments</strong> must already exist for the respective companies (if specified)</li>
-                                                <li><strong>Use "N/A"</strong> for optional fields (Parent Department, Description, ID Prefix)</li>
-                                                <li><strong>Multiple department types</strong> can be separated by semicolons (;)</li>
-                                            </ul>
-                                        </Alert>
-
-                                        <Form.Group className="mb-3">
-                                            <Form.Label className="fw-semibold">
-                                                <IconifyIcon icon="solar:folder-open-broken" className="me-2" />
-                                                Select Excel File
-                                            </Form.Label>
-                                            <Form.Control
-                                                id="excel-file-input"
-                                                type="file"
-                                                accept=".xlsx,.xls"
-                                                onChange={handleExcelUpload}
-                                                disabled={uploadLoading}
-                                                className="form-control-lg"
-                                            />
-                                            <Form.Text className="text-muted">
-                                                Upload an Excel file (.xlsx or .xls) containing department data. Maximum file size: 10MB
-                                            </Form.Text>
-                                        </Form.Group>
-
-                                        {uploadLoading && (
-                                            <div className="text-center py-4">
-                                                <div className="spinner-border text-primary mb-3" role="status">
-                                                    <span className="visually-hidden">Loading...</span>
-                                                </div>
-                                                <h6 className="text-primary">Processing Excel file...</h6>
-                                                <p className="text-muted">Please wait while we validate your data</p>
-                                            </div>
-                                        )}
-                                    </CardBody>
-                                </Card>
-
-                                {/* Errors Display */}
-                                {parseErrors.length > 0 && (
+                            {/* Excel Upload Section - Enhanced */}
+                            {bulkInputMethod === 'excel' && (
+                                <>
                                     <Card className="mb-4">
-                                        <CardHeader className="bg-danger bg-opacity-10">
-                                            <h6 className="mb-0 text-danger">
-                                                <IconifyIcon icon="solar:danger-circle-broken" className="me-2" />
-                                                Validation Errors ({parseErrors.length})
-                                            </h6>
+                                        <CardHeader>
+                                            <div className="d-flex justify-content-between align-items-center">
+                                                <h6 className="mb-0">Upload Excel File</h6>
+                                                <Button
+                                                    variant="outline-info"
+                                                    size="sm"
+                                                    onClick={exportExcelTemplate}
+                                                >
+                                                    <IconifyIcon icon="solar:download-broken" className="me-1" />
+                                                    Download Template
+                                                </Button>
+                                            </div>
                                         </CardHeader>
                                         <CardBody>
-                                            <div style={{ maxHeight: '200px', overflowY: 'auto' }}>
-                                                {parseErrors.map((error, index) => (
-                                                    <div key={index} className="d-flex align-items-start gap-2 mb-2">
-                                                        <IconifyIcon icon="solar:close-circle-broken" className="text-danger mt-1" />
-                                                        <span className="text-danger small">{error}</span>
-                                                    </div>
-                                                ))}
-                                            </div>
-                                            <Alert variant="warning" className="mt-3 mb-0">
-                                                <small>
-                                                    <strong>Note:</strong> Only valid rows will be processed. Please fix the errors above or proceed with valid data only.
-                                                </small>
+                                            <Alert variant="info" className="mb-3">
+                                                <h6 className="alert-heading">
+                                                    <IconifyIcon icon="solar:info-circle-broken" className="me-2" />
+                                                    Excel File Requirements:
+                                                </h6>
+                                                <ul className="mb-0">
+                                                    <li><strong>Required:</strong> Department Name</li>
+                                                    <li><strong>Optional:</strong> Department Type, Parent Department, Description, Department ID Prefix</li>
+                                                    <li><strong>Department types</strong> must exist in your selected company</li>
+                                                    <li><strong>Parent departments</strong> must exist or be created in rows above</li>
+                                                    <li><strong>Multiple department types</strong> separated by semicolons (;)</li>
+                                                    <li><strong>Company and Location</strong> will be applied from settings above</li>
+                                                </ul>
                                             </Alert>
-                                        </CardBody>
-                                    </Card>
-                                )}
 
-                                {/* Data Preview */}
-                                {excelPreview.length > 0 && (
-                                    <Card className="mb-4">
-                                        <CardHeader className="bg-success bg-opacity-10">
-                                            <h6 className="mb-0 text-success">
-                                                <IconifyIcon icon="solar:check-circle-broken" className="me-2" />
-                                                Data Preview ({excelData.length} valid departments)
-                                            </h6>
-                                        </CardHeader>
-                                        <CardBody>
-                                            <div className="table-responsive" style={{ maxHeight: '300px', overflowY: 'auto' }}>
-                                                <table className="table table-sm table-hover">
-                                                    <thead className="table-light sticky-top">
-                                                        <tr>
-                                                            <th>#</th>
-                                                            <th>Company</th>
-                                                            <th>Department Name</th>
-                                                            <th>Department Type</th>
-                                                            <th>Parent Department</th>
-                                                            <th>Description</th>
-                                                            <th>ID Prefix</th>
-                                                        </tr>
-                                                    </thead>
-                                                    <tbody>
-                                                        {excelPreview.map((dept, index) => (
-                                                            <tr key={index}>
-                                                                <td>{index + 1}</td>
-                                                                <td>
-                                                                    <span className="text-primary">
-                                                                        {dept._display.companyName}
-                                                                    </span>
-                                                                </td>
-                                                                <td>
-                                                                    <strong>{dept.name}</strong>
-                                                                </td>
-                                                                <td>
-                                                                    <Badge bg="info" className="fs-11">
-                                                                        {dept._display.departmentTypeName}
-                                                                    </Badge>
-                                                                </td>
-                                                                <td>
-                                                                    <span className="text-muted">
-                                                                        {dept._display.parentDepartmentName}
-                                                                    </span>
-                                                                </td>
-                                                                <td>
-                                                                    <small className="text-muted">
-                                                                        {dept.description.length > 30 
-                                                                            ? dept.description.substring(0, 30) + '...' 
-                                                                            : dept.description || 'No description'
-                                                                        }
-                                                                    </small>
-                                                                </td>
-                                                                <td>
-                                                                    <Badge bg="secondary" className="fs-11">
-                                                                        {dept.department_id_prefix}
-                                                                    </Badge>
-                                                                </td>
-                                                            </tr>
-                                                        ))}
-                                                    </tbody>
-                                                </table>
-                                            </div>
-                                            {excelData.length > 10 && (
-                                                <div className="text-center mt-2">
-                                                    <small className="text-muted">
-                                                        Showing first 10 of {excelData.length} departments. All valid data will be processed.
-                                                    </small>
+                                            <Form.Group className="mb-3">
+                                                <Form.Label className="fw-semibold">
+                                                    <IconifyIcon icon="solar:folder-open-broken" className="me-2" />
+                                                    Select Excel File
+                                                </Form.Label>
+                                                <Form.Control
+                                                    id="excel-file-input"
+                                                    type="file"
+                                                    accept=".xlsx,.xls"
+                                                    onChange={handleExcelUpload}
+                                                    disabled={uploadLoading || !commonData.company}
+                                                    className="form-control-lg"
+                                                />
+                                                <Form.Text className="text-muted">
+                                                    {!commonData.company 
+                                                        ? 'Please select a company first' 
+                                                        : 'Upload an Excel file (.xlsx or .xls) containing department data. Maximum file size: 10MB'
+                                                    }
+                                                </Form.Text>
+                                            </Form.Group>
+
+                                            {uploadLoading && (
+                                                <div className="text-center py-4">
+                                                    <div className="spinner-border text-primary mb-3" role="status">
+                                                        <span className="visually-hidden">Loading...</span>
+                                                    </div>
+                                                    <h6 className="text-primary">Processing Excel file...</h6>
+                                                    <p className="text-muted">Please wait while we validate your data</p>
                                                 </div>
                                             )}
                                         </CardBody>
                                     </Card>
-                                )}
 
-                                {/* Excel Summary */}
-                                {excelData.length > 0 && (
-                                    <div className="mt-4 p-3 bg-light rounded">
-                                        <h6>Excel Data Summary</h6>
-                                        <Row>
-                                            <Col md={3}>
-                                                <small className="text-muted">
-                                                    <strong>Company:</strong> {commonData.company ? companies.find(c => c.id == commonData.company)?.name : 'Not selected'}
-                                                </small>
-                                            </Col>
-                                            <Col md={3}>
-                                                <small className="text-muted">
-                                                    <strong>Location:</strong> {commonData.location ? getBulkFilteredLocations().find(l => l.id == commonData.location)?.name : 'Not set'}
-                                                </small>
-                                            </Col>
-                                            <Col md={3}>
-                                                <small className="text-muted">
-                                                    <strong>Valid Departments:</strong> {excelData.length}
-                                                </small>
-                                            </Col>
-                                            <Col md={3}>
-                                                <small className="text-muted">
-                                                    <strong>Errors:</strong> <span className={parseErrors.length > 0 ? 'text-danger' : 'text-success'}>
-                                                        {parseErrors.length}
+                                    {/* Use the new error display component */}
+                                    <ErrorDisplay errors={parseErrors} title="Validation Errors" />
+                                    
+                                    {/* Use the new success preview component */}
+                                    <SuccessPreview data={excelData} title="Data Preview" />
+
+                                    {/* Enhanced Data Preview Table */}
+                                    {excelPreview.length > 0 && (
+                                        <Card className="mb-4">
+                                            <CardHeader className="bg-success bg-opacity-10">
+                                                <h6 className="mb-0 text-success">
+                                                    <IconifyIcon icon="solar:check-circle-broken" className="me-2" />
+                                                    Preview First 10 Rows
+                                                </h6>
+                                            </CardHeader>
+                                            <CardBody>
+                                                <div className="table-responsive" style={{ maxHeight: '300px', overflowY: 'auto' }}>
+                                                    <table className="table table-sm table-hover">
+                                                        <thead className="table-light sticky-top">
+                                                            <tr>
+                                                                <th>#</th>
+                                                                <th>Department Name</th>
+                                                                <th>Department Type</th>
+                                                                <th>Parent Department</th>
+                                                                <th>Description</th>
+                                                                <th>Department ID Prefix</th>
+                                                            </tr>
+                                                        </thead>
+                                                        <tbody>
+                                                            {excelPreview.map((dept, index) => (
+                                                                <tr key={index}>
+                                                                    <td>{index + 1}</td>
+                                                                    <td>
+                                                                        <strong>{dept.name}</strong>
+                                                                    </td>
+                                                                    <td>
+                                                                        {dept.department_type.length > 0 ? (
+                                                                            dept.department_type.map((type, i) => (
+                                                                                <Badge key={i} bg="info" className="fs-11 me-1">
+                                                                                    {type}
+                                                                                </Badge>
+                                                                            ))
+                                                                        ) : (
+                                                                            <span className="text-muted">None</span>
+                                                                        )}
+                                                                    </td>
+                                                                    <td>
+                                                                        <span className="text-muted">
+                                                                            {dept.parent_department || 'None'}
+                                                                        </span>
+                                                                    </td>
+                                                                    <td>
+                                                                        <small className="text-muted">
+                                                                            {dept.description.length > 30 
+                                                                                ? dept.description.substring(0, 30) + '...' 
+                                                                                : dept.description || 'No description'
+                                                                            }
+                                                                        </small>
+                                                                    </td>
+                                                                    <td>
+                                                                        <Badge bg="secondary" className="fs-11">
+                                                                            {dept.department_id_prefix}
+                                                                        </Badge>
+                                                                    </td>
+                                                                </tr>
+                                                            ))}
+                                                        </tbody>
+                                                    </table>
+                                                </div>
+                                                {excelData.length > 10 && (
+                                                    <div className="text-center mt-2">
+                                                        <small className="text-muted">
+                                                            Showing first 10 of {excelData.length} departments. All valid data will be processed.
+                                                        </small>
+                                                    </div>
+                                                )}
+                                            </CardBody>
+                                        </Card>
+                                    )}
+                                </>
+                            )}
+
+                            {/* Individual Forms Section - Keep your existing code but add this validation */}
+                            {bulkInputMethod === 'individual' && (
+                                <Card>
+                                    
+                                    <CardBody>
+                                        {!commonData.company ? (
+                                            <Alert variant="warning">
+                                                <IconifyIcon icon="solar:info-circle-broken" className="me-2" />
+                                                Please select a company and location first to enable department forms.
+                                            </Alert>
+                                        ) : (
+                                            <>
+                                                <div className="mb-3">
+                                                    <span className="text-muted">
+                                                        Adding {bulkDepartments.length} department{bulkDepartments.length !== 1 ? 's' : ''} 
+                                                        to <strong>{companies.find(c => c.id == commonData.company)?.name}</strong>
+                                                        {commonData.location && (
+                                                            <> at <strong>{getBulkFilteredLocations().find(l => l.id == commonData.location)?.name}</strong></>
+                                                        )}
                                                     </span>
+                                                </div>
+
+                                                {/* Individual Department Forms */}
+                                                <div className="department-forms-container">
+                                                    {bulkDepartments.map((dept, index) => (
+                                                        <Card key={index} className="mb-3 border-start border-3 border-primary">
+                                                            <CardHeader className="bg-light">
+                                                                <div className="d-flex justify-content-between align-items-center">
+                                                                    <h6 className="mb-0">
+                                                                        <IconifyIcon icon="solar:buildings-3-broken" className="me-2 text-primary" />
+                                                                        Department #{index + 1}
+                                                                    </h6>
+                                                                    {bulkDepartments.length > 1 && (
+                                                                        <Button
+                                                                            variant="outline-danger"
+                                                                            size="sm"
+                                                                            onClick={() => removeDepartmentRow(index)}
+                                                                            title="Remove this department"
+                                                                        >
+                                                                            <IconifyIcon icon="solar:trash-bin-minimalistic-2-broken" />
+                                                                        </Button>
+                                                                    )}
+                                                                </div>
+                                                            </CardHeader>
+                                                            <CardBody>
+                                                                <Row>
+                                                                    <Col md={6}>
+                                                                        <Form.Group className="mb-3">
+                                                                            <Form.Label>
+                                                                                Department Name <span className="text-danger">*</span>
+                                                                            </Form.Label>
+                                                                            <Form.Control
+                                                                                type="text"
+                                                                                value={dept.name}
+                                                                                onChange={(e) => handleDepartmentChange(index, 'name', e.target.value)}
+                                                                                placeholder="Enter department name"
+                                                                                isInvalid={!!bulkErrors[`${index}_name`]}
+                                                                            />
+                                                                            <Form.Control.Feedback type="invalid">
+                                                                                {bulkErrors[`${index}_name`]}
+                                                                            </Form.Control.Feedback>
+                                                                        </Form.Group>
+                                                                    </Col>
+                                                                    <Col md={6}>
+                                                                        <Form.Group className="mb-3">
+                                                                            <Form.Label>Department ID Prefix</Form.Label>
+                                                                            <Form.Control
+                                                                                type="text"
+                                                                                value={dept.department_id_prefix}
+                                                                                onChange={(e) => handleDepartmentChange(index, 'department_id_prefix', e.target.value)}
+                                                                                placeholder="Enter ID prefix (optional)"
+                                                                            />
+                                                                            <Form.Text className="text-muted">
+                                                                                Used for generating employee IDs
+                                                                            </Form.Text>
+                                                                        </Form.Group>
+                                                                    </Col>
+                                                                </Row>
+
+                                                                <Row>
+                                                                    <Col md={6}>
+                                                                        <Form.Group className="mb-3">
+                                                                            <Form.Label>Parent Department</Form.Label>
+                                                                            <Form.Select
+                                                                                value={dept.parent_department}
+                                                                                onChange={(e) => handleDepartmentChange(index, 'parent_department', e.target.value)}
+                                                                            >
+                                                                                <option value="">Select Parent Department (Optional)</option>
+                                                                                {getBulkParentDepartmentOptions().map(parentDept => (
+                                                                                    <option key={parentDept.id} value={parentDept.id}>
+                                                                                        {parentDept.name}
+                                                                                    </option>
+                                                                                ))}
+                                                                                {/* Also include departments from current batch (created above this row) */}
+                                                                                {bulkDepartments.slice(0, index).map((prevDept, prevIndex) => (
+                                                                                    prevDept.name.trim() && (
+                                                                                        <option key={`batch-${prevIndex}`} value={prevDept.name}>
+                                                                                            {prevDept.name} (from this batch)
+                                                                                        </option>
+                                                                                    )
+                                                                                ))}
+                                                                            </Form.Select>
+                                                                            <Form.Text className="text-muted">
+                                                                                Choose from existing departments or departments created above
+                                                                            </Form.Text>
+                                                                        </Form.Group>
+                                                                    </Col>
+                                                                    <Col md={6}>
+                                                                        <Form.Group className="mb-3">
+                                                                            <Form.Label>Department Types</Form.Label>
+                                                                            {getBulkFilteredDepartmentTypes().length > 0 ? (
+                                                                                <div className="border rounded p-2" style={{ maxHeight: '120px', overflowY: 'auto' }}>
+                                                                                    {getBulkFilteredDepartmentTypes().map(type => (
+                                                                                        <Form.Check
+                                                                                            key={`${index}-${type.id}`}
+                                                                                            type="checkbox"
+                                                                                            id={`dept-type-${index}-${type.id}`}
+                                                                                            checked={dept.department_type.includes(type.id)}
+                                                                                            onChange={(e) => handleIndividualDepartmentTypeChange(index, type.id, e.target.checked)}
+                                                                                            label={type.department_type}
+                                                                                            className="mb-1"
+                                                                                        />
+                                                                                    ))}
+                                                                                </div>
+                                                                            ) : (
+                                                                                <div className="alert alert-info mb-0">
+                                                                                    <small>No department types available for this company</small>
+                                                                                </div>
+                                                                            )}
+                                                                            <Form.Text className="text-muted">
+                                                                                Select applicable department types
+                                                                            </Form.Text>
+                                                                        </Form.Group>
+                                                                    </Col>
+                                                                </Row>
+
+                                                                <Form.Group className="mb-0">
+                                                                    <Form.Label>Description</Form.Label>
+                                                                    <Form.Control
+                                                                        as="textarea"
+                                                                        rows={2}
+                                                                        value={dept.description}
+                                                                        onChange={(e) => handleDepartmentChange(index, 'description', e.target.value)}
+                                                                        placeholder="Enter department description (optional)"
+                                                                    />
+                                                                </Form.Group>
+                                                            </CardBody>
+                                                        </Card>
+                                                    ))}
+                                                </div>
+
+                                                {/* Quick Actions */}
+                                                <div className="d-flex justify-content-between align-items-center mt-3 p-3 bg-light rounded">
+                                                    <div>
+                                                        <small className="text-muted">
+                                                            <strong>{bulkDepartments.filter(d => d.name.trim()).length}</strong> of <strong>{bulkDepartments.length}</strong> departments have names
+                                                        </small>
+                                                    </div>
+                                                    <div className="d-flex gap-2">
+                                                        <Button
+                                                            variant="outline-primary"
+                                                            size="sm"
+                                                            onClick={addDepartmentRow}
+                                                        >
+                                                            <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
+                                                            Add Another
+                                                        </Button>
+                                                        {bulkDepartments.length > 1 && (
+                                                            <Button
+                                                                variant="outline-secondary"
+                                                                size="sm"
+                                                                onClick={() => {
+                                                                    setBulkDepartments([{
+                                                                        name: '', 
+                                                                        description: '', 
+                                                                        department_id_prefix: '0',
+                                                                        parent_department: '',
+                                                                        department_type: []
+                                                                    }]);
+                                                                    setBulkErrors({});
+                                                                }}
+                                                            >
+                                                                <IconifyIcon icon="solar:refresh-broken" className="me-1" />
+                                                                Reset All
+                                                            </Button>
+                                                        )}
+                                                    </div>
+                                                </div>
+                                            </>
+                                        )}
+                                    </CardBody>
+                                </Card>
+                            )}
+
+                            {/* Enhanced Summary Section */}
+                            {(excelData.length > 0 || (bulkInputMethod === 'individual' && commonData.company)) && (
+                                <div className="mt-4 p-3 bg-light rounded">
+                                    <h6>Submission Summary</h6>
+                                    <Row>
+                                        <Col md={3}>
+                                            <small className="text-muted">
+                                                <strong>Method:</strong> {getSubmissionSummary().method}
+                                            </small>
+                                        </Col>
+                                        <Col md={3}>
+                                            <small className="text-muted">
+                                                <strong>Company:</strong> {companies.find(c => c.id == commonData.company)?.name || 'Not selected'}
+                                            </small>
+                                        </Col>
+                                        <Col md={3}>
+                                            <small className="text-muted">
+                                                <strong>Location:</strong> {getBulkFilteredLocations().find(l => l.id == commonData.location)?.name || 'Not selected'}
+                                            </small>
+                                        </Col>
+                                        <Col md={3}>
+                                            <small className="text-muted">
+                                                <strong>Departments:</strong> 
+                                                <span className={getSubmissionSummary().count > 0 ? 'text-success' : 'text-muted'}>
+                                                    {getSubmissionSummary().count}
+                                                </span>
+                                            </small>
+                                        </Col>
+                                    </Row>
+                                    {getSubmissionSummary().hasErrors && (
+                                        <Row className="mt-2">
+                                            <Col>
+                                                <small className="text-warning">
+                                                    <IconifyIcon icon="solar:danger-triangle-broken" className="me-1" />
+                                                    Please fix validation errors before proceeding
                                                 </small>
                                             </Col>
                                         </Row>
-                                    </div>
-                                )}
-                            </>
-                        )}
-
-                        {/* Common Settings for Individual and Textarea methods */}
-                        {(bulkInputMethod === 'individual' || bulkInputMethod === 'textarea') && (
-                            <Card className="mb-4">
-                                <CardHeader>
-                                    <div className="d-flex justify-content-between align-items-center">
-                                        <h6 className="mb-0">Common Settings</h6>
-                                        <small className="text-muted">Applied to all departments</small>
-                                    </div>
-                                </CardHeader>
-                                <CardBody>
-                                    <Row>
-                                        <Col md={6}>
-                                            <Form.Group className="mb-3">
-                                                <Form.Label>Company <span className="text-danger">*</span></Form.Label>
-                                                <Form.Select
-                                                    name="company"
-                                                    value={commonData.company}
-                                                    onChange={handleCommonDataChange}
-                                                    isInvalid={!!bulkErrors.company}
-                                                >
-                                                    <option value="">Select Company</option>
-                                                    {companies.map(company => (
-                                                        <option key={company.id} value={company.id}>
-                                                            {company.name}
-                                                        </option>
-                                                    ))}
-                                                </Form.Select>
-                                                <Form.Control.Feedback type="invalid">
-                                                    {bulkErrors.company}
-                                                </Form.Control.Feedback>
-                                            </Form.Group>
-                                        </Col>
-                                        <Col md={6}>
-                                            <Form.Group className="mb-3">
-                                                <Form.Label>Location</Form.Label>
-                                                <Form.Select
-                                                    name="location"
-                                                    value={commonData.location}
-                                                    onChange={handleCommonDataChange}
-                                                    disabled={!commonData.company}
-                                                >
-                                                    <option value="">Select Location (Optional)</option>
-                                                    {getBulkFilteredLocations().map(location => (
-                                                        <option key={location.id} value={location.id}>
-                                                            {location.name}
-                                                        </option>
-                                                    ))}
-                                                </Form.Select>
-                                                <Form.Text className="text-muted">
-                                                    {!commonData.company ? 'Select a company first' : 'Applied to all departments'}
-                                                </Form.Text>
-                                            </Form.Group>
-                                        </Col>
-                                    </Row>
-                                </CardBody>
-                            </Card>
-                        )}
-
-                        {/* Textarea Input Section */}
-                        {bulkInputMethod === 'textarea' && (
-                            <Card className="mb-4">
-                                <CardHeader>
-                                    <div className="d-flex justify-content-between align-items-center">
-                                        <h6 className="mb-0">Text Input</h6>
-                                        <Button
-                                            variant="outline-primary"
-                                            size="sm"
-                                            onClick={toggleInputMode}
-                                        >
-                                            <IconifyIcon icon="solar:refresh-broken" className="me-1" />
-                                            Switch to Forms
-                                        </Button>
-                                    </div>
-                                </CardHeader>
-                            </Card>
-                        )}
-                        
-                        {/* Individual Forms Section */}
-                        {bulkInputMethod === 'individual' && (
-                            <Card>
-                                <CardHeader>
-                                    <div className="d-flex justify-content-between align-items-center">
-                                        <h6 className="mb-0">Department Forms</h6>
-                                        <div className="d-flex gap-2">
-                                            <Button
-                                                variant="outline-success"
-                                                size="sm"
-                                                onClick={addDepartmentRow}
-                                            >
-                                                <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
-                                                Add Row
-                                            </Button>
-                                        </div>
-                                    </div>
-                                </CardHeader>
-                                <CardBody>
-                                    <div className="mb-3">
-                                        <span className="text-muted">
-                                            Adding {bulkDepartments.length} department{bulkDepartments.length !== 1 ? 's' : ''}
-                                        </span>
-                                    </div>
-
-                                    {Array.isArray(bulkDepartments) && bulkDepartments.map((dept, index) => (
-                                        <div key={index} className="border rounded p-3 mb-3 position-relative">
-                                            <div className="d-flex justify-content-between align-items-center mb-3">
-                                                <Badge bg="primary" className="fs-12">
-                                                    Department {index + 1}
-                                                </Badge>
-                                                {bulkDepartments.length > 1 && (
-                                                    <Button
-                                                        variant="outline-danger"
-                                                        size="sm"
-                                                        onClick={() => removeDepartmentRow(index)}
-                                                    >
-                                                        <IconifyIcon icon="solar:close-circle-broken" />
-                                                    </Button>
-                                                )}
-                                            </div>
-
-                                            {/* Basic Department Info */}
-                                            <Row>
-                                                <Col md={4}>
-                                                    <Form.Group className="mb-3">
-                                                        <Form.Label>
-                                                            Department Name <span className="text-danger">*</span>
-                                                        </Form.Label>
-                                                        <Form.Control
-                                                            type="text"
-                                                            value={dept.name}
-                                                            onChange={(e) => handleDepartmentChange(index, 'name', e.target.value)}
-                                                            placeholder="Enter department name"
-                                                            isInvalid={!!bulkErrors[`${index}_name`]}
-                                                        />
-                                                        <Form.Control.Feedback type="invalid">
-                                                            {bulkErrors[`${index}_name`]}
-                                                        </Form.Control.Feedback>
-                                                    </Form.Group>
-                                                </Col>
-                                                <Col md={5}>
-                                                    <Form.Group className="mb-3">
-                                                        <Form.Label>Description</Form.Label>
-                                                        <Form.Control
-                                                            type="text"
-                                                            value={dept.description}
-                                                            onChange={(e) => handleDepartmentChange(index, 'description', e.target.value)}
-                                                            placeholder="Enter description (optional)"
-                                                        />
-                                                    </Form.Group>
-                                                </Col>
-                                                <Col md={3}>
-                                                    <Form.Group className="mb-3">
-                                                        <Form.Label>ID Prefix</Form.Label>
-                                                        <Form.Control
-                                                            type="text"
-                                                            value={dept.department_id_prefix}
-                                                            onChange={(e) => handleDepartmentChange(index, 'department_id_prefix', e.target.value)}
-                                                            placeholder="ID prefix"
-                                                        />
-                                                    </Form.Group>
-                                                </Col>
-                                            </Row>
-
-                                            {/* Parent Department and Department Types */}
-                                            <Row>
-                                                <Col md={6}>
-                                                    <Form.Group className="mb-3">
-                                                        <Form.Label>Parent Department</Form.Label>
-                                                        <Form.Select
-                                                            value={dept.parent_department}
-                                                            onChange={(e) => handleDepartmentChange(index, 'parent_department', e.target.value)}
-                                                            disabled={!commonData.company}
-                                                        >
-                                                            <option value="">Select Parent Department (Optional)</option>
-                                                            {getBulkParentDepartmentOptions().map(parentDept => (
-                                                                <option key={parentDept.id} value={parentDept.id}>
-                                                                    {parentDept.name}
-                                                                </option>
-                                                            ))}
-                                                        </Form.Select>
-                                                        <Form.Text className="text-muted">
-                                                            {!commonData.company ? 'Select a company first' : 'Creates hierarchy for this department'}
-                                                        </Form.Text>
-                                                    </Form.Group>
-                                                </Col>
-                                                <Col md={6}>
-                                                    <Form.Group className="mb-3">
-                                                        <Form.Label>Department Types</Form.Label>
-                                                        {getBulkFilteredDepartmentTypes().length > 0 ? (
-                                                            <div className="border rounded p-2" style={{ maxHeight: '120px', overflowY: 'auto' }}>
-                                                                {getBulkFilteredDepartmentTypes().map(type => (
-                                                                    <div key={type.id} className="mb-1">
-                                                                        <Form.Check
-                                                                            type="checkbox"
-                                                                            id={`bulk-dept-type-${index}-${type.id}`}
-                                                                            checked={(dept.department_type || []).includes(type.id)}
-                                                                            onChange={(e) => handleIndividualDepartmentTypeChange(index, type.id, e.target.checked)}
-                                                                            label={type.department_type}
-                                                                            className="text-sm"
-                                                                        />
-                                                                    </div>
-                                                                ))}
-                                                            </div>
-                                                        ) : (
-                                                            <div className="text-muted border rounded p-2">
-                                                                {!commonData.company
-                                                                    ? 'Select a company first'
-                                                                    : 'No department types available'
-                                                                }
-                                                            </div>
-                                                        )}
-                                                        <Form.Text className="text-muted">
-                                                            Select types for this department
-                                                        </Form.Text>
-                                                    </Form.Group>
-                                                </Col>
-                                            </Row>
-                                        </div>
-                                    ))}
-                                </CardBody>
-                            </Card>
-                        )}
-
-                        {/* Summary for Individual and Textarea */}
-                        {(bulkInputMethod === 'individual' || bulkInputMethod === 'textarea') && (
-                            <div className="mt-4 p-3 bg-light rounded">
-                                <h6>Summary</h6>
-                                <Row>
-                                    <Col md={3}>
-                                        <small className="text-muted">
-                                            <strong>Company:</strong> {commonData.company ? companies.find(c => c.id == commonData.company)?.name : 'Not selected'}
-                                        </small>
-                                    </Col>
-                                    <Col md={3}>
-                                        <small className="text-muted">
-                                            <strong>Location:</strong> {commonData.location ? getBulkFilteredLocations().find(l => l.id == commonData.location)?.name : 'Not set'}
-                                        </small>
-                                    </Col>
-                                    <Col md={3}>
-                                        <small className="text-muted">
-                                            <strong>Departments:</strong> {bulkDepartments.length}
-                                        </small>
-                                    </Col>
-                                    <Col md={3}>
-                                        <small className="text-muted">
-                                            <strong>With Parent:</strong> {bulkDepartments.filter(d => d.parent_department).length}
-                                        </small>
-                                    </Col>
-                                </Row>
-                            </div>
-                        )}
-                    </Form>
-                </Modal.Body>
-                <Modal.Footer>
-                    <Button variant="secondary" onClick={() => setShowBulkAddModal(false)}>
-                        Cancel
-                    </Button>
-                    <Button
-                        variant="primary"
-                        onClick={handleBulkSubmit}
-                        disabled={
-                            bulkSubmitLoading || 
-                            (bulkInputMethod === 'excel' 
-                                ? (excelData.length === 0 || !commonData.company)
-                                : (!commonData.company || bulkDepartments.length === 0)
-                            )
-                        }
-                    >
-                        {bulkSubmitLoading ? (
-                            <>
-                                <div className="spinner-border spinner-border-sm me-2" role="status">
-                                    <span className="visually-hidden">Loading...</span>
+                                    )}
                                 </div>
-                                Creating departments...
-                            </>
-                        ) : (
-                            <>
-                                <IconifyIcon icon="solar:check-circle-broken" className="me-1" />
-                                Create {bulkInputMethod === 'excel' ? excelData.length : bulkDepartments.length} Department{(bulkInputMethod === 'excel' ? excelData.length : bulkDepartments.length) !== 1 ? 's' : ''}
-                            </>
-                        )}
-                    </Button>
-                </Modal.Footer>
-            </Modal>
-
-               
+                            )}
+                        </Form>
+                    </Modal.Body>
+                    <Modal.Footer>
+                        <Button variant="secondary" onClick={handleBulkModalClose}>
+                            Cancel
+                        </Button>
+                        <Button
+                            variant="primary"
+                            onClick={handleBulkSubmit}
+                            disabled={isSubmitDisabled()}
+                        >
+                            {bulkSubmitLoading ? (
+                                <>
+                                    <div className="spinner-border spinner-border-sm me-2" role="status">
+                                        <span className="visually-hidden">Loading...</span>
+                                    </div>
+                                    Creating departments...
+                                </>
+                            ) : (
+                                <>
+                                    <IconifyIcon icon="solar:check-circle-broken" className="me-1" />
+                                    Create {getSubmissionSummary().count} Department{getSubmissionSummary().count !== 1 ? 's' : ''}
+                                </>
+                            )}
+                        </Button>
+                    </Modal.Footer>
+                </Modal>
 
                 {/* Custom Styles */}
                 <style jsx>{`
