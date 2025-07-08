@@ -486,6 +486,8 @@ const AddEmployee = ({
     }
   }, [watchedFields, setFormData, setCompletedTabs]);
 
+ 
+
   // ✅ PERMISSIONS: File handling functions with permission checks
   const handlePhotoChange = (e) => {
     if (uiPermissions.isReadOnly) {

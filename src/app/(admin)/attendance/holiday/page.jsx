@@ -289,6 +289,15 @@ const HolidayManagementPage = () => {
         return Object.keys(errors).length === 0;
     };
 
+    const getLocationsByCompany = (companyId) => {
+        if (!companyId) return locations;
+        return locations.filter(location => 
+            location.company_id == companyId || 
+            location.company == companyId ||
+            location.companyId == companyId
+        );
+    };
+
     // Modal Handlers
     const handleAddClick = () => {
         if (!uiPermissions.canCreate) {
@@ -504,6 +513,18 @@ const HolidayManagementPage = () => {
         setCurrentPage(1);
     }, [searchTerm, companyFilter, locationFilter, typeFilter]);
 
+    useEffect(() => {
+        // Reset location filter when company filter changes
+        if (companyFilter) {
+            const availableLocations = getLocationsByCompany(companyFilter);
+            if (locationFilter && !availableLocations.find(loc => loc.id == locationFilter)) {
+                setLocationFilter('');
+            }
+        } else {
+            setLocationFilter('');
+        }
+    }, [companyFilter, locations]);
+
     // Clear all filters
     const clearFilters = () => {
         setSearchTerm('');
@@ -645,9 +666,10 @@ const HolidayManagementPage = () => {
                                         <Form.Select
                                             value={locationFilter}
                                             onChange={(e) => setLocationFilter(e.target.value)}
+                                            disabled={!companyFilter}
                                         >
-                                            <option value="">All Locations</option>
-                                            {locations.map(location => (
+                                            <option value="">{!companyFilter ? "Select Company First" : "All Locations"}</option>
+                                            {getLocationsByCompany(companyFilter).map(location => (
                                                 <option key={location.id} value={location.id}>
                                                     {location.name}
                                                 </option>
@@ -1143,16 +1165,17 @@ const HolidayManagementPage = () => {
                                         </Form.Control.Feedback>
                                     </Form.Group>
                                 </Col>
-                                <Col md={6}>
+                               <Col md={6}>
                                     <Form.Group className="mb-3">
                                         <Form.Label>Location</Form.Label>
                                         <Form.Select
                                             name="location"
                                             value={formData.location}
                                             onChange={handleInputChange}
+                                            disabled={!formData.company}
                                         >
-                                            <option value="">All Locations</option>
-                                            {locations.map(location => (
+                                            <option value="">{!formData.company ? "Select Company First" : "All Locations"}</option>
+                                            {getLocationsByCompany(formData.company).map(location => (
                                                 <option key={location.id} value={location.id}>
                                                     {location.name}
                                                 </option>

@@ -136,7 +136,7 @@ const ItemAssignmentManagementPage = () => {
             return 'Invalid Date';
         }
     };
-
+    
     const getEmployeeDisplayName = (employee) => {
         // Handle case where employee is just an ID string
         if (typeof employee === 'string') {
