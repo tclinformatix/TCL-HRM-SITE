@@ -540,9 +540,9 @@ const SalaryStructureManagementPage = () => {
 
     const getSalaryDisplay = (structure) => {
         if (structure.base_salary) {
-            return `₹${formatCurrency(structure.base_salary)} (Base)`;
+            return `৳${formatCurrency(structure.base_salary)} (Base)`;
         } else if (structure.hourly_rate) {
-            return `₹${formatCurrency(structure.hourly_rate)}/hr`;
+            return `৳${formatCurrency(structure.hourly_rate)}/hr`;
         }
         return 'Not set';
     };
@@ -971,13 +971,13 @@ const SalaryStructureManagementPage = () => {
                                     <div className="mb-3">
                                         <label className="form-label fw-semibold">Base Salary</label>
                                         <p className="text-muted mb-0">
-                                            {selectedStructure.base_salary ? `₹${formatCurrency(selectedStructure.base_salary)}` : 'Not set'}
+                                            {selectedStructure.base_salary ? `৳${formatCurrency(selectedStructure.base_salary)}` : 'Not set'}
                                         </p>
                                     </div>
                                     <div className="mb-3">
                                         <label className="form-label fw-semibold">Hourly Rate</label>
                                         <p className="text-muted mb-0">
-                                            {selectedStructure.hourly_rate ? `₹${formatCurrency(selectedStructure.hourly_rate)}/hr` : 'Not set'}
+                                            {selectedStructure.hourly_rate ? `৳${formatCurrency(selectedStructure.hourly_rate)}/hr` : 'Not set'}
                                         </p>
                                     </div>
                                     <div className="mb-3">
@@ -1652,7 +1652,7 @@ const SalaryStructureManagementPage = () => {
                                                 <div className="avatar-md bg-primary bg-opacity-20 rounded-circle mx-auto mb-2 d-flex align-items-center justify-content-center">
                                                     <IconifyIcon icon="solar:dollar-minimalistic-broken" className="text-primary fs-20" />
                                                 </div>
-                                                <h5 className="mb-1 text-primary">₹{formatCurrency(salaryBreakdown.breakdown.base_salary)}</h5>
+                                                <h5 className="mb-1 text-primary">৳{formatCurrency(salaryBreakdown.breakdown.base_salary)}</h5>
                                                 <p className="text-muted mb-0 fs-12">Base Salary</p>
                                             </Card.Body>
                                         </Card>
@@ -1663,7 +1663,7 @@ const SalaryStructureManagementPage = () => {
                                                 <div className="avatar-md bg-success bg-opacity-20 rounded-circle mx-auto mb-2 d-flex align-items-center justify-content-center">
                                                     <IconifyIcon icon="solar:add-circle-broken" className="text-success fs-20" />
                                                 </div>
-                                                <h5 className="mb-1 text-success">₹{formatCurrency(salaryBreakdown.breakdown.total_allowances)}</h5>
+                                                <h5 className="mb-1 text-success">৳{formatCurrency(salaryBreakdown.breakdown.total_allowances)}</h5>
                                                 <p className="text-muted mb-0 fs-12">Total Allowances</p>
                                             </Card.Body>
                                         </Card>
@@ -1674,7 +1674,7 @@ const SalaryStructureManagementPage = () => {
                                                 <div className="avatar-md bg-warning bg-opacity-20 rounded-circle mx-auto mb-2 d-flex align-items-center justify-content-center">
                                                     <IconifyIcon icon="solar:minus-circle-broken" className="text-warning fs-20" />
                                                 </div>
-                                                <h5 className="mb-1 text-warning">₹{formatCurrency(salaryBreakdown.breakdown.total_deductions)}</h5>
+                                                <h5 className="mb-1 text-warning">৳{formatCurrency(salaryBreakdown.breakdown.total_deductions)}</h5>
                                                 <p className="text-muted mb-0 fs-12">Total Deductions</p>
                                             </Card.Body>
                                         </Card>
@@ -1685,7 +1685,7 @@ const SalaryStructureManagementPage = () => {
                                                 <div className="avatar-md bg-info bg-opacity-20 rounded-circle mx-auto mb-2 d-flex align-items-center justify-content-center">
                                                     <IconifyIcon icon="solar:hand-money-broken" className="text-info fs-20" />
                                                 </div>
-                                                <h5 className="mb-1 text-info">₹{formatCurrency(salaryBreakdown.breakdown.net_salary)}</h5>
+                                                <h5 className="mb-1 text-info">৳{formatCurrency(salaryBreakdown.breakdown.net_salary)}</h5>
                                                 <p className="text-muted mb-0 fs-12">Net Salary</p>
                                             </Card.Body>
                                         </Card>
@@ -1725,7 +1725,7 @@ const SalaryStructureManagementPage = () => {
                                                                                 {allowance.type}
                                                                             </Badge>
                                                                         </td>
-                                                                        <td className="text-end">₹{formatCurrency(allowance.amount)}</td>
+                                                                        <td className="text-end">৳{formatCurrency(allowance.amount)}</td>
                                                                         <td className="text-center">
                                                                             {allowance.is_taxable ? (
                                                                                 <IconifyIcon icon="solar:check-circle-broken" className="text-success" />
@@ -1785,7 +1785,7 @@ const SalaryStructureManagementPage = () => {
                                                                                 {deduction.type}
                                                                             </Badge>
                                                                         </td>
-                                                                        <td className="text-end">₹{formatCurrency(deduction.amount)}</td>
+                                                                        <td className="text-end">৳{formatCurrency(deduction.amount)}</td>
                                                                     </tr>
                                                                 ))}
                                                             </tbody>
