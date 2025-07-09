@@ -2,7 +2,7 @@
 
 import PageTitle from '@/components/PageTitle';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import { Button, Card, CardBody, CardFooter, CardHeader, CardTitle, Col, Row, Form, Modal, InputGroup, Alert, Badge, ProgressBar } from 'react-bootstrap';
+import { Button, Card, CardBody, CardFooter, CardHeader, CardTitle, Col, Row, Form, Modal, InputGroup, Alert, Badge, ProgressBar, Spinner } from 'react-bootstrap';
 import { useState, useEffect, useMemo } from 'react';
 import BaseURL from '@/components/BaseURL';
 import { usePagePermissions } from '@/hooks/usePermissions';
@@ -34,12 +34,22 @@ const SalaryStructureManagementPage = () => {
     const [showValidationModal, setShowValidationModal] = useState(false);
     const [showBreakdownModal, setShowBreakdownModal] = useState(false);
     const [showCompareModal, setShowCompareModal] = useState(false);
+    const [showBulkAllowanceModal, setShowBulkAllowanceModal] = useState(false);
+    const [showBulkDeductionModal, setShowBulkDeductionModal] = useState(false);
+    const [showCompanySummaryModal, setShowCompanySummaryModal] = useState(false);
+    const [showCompanySelectModal, setShowCompanySelectModal] = useState(false);
+    const [showPayslipPreviewModal, setShowPayslipPreviewModal] = useState(false);
 
     // Form states
     const [selectedStructure, setSelectedStructure] = useState(null);
     const [selectedStructures, setSelectedStructures] = useState([]);
     const [validationResult, setValidationResult] = useState(null);
     const [salaryBreakdown, setSalaryBreakdown] = useState(null);
+    const [comparisonResult, setComparisonResult] = useState(null);
+    const [companySummary, setCompanySummary] = useState(null);
+    const [payslipPreview, setPayslipPreview] = useState(null);
+    const [selectedCompanyForSummary, setSelectedCompanyForSummary] = useState('');
+
     const [formData, setFormData] = useState({
         company: '',
         structure_name: '',
@@ -51,35 +61,62 @@ const SalaryStructureManagementPage = () => {
         allowances: [],
         deductions: []
     });
+
     const [copyData, setCopyData] = useState({
         new_name: '',
         company_id: '',
         copy_allowances: true,
         copy_deductions: true
     });
+
     const [compareData, setCompareData] = useState({
         structure_ids: [],
         base_salary: ''
     });
+
+    const [bulkAllowanceData, setBulkAllowanceData] = useState({
+        allowance_ids: []
+    });
+
+    const [bulkDeductionData, setBulkDeductionData] = useState({
+        deduction_ids: []
+    });
+
+    const [payslipData, setPayslipData] = useState({
+        base_salary: '',
+        employee_name: 'Sample Employee'
+    });
+
     const [formErrors, setFormErrors] = useState({});
     const [submitLoading, setSubmitLoading] = useState(false);
     const [alert, setAlert] = useState({ show: false, message: '', type: '' });
 
-    // ✅ PERMISSIONS
+    // ✅ PERMISSIONS: Enhanced permission handling with all available actions
     const {
         permissions,
         loading: permissionsLoading,
         hasPermission,
         hasAnyPermission,
         isSuperUser
-    } = usePagePermissions('salary-structures', ['view', 'create', 'update', 'delete']);
+    } = usePagePermissions('salary-structures', [
+        'view', 'create', 'update', 'delete', 'export', 'import',
+        'approve', 'reject', 'analysis', 'generate', 'preview'
+    ]);
 
     const uiPermissions = useMemo(() => ({
         canView: hasPermission('view'),
         canCreate: hasPermission('create'),
         canUpdate: hasPermission('update'),
         canDelete: hasPermission('delete'),
+        canExport: hasPermission('export'),
+        canImport: hasPermission('import'),
+        canApprove: hasPermission('approve'),
+        canReject: hasPermission('reject'),
+        canAnalysis: hasPermission('analysis'),
+        canGenerate: hasPermission('generate'),
+        canPreview: hasPermission('preview'),
         canManage: hasAnyPermission(['create', 'update', 'delete']),
+        canAdvanced: hasAnyPermission(['analysis', 'generate', 'preview']),
         isReadOnly: hasPermission('view') && !hasAnyPermission(['create', 'update', 'delete']),
         isSuperUser: isSuperUser
     }), [permissions, isSuperUser]);
@@ -140,6 +177,44 @@ const SalaryStructureManagementPage = () => {
         }
     };
 
+    const fetchAllowanceTypes = async (companyId) => {
+        try {
+            const response = await fetch(`${API_BASE_URL}/api/service_payroll/allowance-types/fetch-all/?company_id=${companyId}`, {
+                method: 'GET',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${API_TOKEN}`,
+                },
+            });
+
+            if (response.ok) {
+                const data = await response.json();
+                setAllowanceTypes(data);
+            }
+        } catch (error) {
+            console.error('Error fetching allowance types:', error);
+        }
+    };
+
+    const fetchDeductionTypes = async (companyId) => {
+        try {
+            const response = await fetch(`${API_BASE_URL}/api/service_payroll/deduction-types/fetch-all/?company_id=${companyId}`, {
+                method: 'GET',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${API_TOKEN}`,
+                },
+            });
+
+            if (response.ok) {
+                const data = await response.json();
+                setDeductionTypes(data);
+            }
+        } catch (error) {
+            console.error('Error fetching deduction types:', error);
+        }
+    };
+
     const fetchStructureDetails = async (id) => {
         try {
             const response = await fetch(`${API_BASE_URL}/api/service_payroll/salary-structures/${id}/fetch-salary-structure/`, {
@@ -160,6 +235,11 @@ const SalaryStructureManagementPage = () => {
     };
 
     const validateStructure = async (id) => {
+        if (!uiPermissions.canAnalysis) {
+            showAlert('You do not have permission to validate structures', 'warning');
+            return;
+        }
+
         try {
             const response = await fetch(`${API_BASE_URL}/api/service_payroll/salary-structures-advanced/salary-structures/${id}/validate/`, {
                 method: 'GET',
@@ -181,6 +261,11 @@ const SalaryStructureManagementPage = () => {
     };
 
     const calculateBreakdown = async (id, customBaseSalary = null) => {
+        if (!uiPermissions.canAnalysis) {
+            showAlert('You do not have permission to calculate breakdowns', 'warning');
+            return;
+        }
+
         try {
             let url = `${API_BASE_URL}/api/service_payroll/salary-structures-advanced/salary-structures/${id}/calculate-breakdown/`;
             if (customBaseSalary) {
@@ -203,6 +288,161 @@ const SalaryStructureManagementPage = () => {
         } catch (error) {
             console.error('Error calculating breakdown:', error);
             showAlert('Failed to calculate salary breakdown', 'danger');
+        }
+    };
+
+    const compareStructures = async () => {
+        if (!uiPermissions.canAnalysis) {
+            showAlert('You do not have permission to compare structures', 'warning');
+            return;
+        }
+
+        try {
+            setSubmitLoading(true);
+            const response = await fetch(`${API_BASE_URL}/api/service_payroll/salary-structures-advanced/salary-structures/compare-structures/`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${API_TOKEN}`,
+                },
+                body: JSON.stringify({
+                    structure_ids: compareData.structure_ids,
+                    base_salary: compareData.base_salary || null
+                })
+            });
+
+            if (response.ok) {
+                const data = await response.json();
+                setComparisonResult(data);
+            } else {
+                throw new Error('Failed to compare structures');
+            }
+        } catch (error) {
+            console.error('Error comparing structures:', error);
+            showAlert('Failed to compare structures', 'danger');
+        } finally {
+            setSubmitLoading(false);
+        }
+    };
+
+    const fetchCompanySummary = async (companyId) => {
+        if (!uiPermissions.canAnalysis) {
+            showAlert('You do not have permission to view company summary', 'warning');
+            return;
+        }
+
+        try {
+            setSubmitLoading(true);
+            const response = await fetch(`${API_BASE_URL}/api/service_payroll/salary-structures-advanced/salary-structures/get-company-structures-summary/?company_id=${companyId}`, {
+                method: 'GET',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${API_TOKEN}`,
+                },
+            });
+
+            if (response.ok) {
+                const data = await response.json();
+                setCompanySummary(data);
+                setShowCompanySummaryModal(true);
+            } else {
+                throw new Error('Failed to fetch company summary');
+            }
+        } catch (error) {
+            console.error('Error fetching company summary:', error);
+            showAlert('Failed to fetch company summary', 'danger');
+        } finally {
+            setSubmitLoading(false);
+        }
+    };
+
+    const generatePayslipPreview = async (structureId) => {
+        if (!uiPermissions.canPreview) {
+            showAlert('You do not have permission to generate payslip previews', 'warning');
+            return;
+        }
+
+        try {
+            const response = await fetch(`${API_BASE_URL}/api/service_payroll/salary-structures-advanced/salary-structures/${structureId}/generate-payslip-preview/`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${API_TOKEN}`,
+                },
+                body: JSON.stringify({
+                    base_salary: payslipData.base_salary || null,
+                    employee_name: payslipData.employee_name
+                })
+            });
+
+            if (response.ok) {
+                const data = await response.json();
+                setPayslipPreview(data);
+                setShowPayslipPreviewModal(true);
+            }
+        } catch (error) {
+            console.error('Error generating payslip preview:', error);
+            showAlert('Failed to generate payslip preview', 'danger');
+        }
+    };
+
+    const bulkUpdateAllowances = async (structureId, allowanceIds) => {
+        if (!uiPermissions.canUpdate) {
+            showAlert('You do not have permission to update allowances', 'warning');
+            return;
+        }
+
+        try {
+            const response = await fetch(`${API_BASE_URL}/api/service_payroll/salary-structures-advanced/salary-structures/${structureId}/bulk-update-allowances/`, {
+                method: 'PUT',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${API_TOKEN}`,
+                },
+                body: JSON.stringify({
+                    allowance_ids: allowanceIds
+                })
+            });
+
+            if (response.ok) {
+                showAlert('Allowances updated successfully!', 'success');
+                await fetchSalaryStructures();
+            } else {
+                throw new Error('Failed to update allowances');
+            }
+        } catch (error) {
+            console.error('Error updating allowances:', error);
+            showAlert('Failed to update allowances', 'danger');
+        }
+    };
+
+    const bulkUpdateDeductions = async (structureId, deductionIds) => {
+        if (!uiPermissions.canUpdate) {
+            showAlert('You do not have permission to update deductions', 'warning');
+            return;
+        }
+
+        try {
+            const response = await fetch(`${API_BASE_URL}/api/service_payroll/salary-structures-advanced/salary-structures/${structureId}/bulk-update-deductions/`, {
+                method: 'PUT',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${API_TOKEN}`,
+                },
+                body: JSON.stringify({
+                    deduction_ids: deductionIds
+                })
+            });
+
+            if (response.ok) {
+                showAlert('Deductions updated successfully!', 'success');
+                await fetchSalaryStructures();
+            } else {
+                throw new Error('Failed to update deductions');
+            }
+        } catch (error) {
+            console.error('Error updating deductions:', error);
+            showAlert('Failed to update deductions', 'danger');
         }
     };
 
@@ -399,6 +639,52 @@ const SalaryStructureManagementPage = () => {
         calculateBreakdown(structure.id);
     };
 
+    const handleBulkAllowanceClick = async (structure) => {
+        if (!uiPermissions.canUpdate) {
+            showAlert('You do not have permission to update allowances', 'warning');
+            return;
+        }
+
+        setSelectedStructure(structure);
+        await fetchAllowanceTypes(structure.company);
+        setBulkAllowanceData({
+            allowance_ids: structure.allowances || []
+        });
+        setShowBulkAllowanceModal(true);
+    };
+
+    const handleBulkDeductionClick = async (structure) => {
+        if (!uiPermissions.canUpdate) {
+            showAlert('You do not have permission to update deductions', 'warning');
+            return;
+        }
+
+        setSelectedStructure(structure);
+        await fetchDeductionTypes(structure.company);
+        setBulkDeductionData({
+            deduction_ids: structure.deductions || []
+        });
+        setShowBulkDeductionModal(true);
+    };
+
+    const handleCompanySummaryClick = () => {
+        if (!uiPermissions.canAnalysis) {
+            showAlert('You do not have permission to view company summary', 'warning');
+            return;
+        }
+        setSelectedCompanyForSummary('');
+        setShowCompanySelectModal(true);
+    };
+
+    const handlePayslipPreviewClick = (structure) => {
+        setSelectedStructure(structure);
+        setPayslipData({
+            base_salary: structure.base_salary || '',
+            employee_name: 'Sample Employee'
+        });
+        generatePayslipPreview(structure.id);
+    };
+
     // Form handlers
     const handleInputChange = (e) => {
         const { name, value, type, checked } = e.target;
@@ -483,6 +769,44 @@ const SalaryStructureManagementPage = () => {
         }
     };
 
+    const handleBulkAllowanceSubmit = async () => {
+        setSubmitLoading(true);
+        try {
+            await bulkUpdateAllowances(selectedStructure.id, bulkAllowanceData.allowance_ids);
+            setShowBulkAllowanceModal(false);
+        } catch (error) {
+            showAlert(error.message, 'danger');
+        } finally {
+            setSubmitLoading(false);
+        }
+    };
+
+    const handleBulkDeductionSubmit = async () => {
+        setSubmitLoading(true);
+        try {
+            await bulkUpdateDeductions(selectedStructure.id, bulkDeductionData.deduction_ids);
+            setShowBulkDeductionModal(false);
+        } catch (error) {
+            showAlert(error.message, 'danger');
+        } finally {
+            setSubmitLoading(false);
+        }
+    };
+
+    const handleCompareSubmit = () => {
+        if (selectedStructures.length < 2) {
+            showAlert('Please select at least 2 structures to compare', 'warning');
+            return;
+        }
+
+        setCompareData({
+            ...compareData,
+            structure_ids: selectedStructures
+        });
+        setComparisonResult(null); // Reset previous results
+        setShowCompareModal(true);
+    };
+
     // ==================== COMPUTED VALUES ====================
 
     const filteredStructures = useMemo(() => {
@@ -525,8 +849,14 @@ const SalaryStructureManagementPage = () => {
 
     const getStatusBadge = (isActive) => {
         return isActive ?
-            <Badge bg="success" className="fs-12">Active</Badge> :
-            <Badge bg="secondary" className="fs-12">Inactive</Badge>;
+            <Badge bg="success" className="fs-12">
+                <IconifyIcon icon="solar:check-circle-broken" className="me-1" />
+                Active
+            </Badge> :
+            <Badge bg="secondary" className="fs-12">
+                <IconifyIcon icon="solar:close-circle-broken" className="me-1" />
+                Inactive
+            </Badge>;
     };
 
     const formatCurrency = (amount) => {
@@ -557,9 +887,7 @@ const SalaryStructureManagementPage = () => {
                         <Card>
                             <CardBody className="text-center py-5">
                                 <div className="d-flex justify-content-center align-items-center">
-                                    <div className="spinner-border text-primary" role="status">
-                                        <span className="visually-hidden">Loading...</span>
-                                    </div>
+                                    <Spinner animation="border" variant="primary" />
                                     <span className="ms-2">Checking permissions...</span>
                                 </div>
                             </CardBody>
@@ -579,9 +907,7 @@ const SalaryStructureManagementPage = () => {
                         <Card>
                             <CardBody className="text-center py-5">
                                 <div className="d-flex justify-content-center align-items-center">
-                                    <div className="spinner-border text-primary" role="status">
-                                        <span className="visually-hidden">Loading...</span>
-                                    </div>
+                                    <Spinner animation="border" variant="primary" />
                                     <span className="ms-2">Loading salary structures...</span>
                                 </div>
                             </CardBody>
@@ -613,12 +939,26 @@ const SalaryStructureManagementPage = () => {
                         <Card>
                             <CardHeader className="border-bottom">
                                 <div className="d-flex justify-content-between align-items-center mb-3">
-                                    <CardTitle as={'h4'} className="mb-0">Salary Structures</CardTitle>
+                                    <CardTitle as={'h4'} className="mb-0">
+                                        Salary Structures
+                                        {uiPermissions.isReadOnly && (
+                                            <Badge bg="secondary" className="ms-2">
+                                                <IconifyIcon icon="solar:eye-broken" className="me-1" />
+                                                Read Only
+                                            </Badge>
+                                        )}
+                                    </CardTitle>
                                     <div className="d-flex gap-2">
-                                        {selectedStructures.length > 0 && (
-                                            <Button variant="outline-info" size="sm" onClick={() => setShowCompareModal(true)}>
+                                        {selectedStructures.length > 0 && uiPermissions.canAnalysis && (
+                                            <Button variant="outline-info" size="sm" onClick={handleCompareSubmit}>
                                                 <IconifyIcon icon="solar:chart-2-broken" className="me-1" />
                                                 Compare ({selectedStructures.length})
+                                            </Button>
+                                        )}
+                                        {uiPermissions.canAnalysis && (
+                                            <Button variant="outline-primary" size="sm" onClick={handleCompanySummaryClick}>
+                                                <IconifyIcon icon="solar:chart-square-broken" className="me-1" />
+                                                Company Summary
                                             </Button>
                                         )}
                                         {uiPermissions.canCreate && (
@@ -743,7 +1083,7 @@ const SalaryStructureManagementPage = () => {
                                                     <th>Salary</th>
                                                     <th>Components</th>
                                                     <th>Status</th>
-                                                    <th style={{ width: '200px' }}>Actions</th>
+                                                    <th style={{ width: '300px' }}>Actions</th>
                                                 </tr>
                                             </thead>
                                             <tbody>
@@ -774,6 +1114,7 @@ const SalaryStructureManagementPage = () => {
                                                                     </span>
                                                                     {structure.salary_grade_name && (
                                                                         <small className="text-muted d-block">
+                                                                            <IconifyIcon icon="solar:medal-star-broken" className="me-1" />
                                                                             Grade: {structure.salary_grade_name}
                                                                         </small>
                                                                     )}
@@ -782,12 +1123,14 @@ const SalaryStructureManagementPage = () => {
                                                         </td>
                                                         <td>
                                                             <span className="text-muted">
+                                                                <IconifyIcon icon="solar:buildings-broken" className="me-1" />
                                                                 {structure.company_name}
                                                             </span>
                                                         </td>
                                                         <td>
                                                             <div>
                                                                 <div className="fw-medium text-dark">
+                                                                    <IconifyIcon icon="solar:dollar-minimalistic-broken" className="me-1" />
                                                                     {getSalaryDisplay(structure)}
                                                                 </div>
                                                                 <small className="text-muted">
@@ -798,9 +1141,11 @@ const SalaryStructureManagementPage = () => {
                                                         <td>
                                                             <div className="d-flex gap-1">
                                                                 <Badge bg="info" className="fs-11">
+                                                                    <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
                                                                     {structure.allowances_count || 0} Allowances
                                                                 </Badge>
                                                                 <Badge bg="warning" className="fs-11">
+                                                                    <IconifyIcon icon="solar:minus-circle-broken" className="me-1" />
                                                                     {structure.deductions_count || 0} Deductions
                                                                 </Badge>
                                                             </div>
@@ -809,31 +1154,65 @@ const SalaryStructureManagementPage = () => {
                                                             {getStatusBadge(structure.is_active)}
                                                         </td>
                                                         <td>
-                                                            <div className="d-flex gap-1">
+                                                            <div className="d-flex gap-1 flex-wrap">
                                                                 <Button
                                                                     variant="light"
                                                                     size="sm"
                                                                     title="View Structure"
                                                                     onClick={() => handleViewClick(structure)}
                                                                 >
-                                                                    <IconifyIcon icon="solar:eye-broken" className="align-middle fs-16" />
+                                                                    <IconifyIcon icon="solar:eye-broken" className="fs-16" />
                                                                 </Button>
-                                                                <Button
-                                                                    variant="soft-info"
-                                                                    size="sm"
-                                                                    title="Calculate Breakdown"
-                                                                    onClick={() => handleBreakdownClick(structure)}
-                                                                >
-                                                                    <IconifyIcon icon="solar:calculator-broken" className="align-middle fs-16" />
-                                                                </Button>
-                                                                <Button
-                                                                    variant="soft-success"
-                                                                    size="sm"
-                                                                    title="Validate Structure"
-                                                                    onClick={() => handleValidateClick(structure)}
-                                                                >
-                                                                    <IconifyIcon icon="solar:shield-check-broken" className="align-middle fs-16" />
-                                                                </Button>
+                                                                {uiPermissions.canAnalysis && (
+                                                                    <Button
+                                                                        variant="soft-info"
+                                                                        size="sm"
+                                                                        title="Calculate Breakdown"
+                                                                        onClick={() => handleBreakdownClick(structure)}
+                                                                    >
+                                                                        <IconifyIcon icon="solar:calculator-broken" className="fs-16" />
+                                                                    </Button>
+                                                                )}
+                                                                {uiPermissions.canAnalysis && (
+                                                                    <Button
+                                                                        variant="soft-success"
+                                                                        size="sm"
+                                                                        title="Validate Structure"
+                                                                        onClick={() => handleValidateClick(structure)}
+                                                                    >
+                                                                        <IconifyIcon icon="solar:shield-check-broken" className="fs-16" />
+                                                                    </Button>
+                                                                )}
+                                                                {uiPermissions.canUpdate && (
+                                                                    <Button
+                                                                        variant="soft-secondary"
+                                                                        size="sm"
+                                                                        title="Manage Allowances"
+                                                                        onClick={() => handleBulkAllowanceClick(structure)}
+                                                                    >
+                                                                        <IconifyIcon icon="solar:add-square-broken" className="fs-16" />
+                                                                    </Button>
+                                                                )}
+                                                                {uiPermissions.canUpdate && (
+                                                                    <Button
+                                                                        variant="soft-dark"
+                                                                        size="sm"
+                                                                        title="Manage Deductions"
+                                                                        onClick={() => handleBulkDeductionClick(structure)}
+                                                                    >
+                                                                        <IconifyIcon icon="solar:minus-square-broken" className="fs-16" />
+                                                                    </Button>
+                                                                )}
+                                                                {uiPermissions.canPreview && (
+                                                                    <Button
+                                                                        variant="soft-purple"
+                                                                        size="sm"
+                                                                        title="Payslip Preview"
+                                                                        onClick={() => handlePayslipPreviewClick(structure)}
+                                                                    >
+                                                                        <IconifyIcon icon="solar:document-text-broken" className="fs-16" />
+                                                                    </Button>
+                                                                )}
                                                                 {uiPermissions.canUpdate && (
                                                                     <Button
                                                                         variant="soft-primary"
@@ -841,7 +1220,7 @@ const SalaryStructureManagementPage = () => {
                                                                         title="Edit Structure"
                                                                         onClick={() => handleEditClick(structure)}
                                                                     >
-                                                                        <IconifyIcon icon="solar:pen-2-broken" className="align-middle fs-16" />
+                                                                        <IconifyIcon icon="solar:pen-2-broken" className="fs-16" />
                                                                     </Button>
                                                                 )}
                                                                 {uiPermissions.canCreate && (
@@ -851,7 +1230,7 @@ const SalaryStructureManagementPage = () => {
                                                                         title="Copy Structure"
                                                                         onClick={() => handleCopyClick(structure)}
                                                                     >
-                                                                        <IconifyIcon icon="solar:copy-broken" className="align-middle fs-16" />
+                                                                        <IconifyIcon icon="solar:copy-broken" className="fs-16" />
                                                                     </Button>
                                                                 )}
                                                                 {uiPermissions.canDelete && (
@@ -861,7 +1240,7 @@ const SalaryStructureManagementPage = () => {
                                                                         title="Delete Structure"
                                                                         onClick={() => handleDeleteClick(structure)}
                                                                     >
-                                                                        <IconifyIcon icon="solar:trash-bin-minimalistic-2-broken" className="align-middle fs-16" />
+                                                                        <IconifyIcon icon="solar:trash-bin-minimalistic-2-broken" className="fs-16" />
                                                                     </Button>
                                                                 )}
                                                             </div>
@@ -1147,6 +1526,7 @@ const SalaryStructureManagementPage = () => {
                             <Row>
                                 <Col md={12}>
                                     <Alert variant="danger" className="py-2">
+                                        <IconifyIcon icon="solar:danger-broken" className="me-2" />
                                         {formErrors.salary}
                                     </Alert>
                                 </Col>
@@ -1170,7 +1550,7 @@ const SalaryStructureManagementPage = () => {
                         </Row>
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={() => setShowAddModal(false)}>
+                        <Button variant="secondary" onClick={() => setShowAddModal(false)} disabled={submitLoading}>
                             Cancel
                         </Button>
                         <Button
@@ -1180,9 +1560,7 @@ const SalaryStructureManagementPage = () => {
                         >
                             {submitLoading ? (
                                 <>
-                                    <div className="spinner-border spinner-border-sm me-2" role="status">
-                                        <span className="visually-hidden">Loading...</span>
-                                    </div>
+                                    <Spinner animation="border" size="sm" className="me-2" />
                                     Creating...
                                 </>
                             ) : (
@@ -1316,6 +1694,7 @@ const SalaryStructureManagementPage = () => {
                             <Row>
                                 <Col md={12}>
                                     <Alert variant="danger" className="py-2">
+                                        <IconifyIcon icon="solar:danger-broken" className="me-2" />
                                         {formErrors.salary}
                                     </Alert>
                                 </Col>
@@ -1339,7 +1718,7 @@ const SalaryStructureManagementPage = () => {
                         </Row>
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={() => setShowEditModal(false)}>
+                        <Button variant="secondary" onClick={() => setShowEditModal(false)} disabled={submitLoading}>
                             Cancel
                         </Button>
                         <Button
@@ -1349,9 +1728,7 @@ const SalaryStructureManagementPage = () => {
                         >
                             {submitLoading ? (
                                 <>
-                                    <div className="spinner-border spinner-border-sm me-2" role="status">
-                                        <span className="visually-hidden">Loading...</span>
-                                    </div>
+                                    <Spinner animation="border" size="sm" className="me-2" />
                                     Updating...
                                 </>
                             ) : (
@@ -1384,12 +1761,14 @@ const SalaryStructureManagementPage = () => {
                                         <div>
                                             <h6 className="mb-1">{selectedStructure.structure_name}</h6>
                                             <p className="text-muted mb-0">
+                                                <IconifyIcon icon="solar:buildings-broken" className="me-1" />
                                                 {selectedStructure.company_name}
                                             </p>
                                         </div>
                                     </div>
                                 </div>
                                 <div className="alert alert-warning mt-3 mb-0">
+                                    <IconifyIcon icon="solar:danger-triangle-broken" className="me-2" />
                                     <small>
                                         <strong>Warning:</strong> Deleting this salary structure may affect related employee assignments.
                                     </small>
@@ -1398,7 +1777,7 @@ const SalaryStructureManagementPage = () => {
                         )}
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={() => setShowDeleteModal(false)}>
+                        <Button variant="secondary" onClick={() => setShowDeleteModal(false)} disabled={submitLoading}>
                             Cancel
                         </Button>
                         <Button
@@ -1408,9 +1787,7 @@ const SalaryStructureManagementPage = () => {
                         >
                             {submitLoading ? (
                                 <>
-                                    <div className="spinner-border spinner-border-sm me-2" role="status">
-                                        <span className="visually-hidden">Loading...</span>
-                                    </div>
+                                    <Spinner animation="border" size="sm" className="me-2" />
                                     Deleting...
                                 </>
                             ) : (
@@ -1444,6 +1821,7 @@ const SalaryStructureManagementPage = () => {
                                             <div>
                                                 <h6 className="mb-1">{selectedStructure.structure_name}</h6>
                                                 <p className="text-muted mb-0">
+                                                    <IconifyIcon icon="solar:buildings-broken" className="me-1" />
                                                     {selectedStructure.company_name}
                                                 </p>
                                             </div>
@@ -1498,6 +1876,7 @@ const SalaryStructureManagementPage = () => {
                                 </div>
 
                                 <div className="alert alert-info">
+                                    <IconifyIcon icon="solar:info-circle-broken" className="me-2" />
                                     <small>
                                         <strong>Note:</strong> The structure configuration will be copied.
                                         You can modify the new structure after creation.
@@ -1507,7 +1886,7 @@ const SalaryStructureManagementPage = () => {
                         )}
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={() => setShowCopyModal(false)}>
+                        <Button variant="secondary" onClick={() => setShowCopyModal(false)} disabled={submitLoading}>
                             Cancel
                         </Button>
                         <Button
@@ -1517,9 +1896,7 @@ const SalaryStructureManagementPage = () => {
                         >
                             {submitLoading ? (
                                 <>
-                                    <div className="spinner-border spinner-border-sm me-2" role="status">
-                                        <span className="visually-hidden">Loading...</span>
-                                    </div>
+                                    <Spinner animation="border" size="sm" className="me-2" />
                                     Copying...
                                 </>
                             ) : (
@@ -1572,8 +1949,9 @@ const SalaryStructureManagementPage = () => {
                                         </h6>
                                         <div className="list-group list-group-flush">
                                             {validationResult.errors.map((error, index) => (
-                                                <div key={index} className="list-group-item border-start border-danger border-3 bg-danger bg-opacity-5">
-                                                    <small className="text-danger">{error}</small>
+                                                <div key={index} className="list-group-item border-start border-danger border-3 bg-danger bg-opacity-5 d-flex align-items-start">
+                                                    <IconifyIcon icon="solar:close-circle-broken" className="text-danger me-2 mt-1 flex-shrink-0" />
+                                                    <small className="text-dark validation-item-text">{error}</small>
                                                 </div>
                                             ))}
                                         </div>
@@ -1588,8 +1966,9 @@ const SalaryStructureManagementPage = () => {
                                         </h6>
                                         <div className="list-group list-group-flush">
                                             {validationResult.warnings.map((warning, index) => (
-                                                <div key={index} className="list-group-item border-start border-warning border-3 bg-warning bg-opacity-5">
-                                                    <small className="text-warning">{warning}</small>
+                                                <div key={index} className="list-group-item border-start border-warning border-3 bg-warning bg-opacity-5 d-flex align-items-start">
+                                                    <IconifyIcon icon="solar:danger-triangle-broken" className="text-warning me-2 mt-1 flex-shrink-0" />
+                                                    <small className="text-dark validation-item-text">{warning}</small>
                                                 </div>
                                             ))}
                                         </div>
@@ -1604,8 +1983,9 @@ const SalaryStructureManagementPage = () => {
                                         </h6>
                                         <div className="list-group list-group-flush">
                                             {validationResult.recommendations.map((recommendation, index) => (
-                                                <div key={index} className="list-group-item border-start border-info border-3 bg-info bg-opacity-5">
-                                                    <small className="text-info">{recommendation}</small>
+                                                <div key={index} className="list-group-item border-start border-info border-3 bg-info bg-opacity-5 d-flex align-items-start">
+                                                    <IconifyIcon icon="solar:lightbulb-broken" className="text-info me-2 mt-1 flex-shrink-0" />
+                                                    <small className="text-dark validation-item-text">{recommendation}</small>
                                                 </div>
                                             ))}
                                         </div>
@@ -1808,21 +2188,23 @@ const SalaryStructureManagementPage = () => {
                         <Button variant="secondary" onClick={() => setShowBreakdownModal(false)}>
                             Close
                         </Button>
-                        <Button
-                            variant="primary"
-                            onClick={() => {
-                                // TODO: Implement payslip preview
-                                showAlert('Payslip preview feature coming soon!', 'info');
-                            }}
-                        >
-                            <IconifyIcon icon="solar:document-text-broken" className="me-1" />
-                            Preview Payslip
-                        </Button>
+                        {uiPermissions.canPreview && (
+                            <Button
+                                variant="primary"
+                                onClick={() => {
+                                    setShowBreakdownModal(false);
+                                    handlePayslipPreviewClick(selectedStructure);
+                                }}
+                            >
+                                <IconifyIcon icon="solar:document-text-broken" className="me-1" />
+                                Preview Payslip
+                            </Button>
+                        )}
                     </Modal.Footer>
                 </Modal>
 
                 {/* Compare Structures Modal */}
-                <Modal show={showCompareModal} onHide={() => setShowCompareModal(false)} size="xl" centered>
+                <Modal show={showCompareModal} onHide={() => { setShowCompareModal(false); setComparisonResult(null); }} size="xl" centered>
                     <Modal.Header closeButton>
                         <Modal.Title>
                             <IconifyIcon icon="solar:chart-2-broken" className="me-2" />
@@ -1830,51 +2212,639 @@ const SalaryStructureManagementPage = () => {
                         </Modal.Title>
                     </Modal.Header>
                     <Modal.Body>
-                        <div className="mb-3">
-                            <Form.Group>
-                                <Form.Label>Custom Base Salary (Optional)</Form.Label>
-                                <Form.Control
-                                    type="number"
-                                    placeholder="Enter amount to compare with custom base salary"
-                                    value={compareData.base_salary}
-                                    onChange={(e) => setCompareData({ ...compareData, base_salary: e.target.value })}
-                                    step="0.01"
-                                    min="0"
-                                />
-                                <Form.Text className="text-muted">
-                                    Leave blank to use each structure's default base salary
-                                </Form.Text>
-                            </Form.Group>
-                        </div>
+                        {comparisonResult ? (
+                            <div>
+                                <div className="mb-3">
+                                    <Form.Group>
+                                        <Form.Label>Custom Base Salary (Optional)</Form.Label>
+                                        <Form.Control
+                                            type="number"
+                                            placeholder="Enter amount to compare with custom base salary"
+                                            value={compareData.base_salary}
+                                            onChange={(e) => setCompareData({ ...compareData, base_salary: e.target.value })}
+                                            step="0.01"
+                                            min="0"
+                                        />
+                                        <Form.Text className="text-muted">
+                                            Base salary used: {comparisonResult.base_salary_used}
+                                        </Form.Text>
+                                    </Form.Group>
+                                </div>
 
-                        <div className="alert alert-info">
-                            <small>
-                                <strong>Selected Structures:</strong> {selectedStructures.length} structures will be compared.
-                                Click "Compare Now" to see detailed breakdown comparison.
-                            </small>
-                        </div>
+                                {/* Comparison Summary */}
+                                <div className="mb-4">
+                                    <h6 className="mb-3">
+                                        <IconifyIcon icon="solar:chart-square-broken" className="me-1" />
+                                        Comparison Summary
+                                    </h6>
+                                    <Row>
+                                        <Col md={3}>
+                                            <Card className="border-0 bg-success bg-opacity-10">
+                                                <Card.Body className="text-center p-3">
+                                                    <IconifyIcon icon="solar:arrow-up-broken" className="text-success fs-20 mb-1" />
+                                                    <h6 className="mb-1 text-success">৳{formatCurrency(comparisonResult.summary.highest_net_salary)}</h6>
+                                                    <small className="text-muted">Highest Net</small>
+                                                </Card.Body>
+                                            </Card>
+                                        </Col>
+                                        <Col md={3}>
+                                            <Card className="border-0 bg-danger bg-opacity-10">
+                                                <Card.Body className="text-center p-3">
+                                                    <IconifyIcon icon="solar:arrow-down-broken" className="text-danger fs-20 mb-1" />
+                                                    <h6 className="mb-1 text-danger">৳{formatCurrency(comparisonResult.summary.lowest_net_salary)}</h6>
+                                                    <small className="text-muted">Lowest Net</small>
+                                                </Card.Body>
+                                            </Card>
+                                        </Col>
+                                        <Col md={3}>
+                                            <Card className="border-0 bg-info bg-opacity-10">
+                                                <Card.Body className="text-center p-3">
+                                                    <IconifyIcon icon="solar:chart-broken" className="text-info fs-20 mb-1" />
+                                                    <h6 className="mb-1 text-info">৳{formatCurrency(comparisonResult.summary.average_net_salary)}</h6>
+                                                    <small className="text-muted">Average Net</small>
+                                                </Card.Body>
+                                            </Card>
+                                        </Col>
+                                        <Col md={3}>
+                                            <Card className="border-0 bg-warning bg-opacity-10">
+                                                <Card.Body className="text-center p-3">
+                                                    <IconifyIcon icon="solar:scale-broken" className="text-warning fs-20 mb-1" />
+                                                    <h6 className="mb-1 text-warning">৳{formatCurrency(comparisonResult.summary.difference_highest_lowest)}</h6>
+                                                    <small className="text-muted">Difference</small>
+                                                </Card.Body>
+                                            </Card>
+                                        </Col>
+                                    </Row>
+                                </div>
 
-                        {/* TODO: Implement comparison results display */}
-                        <div className="text-center py-4">
-                            <IconifyIcon icon="solar:chart-2-broken" className="fs-48 text-muted mb-3" />
-                            <h5 className="text-muted">Comparison Results</h5>
-                            <p className="text-muted">Detailed comparison will be displayed here</p>
-                        </div>
+                                {/* Detailed Comparison */}
+                                <div className="table-responsive">
+                                    <table className="table table-hover">
+                                        <thead className="bg-light">
+                                            <tr>
+                                                <th>Structure</th>
+                                                <th>Company</th>
+                                                <th className="text-end">Base Salary</th>
+                                                <th className="text-end">Allowances</th>
+                                                <th className="text-end">Deductions</th>
+                                                <th className="text-end">Net Salary</th>
+                                                <th>Status</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            {comparisonResult.comparison.map((item, index) => (
+                                                <tr key={item.structure_id}>
+                                                    <td>
+                                                        <div className="d-flex align-items-center gap-2">
+                                                            <div className="avatar-sm bg-primary bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center">
+                                                                <IconifyIcon icon="solar:hierarchy-square-broken" className="text-primary" />
+                                                            </div>
+                                                            <span className="fw-medium">{item.structure_name}</span>
+                                                        </div>
+                                                    </td>
+                                                    <td>{item.company_name}</td>
+                                                    <td className="text-end">৳{formatCurrency(item.breakdown.base_salary)}</td>
+                                                    <td className="text-end text-success">+৳{formatCurrency(item.breakdown.total_allowances)}</td>
+                                                    <td className="text-end text-danger">-৳{formatCurrency(item.breakdown.total_deductions)}</td>
+                                                    <td className="text-end">
+                                                        <span className="fw-bold">৳{formatCurrency(item.breakdown.net_salary)}</span>
+                                                    </td>
+                                                    <td>{getStatusBadge(item.is_active)}</td>
+                                                </tr>
+                                            ))}
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        ) : (
+                            <div className="text-center py-4">
+                                <IconifyIcon icon="solar:chart-2-broken" className="fs-48 text-muted mb-3" />
+                                <h5 className="text-muted">Ready to Compare</h5>
+                                <p className="text-muted">
+                                    Comparing {selectedStructures.length} selected structures.
+                                    Click "Compare Now" to see detailed comparison.
+                                </p>
+                            </div>
+                        )}
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={() => setShowCompareModal(false)}>
+                        <Button variant="secondary" onClick={() => { setShowCompareModal(false); setComparisonResult(null); }}>
                             Close
+                        </Button>
+                        {!comparisonResult && (
+                            <Button
+                                variant="primary"
+                                onClick={compareStructures}
+                                disabled={submitLoading}
+                            >
+                                {submitLoading ? (
+                                    <>
+                                        <Spinner animation="border" size="sm" className="me-2" />
+                                        Comparing...
+                                    </>
+                                ) : (
+                                    <>
+                                        <IconifyIcon icon="solar:chart-2-broken" className="me-1" />
+                                        Compare Now
+                                    </>
+                                )}
+                            </Button>
+                        )}
+                    </Modal.Footer>
+                </Modal>
+
+                {/* Bulk Allowance Management Modal */}
+                <Modal show={showBulkAllowanceModal} onHide={() => setShowBulkAllowanceModal(false)} size="lg" centered>
+                    <Modal.Header closeButton>
+                        <Modal.Title>
+                            <IconifyIcon icon="solar:add-square-broken" className="me-2" />
+                            Manage Allowances - {selectedStructure?.structure_name}
+                        </Modal.Title>
+                    </Modal.Header>
+                    <Modal.Body>
+                        {selectedStructure && (
+                            <div>
+                                <div className="mb-3">
+                                    <Alert variant="info" className="py-2">
+                                        <IconifyIcon icon="solar:info-circle-broken" className="me-2" />
+                                        <small>Select allowances to assign to this salary structure.</small>
+                                    </Alert>
+                                </div>
+
+                                <Form.Group>
+                                    <Form.Label className="fw-semibold">Available Allowances</Form.Label>
+                                    <div className="border rounded p-3" style={{ maxHeight: '300px', overflowY: 'auto' }}>
+                                        {allowanceTypes.length > 0 ? (
+                                            allowanceTypes.map(allowance => (
+                                                <Form.Check
+                                                    key={allowance.id}
+                                                    type="checkbox"
+                                                    id={`allowance-${allowance.id}`}
+                                                    checked={bulkAllowanceData.allowance_ids.includes(allowance.id)}
+                                                    onChange={(e) => {
+                                                        if (e.target.checked) {
+                                                            setBulkAllowanceData({
+                                                                allowance_ids: [...bulkAllowanceData.allowance_ids, allowance.id]
+                                                            });
+                                                        } else {
+                                                            setBulkAllowanceData({
+                                                                allowance_ids: bulkAllowanceData.allowance_ids.filter(id => id !== allowance.id)
+                                                            });
+                                                        }
+                                                    }}
+                                                    label={
+                                                        <div className="d-flex justify-content-between align-items-center w-100">
+                                                            <div>
+                                                                <span className="fw-medium">{allowance.allowance_name}</span>
+                                                                <br />
+                                                                <small className="text-muted">
+                                                                    {allowance.calculation_type} • ৳{formatCurrency(allowance.default_amount)}
+                                                                    {allowance.is_mandatory && <Badge bg="warning" className="ms-2 fs-11">Mandatory</Badge>}
+                                                                    {allowance.is_taxable && <Badge bg="info" className="ms-1 fs-11">Taxable</Badge>}
+                                                                </small>
+                                                            </div>
+                                                        </div>
+                                                    }
+                                                    className="mb-2"
+                                                />
+                                            ))
+                                        ) : (
+                                            <div className="text-center py-3 text-muted">
+                                                <IconifyIcon icon="solar:inbox-broken" className="fs-24 mb-2" />
+                                                <p className="mb-0">No allowances available</p>
+                                            </div>
+                                        )}
+                                    </div>
+                                    <Form.Text className="text-muted">
+                                        Selected: {bulkAllowanceData.allowance_ids.length} allowance(s)
+                                    </Form.Text>
+                                </Form.Group>
+                            </div>
+                        )}
+                    </Modal.Body>
+                    <Modal.Footer>
+                        <Button variant="secondary" onClick={() => setShowBulkAllowanceModal(false)} disabled={submitLoading}>
+                            Cancel
+                        </Button>
+                        <Button
+                            variant="primary"
+                            onClick={handleBulkAllowanceSubmit}
+                            disabled={submitLoading}
+                        >
+                            {submitLoading ? (
+                                <>
+                                    <Spinner animation="border" size="sm" className="me-2" />
+                                    Updating...
+                                </>
+                            ) : (
+                                <>
+                                    <IconifyIcon icon="solar:check-circle-broken" className="me-1" />
+                                    Update Allowances
+                                </>
+                            )}
+                        </Button>
+                    </Modal.Footer>
+                </Modal>
+
+                {/* Bulk Deduction Management Modal */}
+                <Modal show={showBulkDeductionModal} onHide={() => setShowBulkDeductionModal(false)} size="lg" centered>
+                    <Modal.Header closeButton>
+                        <Modal.Title>
+                            <IconifyIcon icon="solar:minus-square-broken" className="me-2" />
+                            Manage Deductions - {selectedStructure?.structure_name}
+                        </Modal.Title>
+                    </Modal.Header>
+                    <Modal.Body>
+                        {selectedStructure && (
+                            <div>
+                                <div className="mb-3">
+                                    <Alert variant="info" className="py-2">
+                                        <IconifyIcon icon="solar:info-circle-broken" className="me-2" />
+                                        <small>Select deductions to assign to this salary structure.</small>
+                                    </Alert>
+                                </div>
+
+                                <Form.Group>
+                                    <Form.Label className="fw-semibold">Available Deductions</Form.Label>
+                                    <div className="border rounded p-3" style={{ maxHeight: '300px', overflowY: 'auto' }}>
+                                        {deductionTypes.length > 0 ? (
+                                            deductionTypes.map(deduction => (
+                                                <Form.Check
+                                                    key={deduction.id}
+                                                    type="checkbox"
+                                                    id={`deduction-${deduction.id}`}
+                                                    checked={bulkDeductionData.deduction_ids.includes(deduction.id)}
+                                                    onChange={(e) => {
+                                                        if (e.target.checked) {
+                                                            setBulkDeductionData({
+                                                                deduction_ids: [...bulkDeductionData.deduction_ids, deduction.id]
+                                                            });
+                                                        } else {
+                                                            setBulkDeductionData({
+                                                                deduction_ids: bulkDeductionData.deduction_ids.filter(id => id !== deduction.id)
+                                                            });
+                                                        }
+                                                    }}
+                                                    label={
+                                                        <div className="d-flex justify-content-between align-items-center w-100">
+                                                            <div>
+                                                                <span className="fw-medium">{deduction.deduction_name}</span>
+                                                                <br />
+                                                                <small className="text-muted">
+                                                                    {deduction.calculation_type} • {deduction.category} • ৳{formatCurrency(deduction.default_amount)}
+                                                                    {deduction.is_mandatory && <Badge bg="warning" className="ms-2 fs-11">Mandatory</Badge>}
+                                                                </small>
+                                                            </div>
+                                                        </div>
+                                                    }
+                                                    className="mb-2"
+                                                />
+                                            ))
+                                        ) : (
+                                            <div className="text-center py-3 text-muted">
+                                                <IconifyIcon icon="solar:inbox-broken" className="fs-24 mb-2" />
+                                                <p className="mb-0">No deductions available</p>
+                                            </div>
+                                        )}
+                                    </div>
+                                    <Form.Text className="text-muted">
+                                        Selected: {bulkDeductionData.deduction_ids.length} deduction(s)
+                                    </Form.Text>
+                                </Form.Group>
+                            </div>
+                        )}
+                    </Modal.Body>
+                    <Modal.Footer>
+                        <Button variant="secondary" onClick={() => setShowBulkDeductionModal(false)} disabled={submitLoading}>
+                            Cancel
+                        </Button>
+                        <Button
+                            variant="primary"
+                            onClick={handleBulkDeductionSubmit}
+                            disabled={submitLoading}
+                        >
+                            {submitLoading ? (
+                                <>
+                                    <Spinner animation="border" size="sm" className="me-2" />
+                                    Updating...
+                                </>
+                            ) : (
+                                <>
+                                    <IconifyIcon icon="solar:check-circle-broken" className="me-1" />
+                                    Update Deductions
+                                </>
+                            )}
+                        </Button>
+                    </Modal.Footer>
+                </Modal>
+
+                {/* Company Selection Modal */}
+                <Modal show={showCompanySelectModal} onHide={() => setShowCompanySelectModal(false)} centered>
+                    <Modal.Header closeButton>
+                        <Modal.Title>
+                            <IconifyIcon icon="solar:buildings-broken" className="me-2" />
+                            Select Company for Summary
+                        </Modal.Title>
+                    </Modal.Header>
+                    <Modal.Body>
+                        <Form.Group>
+                            <Form.Label>Company <span className="text-danger">*</span></Form.Label>
+                            <Form.Select
+                                value={selectedCompanyForSummary}
+                                onChange={(e) => setSelectedCompanyForSummary(e.target.value)}
+                            >
+                                <option value="">Select a company...</option>
+                                {companies.map(company => (
+                                    <option key={company.id} value={company.id}>
+                                        {company.name}
+                                    </option>
+                                ))}
+                            </Form.Select>
+                            <Form.Text className="text-muted">
+                                Select a company to view its salary structure summary and statistics.
+                            </Form.Text>
+                        </Form.Group>
+
+                        {selectedCompanyForSummary && (
+                            <div className="mt-3">
+                                <Alert variant="info" className="py-2">
+                                    <IconifyIcon icon="solar:info-circle-broken" className="me-2" />
+                                    <small>
+                                        You will see detailed statistics including total structures, payroll costs, and breakdown analysis.
+                                    </small>
+                                </Alert>
+                            </div>
+                        )}
+                    </Modal.Body>
+                    <Modal.Footer>
+                        <Button variant="secondary" onClick={() => setShowCompanySelectModal(false)}>
+                            Cancel
                         </Button>
                         <Button
                             variant="primary"
                             onClick={() => {
-                                // TODO: Implement structure comparison
-                                showAlert('Structure comparison feature coming soon!', 'info');
+                                if (selectedCompanyForSummary) {
+                                    setShowCompanySelectModal(false);
+                                    fetchCompanySummary(selectedCompanyForSummary);
+                                }
                             }}
+                            disabled={!selectedCompanyForSummary || submitLoading}
                         >
-                            <IconifyIcon icon="solar:chart-2-broken" className="me-1" />
-                            Compare Now
+                            {submitLoading ? (
+                                <>
+                                    <Spinner animation="border" size="sm" className="me-2" />
+                                    Loading...
+                                </>
+                            ) : (
+                                <>
+                                    <IconifyIcon icon="solar:chart-square-broken" className="me-1" />
+                                    View Summary
+                                </>
+                            )}
                         </Button>
+                    </Modal.Footer>
+                </Modal>
+
+                {/* Company Summary Modal */}
+                <Modal show={showCompanySummaryModal} onHide={() => setShowCompanySummaryModal(false)} size="xl" centered>
+                    <Modal.Header closeButton>
+                        <Modal.Title>
+                            <IconifyIcon icon="solar:chart-square-broken" className="me-2" />
+                            Company Salary Structures Summary
+                        </Modal.Title>
+                    </Modal.Header>
+                    <Modal.Body>
+                        {companySummary && (
+                            <div>
+                                {/* Statistics Cards */}
+                                <Row className="mb-4">
+                                    <Col md={3}>
+                                        <Card className="border-0 bg-primary bg-opacity-10">
+                                            <Card.Body className="text-center">
+                                                <IconifyIcon icon="solar:hierarchy-square-broken" className="text-primary fs-24 mb-2" />
+                                                <h4 className="mb-1 text-primary">{companySummary.statistics.total_structures}</h4>
+                                                <p className="text-muted mb-0 fs-12">Total Structures</p>
+                                            </Card.Body>
+                                        </Card>
+                                    </Col>
+                                    <Col md={3}>
+                                        <Card className="border-0 bg-success bg-opacity-10">
+                                            <Card.Body className="text-center">
+                                                <IconifyIcon icon="solar:check-circle-broken" className="text-success fs-24 mb-2" />
+                                                <h4 className="mb-1 text-success">{companySummary.statistics.active_structures}</h4>
+                                                <p className="text-muted mb-0 fs-12">Active Structures</p>
+                                            </Card.Body>
+                                        </Card>
+                                    </Col>
+                                    <Col md={3}>
+                                        <Card className="border-0 bg-info bg-opacity-10">
+                                            <Card.Body className="text-center">
+                                                <IconifyIcon icon="solar:dollar-minimalistic-broken" className="text-info fs-24 mb-2" />
+                                                <h5 className="mb-1 text-info">৳{formatCurrency(companySummary.statistics.average_gross_salary)}</h5>
+                                                <p className="text-muted mb-0 fs-12">Avg Gross Salary</p>
+                                            </Card.Body>
+                                        </Card>
+                                    </Col>
+                                    <Col md={3}>
+                                        <Card className="border-0 bg-warning bg-opacity-10">
+                                            <Card.Body className="text-center">
+                                                <IconifyIcon icon="solar:hand-money-broken" className="text-warning fs-24 mb-2" />
+                                                <h5 className="mb-1 text-warning">৳{formatCurrency(companySummary.statistics.total_gross_payroll)}</h5>
+                                                <p className="text-muted mb-0 fs-12">Total Payroll</p>
+                                            </Card.Body>
+                                        </Card>
+                                    </Col>
+                                </Row>
+
+                                {/* Structures List */}
+                                <div className="table-responsive">
+                                    <table className="table table-hover">
+                                        <thead className="bg-light">
+                                            <tr>
+                                                <th>Structure</th>
+                                                <th>Grade</th>
+                                                <th className="text-end">Base Salary</th>
+                                                <th className="text-end">Gross Salary</th>
+                                                <th className="text-end">Net Salary</th>
+                                                <th>Components</th>
+                                                <th>Status</th>
+                                                <th>Created</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            {companySummary.structures.map((structure, index) => (
+                                                <tr key={structure.id}>
+                                                    <td>
+                                                        <div className="d-flex align-items-center gap-2">
+                                                            <div className="avatar-sm bg-primary bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center">
+                                                                <IconifyIcon icon="solar:hierarchy-square-broken" className="text-primary" />
+                                                            </div>
+                                                            <span className="fw-medium">{structure.structure_name}</span>
+                                                        </div>
+                                                    </td>
+                                                    <td>{structure.salary_grade || '--'}</td>
+                                                    <td className="text-end">৳{formatCurrency(structure.base_salary)}</td>
+                                                    <td className="text-end">৳{formatCurrency(structure.gross_salary)}</td>
+                                                    <td className="text-end">৳{formatCurrency(structure.net_salary)}</td>
+                                                    <td>
+                                                        <div className="d-flex gap-1">
+                                                            <Badge bg="info" className="fs-11">{structure.allowances_count}A</Badge>
+                                                            <Badge bg="warning" className="fs-11">{structure.deductions_count}D</Badge>
+                                                        </div>
+                                                    </td>
+                                                    <td>{getStatusBadge(structure.is_active)}</td>
+                                                    <td>
+                                                        <small className="text-muted">
+                                                            {new Date(structure.created_at).toLocaleDateString()}
+                                                        </small>
+                                                    </td>
+                                                </tr>
+                                            ))}
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        )}
+                    </Modal.Body>
+                    <Modal.Footer>
+                        <Button variant="secondary" onClick={() => setShowCompanySummaryModal(false)}>
+                            Close
+                        </Button>
+                        {uiPermissions.canExport && (
+                            <Button variant="primary">
+                                <IconifyIcon icon="solar:export-broken" className="me-1" />
+                                Export Summary
+                            </Button>
+                        )}
+                    </Modal.Footer>
+                </Modal>
+
+                {/* Payslip Preview Modal */}
+                <Modal show={showPayslipPreviewModal} onHide={() => setShowPayslipPreviewModal(false)} size="lg" centered>
+                    <Modal.Header closeButton>
+                        <Modal.Title>
+                            <IconifyIcon icon="solar:document-text-broken" className="me-2" />
+                            Payslip Preview
+                        </Modal.Title>
+                    </Modal.Header>
+                    <Modal.Body>
+                        {payslipPreview && (
+                            <div>
+                                {/* Payslip Header */}
+                                <div className="border rounded p-4 mb-4 bg-light">
+                                    <div className="text-center mb-3">
+                                        <h5 className="mb-1">{payslipPreview.header.company_name}</h5>
+                                        <p className="text-muted mb-0">Salary Slip</p>
+                                    </div>
+                                    <Row>
+                                        <Col md={6}>
+                                            <small className="text-muted">Employee Name:</small>
+                                            <p className="fw-medium mb-2">{payslipPreview.header.employee_name}</p>
+                                        </Col>
+                                        <Col md={6}>
+                                            <small className="text-muted">Generated Date:</small>
+                                            <p className="fw-medium mb-2">{new Date(payslipPreview.header.generated_date).toLocaleDateString()}</p>
+                                        </Col>
+                                        <Col md={12}>
+                                            <small className="text-muted">Salary Structure:</small>
+                                            <p className="fw-medium mb-0">{payslipPreview.header.structure_name}</p>
+                                        </Col>
+                                    </Row>
+                                </div>
+
+                                {/* Earnings and Deductions */}
+                                <Row>
+                                    <Col md={6}>
+                                        <Card className="h-100">
+                                            <Card.Header className="bg-success bg-opacity-10">
+                                                <h6 className="mb-0 text-success">
+                                                    <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
+                                                    Earnings
+                                                </h6>
+                                            </Card.Header>
+                                            <Card.Body className="p-0">
+                                                <table className="table table-sm mb-0">
+                                                    <tbody>
+                                                        <tr>
+                                                            <td>Base Salary</td>
+                                                            <td className="text-end">৳{formatCurrency(payslipPreview.earnings.base_salary)}</td>
+                                                        </tr>
+                                                        {payslipPreview.earnings.allowances.map((allowance, index) => (
+                                                            <tr key={index}>
+                                                                <td>{allowance.name}</td>
+                                                                <td className="text-end">৳{formatCurrency(allowance.amount)}</td>
+                                                            </tr>
+                                                        ))}
+                                                        <tr className="border-top">
+                                                            <td className="fw-bold">Total Earnings</td>
+                                                            <td className="text-end fw-bold">৳{formatCurrency(payslipPreview.earnings.gross_salary)}</td>
+                                                        </tr>
+                                                    </tbody>
+                                                </table>
+                                            </Card.Body>
+                                        </Card>
+                                    </Col>
+                                    <Col md={6}>
+                                        <Card className="h-100">
+                                            <Card.Header className="bg-danger bg-opacity-10">
+                                                <h6 className="mb-0 text-danger">
+                                                    <IconifyIcon icon="solar:minus-circle-broken" className="me-1" />
+                                                    Deductions
+                                                </h6>
+                                            </Card.Header>
+                                            <Card.Body className="p-0">
+                                                <table className="table table-sm mb-0">
+                                                    <tbody>
+                                                        {payslipPreview.deductions.deduction_details.length > 0 ? (
+                                                            payslipPreview.deductions.deduction_details.map((deduction, index) => (
+                                                                <tr key={index}>
+                                                                    <td>{deduction.name}</td>
+                                                                    <td className="text-end">৳{formatCurrency(deduction.amount)}</td>
+                                                                </tr>
+                                                            ))
+                                                        ) : (
+                                                            <tr>
+                                                                <td colSpan="2" className="text-center text-muted">No deductions</td>
+                                                            </tr>
+                                                        )}
+                                                        <tr className="border-top">
+                                                            <td className="fw-bold">Total Deductions</td>
+                                                            <td className="text-end fw-bold">৳{formatCurrency(payslipPreview.deductions.total_deductions)}</td>
+                                                        </tr>
+                                                    </tbody>
+                                                </table>
+                                            </Card.Body>
+                                        </Card>
+                                    </Col>
+                                </Row>
+
+                                {/* Net Salary */}
+                                <div className="border rounded p-3 mt-4 bg-primary bg-opacity-10">
+                                    <Row className="align-items-center">
+                                        <Col md={6}>
+                                            <h5 className="mb-0 text-primary">
+                                                <IconifyIcon icon="solar:hand-money-broken" className="me-2" />
+                                                Net Salary
+                                            </h5>
+                                        </Col>
+                                        <Col md={6} className="text-end">
+                                            <h4 className="mb-0 text-primary">৳{formatCurrency(payslipPreview.summary.net_salary)}</h4>
+                                        </Col>
+                                    </Row>
+                                </div>
+                            </div>
+                        )}
+                    </Modal.Body>
+                    <Modal.Footer>
+                        <Button variant="secondary" onClick={() => setShowPayslipPreviewModal(false)}>
+                            Close
+                        </Button>
+                        {uiPermissions.canExport && (
+                            <Button variant="primary">
+                                <IconifyIcon icon="solar:printer-broken" className="me-1" />
+                                Print Payslip
+                            </Button>
+                        )}
                     </Modal.Footer>
                 </Modal>
 
@@ -1898,24 +2868,44 @@ const SalaryStructureManagementPage = () => {
                         background-color: rgba(0, 0, 0, 0.02);
                     }
 
+                    /* Avatar fixes */
                     .avatar-xs {
                         width: 24px;
                         height: 24px;
                         font-size: 0.75rem;
+                        display: flex !important;
+                        align-items: center;
+                        justify-content: center;
                     }
 
                     .avatar-sm {
                         width: 32px;
                         height: 32px;
                         font-size: 0.875rem;
+                        display: flex !important;
+                        align-items: center;
+                        justify-content: center;
                     }
 
                     .avatar-md {
                         width: 48px;
                         height: 48px;
                         font-size: 1.25rem;
+                        display: flex !important;
+                        align-items: center;
+                        justify-content: center;
                     }
 
+                    .avatar-lg {
+                        width: 64px;
+                        height: 64px;
+                        font-size: 1.5rem;
+                        display: flex !important;
+                        align-items: center;
+                        justify-content: center;
+                    }
+
+                    /* Font size utilities */
                     .fs-11 {
                         font-size: 0.6875rem;
                     }
@@ -1951,11 +2941,57 @@ const SalaryStructureManagementPage = () => {
                     .fs-48 {
                         font-size: 3rem;
                     }
-                    
-                    .avatar-lg {
-                        width: 64px;
-                        height: 64px;
-                        font-size: 1.5rem;
+
+                    /* Icon fixes */
+                    .iconify {
+                        display: inline-block;
+                        vertical-align: middle;
+                    }
+
+                    /* Validation list item fixes */
+                    .list-group-item {
+                        padding: 0.75rem 1rem;
+                        border: 1px solid rgba(0,0,0,.125);
+                        background-color: var(--bs-list-group-bg);
+                    }
+
+                    .list-group-item.bg-danger.bg-opacity-5 {
+                        background-color: rgba(220, 53, 69, 0.05) !important;
+                        color: #212529 !important;
+                    }
+
+                    .list-group-item.bg-warning.bg-opacity-5 {
+                        background-color: rgba(255, 193, 7, 0.05) !important;
+                        color: #212529 !important;
+                    }
+
+                    .list-group-item.bg-info.bg-opacity-5 {
+                        background-color: rgba(13, 202, 240, 0.05) !important;
+                        color: #212529 !important;
+                    }
+
+                    /* Flex utilities */
+                    .flex-shrink-0 {
+                        flex-shrink: 0 !important;
+                    }
+
+                    /* Custom button variants */
+                    .btn-soft-purple {
+                        background-color: rgba(123, 97, 255, 0.1);
+                        border-color: rgba(123, 97, 255, 0.2);
+                        color: #7b61ff;
+                    }
+
+                    .btn-soft-purple:hover {
+                        background-color: rgba(123, 97, 255, 0.2);
+                        border-color: rgba(123, 97, 255, 0.3);
+                        color: #7b61ff;
+                    }
+
+                    /* Ensure text is visible in all validation items */
+                    .validation-item-text {
+                        color: #212529 !important;
+                        font-weight: 400;
                     }
                 `}</style>
             </>
