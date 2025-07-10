@@ -23,7 +23,7 @@ const AttendanceRegularizationPage = () => {
         hasPermission,
         hasAnyPermission,
         isSuperUser
-    } = usePagePermissions('attendance-regularization', ['view', 'create', 'update', 'approve', 'reject']);
+    } = usePagePermissions('attendance-regularization-request', ['view', 'create', 'update', 'approve', 'reject']);
 
     // ✅ PERMISSIONS: UI permissions object
     const uiPermissions = useMemo(() => ({
