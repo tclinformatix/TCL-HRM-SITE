@@ -36,23 +36,28 @@ const SignatoryLayersPage = () => {
     }), [permissions, isSuperUser]);
 
     // State Management
+    const [companies, setCompanies] = useState([]);
     const [leavePolicies, setLeavePolicies] = useState([]);
     const [departments, setDepartments] = useState([]);
     const [employees, setEmployees] = useState([]);
-    const [signatoryLayers, setSignatoryLayers] = useState([]);
-    const [filteredLayers, setFilteredLayers] = useState([]);
+    const [allSignatoryLayers, setAllSignatoryLayers] = useState([]);
 
     // Loading states
     const [loading, setLoading] = useState(true);
     const [submitting, setSubmitting] = useState(false);
 
     // Filter States
+    const [selectedCompany, setSelectedCompany] = useState('');
     const [selectedPolicy, setSelectedPolicy] = useState('');
     const [searchTerm, setSearchTerm] = useState('');
+    const [currentPage, setCurrentPage] = useState(1);
+    const [itemsPerPage] = useState(10);
 
     // Modal States
     const [showModal, setShowModal] = useState(false);
-    const [modalMode, setModalMode] = useState('create'); // 'create', 'edit', 'view'
+    const [showViewModal, setShowViewModal] = useState(false);
+    const [showDeleteModal, setShowDeleteModal] = useState(false);
+    const [modalMode, setModalMode] = useState('create'); // 'create', 'edit'
     const [selectedLayer, setSelectedLayer] = useState(null);
 
     // Form States
@@ -66,7 +71,28 @@ const SignatoryLayersPage = () => {
     // Alert State
     const [alert, setAlert] = useState({ show: false, message: '', type: '' });
 
-    // API Functions
+    // ✅ FIXED: API Functions - Remove filtering from API calls
+    const fetchCompanies = async () => {
+        try {
+            const response = await fetch(`${API_BASE_URL}/api/business_company/company/fetch-all/`, {
+                headers: {
+                    'Authorization': `Bearer ${API_TOKEN}`,
+                    'Content-Type': 'application/json',
+                },
+            });
+            if (response.ok) {
+                const data = await response.json();
+                setCompanies(Array.isArray(data) ? data : []);
+            } else {
+                throw new Error('Failed to fetch companies');
+            }
+        } catch (error) {
+            console.error('Error fetching companies:', error);
+            showAlert('Failed to load companies', 'danger');
+            setCompanies([]);
+        }
+    };
+
     const fetchLeavePolicies = async () => {
         try {
             const response = await fetch(`${API_BASE_URL}/api/service_leave_management/policies/fetch-all/`, {
@@ -77,14 +103,14 @@ const SignatoryLayersPage = () => {
             });
             if (response.ok) {
                 const data = await response.json();
-                setLeavePolicies(data);
-                if (data.length > 0) {
-                    setSelectedPolicy(data[0].id.toString());
-                }
+                setLeavePolicies(Array.isArray(data) ? data : []);
+            } else {
+                throw new Error('Failed to fetch leave policies');
             }
         } catch (error) {
             console.error('Error fetching leave policies:', error);
             showAlert('Failed to load leave policies', 'danger');
+            setLeavePolicies([]);
         }
     };
 
@@ -98,17 +124,20 @@ const SignatoryLayersPage = () => {
             });
             if (response.ok) {
                 const data = await response.json();
-                setDepartments(data);
+                setDepartments(Array.isArray(data) ? data : []);
+            } else {
+                throw new Error('Failed to fetch departments');
             }
         } catch (error) {
             console.error('Error fetching departments:', error);
             showAlert('Failed to load departments', 'danger');
+            setDepartments([]);
         }
     };
 
     const fetchEmployees = async () => {
         try {
-            const response = await fetch(`${API_BASE_URL}/api/service_employee/employee/fetch-all/`, {
+            const response = await fetch(`${API_BASE_URL}/api/employee/employees/fetch-all/`, {
                 headers: {
                     'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
@@ -116,22 +145,21 @@ const SignatoryLayersPage = () => {
             });
             if (response.ok) {
                 const data = await response.json();
-                setEmployees(data);
+                setEmployees(Array.isArray(data) ? data : []);
+            } else {
+                throw new Error('Failed to fetch employees');
             }
         } catch (error) {
             console.error('Error fetching employees:', error);
             showAlert('Failed to load employees', 'danger');
+            setEmployees([]);
         }
     };
 
-    const fetchSignatoryLayers = async () => {
+    // ✅ FIXED: Fetch all signatory layers without filtering
+    const fetchAllSignatoryLayers = async () => {
         try {
-            const params = new URLSearchParams();
-            if (selectedPolicy) {
-                params.append('policy_id', selectedPolicy);
-            }
-
-            const response = await fetch(`${API_BASE_URL}/api/service_leave_management/signatory-layers/fetch-all/?${params}`, {
+            const response = await fetch(`${API_BASE_URL}/api/service_leave_management/signatory-layers/fetch-all/`, {
                 headers: {
                     'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
@@ -139,11 +167,14 @@ const SignatoryLayersPage = () => {
             });
             if (response.ok) {
                 const data = await response.json();
-                setSignatoryLayers(data);
+                setAllSignatoryLayers(Array.isArray(data) ? data : []);
+            } else {
+                throw new Error('Failed to fetch signatory layers');
             }
         } catch (error) {
             console.error('Error fetching signatory layers:', error);
             showAlert('Failed to load signatory layers', 'danger');
+            setAllSignatoryLayers([]);
         }
     };
 
@@ -166,7 +197,7 @@ const SignatoryLayersPage = () => {
 
             if (response.ok) {
                 showAlert('Signatory layer created successfully', 'success');
-                fetchSignatoryLayers();
+                fetchAllSignatoryLayers();
                 handleCloseModal();
             } else {
                 const error = await response.json();
@@ -199,7 +230,7 @@ const SignatoryLayersPage = () => {
 
             if (response.ok) {
                 showAlert('Signatory layer updated successfully', 'success');
-                fetchSignatoryLayers();
+                fetchAllSignatoryLayers();
                 handleCloseModal();
             } else {
                 const error = await response.json();
@@ -213,19 +244,16 @@ const SignatoryLayersPage = () => {
         }
     };
 
-    const deleteLayer = async (layerId) => {
+    // ✅ FIXED: Improved delete function
+    const deleteLayer = async () => {
         if (!uiPermissions.canDelete) {
             showAlert('You do not have permission to delete signatory layers', 'warning');
             return;
         }
 
-        if (!confirm('Are you sure you want to delete this signatory layer?')) {
-            return;
-        }
-
         try {
             setSubmitting(true);
-            const response = await fetch(`${API_BASE_URL}/api/service_leave_management/signatory-layers/${layerId}/delete/`, {
+            const response = await fetch(`${API_BASE_URL}/api/service_leave_management/signatory-layers/${selectedLayer.id}/delete/`, {
                 method: 'DELETE',
                 headers: {
                     'Authorization': `Bearer ${API_TOKEN}`,
@@ -235,7 +263,9 @@ const SignatoryLayersPage = () => {
 
             if (response.ok) {
                 showAlert('Signatory layer deleted successfully', 'success');
-                fetchSignatoryLayers();
+                fetchAllSignatoryLayers();
+                setShowDeleteModal(false);
+                setSelectedLayer(null);
             } else {
                 const error = await response.json();
                 showAlert(`Failed to delete layer: ${error.detail || 'Unknown error'}`, 'danger');
@@ -248,7 +278,7 @@ const SignatoryLayersPage = () => {
         }
     };
 
-    // Modal Handlers
+    // ✅ FIXED: Modal Handlers with company dependency
     const handleShowModal = (mode, layer = null) => {
         if (mode === 'create' && !uiPermissions.canCreate) {
             showAlert('You do not have permission to create signatory layers', 'warning');
@@ -264,7 +294,7 @@ const SignatoryLayersPage = () => {
 
         if (mode === 'create') {
             setFormData({
-                company_leave_policy: selectedPolicy,
+                company_leave_policy: selectedPolicy || '',
                 signatory_layer: '',
                 signatory_department: '',
                 signatory: ''
@@ -279,6 +309,22 @@ const SignatoryLayersPage = () => {
         }
 
         setShowModal(true);
+    };
+
+    // ✅ NEW: View modal handler
+    const handleViewClick = (layer) => {
+        setSelectedLayer(layer);
+        setShowViewModal(true);
+    };
+
+    // ✅ NEW: Delete modal handler
+    const handleDeleteClick = (layer) => {
+        if (!uiPermissions.canDelete) {
+            showAlert('You do not have permission to delete signatory layers', 'warning');
+            return;
+        }
+        setSelectedLayer(layer);
+        setShowDeleteModal(true);
     };
 
     const handleCloseModal = () => {
@@ -306,6 +352,13 @@ const SignatoryLayersPage = () => {
         setTimeout(() => setAlert({ show: false, message: '', type: '' }), 5000);
     }, []);
 
+    // ✅ NEW: Clear filters function
+    const clearFilters = () => {
+        setSearchTerm('');
+        setSelectedPolicy('');
+        setCurrentPage(1);
+    };
+
     const getPolicyName = (policyId) => {
         const policy = leavePolicies.find(p => p.id === policyId);
         return policy ? policy.leave_type : 'Unknown';
@@ -321,6 +374,61 @@ const SignatoryLayersPage = () => {
         return emp ? `${emp.employee_first_name} ${emp.employee_last_name}` : 'Not Assigned';
     };
 
+    // ✅ FIXED: Get policies for selected company only
+    const companyPolicies = useMemo(() => {
+        if (!selectedCompany) return [];
+        return leavePolicies.filter(policy => policy.company?.toString() === selectedCompany);
+    }, [leavePolicies, selectedCompany]);
+
+    // ✅ FIXED: Get departments for selected company only
+    const companyDepartments = useMemo(() => {
+        if (!selectedCompany) return [];
+        return departments.filter(dept => dept.company?.toString() === selectedCompany);
+    }, [departments, selectedCompany]);
+
+    // ✅ FIXED: Get employees for selected company only
+    const companyEmployees = useMemo(() => {
+        if (!selectedCompany) return [];
+        return employees.filter(emp => emp.employee_company?.toString() === selectedCompany);
+    }, [employees, selectedCompany]);
+
+    // ✅ FIXED: Client-side filtering using useMemo
+    const filteredLayers = useMemo(() => {
+        if (!Array.isArray(allSignatoryLayers)) {
+            return [];
+        }
+
+        return allSignatoryLayers.filter(layer => {
+            // Policy filter
+            const matchesPolicy = selectedPolicy === '' ||
+                layer.company_leave_policy?.toString() === selectedPolicy;
+
+            // Company filter (via policy)
+            const policy = leavePolicies.find(p => p.id === layer.company_leave_policy);
+            const matchesCompany = selectedCompany === '' ||
+                policy?.company?.toString() === selectedCompany;
+
+            // Search filter
+            const matchesSearch = searchTerm === '' ||
+                layer.signatory_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                layer.signatory_department_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                layer.signatory_layer?.toString().includes(searchTerm);
+
+            return matchesPolicy && matchesCompany && matchesSearch;
+        });
+    }, [allSignatoryLayers, selectedPolicy, selectedCompany, searchTerm, leavePolicies]);
+
+    // ✅ NEW: Pagination logic
+    const totalPages = Math.ceil(filteredLayers.length / itemsPerPage);
+    const startIndex = (currentPage - 1) * itemsPerPage;
+    const endIndex = startIndex + itemsPerPage;
+    const currentLayers = filteredLayers.slice(startIndex, endIndex);
+
+    // Reset to first page when filters change
+    useEffect(() => {
+        setCurrentPage(1);
+    }, [searchTerm, selectedCompany, selectedPolicy]);
+
     // ✅ PERMISSIONS: Modified initial data loading
     useEffect(() => {
         if (!permissionsLoading && uiPermissions.canView) {
@@ -328,9 +436,11 @@ const SignatoryLayersPage = () => {
             const loadData = async () => {
                 setLoading(true);
                 await Promise.all([
+                    fetchCompanies(),
                     fetchLeavePolicies(),
                     fetchDepartments(),
-                    fetchEmployees()
+                    fetchEmployees(),
+                    fetchAllSignatoryLayers()
                 ]);
                 setLoading(false);
             };
@@ -340,29 +450,6 @@ const SignatoryLayersPage = () => {
             setLoading(false);
         }
     }, [permissionsLoading, uiPermissions.canView]);
-
-    // Load layers when policy changes
-    useEffect(() => {
-        if (selectedPolicy && uiPermissions.canView) {
-            fetchSignatoryLayers();
-        }
-    }, [selectedPolicy, uiPermissions.canView]);
-
-    // Filter layers
-    useEffect(() => {
-        let filtered = signatoryLayers;
-
-        if (searchTerm.trim()) {
-            const searchLower = searchTerm.toLowerCase();
-            filtered = filtered.filter(layer =>
-                layer.signatory_name?.toLowerCase().includes(searchLower) ||
-                layer.signatory_department_name?.toLowerCase().includes(searchLower) ||
-                layer.signatory_layer?.toString().includes(searchTerm)
-            );
-        }
-
-        setFilteredLayers(filtered);
-    }, [signatoryLayers, searchTerm]);
 
     // ✅ PERMISSIONS: Permission loading check
     if (permissionsLoading) {
@@ -433,7 +520,7 @@ const SignatoryLayersPage = () => {
                                         <Button
                                             variant="primary"
                                             onClick={() => handleShowModal('create')}
-                                            disabled={submitting || !selectedPolicy}
+                                            disabled={submitting}
                                         >
                                             <IconifyIcon icon="solar:plus-broken" className="me-1" />
                                             Add Layer
@@ -441,17 +528,40 @@ const SignatoryLayersPage = () => {
                                     )}
                                 </div>
 
-                                {/* Filters */}
+                                {/* ✅ FIXED: Filters with Company First */}
                                 <Row className="g-3">
-                                    <Col md={4}>
+                                    <Col md={3}>
                                         <Form.Group>
-                                            <Form.Label className="small">Leave Policy <span className="text-danger">*</span></Form.Label>
+                                            <Form.Label className="small">Company</Form.Label>
+                                            <Form.Select
+                                                value={selectedCompany}
+                                                onChange={(e) => {
+                                                    setSelectedCompany(e.target.value);
+                                                    // Clear dependent filters when company changes
+                                                    setSelectedPolicy('');
+                                                }}
+                                            >
+                                                <option value="">All Companies</option>
+                                                {companies.map(company => (
+                                                    <option key={company.id} value={company.id}>
+                                                        {company.name}
+                                                    </option>
+                                                ))}
+                                            </Form.Select>
+                                        </Form.Group>
+                                    </Col>
+                                    <Col md={3}>
+                                        <Form.Group>
+                                            <Form.Label className="small">Leave Policy</Form.Label>
                                             <Form.Select
                                                 value={selectedPolicy}
                                                 onChange={(e) => setSelectedPolicy(e.target.value)}
+                                                disabled={!selectedCompany}
                                             >
-                                                <option value="">Select Leave Policy</option>
-                                                {leavePolicies.map(policy => (
+                                                <option value="">
+                                                    {selectedCompany ? 'All Policies' : 'Select Company First'}
+                                                </option>
+                                                {companyPolicies.map(policy => (
                                                     <option key={policy.id} value={policy.id}>
                                                         {policy.leave_type}
                                                     </option>
@@ -475,7 +585,33 @@ const SignatoryLayersPage = () => {
                                             </InputGroup>
                                         </Form.Group>
                                     </Col>
+                                    <Col md={2}>
+                                        <Form.Group>
+                                            <Form.Label className="small">&nbsp;</Form.Label>
+                                            <Button
+                                                variant="outline-secondary"
+                                                className="w-100"
+                                                onClick={clearFilters}
+                                                disabled={!searchTerm && !selectedPolicy}
+                                            >
+                                                <IconifyIcon icon="solar:refresh-broken" className="me-1" />
+                                                Clear
+                                            </Button>
+                                        </Form.Group>
+                                    </Col>
                                 </Row>
+
+                                {/* Filter Summary */}
+                                {(searchTerm || selectedPolicy || selectedCompany) && (
+                                    <div className="mt-3">
+                                        <small className="text-muted">
+                                            Showing {filteredLayers.length} of {allSignatoryLayers.length} layers
+                                            {selectedCompany && <span className="ms-1">• Company: {companies.find(c => c.id.toString() === selectedCompany)?.name}</span>}
+                                            {selectedPolicy && <span className="ms-1">• Policy: {getPolicyName(parseInt(selectedPolicy))}</span>}
+                                            {searchTerm && <span className="ms-1">• Search: "{searchTerm}"</span>}
+                                        </small>
+                                    </div>
+                                )}
 
                                 {selectedPolicy && (
                                     <div className="mt-3">
@@ -493,31 +629,36 @@ const SignatoryLayersPage = () => {
                             </CardHeader>
 
                             <CardBody className="p-0">
-                                {!selectedPolicy ? (
-                                    <div className="text-center py-5">
-                                        <IconifyIcon icon="solar:document-broken" className="fs-48 text-primary mb-3" />
-                                        <h5 className="text-primary">Select a Leave Policy</h5>
-                                        <p className="text-muted">
-                                            Please select a leave policy to view and manage its signatory layers.
-                                        </p>
-                                    </div>
-                                ) : filteredLayers.length === 0 ? (
+                                {currentLayers.length === 0 ? (
                                     <div className="text-center py-5">
                                         <IconifyIcon icon="solar:users-group-broken" className="fs-48 text-muted mb-3" />
                                         <h5 className="text-muted">No Signatory Layers Found</h5>
-                                        <p className="text-muted">
-                                            {signatoryLayers.length === 0 ?
-                                                'No signatory layers have been configured for this policy yet.' :
-                                                'No layers match your current search criteria.'
+                                        <p className="text-muted mb-3">
+                                            {filteredLayers.length === 0 && allSignatoryLayers.length > 0
+                                                ? 'Try adjusting your search or filter criteria'
+                                                : 'No signatory layers have been configured yet.'
                                             }
                                         </p>
+                                        {filteredLayers.length === 0 && allSignatoryLayers.length > 0 ? (
+                                            <Button variant="outline-primary" onClick={clearFilters}>
+                                                <IconifyIcon icon="solar:refresh-broken" className="me-1" />
+                                                Clear Filters
+                                            </Button>
+                                        ) : uiPermissions.canCreate && (
+                                            <Button variant="primary" onClick={() => handleShowModal('create')}>
+                                                <IconifyIcon icon="solar:plus-broken" className="me-1" />
+                                                Add Layer
+                                            </Button>
+                                        )}
                                     </div>
                                 ) : (
                                     <div className="table-responsive">
                                         <Table className="align-middle text-nowrap table-hover mb-0">
                                             <thead className="bg-light-subtle">
                                                 <tr>
+                                                    <th>#</th>
                                                     <th>Layer #</th>
+                                                    <th>Policy</th>
                                                     <th>Signatory Employee</th>
                                                     <th>Department</th>
                                                     <th>Role</th>
@@ -525,13 +666,19 @@ const SignatoryLayersPage = () => {
                                                 </tr>
                                             </thead>
                                             <tbody>
-                                                {filteredLayers
+                                                {currentLayers
                                                     .sort((a, b) => a.signatory_layer - b.signatory_layer)
-                                                    .map((layer) => (
+                                                    .map((layer, idx) => (
                                                         <tr key={layer.id}>
+                                                            <td>{startIndex + idx + 1}</td>
                                                             <td>
                                                                 <Badge bg="primary" className="fs-14">
                                                                     Layer {layer.signatory_layer}
+                                                                </Badge>
+                                                            </td>
+                                                            <td>
+                                                                <Badge bg="info">
+                                                                    {getPolicyName(layer.company_leave_policy)}
                                                                 </Badge>
                                                             </td>
                                                             <td>
@@ -566,7 +713,7 @@ const SignatoryLayersPage = () => {
                                                                     <Button
                                                                         variant="outline-info"
                                                                         size="sm"
-                                                                        onClick={() => handleShowModal('view', layer)}
+                                                                        onClick={() => handleViewClick(layer)}
                                                                         title="View Details"
                                                                     >
                                                                         <IconifyIcon icon="solar:eye-broken" />
@@ -586,7 +733,7 @@ const SignatoryLayersPage = () => {
                                                                         <Button
                                                                             variant="outline-danger"
                                                                             size="sm"
-                                                                            onClick={() => deleteLayer(layer.id)}
+                                                                            onClick={() => handleDeleteClick(layer)}
                                                                             disabled={submitting}
                                                                             title="Delete Layer"
                                                                         >
@@ -603,28 +750,116 @@ const SignatoryLayersPage = () => {
                                 )}
                             </CardBody>
 
-                            <CardFooter>
-                                <div className="d-flex justify-content-between align-items-center">
-                                    <span className="text-muted">
-                                        Showing {filteredLayers.length} of {signatoryLayers.length} layers
-                                    </span>
-                                </div>
-                            </CardFooter>
+                            {/* Pagination */}
+                            {totalPages > 1 && (
+                                <CardFooter>
+                                    <div className="d-flex justify-content-between align-items-center">
+                                        <div className="text-muted">
+                                            Showing {startIndex + 1} to {Math.min(endIndex, filteredLayers.length)} of {filteredLayers.length} layers
+                                        </div>
+                                        <nav aria-label="Page navigation">
+                                            <ul className="pagination justify-content-end mb-0">
+                                                <li className={`page-item ${currentPage === 1 ? 'disabled' : ''}`}>
+                                                    <Button
+                                                        className="page-link"
+                                                        variant="link"
+                                                        onClick={() => setCurrentPage(currentPage - 1)}
+                                                        disabled={currentPage === 1}
+                                                    >
+                                                        Previous
+                                                    </Button>
+                                                </li>
+
+                                                {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
+                                                    let pageNum;
+                                                    if (totalPages <= 5) {
+                                                        pageNum = i + 1;
+                                                    } else if (currentPage <= 3) {
+                                                        pageNum = i + 1;
+                                                    } else if (currentPage >= totalPages - 2) {
+                                                        pageNum = totalPages - 4 + i;
+                                                    } else {
+                                                        pageNum = currentPage - 2 + i;
+                                                    }
+
+                                                    return (
+                                                        <li key={pageNum} className={`page-item ${currentPage === pageNum ? 'active' : ''}`}>
+                                                            <Button
+                                                                className="page-link"
+                                                                variant="link"
+                                                                onClick={() => setCurrentPage(pageNum)}
+                                                            >
+                                                                {pageNum}
+                                                            </Button>
+                                                        </li>
+                                                    );
+                                                })}
+
+                                                <li className={`page-item ${currentPage === totalPages ? 'disabled' : ''}`}>
+                                                    <Button
+                                                        className="page-link"
+                                                        variant="link"
+                                                        onClick={() => setCurrentPage(currentPage + 1)}
+                                                        disabled={currentPage === totalPages}
+                                                    >
+                                                        Next
+                                                    </Button>
+                                                </li>
+                                            </ul>
+                                        </nav>
+                                    </div>
+                                </CardFooter>
+                            )}
                         </Card>
                     </Col>
                 </Row>
 
-                {/* Layer Modal */}
+                {/* Create/Edit Layer Modal */}
                 <Modal show={showModal} onHide={handleCloseModal} size="lg" centered>
                     <Modal.Header closeButton>
                         <Modal.Title>
                             <IconifyIcon icon="solar:user-plus-broken" className="me-2" />
-                            {modalMode === 'create' ? 'Create Signatory Layer' :
-                                modalMode === 'edit' ? 'Edit Signatory Layer' : 'Layer Details'}
+                            {modalMode === 'create' ? 'Create Signatory Layer' : 'Edit Signatory Layer'}
                         </Modal.Title>
                     </Modal.Header>
                     <Modal.Body>
                         <Form>
+                            {/* ✅ Company Selection First */}
+                            {modalMode === 'create' && (
+                                <Row>
+                                    <Col md={12}>
+                                        <Form.Group className="mb-3">
+                                            <Form.Label>Company <span className="text-danger">*</span></Form.Label>
+                                            <Form.Select
+                                                value={selectedCompany}
+                                                onChange={(e) => {
+                                                    setSelectedCompany(e.target.value);
+                                                    // Clear dependent fields when company changes
+                                                    setFormData({
+                                                        ...formData,
+                                                        company_leave_policy: '',
+                                                        signatory_department: '',
+                                                        signatory: ''
+                                                    });
+                                                }}
+                                                disabled={submitting}
+                                                required
+                                            >
+                                                <option value="">Select Company First</option>
+                                                {companies.map(company => (
+                                                    <option key={company.id} value={company.id}>
+                                                        {company.name}
+                                                    </option>
+                                                ))}
+                                            </Form.Select>
+                                            <Form.Text className="text-muted">
+                                                Please select a company first to see available policies, departments, and employees.
+                                            </Form.Text>
+                                        </Form.Group>
+                                    </Col>
+                                </Row>
+                            )}
+
                             <Row>
                                 <Col md={6}>
                                     <Form.Group className="mb-3">
@@ -632,11 +867,17 @@ const SignatoryLayersPage = () => {
                                         <Form.Select
                                             value={formData.company_leave_policy}
                                             onChange={(e) => setFormData({ ...formData, company_leave_policy: e.target.value })}
-                                            disabled={modalMode === 'view' || submitting}
+                                            disabled={submitting || (modalMode === 'create' && !selectedCompany)}
                                             required
                                         >
-                                            <option value="">Select Policy</option>
-                                            {leavePolicies.map(policy => (
+                                            <option value="">
+                                                {modalMode === 'create' && !selectedCompany
+                                                    ? 'Select Company First'
+                                                    : 'Select Policy'}
+                                            </option>
+                                            {(modalMode === 'create' ? companyPolicies : leavePolicies
+                                                .filter(policy => modalMode === 'edit' || policy.company?.toString() === selectedCompany)
+                                            ).map(policy => (
                                                 <option key={policy.id} value={policy.id}>
                                                     {policy.leave_type}
                                                 </option>
@@ -651,7 +892,7 @@ const SignatoryLayersPage = () => {
                                             type="number"
                                             value={formData.signatory_layer}
                                             onChange={(e) => setFormData({ ...formData, signatory_layer: e.target.value })}
-                                            disabled={modalMode === 'view' || submitting}
+                                            disabled={submitting}
                                             min="1"
                                             placeholder="e.g., 1, 2, 3..."
                                             required
@@ -670,10 +911,16 @@ const SignatoryLayersPage = () => {
                                         <Form.Select
                                             value={formData.signatory_department}
                                             onChange={(e) => setFormData({ ...formData, signatory_department: e.target.value })}
-                                            disabled={modalMode === 'view' || submitting}
+                                            disabled={submitting || (modalMode === 'create' && !selectedCompany)}
                                         >
-                                            <option value="">Select Department</option>
-                                            {departments.map(dept => (
+                                            <option value="">
+                                                {modalMode === 'create' && !selectedCompany
+                                                    ? 'Select Company First'
+                                                    : 'Select Department'}
+                                            </option>
+                                            {(modalMode === 'create' ? companyDepartments : departments
+                                                .filter(dept => modalMode === 'edit' || dept.company?.toString() === selectedCompany)
+                                            ).map(dept => (
                                                 <option key={dept.id} value={dept.id}>
                                                     {dept.name}
                                                 </option>
@@ -687,10 +934,16 @@ const SignatoryLayersPage = () => {
                                         <Form.Select
                                             value={formData.signatory}
                                             onChange={(e) => setFormData({ ...formData, signatory: e.target.value })}
-                                            disabled={modalMode === 'view' || submitting}
+                                            disabled={submitting || (modalMode === 'create' && !selectedCompany)}
                                         >
-                                            <option value="">Select Employee</option>
-                                            {employees.map(emp => (
+                                            <option value="">
+                                                {modalMode === 'create' && !selectedCompany
+                                                    ? 'Select Company First'
+                                                    : 'Select Employee'}
+                                            </option>
+                                            {(modalMode === 'create' ? companyEmployees : employees
+                                                .filter(emp => modalMode === 'edit' || emp.employee_company?.toString() === selectedCompany)
+                                            ).map(emp => (
                                                 <option key={emp.employee_id} value={emp.employee_id}>
                                                     {emp.employee_first_name} {emp.employee_last_name} ({emp.employee_id})
                                                 </option>
@@ -709,31 +962,176 @@ const SignatoryLayersPage = () => {
                                     <li>Each layer must have a unique number within the same policy</li>
                                 </ul>
                             </div>
+
+                            {modalMode === 'create' && !selectedCompany && (
+                                <Alert variant="info" className="mt-3">
+                                    <IconifyIcon icon="solar:info-circle-broken" className="me-2" />
+                                    Please select a company first to see available policies, departments, and employees for that company.
+                                </Alert>
+                            )}
                         </Form>
                     </Modal.Body>
                     <Modal.Footer>
                         <Button variant="secondary" onClick={handleCloseModal} disabled={submitting}>
-                            {modalMode === 'view' ? 'Close' : 'Cancel'}
+                            Cancel
                         </Button>
-                        {modalMode !== 'view' && (
+                        <Button
+                            variant="primary"
+                            onClick={handleSubmit}
+                            disabled={
+                                submitting ||
+                                !formData.company_leave_policy ||
+                                !formData.signatory_layer ||
+                                (modalMode === 'create' && !selectedCompany)
+                            }
+                        >
+                            {submitting ? (
+                                <>
+                                    <Spinner animation="border" size="sm" className="me-1" />
+                                    {modalMode === 'create' ? 'Creating...' : 'Updating...'}
+                                </>
+                            ) : (
+                                <>
+                                    <IconifyIcon icon="solar:check-circle-broken" className="me-1" />
+                                    {modalMode === 'create' ? 'Create Layer' : 'Update Layer'}
+                                </>
+                            )}
+                        </Button>
+                    </Modal.Footer>
+                </Modal>
+
+                {/* ✅ NEW: View Layer Modal */}
+                <Modal show={showViewModal} onHide={() => setShowViewModal(false)} size="lg" centered>
+                    <Modal.Header closeButton>
+                        <Modal.Title>
+                            <IconifyIcon icon="solar:eye-broken" className="me-2" />
+                            Layer Details
+                        </Modal.Title>
+                    </Modal.Header>
+                    <Modal.Body>
+                        {selectedLayer && (
+                            <div>
+                                <Row>
+                                    <Col md={6}>
+                                        <div className="mb-3">
+                                            <label className="form-label fw-semibold">Leave Policy</label>
+                                            <p className="mb-0">
+                                                <Badge bg="info">{getPolicyName(selectedLayer.company_leave_policy)}</Badge>
+                                            </p>
+                                        </div>
+                                    </Col>
+                                    <Col md={6}>
+                                        <div className="mb-3">
+                                            <label className="form-label fw-semibold">Layer Number</label>
+                                            <p className="mb-0">
+                                                <Badge bg="primary">{selectedLayer.signatory_layer}</Badge>
+                                            </p>
+                                        </div>
+                                    </Col>
+                                </Row>
+                                <Row>
+                                    <Col md={6}>
+                                        <div className="mb-3">
+                                            <label className="form-label fw-semibold">Signatory Employee</label>
+                                            <p className="text-muted mb-0">
+                                                {selectedLayer.signatory_name || 'Not Assigned'}
+                                                <br />
+                                                {selectedLayer.signatory && (
+                                                    <small>ID: {selectedLayer.signatory}</small>
+                                                )}
+                                            </p>
+                                        </div>
+                                    </Col>
+                                    <Col md={6}>
+                                        <div className="mb-3">
+                                            <label className="form-label fw-semibold">Department</label>
+                                            <p className="text-muted mb-0">
+                                                {selectedLayer.signatory_department_name || 'Not Assigned'}
+                                            </p>
+                                        </div>
+                                    </Col>
+                                </Row>
+                                <div className="mb-3">
+                                    <label className="form-label fw-semibold">Role</label>
+                                    <p className="mb-0">
+                                        <Badge bg="info">
+                                            {selectedLayer.signatory ? 'Individual Signatory' : 'Department Signatory'}
+                                        </Badge>
+                                    </p>
+                                </div>
+                            </div>
+                        )}
+                    </Modal.Body>
+                    <Modal.Footer>
+                        <Button variant="secondary" onClick={() => setShowViewModal(false)}>
+                            Close
+                        </Button>
+                        {uiPermissions.canUpdate && (
                             <Button
                                 variant="primary"
-                                onClick={handleSubmit}
-                                disabled={submitting || !formData.company_leave_policy || !formData.signatory_layer}
+                                onClick={() => {
+                                    setShowViewModal(false);
+                                    handleShowModal('edit', selectedLayer);
+                                }}
                             >
-                                {submitting ? (
-                                    <>
-                                        <Spinner animation="border" size="sm" className="me-1" />
-                                        {modalMode === 'create' ? 'Creating...' : 'Updating...'}
-                                    </>
-                                ) : (
-                                    <>
-                                        <IconifyIcon icon="solar:check-circle-broken" className="me-1" />
-                                        {modalMode === 'create' ? 'Create Layer' : 'Update Layer'}
-                                    </>
-                                )}
+                                <IconifyIcon icon="solar:pen-2-broken" className="me-1" />
+                                Edit Layer
                             </Button>
                         )}
+                    </Modal.Footer>
+                </Modal>
+
+                {/* ✅ NEW: Delete Confirmation Modal */}
+                <Modal show={showDeleteModal} onHide={() => setShowDeleteModal(false)} centered>
+                    <Modal.Header closeButton>
+                        <Modal.Title className="text-danger">
+                            <IconifyIcon icon="solar:danger-circle-broken" className="me-2" />
+                            Confirm Delete
+                        </Modal.Title>
+                    </Modal.Header>
+                    <Modal.Body>
+                        {selectedLayer && (
+                            <div>
+                                <p className="mb-3">Are you sure you want to delete this signatory layer? This action cannot be undone.</p>
+                                <div className="bg-light p-3 rounded">
+                                    <div className="d-flex align-items-center gap-3">
+                                        <div className="avatar-md bg-danger bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center">
+                                            <IconifyIcon icon="solar:users-group-broken" className="text-danger fs-24" />
+                                        </div>
+                                        <div>
+                                            <h6 className="mb-1">
+                                                Layer {selectedLayer.signatory_layer} - {getPolicyName(selectedLayer.company_leave_policy)}
+                                            </h6>
+                                            <p className="text-muted mb-0">
+                                                Signatory: {selectedLayer.signatory_name || selectedLayer.signatory_department_name || 'Not Assigned'}
+                                            </p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        )}
+                    </Modal.Body>
+                    <Modal.Footer>
+                        <Button variant="secondary" onClick={() => setShowDeleteModal(false)}>
+                            Cancel
+                        </Button>
+                        <Button
+                            variant="danger"
+                            onClick={deleteLayer}
+                            disabled={submitting}
+                        >
+                            {submitting ? (
+                                <>
+                                    <Spinner animation="border" size="sm" className="me-2" />
+                                    Deleting...
+                                </>
+                            ) : (
+                                <>
+                                    <IconifyIcon icon="solar:trash-bin-broken" className="me-1" />
+                                    Delete Layer
+                                </>
+                            )}
+                        </Button>
                     </Modal.Footer>
                 </Modal>
             </>

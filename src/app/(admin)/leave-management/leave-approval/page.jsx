@@ -35,9 +35,8 @@ const LeaveApprovalsPage = () => {
     }), [permissions, isSuperUser]);
 
     // State Management
-    const [approvals, setApprovals] = useState([]);
+    const [allApprovals, setAllApprovals] = useState([]);
     const [pendingApprovals, setPendingApprovals] = useState([]);
-    const [filteredApprovals, setFilteredApprovals] = useState([]);
 
     // Loading states
     const [loading, setLoading] = useState(true);
@@ -47,6 +46,8 @@ const LeaveApprovalsPage = () => {
     const [selectedStatus, setSelectedStatus] = useState('');
     const [searchTerm, setSearchTerm] = useState('');
     const [showPendingOnly, setShowPendingOnly] = useState(true);
+    const [currentPage, setCurrentPage] = useState(1);
+    const [itemsPerPage] = useState(10);
 
     // Modal States
     const [showApprovalModal, setShowApprovalModal] = useState(false);
@@ -66,13 +67,10 @@ const LeaveApprovalsPage = () => {
         { value: 'rejected', label: 'Rejected' }
     ];
 
-    // API Functions
-    const fetchApprovals = async () => {
+    // ✅ FIXED: API Functions - Remove filtering from API calls
+    const fetchAllApprovals = async () => {
         try {
-            const params = new URLSearchParams();
-            if (selectedStatus) params.append('status', selectedStatus);
-
-            const response = await fetch(`${API_BASE_URL}/api/service_leave_management/approvals/fetch-all/?${params}`, {
+            const response = await fetch(`${API_BASE_URL}/api/service_leave_management/approvals/fetch-all/`, {
                 headers: {
                     'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
@@ -80,11 +78,15 @@ const LeaveApprovalsPage = () => {
             });
             if (response.ok) {
                 const data = await response.json();
-                setApprovals(data);
+                // ✅ Ensure data is always an array
+                setAllApprovals(Array.isArray(data) ? data : []);
+            } else {
+                throw new Error('Failed to fetch all approvals');
             }
         } catch (error) {
-            console.error('Error fetching approvals:', error);
-            showAlert('Failed to load approvals', 'danger');
+            console.error('Error fetching all approvals:', error);
+            showAlert('Failed to load all approvals', 'danger');
+            setAllApprovals([]); // ✅ Ensure it's always an array
         }
     };
 
@@ -98,11 +100,15 @@ const LeaveApprovalsPage = () => {
             });
             if (response.ok) {
                 const data = await response.json();
-                setPendingApprovals(data);
+                // ✅ Ensure data is always an array
+                setPendingApprovals(Array.isArray(data) ? data : []);
+            } else {
+                throw new Error('Failed to fetch pending approvals');
             }
         } catch (error) {
             console.error('Error fetching pending approvals:', error);
             showAlert('Failed to load pending approvals', 'danger');
+            setPendingApprovals([]); // ✅ Ensure it's always an array
         }
     };
 
@@ -125,9 +131,10 @@ const LeaveApprovalsPage = () => {
 
             if (response.ok) {
                 showAlert('Leave request approved successfully', 'success');
-                await Promise.all([fetchApprovals(), fetchPendingApprovals()]);
+                await Promise.all([fetchAllApprovals(), fetchPendingApprovals()]);
                 setShowApprovalModal(false);
                 setComments('');
+                setSelectedApproval(null);
             } else {
                 const error = await response.json();
                 showAlert(`Failed to approve request: ${error.detail || 'Unknown error'}`, 'danger');
@@ -164,9 +171,10 @@ const LeaveApprovalsPage = () => {
 
             if (response.ok) {
                 showAlert('Leave request rejected successfully', 'success');
-                await Promise.all([fetchApprovals(), fetchPendingApprovals()]);
+                await Promise.all([fetchAllApprovals(), fetchPendingApprovals()]);
                 setShowApprovalModal(false);
                 setComments('');
+                setSelectedApproval(null);
             } else {
                 const error = await response.json();
                 showAlert(`Failed to reject request: ${error.detail || 'Unknown error'}`, 'danger');
@@ -208,6 +216,8 @@ const LeaveApprovalsPage = () => {
                 const data = await response.json();
                 setSelectedApproval(data);
                 setShowDetailsModal(true);
+            } else {
+                throw new Error('Failed to fetch approval details');
             }
         } catch (error) {
             console.error('Error fetching approval details:', error);
@@ -236,13 +246,20 @@ const LeaveApprovalsPage = () => {
         setTimeout(() => setAlert({ show: false, message: '', type: '' }), 5000);
     }, []);
 
+    // ✅ NEW: Clear filters function
+    const clearFilters = () => {
+        setSearchTerm('');
+        setSelectedStatus('');
+        setCurrentPage(1);
+    };
+
     const getStatusBadge = (status) => {
         const statusMap = {
             'pending': 'warning',
             'approved': 'success',
             'rejected': 'danger'
         };
-        return statusMap[status] || 'secondary';
+        return statusMap[status?.toLowerCase()] || 'secondary';
     };
 
     const canUserActOnApproval = (approval) => {
@@ -255,13 +272,46 @@ const LeaveApprovalsPage = () => {
         return approval.status === 'pending';
     };
 
+    // ✅ FIXED: Client-side filtering using useMemo
+    const filteredApprovals = useMemo(() => {
+        // Choose data source based on toggle
+        const dataToFilter = showPendingOnly ? pendingApprovals : allApprovals;
+
+        // Ensure we're working with an array
+        if (!Array.isArray(dataToFilter)) {
+            return [];
+        }
+
+        return dataToFilter.filter(approval => {
+            const matchesSearch = searchTerm === '' ||
+                approval.leave_request_details?.employee_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                approval.leave_request_details?.employee_id?.toString().includes(searchTerm) ||
+                approval.leave_request_details?.leave_type?.toLowerCase().includes(searchTerm.toLowerCase());
+
+            const matchesStatus = selectedStatus === '' || approval.status === selectedStatus;
+
+            return matchesSearch && matchesStatus;
+        });
+    }, [allApprovals, pendingApprovals, searchTerm, selectedStatus, showPendingOnly]);
+
+    // ✅ NEW: Pagination logic
+    const totalPages = Math.ceil(filteredApprovals.length / itemsPerPage);
+    const startIndex = (currentPage - 1) * itemsPerPage;
+    const endIndex = startIndex + itemsPerPage;
+    const currentApprovals = filteredApprovals.slice(startIndex, endIndex);
+
+    // Reset to first page when filters change
+    useEffect(() => {
+        setCurrentPage(1);
+    }, [searchTerm, selectedStatus, showPendingOnly]);
+
     // ✅ PERMISSIONS: Modified initial data loading
     useEffect(() => {
         if (!permissionsLoading && uiPermissions.canView) {
             console.log('✅ User has view permission, loading data...');
             const loadData = async () => {
                 setLoading(true);
-                await Promise.all([fetchApprovals(), fetchPendingApprovals()]);
+                await Promise.all([fetchAllApprovals(), fetchPendingApprovals()]);
                 setLoading(false);
             };
             loadData();
@@ -270,30 +320,6 @@ const LeaveApprovalsPage = () => {
             setLoading(false);
         }
     }, [permissionsLoading, uiPermissions.canView]);
-
-    // Refresh data when filters change
-    useEffect(() => {
-        if (uiPermissions.canView) {
-            fetchApprovals();
-        }
-    }, [selectedStatus, uiPermissions.canView]);
-
-    // Filter approvals
-    useEffect(() => {
-        let dataToFilter = showPendingOnly ? pendingApprovals : approvals;
-        let filtered = dataToFilter;
-
-        if (searchTerm.trim()) {
-            const searchLower = searchTerm.toLowerCase();
-            filtered = filtered.filter(approval =>
-                approval.leave_request_details?.employee_name?.toLowerCase().includes(searchLower) ||
-                approval.leave_request_details?.employee_id?.toString().includes(searchTerm) ||
-                approval.leave_request_details?.leave_type?.toLowerCase().includes(searchLower)
-            );
-        }
-
-        setFilteredApprovals(filtered);
-    }, [approvals, pendingApprovals, searchTerm, showPendingOnly]);
 
     // ✅ PERMISSIONS: Permission loading check
     if (permissionsLoading) {
@@ -349,7 +375,7 @@ const LeaveApprovalsPage = () => {
                 )}
 
                 {/* Stats Cards */}
-                <Row className="mb-4">
+                {/* <Row className="mb-4">
                     <Col md={3}>
                         <Card className="border-0 bg-primary text-white">
                             <CardBody className="text-center">
@@ -363,8 +389,8 @@ const LeaveApprovalsPage = () => {
                         <Card className="border-0 bg-success text-white">
                             <CardBody className="text-center">
                                 <IconifyIcon icon="solar:check-circle-broken" className="fs-24 mb-2" />
-                                <h4 className="mb-1">{approvals.filter(a => a.status === 'approved').length}</h4>
-                                <small>Approved Today</small>
+                                <h4 className="mb-1">{allApprovals.filter(a => a.status === 'approved').length}</h4>
+                                <small>Approved</small>
                             </CardBody>
                         </Card>
                     </Col>
@@ -372,8 +398,8 @@ const LeaveApprovalsPage = () => {
                         <Card className="border-0 bg-danger text-white">
                             <CardBody className="text-center">
                                 <IconifyIcon icon="solar:close-circle-broken" className="fs-24 mb-2" />
-                                <h4 className="mb-1">{approvals.filter(a => a.status === 'rejected').length}</h4>
-                                <small>Rejected Today</small>
+                                <h4 className="mb-1">{allApprovals.filter(a => a.status === 'rejected').length}</h4>
+                                <small>Rejected</small>
                             </CardBody>
                         </Card>
                     </Col>
@@ -381,12 +407,12 @@ const LeaveApprovalsPage = () => {
                         <Card className="border-0 bg-info text-white">
                             <CardBody className="text-center">
                                 <IconifyIcon icon="solar:document-broken" className="fs-24 mb-2" />
-                                <h4 className="mb-1">{approvals.length}</h4>
+                                <h4 className="mb-1">{allApprovals.length}</h4>
                                 <small>Total Approvals</small>
                             </CardBody>
                         </Card>
                     </Col>
-                </Row>
+                </Row> */}
 
                 {/* Main Content */}
                 <Row>
@@ -413,24 +439,7 @@ const LeaveApprovalsPage = () => {
 
                                 {/* Filters */}
                                 <Row className="g-3">
-                                    {!showPendingOnly && (
-                                        <Col md={3}>
-                                            <Form.Group>
-                                                <Form.Label className="small">Status</Form.Label>
-                                                <Form.Select
-                                                    value={selectedStatus}
-                                                    onChange={(e) => setSelectedStatus(e.target.value)}
-                                                >
-                                                    {statusOptions.map(option => (
-                                                        <option key={option.value} value={option.value}>
-                                                            {option.label}
-                                                        </option>
-                                                    ))}
-                                                </Form.Select>
-                                            </Form.Group>
-                                        </Col>
-                                    )}
-                                    <Col md={4}>
+                                    <Col md={6}>
                                         <Form.Group>
                                             <Form.Label className="small">Search</Form.Label>
                                             <InputGroup>
@@ -446,7 +455,32 @@ const LeaveApprovalsPage = () => {
                                             </InputGroup>
                                         </Form.Group>
                                     </Col>
+                                    <Col md={2}>
+                                        <Form.Group>
+                                            <Form.Label className="small">&nbsp;</Form.Label>
+                                            <Button
+                                                variant="outline-secondary"
+                                                className="w-100"
+                                                onClick={clearFilters}
+                                                disabled={!searchTerm && !selectedStatus}
+                                            >
+                                                <IconifyIcon icon="solar:refresh-broken" className="me-1" />
+                                                Clear
+                                            </Button>
+                                        </Form.Group>
+                                    </Col>
                                 </Row>
+
+                                {/* Filter Summary */}
+                                {(searchTerm || selectedStatus) && (
+                                    <div className="mt-3">
+                                        <small className="text-muted">
+                                            Showing {filteredApprovals.length} of {showPendingOnly ? pendingApprovals.length : allApprovals.length} approvals
+                                            {searchTerm && <span className="ms-1">• Search: "{searchTerm}"</span>}
+                                            {selectedStatus && <span className="ms-1">• Status: {statusOptions.find(s => s.value === selectedStatus)?.label}</span>}
+                                        </small>
+                                    </div>
+                                )}
 
                                 {showPendingOnly && (
                                     <div className="mt-3">
@@ -464,18 +498,26 @@ const LeaveApprovalsPage = () => {
                             </CardHeader>
 
                             <CardBody className="p-0">
-                                {filteredApprovals.length === 0 ? (
+                                {currentApprovals.length === 0 ? (
                                     <div className="text-center py-5">
                                         <IconifyIcon icon="solar:clipboard-check-broken" className="fs-48 text-muted mb-3" />
                                         <h5 className="text-muted">
                                             {showPendingOnly ? 'No Pending Approvals' : 'No Approvals Found'}
                                         </h5>
-                                        <p className="text-muted">
-                                            {showPendingOnly ?
-                                                'You have no pending leave requests to approve at this time.' :
-                                                'No approvals match your current search criteria.'
+                                        <p className="text-muted mb-3">
+                                            {filteredApprovals.length === 0 && (showPendingOnly ? pendingApprovals.length : allApprovals.length) > 0
+                                                ? 'Try adjusting your search or filter criteria'
+                                                : showPendingOnly
+                                                    ? 'You have no pending leave requests to approve at this time.'
+                                                    : 'No approvals found in the system.'
                                             }
                                         </p>
+                                        {filteredApprovals.length === 0 && (showPendingOnly ? pendingApprovals.length : allApprovals.length) > 0 && (
+                                            <Button variant="outline-primary" onClick={clearFilters}>
+                                                <IconifyIcon icon="solar:refresh-broken" className="me-1" />
+                                                Clear Filters
+                                            </Button>
+                                        )}
                                     </div>
                                 ) : (
                                     <div className="table-responsive">
@@ -493,9 +535,9 @@ const LeaveApprovalsPage = () => {
                                                 </tr>
                                             </thead>
                                             <tbody>
-                                                {filteredApprovals.map((approval, idx) => (
+                                                {currentApprovals.map((approval, idx) => (
                                                     <tr key={approval.id}>
-                                                        <td>{idx + 1}</td>
+                                                        <td>{startIndex + idx + 1}</td>
                                                         <td>
                                                             <div className="d-flex align-items-center">
                                                                 <div className="avatar-sm bg-light rounded-circle d-flex align-items-center justify-content-center me-2">
@@ -554,7 +596,7 @@ const LeaveApprovalsPage = () => {
                                                             </Badge>
                                                         </td>
                                                         <td>
-                                                            <Badge bg={getStatusBadge(approval.leave_request_details?.status?.toLowerCase())}>
+                                                            <Badge bg={getStatusBadge(approval.leave_request_details?.status)}>
                                                                 {approval.leave_request_details?.status}
                                                             </Badge>
                                                         </td>
@@ -604,13 +646,66 @@ const LeaveApprovalsPage = () => {
                                 )}
                             </CardBody>
 
-                            <CardFooter>
-                                <div className="d-flex justify-content-between align-items-center">
-                                    <span className="text-muted">
-                                        Showing {filteredApprovals.length} of {showPendingOnly ? pendingApprovals.length : approvals.length} approvals
-                                    </span>
-                                </div>
-                            </CardFooter>
+                            {/* Pagination */}
+                            {totalPages > 1 && (
+                                <CardFooter>
+                                    <div className="d-flex justify-content-between align-items-center">
+                                        <div className="text-muted">
+                                            Showing {startIndex + 1} to {Math.min(endIndex, filteredApprovals.length)} of {filteredApprovals.length} approvals
+                                        </div>
+                                        <nav aria-label="Page navigation">
+                                            <ul className="pagination justify-content-end mb-0">
+                                                <li className={`page-item ${currentPage === 1 ? 'disabled' : ''}`}>
+                                                    <Button
+                                                        className="page-link"
+                                                        variant="link"
+                                                        onClick={() => setCurrentPage(currentPage - 1)}
+                                                        disabled={currentPage === 1}
+                                                    >
+                                                        Previous
+                                                    </Button>
+                                                </li>
+
+                                                {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
+                                                    let pageNum;
+                                                    if (totalPages <= 5) {
+                                                        pageNum = i + 1;
+                                                    } else if (currentPage <= 3) {
+                                                        pageNum = i + 1;
+                                                    } else if (currentPage >= totalPages - 2) {
+                                                        pageNum = totalPages - 4 + i;
+                                                    } else {
+                                                        pageNum = currentPage - 2 + i;
+                                                    }
+
+                                                    return (
+                                                        <li key={pageNum} className={`page-item ${currentPage === pageNum ? 'active' : ''}`}>
+                                                            <Button
+                                                                className="page-link"
+                                                                variant="link"
+                                                                onClick={() => setCurrentPage(pageNum)}
+                                                            >
+                                                                {pageNum}
+                                                            </Button>
+                                                        </li>
+                                                    );
+                                                })}
+
+                                                <li className={`page-item ${currentPage === totalPages ? 'disabled' : ''}`}>
+                                                    <Button
+                                                        className="page-link"
+                                                        variant="link"
+                                                        onClick={() => setCurrentPage(currentPage + 1)}
+                                                        disabled={currentPage === totalPages}
+                                                    >
+                                                        Next
+                                                    </Button>
+                                                </li>
+                                            </ul>
+                                        </nav>
+                                    </div>
+                                </CardFooter>
+                            )}
                         </Card>
                     </Col>
                 </Row>
@@ -733,7 +828,7 @@ const LeaveApprovalsPage = () => {
                                         <div><strong>Duration:</strong> {selectedApproval.leave_request_details?.days} days</div>
                                         <div><strong>Start Date:</strong> {new Date(selectedApproval.leave_request_details?.start_date).toLocaleDateString()}</div>
                                         <div><strong>End Date:</strong> {new Date(selectedApproval.leave_request_details?.end_date).toLocaleDateString()}</div>
-                                        <div><strong>Status:</strong> <Badge bg={getStatusBadge(selectedApproval.leave_request_details?.status?.toLowerCase())}>{selectedApproval.leave_request_details?.status}</Badge></div>
+                                        <div><strong>Status:</strong> <Badge bg={getStatusBadge(selectedApproval.leave_request_details?.status)}>{selectedApproval.leave_request_details?.status}</Badge></div>
                                     </div>
                                 </div>
 
@@ -744,7 +839,7 @@ const LeaveApprovalsPage = () => {
                                     </div>
                                 )}
 
-                                {selectedApproval.all_layer_statuses && (
+                                {selectedApproval.all_layer_statuses && selectedApproval.all_layer_statuses.length > 0 && (
                                     <div>
                                         <h6>All Layer Status</h6>
                                         <div className="table-responsive">

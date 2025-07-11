@@ -38,8 +38,7 @@ const LeaveBalancesPage = () => {
     const [companies, setCompanies] = useState([]);
     const [employees, setEmployees] = useState([]);
     const [leavePolicies, setLeavePolicies] = useState([]);
-    const [leaveBalances, setLeaveBalances] = useState([]);
-    const [filteredBalances, setFilteredBalances] = useState([]);
+    const [allBalances, setAllBalances] = useState([]);
 
     // Loading states
     const [loading, setLoading] = useState(true);
@@ -51,11 +50,14 @@ const LeaveBalancesPage = () => {
     const [selectedPolicy, setSelectedPolicy] = useState('');
     const [selectedYear, setSelectedYear] = useState(new Date().getFullYear().toString());
     const [searchTerm, setSearchTerm] = useState('');
+    const [currentPage, setCurrentPage] = useState(1);
+    const [itemsPerPage] = useState(10);
 
     // Modal States
     const [showModal, setShowModal] = useState(false);
+    const [showViewModal, setShowViewModal] = useState(false);
     const [showCarryForwardModal, setShowCarryForwardModal] = useState(false);
-    const [modalMode, setModalMode] = useState('create'); // 'create', 'edit', 'view'
+    const [modalMode, setModalMode] = useState('create'); // 'create', 'edit'
     const [selectedBalance, setSelectedBalance] = useState(null);
 
     // Form States
@@ -80,7 +82,7 @@ const LeaveBalancesPage = () => {
         return years;
     }, []);
 
-    // API Functions
+    // ✅ FIXED: API Functions - Remove filtering from API calls
     const fetchCompanies = async () => {
         try {
             const response = await fetch(`${API_BASE_URL}/api/business_company/company/fetch-all/`, {
@@ -91,20 +93,20 @@ const LeaveBalancesPage = () => {
             });
             if (response.ok) {
                 const data = await response.json();
-                setCompanies(data);
-                if (data.length > 0) {
-                    setSelectedCompany(data[0].id.toString());
-                }
+                setCompanies(Array.isArray(data) ? data : []);
+            } else {
+                throw new Error('Failed to fetch companies');
             }
         } catch (error) {
             console.error('Error fetching companies:', error);
             showAlert('Failed to load companies', 'danger');
+            setCompanies([]);
         }
     };
 
     const fetchEmployees = async () => {
         try {
-            const response = await fetch(`${API_BASE_URL}/api/service_employee/employee/fetch-all/`, {
+            const response = await fetch(`${API_BASE_URL}/api/employee/employees/fetch-all/`, {
                 headers: {
                     'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
@@ -112,11 +114,14 @@ const LeaveBalancesPage = () => {
             });
             if (response.ok) {
                 const data = await response.json();
-                setEmployees(data);
+                setEmployees(Array.isArray(data) ? data : []);
+            } else {
+                throw new Error('Failed to fetch employees');
             }
         } catch (error) {
             console.error('Error fetching employees:', error);
             showAlert('Failed to load employees', 'danger');
+            setEmployees([]);
         }
     };
 
@@ -130,23 +135,21 @@ const LeaveBalancesPage = () => {
             });
             if (response.ok) {
                 const data = await response.json();
-                setLeavePolicies(data);
+                setLeavePolicies(Array.isArray(data) ? data : []);
+            } else {
+                throw new Error('Failed to fetch leave policies');
             }
         } catch (error) {
             console.error('Error fetching leave policies:', error);
             showAlert('Failed to load leave policies', 'danger');
+            setLeavePolicies([]);
         }
     };
 
-    const fetchLeaveBalances = async () => {
+    // ✅ FIXED: Fetch all balances without filtering
+    const fetchAllBalances = async () => {
         try {
-            const params = new URLSearchParams();
-            if (selectedCompany) params.append('company_id', selectedCompany);
-            if (selectedEmployee) params.append('employee_id', selectedEmployee);
-            if (selectedPolicy) params.append('policy_id', selectedPolicy);
-            if (selectedYear) params.append('year', selectedYear);
-
-            const response = await fetch(`${API_BASE_URL}/api/service_leave_management/balances/fetch-all/?${params}`, {
+            const response = await fetch(`${API_BASE_URL}/api/service_leave_management/balances/fetch-all/`, {
                 headers: {
                     'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
@@ -154,11 +157,14 @@ const LeaveBalancesPage = () => {
             });
             if (response.ok) {
                 const data = await response.json();
-                setLeaveBalances(data);
+                setAllBalances(Array.isArray(data) ? data : []);
+            } else {
+                throw new Error('Failed to fetch leave balances');
             }
         } catch (error) {
             console.error('Error fetching leave balances:', error);
             showAlert('Failed to load leave balances', 'danger');
+            setAllBalances([]);
         }
     };
 
@@ -181,7 +187,7 @@ const LeaveBalancesPage = () => {
 
             if (response.ok) {
                 showAlert('Leave balance created successfully', 'success');
-                fetchLeaveBalances();
+                fetchAllBalances();
                 handleCloseModal();
             } else {
                 const error = await response.json();
@@ -214,7 +220,7 @@ const LeaveBalancesPage = () => {
 
             if (response.ok) {
                 showAlert('Leave balance updated successfully', 'success');
-                fetchLeaveBalances();
+                fetchAllBalances();
                 handleCloseModal();
             } else {
                 const error = await response.json();
@@ -246,7 +252,7 @@ const LeaveBalancesPage = () => {
 
             if (response.ok) {
                 showAlert('Balance carried forward successfully', 'success');
-                fetchLeaveBalances();
+                fetchAllBalances();
             } else {
                 const error = await response.json();
                 showAlert(`Failed to carry forward: ${error.detail || 'Unknown error'}`, 'danger');
@@ -287,7 +293,7 @@ const LeaveBalancesPage = () => {
             if (response.ok) {
                 const result = await response.json();
                 showAlert(`${result.message}`, 'success');
-                fetchLeaveBalances();
+                fetchAllBalances();
                 setShowCarryForwardModal(false);
             } else {
                 const error = await response.json();
@@ -301,7 +307,7 @@ const LeaveBalancesPage = () => {
         }
     };
 
-    // Modal Handlers
+    // ✅ FIXED: Modal Handlers with better company dependency
     const handleShowModal = (mode, balance = null) => {
         if (mode === 'create' && !uiPermissions.canCreate) {
             showAlert('You do not have permission to create leave balances', 'warning');
@@ -317,8 +323,8 @@ const LeaveBalancesPage = () => {
 
         if (mode === 'create') {
             setFormData({
-                employee: selectedEmployee,
-                leave_policy: selectedPolicy,
+                employee: '',
+                leave_policy: '',
                 year: parseInt(selectedYear),
                 total_used_days: '0',
                 carry_forward_balance: '0'
@@ -334,6 +340,12 @@ const LeaveBalancesPage = () => {
         }
 
         setShowModal(true);
+    };
+
+    // ✅ NEW: View modal handler
+    const handleViewClick = (balance) => {
+        setSelectedBalance(balance);
+        setShowViewModal(true);
     };
 
     const handleCloseModal = () => {
@@ -362,6 +374,14 @@ const LeaveBalancesPage = () => {
         setTimeout(() => setAlert({ show: false, message: '', type: '' }), 5000);
     }, []);
 
+    // ✅ NEW: Clear filters function
+    const clearFilters = () => {
+        setSearchTerm('');
+        setSelectedEmployee('');
+        setSelectedPolicy('');
+        setCurrentPage(1);
+    };
+
     const getEmployeeName = (empId) => {
         const emp = employees.find(e => e.employee_id === empId);
         return emp ? `${emp.employee_first_name} ${emp.employee_last_name}` : 'Unknown';
@@ -383,6 +403,63 @@ const LeaveBalancesPage = () => {
         return 'danger';
     };
 
+    // ✅ FIXED: Client-side filtering using useMemo
+    const filteredBalances = useMemo(() => {
+        if (!Array.isArray(allBalances)) {
+            return [];
+        }
+
+        return allBalances.filter(balance => {
+            // Company filter
+            const employee = employees.find(e => e.employee_id === balance.employee);
+            const matchesCompany = selectedCompany === '' ||
+                employee?.employee_company?.toString() === selectedCompany;
+
+            // Employee filter
+            const matchesEmployee = selectedEmployee === '' ||
+                balance.employee?.toString() === selectedEmployee;
+
+            // Policy filter
+            const matchesPolicy = selectedPolicy === '' ||
+                balance.leave_policy?.toString() === selectedPolicy;
+
+            // Year filter
+            const matchesYear = selectedYear === '' ||
+                balance.year?.toString() === selectedYear;
+
+            // Search filter
+            const matchesSearch = searchTerm === '' ||
+                balance.employee_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                balance.leave_type?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                balance.employee?.toString().includes(searchTerm);
+
+            return matchesCompany && matchesEmployee && matchesPolicy && matchesYear && matchesSearch;
+        });
+    }, [allBalances, selectedCompany, selectedEmployee, selectedPolicy, selectedYear, searchTerm, employees]);
+
+    // ✅ NEW: Pagination logic
+    const totalPages = Math.ceil(filteredBalances.length / itemsPerPage);
+    const startIndex = (currentPage - 1) * itemsPerPage;
+    const endIndex = startIndex + itemsPerPage;
+    const currentBalances = filteredBalances.slice(startIndex, endIndex);
+
+    // Reset to first page when filters change
+    useEffect(() => {
+        setCurrentPage(1);
+    }, [searchTerm, selectedCompany, selectedEmployee, selectedPolicy, selectedYear]);
+
+    // ✅ FIXED: Get employees for selected company only
+    const companyEmployees = useMemo(() => {
+        if (!selectedCompany) return [];
+        return employees.filter(emp => emp.employee_company?.toString() === selectedCompany);
+    }, [employees, selectedCompany]);
+
+    // ✅ FIXED: Get policies for selected company only
+    const companyPolicies = useMemo(() => {
+        if (!selectedCompany) return [];
+        return leavePolicies.filter(policy => policy.company?.toString() === selectedCompany);
+    }, [leavePolicies, selectedCompany]);
+
     // ✅ PERMISSIONS: Modified initial data loading
     useEffect(() => {
         if (!permissionsLoading && uiPermissions.canView) {
@@ -392,7 +469,8 @@ const LeaveBalancesPage = () => {
                 await Promise.all([
                     fetchCompanies(),
                     fetchEmployees(),
-                    fetchLeavePolicies()
+                    fetchLeavePolicies(),
+                    fetchAllBalances()
                 ]);
                 setLoading(false);
             };
@@ -402,29 +480,6 @@ const LeaveBalancesPage = () => {
             setLoading(false);
         }
     }, [permissionsLoading, uiPermissions.canView]);
-
-    // Load balances when filters change
-    useEffect(() => {
-        if (selectedCompany && uiPermissions.canView) {
-            fetchLeaveBalances();
-        }
-    }, [selectedCompany, selectedEmployee, selectedPolicy, selectedYear, uiPermissions.canView]);
-
-    // Filter balances
-    useEffect(() => {
-        let filtered = leaveBalances;
-
-        if (searchTerm.trim()) {
-            const searchLower = searchTerm.toLowerCase();
-            filtered = filtered.filter(balance =>
-                balance.employee_name?.toLowerCase().includes(searchLower) ||
-                balance.leave_type?.toLowerCase().includes(searchLower) ||
-                balance.employee?.toString().includes(searchTerm)
-            );
-        }
-
-        setFilteredBalances(filtered);
-    }, [leaveBalances, searchTerm]);
 
     // ✅ PERMISSIONS: Permission loading check
     if (permissionsLoading) {
@@ -519,12 +574,16 @@ const LeaveBalancesPage = () => {
                                 <Row className="g-3">
                                     <Col md={3}>
                                         <Form.Group>
-                                            <Form.Label className="small">Company <span className="text-danger">*</span></Form.Label>
+                                            <Form.Label className="small">Company</Form.Label>
                                             <Form.Select
                                                 value={selectedCompany}
-                                                onChange={(e) => setSelectedCompany(e.target.value)}
+                                                onChange={(e) => {
+                                                    setSelectedCompany(e.target.value);
+                                                    // Clear employee filter when company changes
+                                                    setSelectedEmployee('');
+                                                }}
                                             >
-                                                <option value="">Select Company</option>
+                                                <option value="">All Companies</option>
                                                 {companies.map(company => (
                                                     <option key={company.id} value={company.id}>
                                                         {company.name}
@@ -540,6 +599,7 @@ const LeaveBalancesPage = () => {
                                                 value={selectedYear}
                                                 onChange={(e) => setSelectedYear(e.target.value)}
                                             >
+                                                <option value="">All Years</option>
                                                 {yearOptions.map(year => (
                                                     <option key={year.value} value={year.value}>
                                                         {year.label}
@@ -554,19 +614,52 @@ const LeaveBalancesPage = () => {
                                             <Form.Select
                                                 value={selectedEmployee}
                                                 onChange={(e) => setSelectedEmployee(e.target.value)}
+                                                disabled={!selectedCompany}
                                             >
                                                 <option value="">All Employees</option>
-                                                {employees
-                                                    .filter(emp => !selectedCompany || emp.employee_company?.toString() === selectedCompany)
-                                                    .map(emp => (
-                                                        <option key={emp.employee_id} value={emp.employee_id}>
-                                                            {emp.employee_first_name} {emp.employee_last_name} ({emp.employee_id})
-                                                        </option>
-                                                    ))}
+                                                {companyEmployees.map(emp => (
+                                                    <option key={emp.employee_id} value={emp.employee_id}>
+                                                        {emp.employee_first_name} {emp.employee_last_name} ({emp.employee_id})
+                                                    </option>
+                                                ))}
                                             </Form.Select>
                                         </Form.Group>
                                     </Col>
-                                    <Col md={4}>
+                                    <Col md={2}>
+                                        <Form.Group>
+                                            <Form.Label className="small">Leave Type</Form.Label>
+                                            <Form.Select
+                                                value={selectedPolicy}
+                                                onChange={(e) => setSelectedPolicy(e.target.value)}
+                                            >
+                                                <option value="">All Types</option>
+                                                {leavePolicies.map(policy => (
+                                                    <option key={policy.id} value={policy.id}>
+                                                        {policy.leave_type}
+                                                    </option>
+                                                ))}
+                                            </Form.Select>
+                                        </Form.Group>
+                                    </Col>
+                                    <Col md={2}>
+                                        <Form.Group>
+                                            <Form.Label className="small">&nbsp;</Form.Label>
+                                            <Button
+                                                variant="outline-secondary"
+                                                className="w-100"
+                                                onClick={clearFilters}
+                                                disabled={!searchTerm && !selectedEmployee && !selectedPolicy}
+                                            >
+                                                <IconifyIcon icon="solar:refresh-broken" className="me-1" />
+                                                Clear
+                                            </Button>
+                                        </Form.Group>
+                                    </Col>
+                                </Row>
+
+                                {/* Search Row */}
+                                <Row className="g-3 mt-2">
+                                    <Col md={6}>
                                         <Form.Group>
                                             <Form.Label className="small">Search</Form.Label>
                                             <InputGroup>
@@ -575,7 +668,7 @@ const LeaveBalancesPage = () => {
                                                 </InputGroup.Text>
                                                 <Form.Control
                                                     type="text"
-                                                    placeholder="Search by employee name..."
+                                                    placeholder="Search by employee name or ID..."
                                                     value={searchTerm}
                                                     onChange={(e) => setSearchTerm(e.target.value)}
                                                 />
@@ -583,27 +676,43 @@ const LeaveBalancesPage = () => {
                                         </Form.Group>
                                     </Col>
                                 </Row>
+
+                                {/* Filter Summary */}
+                                {(searchTerm || selectedEmployee || selectedPolicy || selectedCompany) && (
+                                    <div className="mt-3">
+                                        <small className="text-muted">
+                                            Showing {filteredBalances.length} of {allBalances.length} balances
+                                            {selectedCompany && <span className="ms-1">• Company: {companies.find(c => c.id.toString() === selectedCompany)?.name}</span>}
+                                            {selectedEmployee && <span className="ms-1">• Employee: {getEmployeeName(selectedEmployee)}</span>}
+                                            {selectedPolicy && <span className="ms-1">• Leave Type: {getPolicyName(parseInt(selectedPolicy))}</span>}
+                                            {searchTerm && <span className="ms-1">• Search: "{searchTerm}"</span>}
+                                        </small>
+                                    </div>
+                                )}
                             </CardHeader>
 
                             <CardBody className="p-0">
-                                {!selectedCompany ? (
-                                    <div className="text-center py-5">
-                                        <IconifyIcon icon="solar:buildings-broken" className="fs-48 text-primary mb-3" />
-                                        <h5 className="text-primary">Select a Company</h5>
-                                        <p className="text-muted">
-                                            Please select a company to view employee leave balances.
-                                        </p>
-                                    </div>
-                                ) : filteredBalances.length === 0 ? (
+                                {currentBalances.length === 0 ? (
                                     <div className="text-center py-5">
                                         <IconifyIcon icon="solar:calendar-broken" className="fs-48 text-muted mb-3" />
                                         <h5 className="text-muted">No Leave Balances Found</h5>
-                                        <p className="text-muted">
-                                            {leaveBalances.length === 0 ?
-                                                'No leave balances found for the selected filters.' :
-                                                'No balances match your current search criteria.'
+                                        <p className="text-muted mb-3">
+                                            {filteredBalances.length === 0 && allBalances.length > 0
+                                                ? 'Try adjusting your search or filter criteria'
+                                                : 'No leave balances found for the selected filters.'
                                             }
                                         </p>
+                                        {filteredBalances.length === 0 && allBalances.length > 0 ? (
+                                            <Button variant="outline-primary" onClick={clearFilters}>
+                                                <IconifyIcon icon="solar:refresh-broken" className="me-1" />
+                                                Clear Filters
+                                            </Button>
+                                        ) : uiPermissions.canCreate && (
+                                            <Button variant="primary" onClick={() => handleShowModal('create')}>
+                                                <IconifyIcon icon="solar:plus-broken" className="me-1" />
+                                                Add Balance
+                                            </Button>
+                                        )}
                                     </div>
                                 ) : (
                                     <div className="table-responsive">
@@ -623,7 +732,7 @@ const LeaveBalancesPage = () => {
                                                 </tr>
                                             </thead>
                                             <tbody>
-                                                {filteredBalances.map((balance, idx) => {
+                                                {currentBalances.map((balance, idx) => {
                                                     const policy = leavePolicies.find(p => p.id === balance.leave_policy);
                                                     const allocatedDays = policy ? policy.leave_days_per_year : 0;
                                                     const usedDays = balance.total_used_days || 0;
@@ -633,7 +742,7 @@ const LeaveBalancesPage = () => {
 
                                                     return (
                                                         <tr key={balance.id}>
-                                                            <td>{idx + 1}</td>
+                                                            <td>{startIndex + idx + 1}</td>
                                                             <td>
                                                                 <div className="d-flex align-items-center">
                                                                     <div className="avatar-sm bg-light rounded-circle d-flex align-items-center justify-content-center me-2">
@@ -694,7 +803,7 @@ const LeaveBalancesPage = () => {
                                                                     <Button
                                                                         variant="outline-info"
                                                                         size="sm"
-                                                                        onClick={() => handleShowModal('view', balance)}
+                                                                        onClick={() => handleViewClick(balance)}
                                                                         title="View Details"
                                                                     >
                                                                         <IconifyIcon icon="solar:eye-broken" />
@@ -732,28 +841,115 @@ const LeaveBalancesPage = () => {
                                 )}
                             </CardBody>
 
-                            <CardFooter>
-                                <div className="d-flex justify-content-between align-items-center">
-                                    <span className="text-muted">
-                                        Showing {filteredBalances.length} of {leaveBalances.length} balances
-                                    </span>
-                                </div>
-                            </CardFooter>
+                            {/* Pagination */}
+                            {totalPages > 1 && (
+                                <CardFooter>
+                                    <div className="d-flex justify-content-between align-items-center">
+                                        <div className="text-muted">
+                                            Showing {startIndex + 1} to {Math.min(endIndex, filteredBalances.length)} of {filteredBalances.length} balances
+                                        </div>
+                                        <nav aria-label="Page navigation">
+                                            <ul className="pagination justify-content-end mb-0">
+                                                <li className={`page-item ${currentPage === 1 ? 'disabled' : ''}`}>
+                                                    <Button
+                                                        className="page-link"
+                                                        variant="link"
+                                                        onClick={() => setCurrentPage(currentPage - 1)}
+                                                        disabled={currentPage === 1}
+                                                    >
+                                                        Previous
+                                                    </Button>
+                                                </li>
+
+                                                {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
+                                                    let pageNum;
+                                                    if (totalPages <= 5) {
+                                                        pageNum = i + 1;
+                                                    } else if (currentPage <= 3) {
+                                                        pageNum = i + 1;
+                                                    } else if (currentPage >= totalPages - 2) {
+                                                        pageNum = totalPages - 4 + i;
+                                                    } else {
+                                                        pageNum = currentPage - 2 + i;
+                                                    }
+
+                                                    return (
+                                                        <li key={pageNum} className={`page-item ${currentPage === pageNum ? 'active' : ''}`}>
+                                                            <Button
+                                                                className="page-link"
+                                                                variant="link"
+                                                                onClick={() => setCurrentPage(pageNum)}
+                                                            >
+                                                                {pageNum}
+                                                            </Button>
+                                                        </li>
+                                                    );
+                                                })}
+
+                                                <li className={`page-item ${currentPage === totalPages ? 'disabled' : ''}`}>
+                                                    <Button
+                                                        className="page-link"
+                                                        variant="link"
+                                                        onClick={() => setCurrentPage(currentPage + 1)}
+                                                        disabled={currentPage === totalPages}
+                                                    >
+                                                        Next
+                                                    </Button>
+                                                </li>
+                                            </ul>
+                                        </nav>
+                                    </div>
+                                </CardFooter>
+                            )}
                         </Card>
                     </Col>
                 </Row>
 
-                {/* Balance Form Modal */}
+                {/* Create/Edit Balance Modal */}
                 <Modal show={showModal} onHide={handleCloseModal} size="lg" centered>
                     <Modal.Header closeButton>
                         <Modal.Title>
                             <IconifyIcon icon="solar:calendar-add-broken" className="me-2" />
-                            {modalMode === 'create' ? 'Create Leave Balance' :
-                                modalMode === 'edit' ? 'Edit Leave Balance' : 'Balance Details'}
+                            {modalMode === 'create' ? 'Create Leave Balance' : 'Edit Leave Balance'}
                         </Modal.Title>
                     </Modal.Header>
                     <Modal.Body>
                         <Form>
+                            {/* ✅ Company Selection First */}
+                            {modalMode === 'create' && (
+                                <Row>
+                                    <Col md={12}>
+                                        <Form.Group className="mb-3">
+                                            <Form.Label>Company <span className="text-danger">*</span></Form.Label>
+                                            <Form.Select
+                                                value={selectedCompany}
+                                                onChange={(e) => {
+                                                    setSelectedCompany(e.target.value);
+                                                    // Clear dependent fields when company changes
+                                                    setFormData({
+                                                        ...formData,
+                                                        employee: '',
+                                                        leave_policy: ''
+                                                    });
+                                                }}
+                                                disabled={submitting}
+                                                required
+                                            >
+                                                <option value="">Select Company First</option>
+                                                {companies.map(company => (
+                                                    <option key={company.id} value={company.id}>
+                                                        {company.name}
+                                                    </option>
+                                                ))}
+                                            </Form.Select>
+                                            <Form.Text className="text-muted">
+                                                Please select a company first to see available employees and policies.
+                                            </Form.Text>
+                                        </Form.Group>
+                                    </Col>
+                                </Row>
+                            )}
+
                             <Row>
                                 <Col md={6}>
                                     <Form.Group className="mb-3">
@@ -761,17 +957,21 @@ const LeaveBalancesPage = () => {
                                         <Form.Select
                                             value={formData.employee}
                                             onChange={(e) => setFormData({ ...formData, employee: e.target.value })}
-                                            disabled={modalMode === 'view' || submitting}
+                                            disabled={submitting || (modalMode === 'create' && !selectedCompany)}
                                             required
                                         >
-                                            <option value="">Select Employee</option>
-                                            {employees
-                                                .filter(emp => !selectedCompany || emp.employee_company?.toString() === selectedCompany)
-                                                .map(emp => (
-                                                    <option key={emp.employee_id} value={emp.employee_id}>
-                                                        {emp.employee_first_name} {emp.employee_last_name} ({emp.employee_id})
-                                                    </option>
-                                                ))}
+                                            <option value="">
+                                                {modalMode === 'create' && !selectedCompany
+                                                    ? 'Select Company First'
+                                                    : 'Select Employee'}
+                                            </option>
+                                            {(modalMode === 'create' ? companyEmployees : employees
+                                                .filter(emp => modalMode === 'edit' || emp.employee_company?.toString() === selectedCompany)
+                                            ).map(emp => (
+                                                <option key={emp.employee_id} value={emp.employee_id}>
+                                                    {emp.employee_first_name} {emp.employee_last_name} ({emp.employee_id})
+                                                </option>
+                                            ))}
                                         </Form.Select>
                                     </Form.Group>
                                 </Col>
@@ -781,17 +981,21 @@ const LeaveBalancesPage = () => {
                                         <Form.Select
                                             value={formData.leave_policy}
                                             onChange={(e) => setFormData({ ...formData, leave_policy: e.target.value })}
-                                            disabled={modalMode === 'view' || submitting}
+                                            disabled={submitting || (modalMode === 'create' && !selectedCompany)}
                                             required
                                         >
-                                            <option value="">Select Leave Policy</option>
-                                            {leavePolicies
-                                                .filter(policy => !selectedCompany || policy.company?.toString() === selectedCompany)
-                                                .map(policy => (
-                                                    <option key={policy.id} value={policy.id}>
-                                                        {policy.leave_type} ({policy.leave_days_per_year} days)
-                                                    </option>
-                                                ))}
+                                            <option value="">
+                                                {modalMode === 'create' && !selectedCompany
+                                                    ? 'Select Company First'
+                                                    : 'Select Leave Policy'}
+                                            </option>
+                                            {(modalMode === 'create' ? companyPolicies : leavePolicies
+                                                .filter(policy => modalMode === 'edit' || policy.company?.toString() === selectedCompany)
+                                            ).map(policy => (
+                                                <option key={policy.id} value={policy.id}>
+                                                    {policy.leave_type} ({policy.leave_days_per_year} days)
+                                                </option>
+                                            ))}
                                         </Form.Select>
                                     </Form.Group>
                                 </Col>
@@ -804,7 +1008,7 @@ const LeaveBalancesPage = () => {
                                         <Form.Select
                                             value={formData.year}
                                             onChange={(e) => setFormData({ ...formData, year: parseInt(e.target.value) })}
-                                            disabled={modalMode === 'view' || submitting}
+                                            disabled={submitting}
                                             required
                                         >
                                             {yearOptions.map(year => (
@@ -822,7 +1026,7 @@ const LeaveBalancesPage = () => {
                                             type="number"
                                             value={formData.total_used_days}
                                             onChange={(e) => setFormData({ ...formData, total_used_days: e.target.value })}
-                                            disabled={modalMode === 'view' || submitting}
+                                            disabled={submitting}
                                             min="0"
                                             placeholder="0"
                                         />
@@ -835,7 +1039,7 @@ const LeaveBalancesPage = () => {
                                             type="number"
                                             value={formData.carry_forward_balance}
                                             onChange={(e) => setFormData({ ...formData, carry_forward_balance: e.target.value })}
-                                            disabled={modalMode === 'view' || submitting}
+                                            disabled={submitting}
                                             min="0"
                                             placeholder="0"
                                         />
@@ -843,47 +1047,140 @@ const LeaveBalancesPage = () => {
                                 </Col>
                             </Row>
 
-                            {modalMode === 'view' && selectedBalance && (
-                                <div className="bg-light p-3 rounded">
-                                    <h6>Balance Summary</h6>
-                                    <div className="row">
-                                        <div className="col-md-3">
-                                            <strong>Available Balance:</strong><br />
-                                            <span className="text-success fs-5">{selectedBalance.available_balance} days</span>
-                                        </div>
-                                        <div className="col-md-9">
-                                            <div className="small text-muted">
-                                                Allocated: {leavePolicies.find(p => p.id === selectedBalance.leave_policy)?.leave_days_per_year || 0} days |
-                                                Used: {selectedBalance.total_used_days} days |
-                                                Carry Forward: {selectedBalance.carry_forward_balance} days
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
+                            {modalMode === 'create' && !selectedCompany && (
+                                <Alert variant="info">
+                                    <IconifyIcon icon="solar:info-circle-broken" className="me-2" />
+                                    Please select a company first to see available employees and leave policies for that company.
+                                </Alert>
                             )}
                         </Form>
                     </Modal.Body>
                     <Modal.Footer>
                         <Button variant="secondary" onClick={handleCloseModal} disabled={submitting}>
-                            {modalMode === 'view' ? 'Close' : 'Cancel'}
+                            Cancel
                         </Button>
-                        {modalMode !== 'view' && (
+                        <Button
+                            variant="primary"
+                            onClick={handleSubmit}
+                            disabled={
+                                submitting ||
+                                !formData.employee ||
+                                !formData.leave_policy ||
+                                (modalMode === 'create' && !selectedCompany)
+                            }
+                        >
+                            {submitting ? (
+                                <>
+                                    <Spinner animation="border" size="sm" className="me-1" />
+                                    {modalMode === 'create' ? 'Creating...' : 'Updating...'}
+                                </>
+                            ) : (
+                                <>
+                                    <IconifyIcon icon="solar:check-circle-broken" className="me-1" />
+                                    {modalMode === 'create' ? 'Create Balance' : 'Update Balance'}
+                                </>
+                            )}
+                        </Button>
+                    </Modal.Footer>
+                </Modal>
+
+                {/* ✅ NEW: View Balance Modal */}
+                <Modal show={showViewModal} onHide={() => setShowViewModal(false)} size="lg" centered>
+                    <Modal.Header closeButton>
+                        <Modal.Title>
+                            <IconifyIcon icon="solar:eye-broken" className="me-2" />
+                            Balance Details
+                        </Modal.Title>
+                    </Modal.Header>
+                    <Modal.Body>
+                        {selectedBalance && (
+                            <div>
+                                <Row>
+                                    <Col md={6}>
+                                        <div className="mb-3">
+                                            <label className="form-label fw-semibold">Employee</label>
+                                            <p className="text-muted mb-0">
+                                                {selectedBalance.employee_name}
+                                                <br />
+                                                <small>ID: {selectedBalance.employee}</small>
+                                            </p>
+                                        </div>
+                                    </Col>
+                                    <Col md={6}>
+                                        <div className="mb-3">
+                                            <label className="form-label fw-semibold">Leave Type</label>
+                                            <p className="mb-0">
+                                                <Badge bg="info">{selectedBalance.leave_type}</Badge>
+                                            </p>
+                                        </div>
+                                    </Col>
+                                </Row>
+                                <Row>
+                                    <Col md={6}>
+                                        <div className="mb-3">
+                                            <label className="form-label fw-semibold">Year</label>
+                                            <p className="mb-0">
+                                                <Badge bg="secondary">{selectedBalance.year}</Badge>
+                                            </p>
+                                        </div>
+                                    </Col>
+                                    <Col md={6}>
+                                        <div className="mb-3">
+                                            <label className="form-label fw-semibold">Carry Forward</label>
+                                            <p className="text-muted mb-0">{selectedBalance.carry_forward_balance || 0} days</p>
+                                        </div>
+                                    </Col>
+                                </Row>
+                                <div className="bg-light p-3 rounded">
+                                    <h6>Balance Summary</h6>
+                                    <Row>
+                                        <Col md={3}>
+                                            <div className="text-center">
+                                                <div className="fw-medium text-primary">
+                                                    {leavePolicies.find(p => p.id === selectedBalance.leave_policy)?.leave_days_per_year || 0}
+                                                </div>
+                                                <small className="text-muted">Allocated</small>
+                                            </div>
+                                        </Col>
+                                        <Col md={3}>
+                                            <div className="text-center">
+                                                <div className="fw-medium text-danger">{selectedBalance.total_used_days || 0}</div>
+                                                <small className="text-muted">Used</small>
+                                            </div>
+                                        </Col>
+                                        <Col md={3}>
+                                            <div className="text-center">
+                                                <div className="fw-medium text-primary">{selectedBalance.carry_forward_balance || 0}</div>
+                                                <small className="text-muted">Carry Forward</small>
+                                            </div>
+                                        </Col>
+                                        <Col md={3}>
+                                            <div className="text-center">
+                                                <div className="fw-medium text-success">
+                                                    {Math.max(0, (leavePolicies.find(p => p.id === selectedBalance.leave_policy)?.leave_days_per_year || 0) + (selectedBalance.carry_forward_balance || 0) - (selectedBalance.total_used_days || 0))}
+                                                </div>
+                                                <small className="text-muted">Available</small>
+                                            </div>
+                                        </Col>
+                                    </Row>
+                                </div>
+                            </div>
+                        )}
+                    </Modal.Body>
+                    <Modal.Footer>
+                        <Button variant="secondary" onClick={() => setShowViewModal(false)}>
+                            Close
+                        </Button>
+                        {uiPermissions.canUpdate && (
                             <Button
                                 variant="primary"
-                                onClick={handleSubmit}
-                                disabled={submitting || !formData.employee || !formData.leave_policy}
+                                onClick={() => {
+                                    setShowViewModal(false);
+                                    handleShowModal('edit', selectedBalance);
+                                }}
                             >
-                                {submitting ? (
-                                    <>
-                                        <Spinner animation="border" size="sm" className="me-1" />
-                                        {modalMode === 'create' ? 'Creating...' : 'Updating...'}
-                                    </>
-                                ) : (
-                                    <>
-                                        <IconifyIcon icon="solar:check-circle-broken" className="me-1" />
-                                        {modalMode === 'create' ? 'Create Balance' : 'Update Balance'}
-                                    </>
-                                )}
+                                <IconifyIcon icon="solar:pen-2-broken" className="me-1" />
+                                Edit Balance
                             </Button>
                         )}
                     </Modal.Footer>
