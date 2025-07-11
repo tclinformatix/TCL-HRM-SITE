@@ -1,0 +1,1467 @@
+'use client';
+
+import PageTitle from '@/components/PageTitle';
+import IconifyIcon from '@/components/wrappers/IconifyIcon';
+import { Button, Card, CardBody, CardFooter, CardHeader, CardTitle, Col, Row, Form, Modal, InputGroup, Alert, Badge, Spinner, Dropdown } from 'react-bootstrap';
+import { useState, useEffect, useMemo } from 'react';
+import BaseURL from '@/components/BaseURL';
+import { usePagePermissions } from '@/hooks/usePermissions';
+import PageAccessGuard from '@/components/PageAccessGuard';
+
+const BonusRecordPage = () => {
+    const API_BASE_URL = BaseURL;
+    const API_TOKEN = localStorage.getItem('access_token') || '';
+
+    // States
+    const [bonusRecords, setBonusRecords] = useState([]);
+    const [employees, setEmployees] = useState([]);
+    const [bonusTypes, setBonusTypes] = useState([]);
+    const [payPeriods, setPayPeriods] = useState([]);
+    const [loading, setLoading] = useState(true);
+    const [searchTerm, setSearchTerm] = useState('');
+    const [employeeFilter, setEmployeeFilter] = useState('');
+    const [statusFilter, setStatusFilter] = useState('');
+    const [bonusTypeFilter, setBonusTypeFilter] = useState('');
+    const [currentPage, setCurrentPage] = useState(1);
+    const [itemsPerPage] = useState(10);
+
+    // Modal states
+    const [showCreateModal, setShowCreateModal] = useState(false);
+    const [showEditModal, setShowEditModal] = useState(false);
+    const [showDeleteModal, setShowDeleteModal] = useState(false);
+    const [showViewModal, setShowViewModal] = useState(false);
+    const [showApprovalModal, setShowApprovalModal] = useState(false);
+
+    // Form states
+    const [selectedBonusRecord, setSelectedBonusRecord] = useState(null);
+    const [formData, setFormData] = useState({
+        employee: '',
+        bonus_type: '',
+        pay_period: '',
+        bonus_amount: '',
+        bonus_date: new Date().toISOString().split('T')[0],
+        remarks: ''
+    });
+
+    const [approvalData, setApprovalData] = useState({
+        action: 'approve',
+        remarks: ''
+    });
+
+    const [formErrors, setFormErrors] = useState({});
+    const [submitLoading, setSubmitLoading] = useState(false);
+    const [alert, setAlert] = useState({ show: false, message: '', type: '' });
+
+    // Constants for choices
+    const STATUS_CHOICES = [
+        { value: 'PENDING', label: 'Pending Approval', color: 'warning' },
+        { value: 'APPROVED', label: 'Approved', color: 'success' },
+        { value: 'REJECTED', label: 'Rejected', color: 'danger' },
+        { value: 'PAID', label: 'Paid', color: 'info' }
+    ];
+
+    // ✅ PERMISSIONS
+    const {
+        permissions,
+        loading: permissionsLoading,
+        hasPermission,
+        hasAnyPermission,
+        isSuperUser
+    } = usePagePermissions('bonus-records', [
+        'view', 'create', 'update', 'delete', 'approve', 'analysis'
+    ]);
+
+    const uiPermissions = useMemo(() => ({
+        canView: hasPermission('view'),
+        canCreate: hasPermission('create'),
+        canUpdate: hasPermission('update'),
+        canDelete: hasPermission('delete'),
+        canApprove: hasPermission('approve'),
+        canAnalysis: hasPermission('analysis'),
+        canManage: hasAnyPermission(['create', 'update', 'delete']),
+        isReadOnly: hasPermission('view') && !hasAnyPermission(['create', 'update', 'delete']),
+        isSuperUser: isSuperUser
+    }), [permissions, isSuperUser]);
+
+    useEffect(() => {
+        if (!permissionsLoading && uiPermissions.canView) {
+            fetchBonusRecords();
+            fetchRelatedData();
+        } else if (!permissionsLoading && !uiPermissions.canView) {
+            setLoading(false);
+        }
+    }, [permissionsLoading, uiPermissions.canView]);
+
+    // ==================== API FUNCTIONS ====================
+
+    const fetchBonusRecords = async () => {
+        try {
+            setLoading(true);
+            const response = await fetch(`${API_BASE_URL}/api/service_payroll/bonus-records/fetch-all/`, {
+                method: 'GET',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${API_TOKEN}`,
+                },
+            });
+
+            if (response.ok) {
+                const data = await response.json();
+                setBonusRecords(data);
+            } else {
+                throw new Error('Failed to fetch bonus records');
+            }
+        } catch (error) {
+            console.error('Error fetching bonus records:', error);
+            showAlert('Failed to fetch bonus records', 'danger');
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    const fetchRelatedData = async () => {
+        try {
+            // Fetch employees
+            const employeesResponse = await fetch(`${API_BASE_URL}/api/employee/employees/fetch-all/`, {
+                method: 'GET',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${API_TOKEN}`,
+                },
+            });
+            if (employeesResponse.ok) {
+                const employeesData = await employeesResponse.json();
+                setEmployees(employeesData || []);
+            }
+
+            // Fetch bonus types
+            const bonusTypesResponse = await fetch(`${API_BASE_URL}/api/service_payroll/bonus-types/fetch-all/`, {
+                method: 'GET',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${API_TOKEN}`,
+                },
+            });
+            if (bonusTypesResponse.ok) {
+                const bonusTypesData = await bonusTypesResponse.json();
+                setBonusTypes(bonusTypesData || []);
+            }
+
+            // Fetch pay periods
+            const payPeriodsResponse = await fetch(`${API_BASE_URL}/api/service_payroll/pay-periods/fetch-all/`, {
+                method: 'GET',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${API_TOKEN}`,
+                },
+            });
+            if (payPeriodsResponse.ok) {
+                const payPeriodsData = await payPeriodsResponse.json();
+                setPayPeriods(payPeriodsData || []);
+            }
+        } catch (error) {
+            console.error('Error fetching related data:', error);
+        }
+    };
+
+    const createBonusRecord = async (recordData) => {
+        const response = await fetch(`${API_BASE_URL}/api/service_payroll/bonus-records/create/`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${API_TOKEN}`,
+            },
+            body: JSON.stringify(recordData),
+        });
+
+        if (!response.ok) {
+            const errorData = await response.json();
+            throw new Error(errorData.error || 'Failed to create bonus record');
+        }
+
+        return response.json();
+    };
+
+    const updateBonusRecord = async (id, recordData) => {
+        const response = await fetch(`${API_BASE_URL}/api/service_payroll/bonus-records/${id}/update/`, {
+            method: 'PUT',
+            headers: {
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${API_TOKEN}`,
+            },
+            body: JSON.stringify(recordData),
+        });
+
+        if (!response.ok) {
+            const errorData = await response.json();
+            throw new Error(errorData.error || 'Failed to update bonus record');
+        }
+
+        return response.json();
+    };
+
+    const deleteBonusRecord = async (id) => {
+        const response = await fetch(`${API_BASE_URL}/api/service_payroll/bonus-records/${id}/delete/`, {
+            method: 'DELETE',
+            headers: {
+                'Authorization': `Bearer ${API_TOKEN}`,
+            },
+        });
+
+        if (!response.ok) {
+            const errorData = await response.json();
+            throw new Error(errorData.error || 'Failed to delete bonus record');
+        }
+    };
+
+    const approveBonusRecord = async (id, action, remarks) => {
+        const endpoint = action === 'approve' ? 'approve' : 'reject';
+        const response = await fetch(`${API_BASE_URL}/api/service_payroll/bonus-records/${id}/${endpoint}/`, {
+            method: 'PATCH',
+            headers: {
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${API_TOKEN}`,
+            },
+            body: JSON.stringify({ remarks }),
+        });
+
+        if (!response.ok) {
+            const errorData = await response.json();
+            throw new Error(errorData.error || `Failed to ${action} bonus record`);
+        }
+
+        return response.json();
+    };
+
+    const markAsPaid = async (id) => {
+        const response = await fetch(`${API_BASE_URL}/api/service_payroll/bonus-records/${id}/mark-as-paid/`, {
+            method: 'PATCH',
+            headers: {
+                'Authorization': `Bearer ${API_TOKEN}`,
+            },
+        });
+
+        if (!response.ok) {
+            const errorData = await response.json();
+            throw new Error(errorData.error || 'Failed to mark as paid');
+        }
+
+        return response.json();
+    };
+
+    // ==================== HELPER FUNCTIONS ====================
+
+    const showAlert = (message, type) => {
+        setAlert({ show: true, message, type });
+        setTimeout(() => setAlert({ show: false, message: '', type: '' }), 5000);
+    };
+
+    const resetForm = () => {
+        setFormData({
+            employee: '',
+            bonus_type: '',
+            pay_period: '',
+            bonus_amount: '',
+            bonus_date: new Date().toISOString().split('T')[0],
+            remarks: ''
+        });
+        setFormErrors({});
+        setSelectedBonusRecord(null);
+    };
+
+    const validateForm = () => {
+        const errors = {};
+
+        if (!formData.employee) {
+            errors.employee = 'Employee is required';
+        }
+        if (!formData.bonus_type) {
+            errors.bonus_type = 'Bonus type is required';
+        }
+        if (!formData.bonus_amount || formData.bonus_amount <= 0) {
+            errors.bonus_amount = 'Bonus amount must be greater than zero';
+        }
+        if (!formData.bonus_date) {
+            errors.bonus_date = 'Bonus date is required';
+        }
+
+        setFormErrors(errors);
+        return Object.keys(errors).length === 0;
+    };
+
+    // ==================== MODAL HANDLERS ====================
+
+    const handleCreateClick = () => {
+        if (!uiPermissions.canCreate) {
+            showAlert('You do not have permission to create bonus records', 'warning');
+            return;
+        }
+        resetForm();
+        setShowCreateModal(true);
+    };
+
+    const handleEditClick = (bonusRecord) => {
+        if (!uiPermissions.canUpdate) {
+            showAlert('You do not have permission to update bonus records', 'warning');
+            return;
+        }
+
+        setSelectedBonusRecord(bonusRecord);
+        setFormData({
+            employee: bonusRecord.employee,
+            bonus_type: bonusRecord.bonus_type,
+            pay_period: bonusRecord.pay_period || '',
+            bonus_amount: bonusRecord.bonus_amount,
+            bonus_date: bonusRecord.bonus_date,
+            remarks: bonusRecord.remarks || ''
+        });
+        setFormErrors({});
+        setShowEditModal(true);
+    };
+
+    const handleViewClick = (bonusRecord) => {
+        setSelectedBonusRecord(bonusRecord);
+        setShowViewModal(true);
+    };
+
+    const handleDeleteClick = (bonusRecord) => {
+        if (!uiPermissions.canDelete) {
+            showAlert('You do not have permission to delete bonus records', 'warning');
+            return;
+        }
+        setSelectedBonusRecord(bonusRecord);
+        setShowDeleteModal(true);
+    };
+
+    const handleApprovalClick = (bonusRecord, action) => {
+        if (!uiPermissions.canApprove) {
+            showAlert('You do not have permission to approve bonus records', 'warning');
+            return;
+        }
+        setSelectedBonusRecord(bonusRecord);
+        setApprovalData({
+            action: action,
+            remarks: ''
+        });
+        setShowApprovalModal(true);
+    };
+
+    const handleMarkAsPaid = async (bonusRecord) => {
+        if (!uiPermissions.canUpdate) {
+            showAlert('You do not have permission to update bonus records', 'warning');
+            return;
+        }
+
+        try {
+            await markAsPaid(bonusRecord.id);
+            await fetchBonusRecords();
+            showAlert('Bonus record marked as paid successfully!', 'success');
+        } catch (error) {
+            showAlert(error.message, 'danger');
+        }
+    };
+
+    // Form handlers
+    const handleInputChange = (e) => {
+        const { name, value } = e.target;
+        setFormData(prev => ({
+            ...prev,
+            [name]: value
+        }));
+
+        if (formErrors[name]) {
+            setFormErrors(prev => ({
+                ...prev,
+                [name]: ''
+            }));
+        }
+    };
+
+    const handleCreateSubmit = async () => {
+        if (!validateForm()) return;
+
+        setSubmitLoading(true);
+        try {
+            await createBonusRecord(formData);
+            setShowCreateModal(false);
+            resetForm();
+            await fetchBonusRecords();
+            showAlert('Bonus record created successfully!', 'success');
+        } catch (error) {
+            showAlert(error.message, 'danger');
+        } finally {
+            setSubmitLoading(false);
+        }
+    };
+
+    const handleEditSubmit = async () => {
+        if (!validateForm()) return;
+
+        setSubmitLoading(true);
+        try {
+            await updateBonusRecord(selectedBonusRecord.id, formData);
+            setShowEditModal(false);
+            resetForm();
+            await fetchBonusRecords();
+            showAlert('Bonus record updated successfully!', 'success');
+        } catch (error) {
+            showAlert(error.message, 'danger');
+        } finally {
+            setSubmitLoading(false);
+        }
+    };
+
+    const handleDeleteConfirm = async () => {
+        setSubmitLoading(true);
+        try {
+            await deleteBonusRecord(selectedBonusRecord.id);
+            setShowDeleteModal(false);
+            await fetchBonusRecords();
+            showAlert('Bonus record deleted successfully!', 'success');
+        } catch (error) {
+            showAlert(error.message, 'danger');
+        } finally {
+            setSubmitLoading(false);
+            setSelectedBonusRecord(null);
+        }
+    };
+
+    const handleApprovalSubmit = async () => {
+        setSubmitLoading(true);
+        try {
+            await approveBonusRecord(selectedBonusRecord.id, approvalData.action, approvalData.remarks);
+            setShowApprovalModal(false);
+            await fetchBonusRecords();
+            showAlert(`Bonus record ${approvalData.action}d successfully!`, 'success');
+        } catch (error) {
+            showAlert(error.message, 'danger');
+        } finally {
+            setSubmitLoading(false);
+        }
+    };
+
+    // ==================== COMPUTED VALUES ====================
+
+    const filteredBonusRecords = useMemo(() => {
+        return bonusRecords.filter(record => {
+            const matchesSearch = searchTerm === '' ||
+                record.employee_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                record.bonus_type_name?.toLowerCase().includes(searchTerm.toLowerCase());
+
+            const matchesEmployee = employeeFilter === '' || record.employee.toString() === employeeFilter;
+            const matchesStatus = statusFilter === '' || record.status === statusFilter;
+            const matchesBonusType = bonusTypeFilter === '' || record.bonus_type.toString() === bonusTypeFilter;
+
+            return matchesSearch && matchesEmployee && matchesStatus && matchesBonusType;
+        });
+    }, [bonusRecords, searchTerm, employeeFilter, statusFilter, bonusTypeFilter]);
+
+    // Pagination
+    const totalPages = Math.ceil(filteredBonusRecords.length / itemsPerPage);
+    const startIndex = (currentPage - 1) * itemsPerPage;
+    const endIndex = startIndex + itemsPerPage;
+    const currentBonusRecords = filteredBonusRecords.slice(startIndex, endIndex);
+
+    // Reset to first page when filters change
+    useEffect(() => {
+        setCurrentPage(1);
+    }, [searchTerm, employeeFilter, statusFilter, bonusTypeFilter]);
+
+    const clearFilters = () => {
+        setSearchTerm('');
+        setEmployeeFilter('');
+        setStatusFilter('');
+        setBonusTypeFilter('');
+        setCurrentPage(1);
+    };
+
+    const getStatusBadge = (status) => {
+        const statusInfo = STATUS_CHOICES.find(s => s.value === status);
+        return (
+            <Badge bg={statusInfo?.color || 'secondary'} className="fs-12">
+                {statusInfo?.label || status}
+            </Badge>
+        );
+    };
+
+    const formatCurrency = (amount) => {
+        if (!amount) return '0';
+        return new Intl.NumberFormat('en-US', {
+            style: 'decimal',
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2
+        }).format(amount);
+    };
+
+    // Loading states
+    if (permissionsLoading) {
+        return (
+            <>
+                <PageTitle subName="Payroll Management" title="Bonus Record Management" />
+                <Row>
+                    <Col xl={12}>
+                        <Card>
+                            <CardBody className="text-center py-5">
+                                <div className="d-flex justify-content-center align-items-center">
+                                    <Spinner animation="border" variant="primary" />
+                                    <span className="ms-2">Checking permissions...</span>
+                                </div>
+                            </CardBody>
+                        </Card>
+                    </Col>
+                </Row>
+            </>
+        );
+    }
+
+    if (loading) {
+        return (
+            <>
+                <PageTitle subName="Payroll Management" title="Bonus Record Management" />
+                <Row>
+                    <Col xl={12}>
+                        <Card>
+                            <CardBody className="text-center py-5">
+                                <div className="d-flex justify-content-center align-items-center">
+                                    <Spinner animation="border" variant="primary" />
+                                    <span className="ms-2">Loading bonus records...</span>
+                                </div>
+                            </CardBody>
+                        </Card>
+                    </Col>
+                </Row>
+            </>
+        );
+    }
+
+    return (
+        <PageAccessGuard featureName="bonus-records" requiredAction="view">
+            <>
+                <PageTitle subName="Payroll Management" title="Bonus Record Management" />
+
+                {/* Alert */}
+                {alert.show && (
+                    <Row>
+                        <Col xl={12}>
+                            <Alert variant={alert.type} dismissible onClose={() => setAlert({ show: false, message: '', type: '' })}>
+                                {alert.message}
+                            </Alert>
+                        </Col>
+                    </Row>
+                )}
+
+                {/* Stats Cards */}
+                <Row className="mb-4">
+                    <Col md={3}>
+                        <Card className="border-0 bg-primary bg-opacity-10">
+                            <CardBody className="text-center">
+                                <IconifyIcon icon="solar:medal-ribbons-star-broken" className="text-primary fs-24 mb-2" />
+                                <h4 className="mb-1 text-primary">{bonusRecords.length}</h4>
+                                <p className="text-muted mb-0 fs-12">Total Bonus Records</p>
+                            </CardBody>
+                        </Card>
+                    </Col>
+                    <Col md={3}>
+                        <Card className="border-0 bg-warning bg-opacity-10">
+                            <CardBody className="text-center">
+                                <IconifyIcon icon="solar:clock-circle-broken" className="text-warning fs-24 mb-2" />
+                                <h4 className="mb-1 text-warning">{bonusRecords.filter(r => r.status === 'PENDING').length}</h4>
+                                <p className="text-muted mb-0 fs-12">Pending Approval</p>
+                            </CardBody>
+                        </Card>
+                    </Col>
+                    <Col md={3}>
+                        <Card className="border-0 bg-success bg-opacity-10">
+                            <CardBody className="text-center">
+                                <IconifyIcon icon="solar:check-circle-broken" className="text-success fs-24 mb-2" />
+                                <h4 className="mb-1 text-success">{bonusRecords.filter(r => r.status === 'APPROVED').length}</h4>
+                                <p className="text-muted mb-0 fs-12">Approved</p>
+                            </CardBody>
+                        </Card>
+                    </Col>
+                    <Col md={3}>
+                        <Card className="border-0 bg-info bg-opacity-10">
+                            <CardBody className="text-center">
+                                <IconifyIcon icon="solar:money-bag-broken" className="text-info fs-24 mb-2" />
+                                <h4 className="mb-1 text-info">{bonusRecords.filter(r => r.status === 'PAID').length}</h4>
+                                <p className="text-muted mb-0 fs-12">Paid</p>
+                            </CardBody>
+                        </Card>
+                    </Col>
+                </Row>
+
+                <Row>
+                    <Col xl={12}>
+                        <Card>
+                            <CardHeader className="border-bottom">
+                                <div className="d-flex justify-content-between align-items-center mb-3">
+                                    <CardTitle as={'h4'} className="mb-0">
+                                        Bonus Records
+                                        {uiPermissions.isReadOnly && (
+                                            <Badge bg="secondary" className="ms-2">
+                                                <IconifyIcon icon="solar:eye-broken" className="me-1" />
+                                                Read Only
+                                            </Badge>
+                                        )}
+                                    </CardTitle>
+                                    <div className="d-flex gap-2">
+                                        {uiPermissions.canCreate && (
+                                            <Button variant="primary" size="sm" onClick={handleCreateClick}>
+                                                <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
+                                                Create Bonus Record
+                                            </Button>
+                                        )}
+                                    </div>
+                                </div>
+
+                                {/* Search and Filters */}
+                                <Row className="g-3">
+                                    <Col md={3}>
+                                        <InputGroup>
+                                            <InputGroup.Text>
+                                                <IconifyIcon icon="solar:magnifer-broken" />
+                                            </InputGroup.Text>
+                                            <Form.Control
+                                                type="text"
+                                                placeholder="Search bonus records..."
+                                                value={searchTerm}
+                                                onChange={(e) => setSearchTerm(e.target.value)}
+                                            />
+                                        </InputGroup>
+                                    </Col>
+                                    <Col md={2}>
+                                        <Form.Select
+                                            value={employeeFilter}
+                                            onChange={(e) => setEmployeeFilter(e.target.value)}
+                                        >
+                                            <option value="">All Employees</option>
+                                            {employees.map(employee => (
+                                                <option key={employee.employee_id} value={employee.employee_id}>
+                                                    {employee.employee_first_name} {employee.employee_last_name}
+                                                </option>
+                                            ))}
+                                        </Form.Select>
+                                    </Col>
+                                    <Col md={2}>
+                                        <Form.Select
+                                            value={bonusTypeFilter}
+                                            onChange={(e) => setBonusTypeFilter(e.target.value)}
+                                        >
+                                            <option value="">All Bonus Types</option>
+                                            {bonusTypes.map(bonusType => (
+                                                <option key={bonusType.id} value={bonusType.id}>
+                                                    {bonusType.bonus_name}
+                                                </option>
+                                            ))}
+                                        </Form.Select>
+                                    </Col>
+                                    <Col md={2}>
+                                        <Form.Select
+                                            value={statusFilter}
+                                            onChange={(e) => setStatusFilter(e.target.value)}
+                                        >
+                                            <option value="">All Status</option>
+                                            {STATUS_CHOICES.map(choice => (
+                                                <option key={choice.value} value={choice.value}>
+                                                    {choice.label}
+                                                </option>
+                                            ))}
+                                        </Form.Select>
+                                    </Col>
+                                    <Col md={3}>
+                                        <Button
+                                            variant="outline-secondary"
+                                            className="w-100"
+                                            onClick={clearFilters}
+                                            disabled={!searchTerm && !employeeFilter && !statusFilter && !bonusTypeFilter}
+                                        >
+                                            <IconifyIcon icon="solar:refresh-broken" className="me-1" />
+                                            Clear Filters
+                                        </Button>
+                                    </Col>
+                                </Row>
+
+                                {/* Filter Summary */}
+                                {(searchTerm || employeeFilter || statusFilter || bonusTypeFilter) && (
+                                    <div className="mt-3">
+                                        <small className="text-muted">
+                                            Showing {filteredBonusRecords.length} of {bonusRecords.length} bonus records
+                                            {searchTerm && <span className="ms-1">• Search: "{searchTerm}"</span>}
+                                            {employeeFilter && <span className="ms-1">• Employee: {employees.find(e => e.employee_id.toString() === employeeFilter)?.employee_first_name}</span>}
+                                            {bonusTypeFilter && <span className="ms-1">• Bonus Type: {bonusTypes.find(bt => bt.id.toString() === bonusTypeFilter)?.bonus_name}</span>}
+                                            {statusFilter && <span className="ms-1">• Status: {STATUS_CHOICES.find(s => s.value === statusFilter)?.label}</span>}
+                                        </small>
+                                    </div>
+                                )}
+                            </CardHeader>
+
+                            <CardBody className="p-0">
+                                {currentBonusRecords.length === 0 ? (
+                                    <div className="text-center py-5">
+                                        <IconifyIcon icon="solar:medal-ribbons-star-broken" className="fs-48 text-muted mb-3" />
+                                        <h5 className="text-muted">No Bonus Records Found</h5>
+                                        <p className="text-muted mb-3">
+                                            {filteredBonusRecords.length === 0 && bonusRecords.length > 0
+                                                ? "Try adjusting your search or filter criteria"
+                                                : "Get started by creating your first bonus record"
+                                            }
+                                        </p>
+                                        {filteredBonusRecords.length === 0 && bonusRecords.length > 0 ? (
+                                            <Button variant="outline-primary" onClick={clearFilters}>
+                                                <IconifyIcon icon="solar:refresh-broken" className="me-1" />
+                                                Clear Filters
+                                            </Button>
+                                        ) : (
+                                            <>
+                                                {uiPermissions.canCreate && (
+                                                    <Button variant="primary" onClick={handleCreateClick}>
+                                                        <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
+                                                        Create Bonus Record
+                                                    </Button>
+                                                )}
+                                            </>
+                                        )}
+                                    </div>
+                                ) : (
+                                    <div className="table-responsive">
+                                        <table className="table align-middle text-nowrap table-hover table-centered mb-0">
+                                            <thead className="bg-light-subtle">
+                                                <tr>
+                                                    <th style={{ width: '50px' }}>#</th>
+                                                    <th>Employee</th>
+                                                    <th>Bonus Type</th>
+                                                    <th>Amount</th>
+                                                    <th>Date</th>
+                                                    <th>Status</th>
+                                                    <th style={{ width: '250px' }}>Actions</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                {currentBonusRecords.map((record, idx) => (
+                                                    <tr key={record.id}>
+                                                        <td>{startIndex + idx + 1}</td>
+                                                        <td>
+                                                            <div className="d-flex align-items-center gap-2">
+                                                                <div className="avatar-sm bg-primary bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center">
+                                                                    <IconifyIcon icon="solar:user-broken" className="text-primary fs-18" />
+                                                                </div>
+                                                                <div>
+                                                                    <span className="text-dark fw-medium fs-15">
+                                                                        {record.employee_name}
+                                                                    </span>
+                                                                    <small className="text-muted d-block">
+                                                                        ID: {record.employee_id}
+                                                                    </small>
+                                                                </div>
+                                                            </div>
+                                                        </td>
+                                                        <td>
+                                                            <span className="fw-medium text-dark">
+                                                                {record.bonus_type_name}
+                                                            </span>
+                                                            <br />
+                                                            <small className="text-muted">
+                                                                {record.company_name}
+                                                            </small>
+                                                        </td>
+                                                        <td>
+                                                            <div className="fw-medium text-dark">
+                                                                ৳{formatCurrency(record.bonus_amount)}
+                                                            </div>
+                                                        </td>
+                                                        <td>
+                                                            <div className="fw-medium text-dark">
+                                                                {new Date(record.bonus_date).toLocaleDateString()}
+                                                            </div>
+                                                        </td>
+                                                        <td>
+                                                            {getStatusBadge(record.status)}
+                                                        </td>
+                                                        <td>
+                                                            <div className="d-flex gap-1 flex-wrap align-items-center">
+                                                                <Button
+                                                                    variant="outline-primary"
+                                                                    size="sm"
+                                                                    onClick={() => handleViewClick(record)}
+                                                                    className="d-flex align-items-center"
+                                                                    title="View record details"
+                                                                >
+                                                                    <IconifyIcon icon="solar:eye-broken" className="me-1" />
+                                                                    <span className="d-none d-xl-inline">View</span>
+                                                                </Button>
+
+                                                                <Dropdown>
+                                                                    <Dropdown.Toggle
+                                                                        variant="outline-secondary"
+                                                                        size="sm"
+                                                                        className="d-flex align-items-center"
+                                                                    >
+                                                                        <IconifyIcon icon="solar:menu-dots-broken" className="me-1" />
+                                                                        <span className="d-none d-xl-inline">More</span>
+                                                                    </Dropdown.Toggle>
+
+                                                                    <Dropdown.Menu align="end">
+                                                                        {uiPermissions.canUpdate && record.status !== 'PAID' && (
+                                                                            <>
+                                                                                <Dropdown.Item onClick={() => handleEditClick(record)}>
+                                                                                    <IconifyIcon icon="solar:pen-2-broken" className="me-2 text-primary" />
+                                                                                    Edit Record
+                                                                                </Dropdown.Item>
+                                                                            </>
+                                                                        )}
+
+                                                                        {uiPermissions.canApprove && record.status === 'PENDING' && (
+                                                                            <>
+                                                                                <Dropdown.Item onClick={() => handleApprovalClick(record, 'approve')}>
+                                                                                    <IconifyIcon icon="solar:check-circle-broken" className="me-2 text-success" />
+                                                                                    Approve
+                                                                                </Dropdown.Item>
+                                                                                <Dropdown.Item onClick={() => handleApprovalClick(record, 'reject')}>
+                                                                                    <IconifyIcon icon="solar:close-circle-broken" className="me-2 text-danger" />
+                                                                                    Reject
+                                                                                </Dropdown.Item>
+                                                                            </>
+                                                                        )}
+
+                                                                        {uiPermissions.canUpdate && record.status === 'APPROVED' && (
+                                                                            <Dropdown.Item onClick={() => handleMarkAsPaid(record)}>
+                                                                                <IconifyIcon icon="solar:money-bag-broken" className="me-2 text-info" />
+                                                                                Mark as Paid
+                                                                            </Dropdown.Item>
+                                                                        )}
+
+                                                                        {(uiPermissions.canUpdate || uiPermissions.canApprove) && <Dropdown.Divider />}
+
+                                                                        {uiPermissions.canDelete && record.status !== 'PAID' && (
+                                                                            <Dropdown.Item
+                                                                                onClick={() => handleDeleteClick(record)}
+                                                                                className="text-danger"
+                                                                            >
+                                                                                <IconifyIcon icon="solar:trash-bin-minimalistic-2-broken" className="me-2" />
+                                                                                Delete Record
+                                                                            </Dropdown.Item>
+                                                                        )}
+                                                                    </Dropdown.Menu>
+                                                                </Dropdown>
+                                                            </div>
+                                                        </td>
+                                                    </tr>
+                                                ))}
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                )}
+                            </CardBody>
+
+                            {/* Pagination */}
+                            {totalPages > 1 && (
+                                <CardFooter>
+                                    <div className="d-flex justify-content-between align-items-center">
+                                        <div className="text-muted">
+                                            Showing {startIndex + 1} to {Math.min(endIndex, filteredBonusRecords.length)} of {filteredBonusRecords.length} records
+                                        </div>
+                                        <nav aria-label="Page navigation">
+                                            <ul className="pagination justify-content-end mb-0">
+                                                <li className={`page-item ${currentPage === 1 ? 'disabled' : ''}`}>
+                                                    <Button
+                                                        className="page-link"
+                                                        variant="link"
+                                                        onClick={() => setCurrentPage(currentPage - 1)}
+                                                        disabled={currentPage === 1}
+                                                    >
+                                                        Previous
+                                                    </Button>
+                                                </li>
+
+                                                {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
+                                                    let pageNum;
+                                                    if (totalPages <= 5) {
+                                                        pageNum = i + 1;
+                                                    } else if (currentPage <= 3) {
+                                                        pageNum = i + 1;
+                                                    } else if (currentPage >= totalPages - 2) {
+                                                        pageNum = totalPages - 4 + i;
+                                                    } else {
+                                                        pageNum = currentPage - 2 + i;
+                                                    }
+
+                                                    return (
+                                                        <li key={pageNum} className={`page-item ${currentPage === pageNum ? 'active' : ''}`}>
+                                                            <Button
+                                                                className="page-link"
+                                                                variant="link"
+                                                                onClick={() => setCurrentPage(pageNum)}
+                                                            >
+                                                                {pageNum}
+                                                            </Button>
+                                                        </li>
+                                                    );
+                                                })}
+
+                                                <li className={`page-item ${currentPage === totalPages ? 'disabled' : ''}`}>
+                                                    <Button
+                                                        className="page-link"
+                                                        variant="link"
+                                                        onClick={() => setCurrentPage(currentPage + 1)}
+                                                        disabled={currentPage === totalPages}
+                                                    >
+                                                        Next
+                                                    </Button>
+                                                </li>
+                                            </ul>
+                                        </nav>
+                                    </div>
+                                </CardFooter>
+                            )}
+                        </Card>
+                    </Col>
+                </Row>
+
+                {/* Create Modal */}
+                <Modal show={showCreateModal} onHide={() => setShowCreateModal(false)} size="lg" centered>
+                    <Modal.Header closeButton>
+                        <Modal.Title>
+                            <IconifyIcon icon="solar:add-circle-broken" className="me-2" />
+                            Create Bonus Record
+                        </Modal.Title>
+                    </Modal.Header>
+                    <Modal.Body>
+                        <Row>
+                            <Col md={6}>
+                                <Form.Group className="mb-3">
+                                    <Form.Label>Employee <span className="text-danger">*</span></Form.Label>
+                                    <Form.Select
+                                        name="employee"
+                                        value={formData.employee}
+                                        onChange={handleInputChange}
+                                        isInvalid={!!formErrors.employee}
+                                    >
+                                        <option value="">Select Employee</option>
+                                        {employees.map(employee => (
+                                            <option key={employee.employee_id} value={employee.employee_id}>
+                                                {employee.employee_first_name} {employee.employee_last_name} (ID: {employee.employee_id})
+                                            </option>
+                                        ))}
+                                    </Form.Select>
+                                    <Form.Control.Feedback type="invalid">
+                                        {formErrors.employee}
+                                    </Form.Control.Feedback>
+                                </Form.Group>
+                            </Col>
+                            <Col md={6}>
+                                <Form.Group className="mb-3">
+                                    <Form.Label>Bonus Type <span className="text-danger">*</span></Form.Label>
+                                    <Form.Select
+                                        name="bonus_type"
+                                        value={formData.bonus_type}
+                                        onChange={handleInputChange}
+                                        isInvalid={!!formErrors.bonus_type}
+                                    >
+                                        <option value="">Select Bonus Type</option>
+                                        {bonusTypes.map(bonusType => (
+                                            <option key={bonusType.id} value={bonusType.id}>
+                                                {bonusType.bonus_name} - {bonusType.company_details?.name}
+                                            </option>
+                                        ))}
+                                    </Form.Select>
+                                    <Form.Control.Feedback type="invalid">
+                                        {formErrors.bonus_type}
+                                    </Form.Control.Feedback>
+                                </Form.Group>
+                            </Col>
+                        </Row>
+
+                        <Row>
+                            <Col md={6}>
+                                <Form.Group className="mb-3">
+                                    <Form.Label>Pay Period</Form.Label>
+                                    <Form.Select
+                                        name="pay_period"
+                                        value={formData.pay_period}
+                                        onChange={handleInputChange}
+                                    >
+                                        <option value="">Select Pay Period (Optional)</option>
+                                        {payPeriods.map(period => (
+                                            <option key={period.id} value={period.id}>
+                                                {period.period_name} - {period.company_name}
+                                            </option>
+                                        ))}
+                                    </Form.Select>
+                                </Form.Group>
+                            </Col>
+                            <Col md={6}>
+                                <Form.Group className="mb-3">
+                                    <Form.Label>Bonus Amount <span className="text-danger">*</span></Form.Label>
+                                    <Form.Control
+                                        type="number"
+                                        name="bonus_amount"
+                                        value={formData.bonus_amount}
+                                        onChange={handleInputChange}
+                                        placeholder="Enter bonus amount"
+                                        step="0.01"
+                                        min="0"
+                                        isInvalid={!!formErrors.bonus_amount}
+                                    />
+                                    <Form.Control.Feedback type="invalid">
+                                        {formErrors.bonus_amount}
+                                    </Form.Control.Feedback>
+                                </Form.Group>
+                            </Col>
+                        </Row>
+
+                        <Row>
+                            <Col md={6}>
+                                <Form.Group className="mb-3">
+                                    <Form.Label>Bonus Date <span className="text-danger">*</span></Form.Label>
+                                    <Form.Control
+                                        type="date"
+                                        name="bonus_date"
+                                        value={formData.bonus_date}
+                                        onChange={handleInputChange}
+                                        isInvalid={!!formErrors.bonus_date}
+                                    />
+                                    <Form.Control.Feedback type="invalid">
+                                        {formErrors.bonus_date}
+                                    </Form.Control.Feedback>
+                                </Form.Group>
+                            </Col>
+                        </Row>
+
+                        <Row>
+                            <Col md={12}>
+                                <Form.Group className="mb-3">
+                                    <Form.Label>Remarks</Form.Label>
+                                    <Form.Control
+                                        as="textarea"
+                                        rows={3}
+                                        name="remarks"
+                                        value={formData.remarks}
+                                        onChange={handleInputChange}
+                                        placeholder="Enter remarks (optional)"
+                                    />
+                                </Form.Group>
+                            </Col>
+                        </Row>
+                    </Modal.Body>
+                    <Modal.Footer>
+                        <Button variant="secondary" onClick={() => setShowCreateModal(false)} disabled={submitLoading}>
+                            Cancel
+                        </Button>
+                        <Button
+                            variant="primary"
+                            onClick={handleCreateSubmit}
+                            disabled={submitLoading}
+                        >
+                            {submitLoading ? (
+                                <>
+                                    <Spinner animation="border" size="sm" className="me-2" />
+                                    Creating...
+                                </>
+                            ) : (
+                                <>
+                                    <IconifyIcon icon="solar:check-circle-broken" className="me-1" />
+                                    Create Record
+                                </>
+                            )}
+                        </Button>
+                    </Modal.Footer>
+                </Modal>
+
+                {/* Edit Modal - Similar structure to Create Modal */}
+                <Modal show={showEditModal} onHide={() => setShowEditModal(false)} size="lg" centered>
+                    <Modal.Header closeButton>
+                        <Modal.Title>
+                            <IconifyIcon icon="solar:pen-2-broken" className="me-2" />
+                            Edit Bonus Record
+                        </Modal.Title>
+                    </Modal.Header>
+                    <Modal.Body>
+                        <Row>
+                            <Col md={6}>
+                                <Form.Group className="mb-3">
+                                    <Form.Label>Employee <span className="text-danger">*</span></Form.Label>
+                                    <Form.Select
+                                        name="employee"
+                                        value={formData.employee}
+                                        onChange={handleInputChange}
+                                        isInvalid={!!formErrors.employee}
+                                    >
+                                        <option value="">Select Employee</option>
+                                        {employees.map(employee => (
+                                            <option key={employee.employee_id} value={employee.employee_id}>
+                                                {employee.employee_first_name} {employee.employee_last_name} (ID: {employee.employee_id})
+                                            </option>
+                                        ))}
+                                    </Form.Select>
+                                    <Form.Control.Feedback type="invalid">
+                                        {formErrors.employee}
+                                    </Form.Control.Feedback>
+                                </Form.Group>
+                            </Col>
+                            <Col md={6}>
+                                <Form.Group className="mb-3">
+                                    <Form.Label>Bonus Type <span className="text-danger">*</span></Form.Label>
+                                    <Form.Select
+                                        name="bonus_type"
+                                        value={formData.bonus_type}
+                                        onChange={handleInputChange}
+                                        isInvalid={!!formErrors.bonus_type}
+                                    >
+                                        <option value="">Select Bonus Type</option>
+                                        {bonusTypes.map(bonusType => (
+                                            <option key={bonusType.id} value={bonusType.id}>
+                                                {bonusType.bonus_name} - {bonusType.company_details?.name}
+                                            </option>
+                                        ))}
+                                    </Form.Select>
+                                    <Form.Control.Feedback type="invalid">
+                                        {formErrors.bonus_type}
+                                    </Form.Control.Feedback>
+                                </Form.Group>
+                            </Col>
+                        </Row>
+
+                        <Row>
+                            <Col md={6}>
+                                <Form.Group className="mb-3">
+                                    <Form.Label>Pay Period</Form.Label>
+                                    <Form.Select
+                                        name="pay_period"
+                                        value={formData.pay_period}
+                                        onChange={handleInputChange}
+                                    >
+                                        <option value="">Select Pay Period (Optional)</option>
+                                        {payPeriods.map(period => (
+                                            <option key={period.id} value={period.id}>
+                                                {period.period_name} - {period.company_name}
+                                            </option>
+                                        ))}
+                                    </Form.Select>
+                                </Form.Group>
+                            </Col>
+                            <Col md={6}>
+                                <Form.Group className="mb-3">
+                                    <Form.Label>Bonus Amount <span className="text-danger">*</span></Form.Label>
+                                    <Form.Control
+                                        type="number"
+                                        name="bonus_amount"
+                                        value={formData.bonus_amount}
+                                        onChange={handleInputChange}
+                                        placeholder="Enter bonus amount"
+                                        step="0.01"
+                                        min="0"
+                                        isInvalid={!!formErrors.bonus_amount}
+                                    />
+                                    <Form.Control.Feedback type="invalid">
+                                        {formErrors.bonus_amount}
+                                    </Form.Control.Feedback>
+                                </Form.Group>
+                            </Col>
+                        </Row>
+
+                        <Row>
+                            <Col md={6}>
+                                <Form.Group className="mb-3">
+                                    <Form.Label>Bonus Date <span className="text-danger">*</span></Form.Label>
+                                    <Form.Control
+                                        type="date"
+                                        name="bonus_date"
+                                        value={formData.bonus_date}
+                                        onChange={handleInputChange}
+                                        isInvalid={!!formErrors.bonus_date}
+                                    />
+                                    <Form.Control.Feedback type="invalid">
+                                        {formErrors.bonus_date}
+                                    </Form.Control.Feedback>
+                                </Form.Group>
+                            </Col>
+                        </Row>
+
+                        <Row>
+                            <Col md={12}>
+                                <Form.Group className="mb-3">
+                                    <Form.Label>Remarks</Form.Label>
+                                    <Form.Control
+                                        as="textarea"
+                                        rows={3}
+                                        name="remarks"
+                                        value={formData.remarks}
+                                        onChange={handleInputChange}
+                                        placeholder="Enter remarks (optional)"
+                                    />
+                                </Form.Group>
+                            </Col>
+                        </Row>
+                    </Modal.Body>
+                    <Modal.Footer>
+                        <Button variant="secondary" onClick={() => setShowEditModal(false)} disabled={submitLoading}>
+                            Cancel
+                        </Button>
+                        <Button
+                            variant="primary"
+                            onClick={handleEditSubmit}
+                            disabled={submitLoading}
+                        >
+                            {submitLoading ? (
+                                <>
+                                    <Spinner animation="border" size="sm" className="me-2" />
+                                    Updating...
+                                </>
+                            ) : (
+                                <>
+                                    <IconifyIcon icon="solar:check-circle-broken" className="me-1" />
+                                    Update Record
+                                </>
+                            )}
+                        </Button>
+                    </Modal.Footer>
+                </Modal>
+
+                {/* View Modal */}
+                <Modal show={showViewModal} onHide={() => setShowViewModal(false)} size="lg" centered>
+                    <Modal.Header closeButton>
+                        <Modal.Title>
+                            <IconifyIcon icon="solar:eye-broken" className="me-2" />
+                            Bonus Record Details
+                        </Modal.Title>
+                    </Modal.Header>
+                    <Modal.Body>
+                        {selectedBonusRecord && (
+                            <Row>
+                                <Col md={6}>
+                                    <div className="mb-3">
+                                        <label className="form-label text-muted">Employee</label>
+                                        <div className="fw-medium">{selectedBonusRecord.employee_name}</div>
+                                        <small className="text-muted">ID: {selectedBonusRecord.employee_id}</small>
+                                    </div>
+                                </Col>
+                                <Col md={6}>
+                                    <div className="mb-3">
+                                        <label className="form-label text-muted">Bonus Type</label>
+                                        <div className="fw-medium">{selectedBonusRecord.bonus_type_name}</div>
+                                    </div>
+                                </Col>
+                                <Col md={6}>
+                                    <div className="mb-3">
+                                        <label className="form-label text-muted">Bonus Amount</label>
+                                        <div className="fw-medium">৳{formatCurrency(selectedBonusRecord.bonus_amount)}</div>
+                                    </div>
+                                </Col>
+                                <Col md={6}>
+                                    <div className="mb-3">
+                                        <label className="form-label text-muted">Bonus Date</label>
+                                        <div className="fw-medium">{new Date(selectedBonusRecord.bonus_date).toLocaleDateString()}</div>
+                                    </div>
+                                </Col>
+                                <Col md={6}>
+                                    <div className="mb-3">
+                                        <label className="form-label text-muted">Status</label>
+                                        <div>{getStatusBadge(selectedBonusRecord.status)}</div>
+                                    </div>
+                                </Col>
+                                {selectedBonusRecord.approved_by_name && (
+                                    <Col md={6}>
+                                        <div className="mb-3">
+                                            <label className="form-label text-muted">Approved By</label>
+                                            <div className="fw-medium">{selectedBonusRecord.approved_by_name}</div>
+                                            <small className="text-muted">{new Date(selectedBonusRecord.approved_at).toLocaleString()}</small>
+                                        </div>
+                                    </Col>
+                                )}
+                                {selectedBonusRecord.remarks && (
+                                    <Col md={12}>
+                                        <div className="mb-3">
+                                            <label className="form-label text-muted">Remarks</label>
+                                            <div>{selectedBonusRecord.remarks}</div>
+                                        </div>
+                                    </Col>
+                                )}
+                                <Col md={6}>
+                                    <div className="mb-3">
+                                        <label className="form-label text-muted">Created At</label>
+                                        <div>{new Date(selectedBonusRecord.created_at).toLocaleString()}</div>
+                                    </div>
+                                </Col>
+                                <Col md={6}>
+                                    <div className="mb-3">
+                                        <label className="form-label text-muted">Updated At</label>
+                                        <div>{new Date(selectedBonusRecord.updated_at).toLocaleString()}</div>
+                                    </div>
+                                </Col>
+                            </Row>
+                        )}
+                    </Modal.Body>
+                    <Modal.Footer>
+                        <Button variant="secondary" onClick={() => setShowViewModal(false)}>
+                            Close
+                        </Button>
+                        {uiPermissions.canUpdate && selectedBonusRecord && selectedBonusRecord.status !== 'PAID' && (
+                            <Button variant="primary" onClick={() => {
+                                setShowViewModal(false);
+                                handleEditClick(selectedBonusRecord);
+                            }}>
+                                <IconifyIcon icon="solar:pen-2-broken" className="me-1" />
+                                Edit Record
+                            </Button>
+                        )}
+                    </Modal.Footer>
+                </Modal>
+
+                {/* Approval Modal */}
+                <Modal show={showApprovalModal} onHide={() => setShowApprovalModal(false)} centered>
+                    <Modal.Header closeButton>
+                        <Modal.Title className={approvalData.action === 'approve' ? 'text-success' : 'text-danger'}>
+                            <IconifyIcon icon={approvalData.action === 'approve' ? "solar:check-circle-broken" : "solar:close-circle-broken"} className="me-2" />
+                            {approvalData.action === 'approve' ? 'Approve' : 'Reject'} Bonus Record
+                        </Modal.Title>
+                    </Modal.Header>
+                    <Modal.Body>
+                        {selectedBonusRecord && (
+                            <div>
+                                <div className="text-center mb-4">
+                                    <IconifyIcon
+                                        icon={approvalData.action === 'approve' ? "solar:check-circle-broken" : "solar:close-circle-broken"}
+                                        className={`fs-48 mb-3 ${approvalData.action === 'approve' ? 'text-success' : 'text-danger'}`}
+                                    />
+                                    <h5>Are you sure you want to {approvalData.action} this bonus record?</h5>
+                                    <p className="text-muted">
+                                        Employee: <strong>{selectedBonusRecord.employee_name}</strong><br />
+                                        Amount: <strong>৳{formatCurrency(selectedBonusRecord.bonus_amount)}</strong>
+                                    </p>
+                                </div>
+
+                                <Form.Group className="mb-3">
+                                    <Form.Label>Remarks</Form.Label>
+                                    <Form.Control
+                                        as="textarea"
+                                        rows={3}
+                                        value={approvalData.remarks}
+                                        onChange={(e) => setApprovalData(prev => ({ ...prev, remarks: e.target.value }))}
+                                        placeholder={`Enter remarks for ${approvalData.action} (optional)`}
+                                    />
+                                </Form.Group>
+                            </div>
+                        )}
+                    </Modal.Body>
+                    <Modal.Footer>
+                        <Button variant="secondary" onClick={() => setShowApprovalModal(false)} disabled={submitLoading}>
+                            Cancel
+                        </Button>
+                        <Button
+                            variant={approvalData.action === 'approve' ? 'success' : 'danger'}
+                            onClick={handleApprovalSubmit}
+                            disabled={submitLoading}
+                        >
+                            {submitLoading ? (
+                                <>
+                                    <Spinner animation="border" size="sm" className="me-2" />
+                                    {approvalData.action === 'approve' ? 'Approving...' : 'Rejecting...'}
+                                </>
+                            ) : (
+                                <>
+                                    <IconifyIcon icon={approvalData.action === 'approve' ? "solar:check-circle-broken" : "solar:close-circle-broken"} className="me-1" />
+                                    {approvalData.action === 'approve' ? 'Approve' : 'Reject'} Record
+                                </>
+                            )}
+                        </Button>
+                    </Modal.Footer>
+                </Modal>
+
+                {/* Delete Modal */}
+                <Modal show={showDeleteModal} onHide={() => setShowDeleteModal(false)} centered>
+                    <Modal.Header closeButton>
+                        <Modal.Title className="text-danger">
+                            <IconifyIcon icon="solar:trash-bin-minimalistic-2-broken" className="me-2" />
+                            Delete Bonus Record
+                        </Modal.Title>
+                    </Modal.Header>
+                    <Modal.Body>
+                        {selectedBonusRecord && (
+                            <div>
+                                <div className="text-center mb-4">
+                                    <IconifyIcon icon="solar:danger-triangle-broken" className="fs-48 text-danger mb-3" />
+                                    <h5>Are you sure you want to delete this bonus record?</h5>
+                                    <p className="text-muted">
+                                        This action cannot be undone. The bonus record for "<strong>{selectedBonusRecord.employee_name}</strong>" will be permanently deleted.
+                                    </p>
+                                </div>
+
+                                <Alert variant="warning" className="d-flex align-items-center">
+                                    <IconifyIcon icon="solar:info-circle-broken" className="me-2" />
+                                    <div>
+                                        <strong>Warning:</strong> This bonus record cannot be deleted if it has been paid.
+                                    </div>
+                                </Alert>
+                            </div>
+                        )}
+                    </Modal.Body>
+                    <Modal.Footer>
+                        <Button variant="secondary" onClick={() => setShowDeleteModal(false)} disabled={submitLoading}>
+                            Cancel
+                        </Button>
+                        <Button
+                            variant="danger"
+                            onClick={handleDeleteConfirm}
+                            disabled={submitLoading}
+                        >
+                            {submitLoading ? (
+                                <>
+                                    <Spinner animation="border" size="sm" className="me-2" />
+                                    Deleting...
+                                </>
+                            ) : (
+                                <>
+                                    <IconifyIcon icon="solar:trash-bin-minimalistic-2-broken" className="me-1" />
+                                    Delete Record
+                                </>
+                            )}
+                        </Button>
+                    </Modal.Footer>
+                </Modal>
+
+                <style jsx>{`
+                    .hover-shadow:hover {
+                        box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+                        transform: translateY(-1px);
+                        transition: all 0.2s ease;
+                    }
+
+                    .table-hover tbody tr:hover {
+                        background-color: rgba(0, 0, 0, 0.02);
+                    }
+
+                    .avatar-sm {
+                        width: 32px;
+                        height: 32px;
+                        font-size: 0.875rem;
+                        display: flex !important;
+                        align-items: center;
+                        justify-content: center;
+                    }
+
+                    .fs-12 {
+                        font-size: 0.75rem;
+                    }
+
+                    .fs-15 {
+                        font-size: 0.9375rem;
+                    }
+
+                    .fs-18 {
+                        font-size: 1.125rem;
+                    }
+
+                    .fs-24 {
+                        font-size: 1.5rem;
+                    }
+
+                    .fs-48 {
+                        font-size: 3rem;
+                    }
+                `}</style>
+            </>
+        </PageAccessGuard>
+    );
+};
+
+export default BonusRecordPage;

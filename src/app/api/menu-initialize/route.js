@@ -26,10 +26,18 @@ const extractMenuKeys = (menuItems, result = {}) => {
                     .filter(child => !child.isTitle)
                     .map(child => ({
                         key: child.key,
-                        label: child.label
+                        label: child.label,
+                        // Include children of children in the same object, don't make them top-level
+                        ...(child.children && child.children.length > 0 ? {
+                            children: child.children
+                                .filter(grandchild => !grandchild.isTitle)
+                                .map(grandchild => ({
+                                    key: grandchild.key,
+                                    label: grandchild.label
+                                }))
+                        } : {})
                     }))
             };
-            extractMenuKeys(item.children, result);
         }
     });
 
