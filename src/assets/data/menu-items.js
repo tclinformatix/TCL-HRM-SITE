@@ -156,11 +156,27 @@ export const MENU_ITEMS = [
       url: '/leave-management/leave-balance',
       parentKey: 'leave-management'
     }, {
-      key: 'leave-signatory',
-      label: 'Leave Signatory',
-      url: '/leave-management/leave-signatory',
+      key: 'leave-reports',
+      label: 'Leave Reports',
+      url: '/leave-management/leave-reports',
       parentKey: 'leave-management'
-    }]
+    }, {
+      key: 'signatory-layers',
+      label: 'Signatory Layers',
+      url: '/leave-management/signatory-layers',
+      parentKey: 'leave-management'
+    }, {
+      key: 'hr-leave-requests',
+      label: 'HR Leave Requests',
+      url: '/leave-management/hr-leave-requests',
+      parentKey: 'leave-management'
+    }, {
+      key: 'employee-leave',
+      label: 'Employee Leave',
+      url: '/leave-management/employee-leave',
+      parentKey: 'leave-management'
+    }
+    ]
   },
   {
     key: 'inventory',

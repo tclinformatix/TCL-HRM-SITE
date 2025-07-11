@@ -1,0 +1,1074 @@
+'use client';
+
+import PageTitle from '@/components/PageTitle';
+import IconifyIcon from '@/components/wrappers/IconifyIcon';
+import {
+    Button, Card, CardBody, CardFooter, CardHeader, CardTitle, Col, Row, Form,
+    InputGroup, Alert, Badge, Table, Spinner, Modal, ProgressBar, Nav
+} from 'react-bootstrap';
+import { useState, useEffect, useMemo, useCallback } from 'react';
+import { usePagePermissions } from '@/hooks/usePermissions';
+import PageAccessGuard from '@/components/PageAccessGuard';
+import BaseURL from '@/components/BaseURL';
+
+const EmployeeLeavePage = () => {
+    const API_BASE_URL = BaseURL;
+    const API_TOKEN = localStorage.getItem('access_token') || '';
+
+    // ✅ PERMISSIONS: Hook for employee-leave permissions
+    const {
+        permissions,
+        loading: permissionsLoading,
+        hasPermission,
+        hasAnyPermission,
+        isSuperUser
+    } = usePagePermissions('employee-leave', ['view', 'create', 'update']);
+
+    // ✅ PERMISSIONS: UI permissions object
+    const uiPermissions = useMemo(() => ({
+        canView: hasPermission('view'),
+        canCreate: hasPermission('create'),
+        canUpdate: hasPermission('update'),
+        canManage: hasAnyPermission(['create', 'update']),
+        isReadOnly: hasPermission('view') && !hasAnyPermission(['create', 'update']),
+        isSuperUser: isSuperUser
+    }), [permissions, isSuperUser]);
+
+    // State Management
+    const [activeTab, setActiveTab] = useState('requests');
+    const [leaveRequests, setLeaveRequests] = useState([]);
+    const [leaveBalances, setLeaveBalances] = useState([]);
+    const [leavePolicies, setLeavePolicies] = useState([]);
+    const [filteredRequests, setFilteredRequests] = useState([]);
+
+    // Loading states
+    const [loading, setLoading] = useState(true);
+    const [submitting, setSubmitting] = useState(false);
+
+    // Filter States
+    const [selectedStatus, setSelectedStatus] = useState('');
+    const [selectedYear, setSelectedYear] = useState(new Date().getFullYear().toString());
+    const [searchTerm, setSearchTerm] = useState('');
+
+    // Modal States
+    const [showModal, setShowModal] = useState(false);
+    const [showDetailsModal, setShowDetailsModal] = useState(false);
+    const [modalMode, setModalMode] = useState('create'); // 'create', 'edit', 'view'
+    const [selectedRequest, setSelectedRequest] = useState(null);
+
+    // Form States
+    const [formData, setFormData] = useState({
+        leave_policy: '',
+        leave_start_date: '',
+        leave_end_date: '',
+        leave_reason: ''
+    });
+
+    // Alert State
+    const [alert, setAlert] = useState({ show: false, message: '', type: '' });
+
+    // Status options
+    const statusOptions = [
+        { value: '', label: 'All Status' },
+        { value: 'Pending', label: 'Pending' },
+        { value: 'Approved', label: 'Approved' },
+        { value: 'Rejected', label: 'Rejected' },
+        { value: 'Cancelled', label: 'Cancelled' }
+    ];
+
+    // Year options (current year ± 2 years)
+    const yearOptions = useMemo(() => {
+        const currentYear = new Date().getFullYear();
+        const years = [];
+        for (let i = currentYear - 2; i <= currentYear + 1; i++) {
+            years.push({ value: i.toString(), label: i.toString() });
+        }
+        return years;
+    }, []);
+
+    // API Functions
+    const fetchMyLeaveRequests = async () => {
+        try {
+            const params = new URLSearchParams();
+            if (selectedStatus) params.append('status', selectedStatus);
+            if (selectedYear) params.append('year', selectedYear);
+
+            const response = await fetch(`${API_BASE_URL}/api/service_leave_management/employee/my-requests/?${params}`, {
+                headers: {
+                    'Authorization': `Bearer ${API_TOKEN}`,
+                    'Content-Type': 'application/json',
+                },
+            });
+            if (response.ok) {
+                const data = await response.json();
+                setLeaveRequests(data);
+            }
+        } catch (error) {
+            console.error('Error fetching leave requests:', error);
+            showAlert('Failed to load leave requests', 'danger');
+        }
+    };
+
+    const fetchMyLeaveBalance = async () => {
+        try {
+            const params = new URLSearchParams();
+            if (selectedYear) params.append('year', selectedYear);
+
+            const response = await fetch(`${API_BASE_URL}/api/service_leave_management/employee/my-balance/?${params}`, {
+                headers: {
+                    'Authorization': `Bearer ${API_TOKEN}`,
+                    'Content-Type': 'application/json',
+                },
+            });
+            if (response.ok) {
+                const data = await response.json();
+                setLeaveBalances(data);
+            }
+        } catch (error) {
+            console.error('Error fetching leave balance:', error);
+            showAlert('Failed to load leave balance', 'danger');
+        }
+    };
+
+    const fetchAvailableLeaveTypes = async () => {
+        try {
+            const response = await fetch(`${API_BASE_URL}/api/service_leave_management/employee/available-types/`, {
+                headers: {
+                    'Authorization': `Bearer ${API_TOKEN}`,
+                    'Content-Type': 'application/json',
+                },
+            });
+            if (response.ok) {
+                const data = await response.json();
+                setLeavePolicies(data);
+            }
+        } catch (error) {
+            console.error('Error fetching leave types:', error);
+            showAlert('Failed to load available leave types', 'danger');
+        }
+    };
+
+    const createLeaveRequest = async () => {
+        if (!uiPermissions.canCreate) {
+            showAlert('You do not have permission to create leave requests', 'warning');
+            return;
+        }
+
+        try {
+            setSubmitting(true);
+            const response = await fetch(`${API_BASE_URL}/api/service_leave_management/employee/create-request/`, {
+                method: 'POST',
+                headers: {
+                    'Authorization': `Bearer ${API_TOKEN}`,
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify(formData)
+            });
+
+            if (response.ok) {
+                showAlert('Leave request submitted successfully', 'success');
+                fetchMyLeaveRequests();
+                fetchMyLeaveBalance(); // Refresh balance
+                handleCloseModal();
+            } else {
+                const error = await response.json();
+                showAlert(`Failed to submit request: ${error.detail || error.error || 'Unknown error'}`, 'danger');
+            }
+        } catch (error) {
+            console.error('Error creating request:', error);
+            showAlert('Failed to submit leave request', 'danger');
+        } finally {
+            setSubmitting(false);
+        }
+    };
+
+    const updateLeaveRequest = async () => {
+        if (!uiPermissions.canUpdate) {
+            showAlert('You do not have permission to update leave requests', 'warning');
+            return;
+        }
+
+        try {
+            setSubmitting(true);
+            const response = await fetch(`${API_BASE_URL}/api/service_leave_management/employee/${selectedRequest.id}/update-request/`, {
+                method: 'PUT',
+                headers: {
+                    'Authorization': `Bearer ${API_TOKEN}`,
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify(formData)
+            });
+
+            if (response.ok) {
+                showAlert('Leave request updated successfully', 'success');
+                fetchMyLeaveRequests();
+                handleCloseModal();
+            } else {
+                const error = await response.json();
+                showAlert(`Failed to update request: ${error.detail || error.error || 'Unknown error'}`, 'danger');
+            }
+        } catch (error) {
+            console.error('Error updating request:', error);
+            showAlert('Failed to update leave request', 'danger');
+        } finally {
+            setSubmitting(false);
+        }
+    };
+
+    const cancelLeaveRequest = async (requestId) => {
+        if (!uiPermissions.canUpdate) {
+            showAlert('You do not have permission to cancel leave requests', 'warning');
+            return;
+        }
+
+        if (!confirm('Are you sure you want to cancel this leave request?')) {
+            return;
+        }
+
+        try {
+            setSubmitting(true);
+            const response = await fetch(`${API_BASE_URL}/api/service_leave_management/employee/${requestId}/cancel-request/`, {
+                method: 'POST',
+                headers: {
+                    'Authorization': `Bearer ${API_TOKEN}`,
+                    'Content-Type': 'application/json',
+                },
+            });
+
+            if (response.ok) {
+                showAlert('Leave request cancelled successfully', 'success');
+                fetchMyLeaveRequests();
+                fetchMyLeaveBalance(); // Refresh balance
+            } else {
+                const error = await response.json();
+                showAlert(`Failed to cancel request: ${error.detail || error.error || 'Unknown error'}`, 'danger');
+            }
+        } catch (error) {
+            console.error('Error cancelling request:', error);
+            showAlert('Failed to cancel leave request', 'danger');
+        } finally {
+            setSubmitting(false);
+        }
+    };
+
+    // Modal Handlers
+    const handleShowModal = (mode, request = null) => {
+        if (mode === 'create' && !uiPermissions.canCreate) {
+            showAlert('You do not have permission to create leave requests', 'warning');
+            return;
+        }
+        if (mode === 'edit' && !uiPermissions.canUpdate) {
+            showAlert('You do not have permission to update leave requests', 'warning');
+            return;
+        }
+
+        setModalMode(mode);
+        setSelectedRequest(request);
+
+        if (mode === 'create') {
+            setFormData({
+                leave_policy: '',
+                leave_start_date: '',
+                leave_end_date: '',
+                leave_reason: ''
+            });
+        } else if (request) {
+            setFormData({
+                leave_policy: request.leave_policy,
+                leave_start_date: request.leave_start_date,
+                leave_end_date: request.leave_end_date,
+                leave_reason: request.leave_reason || ''
+            });
+        }
+
+        setShowModal(true);
+    };
+
+    const handleShowDetails = async (request) => {
+        try {
+            const response = await fetch(`${API_BASE_URL}/api/service_leave_management/employee/${request.id}/request/`, {
+                headers: {
+                    'Authorization': `Bearer ${API_TOKEN}`,
+                    'Content-Type': 'application/json',
+                },
+            });
+            if (response.ok) {
+                const data = await response.json();
+                setSelectedRequest(data);
+                setShowDetailsModal(true);
+            }
+        } catch (error) {
+            console.error('Error fetching request details:', error);
+            showAlert('Failed to load request details', 'danger');
+        }
+    };
+
+    const handleCloseModal = () => {
+        setShowModal(false);
+        setSelectedRequest(null);
+        setFormData({
+            leave_policy: '',
+            leave_start_date: '',
+            leave_end_date: '',
+            leave_reason: ''
+        });
+    };
+
+    const handleSubmit = () => {
+        if (modalMode === 'create') {
+            createLeaveRequest();
+        } else if (modalMode === 'edit') {
+            updateLeaveRequest();
+        }
+    };
+
+    // Helper Functions
+    const showAlert = useCallback((message, type) => {
+        setAlert({ show: true, message, type });
+        setTimeout(() => setAlert({ show: false, message: '', type: '' }), 5000);
+    }, []);
+
+    const getStatusBadge = (status) => {
+        const statusMap = {
+            'Pending': 'warning',
+            'Approved': 'success',
+            'Rejected': 'danger',
+            'Cancelled': 'secondary'
+        };
+        return statusMap[status] || 'secondary';
+    };
+
+    const getPolicyName = (policyId) => {
+        const policy = leavePolicies.find(p => p.id === policyId);
+        return policy ? policy.leave_type : 'Unknown';
+    };
+
+    const getUsagePercentage = (used, total) => {
+        if (total <= 0) return 0;
+        return Math.min((used / total) * 100, 100);
+    };
+
+    const getUsageColor = (percentage) => {
+        if (percentage <= 50) return 'success';
+        if (percentage <= 80) return 'warning';
+        return 'danger';
+    };
+
+    const calculateLeaveDays = () => {
+        if (formData.leave_start_date && formData.leave_end_date) {
+            const startDate = new Date(formData.leave_start_date);
+            const endDate = new Date(formData.leave_end_date);
+            const timeDiff = endDate.getTime() - startDate.getTime();
+            const dayDiff = Math.ceil(timeDiff / (1000 * 3600 * 24)) + 1;
+            return dayDiff > 0 ? dayDiff : 0;
+        }
+        return 0;
+    };
+
+    // ✅ PERMISSIONS: Modified initial data loading
+    useEffect(() => {
+        if (!permissionsLoading && uiPermissions.canView) {
+            console.log('✅ User has view permission, loading data...');
+            const loadData = async () => {
+                setLoading(true);
+                await Promise.all([
+                    fetchMyLeaveRequests(),
+                    fetchMyLeaveBalance(),
+                    fetchAvailableLeaveTypes()
+                ]);
+                setLoading(false);
+            };
+            loadData();
+        } else if (!permissionsLoading && !uiPermissions.canView) {
+            console.log('❌ User does not have view permission');
+            setLoading(false);
+        }
+    }, [permissionsLoading, uiPermissions.canView]);
+
+    // Refresh data when filters change
+    useEffect(() => {
+        if (uiPermissions.canView) {
+            fetchMyLeaveRequests();
+            fetchMyLeaveBalance();
+        }
+    }, [selectedStatus, selectedYear, uiPermissions.canView]);
+
+    // Filter requests
+    useEffect(() => {
+        let filtered = leaveRequests;
+
+        if (searchTerm.trim()) {
+            const searchLower = searchTerm.toLowerCase();
+            filtered = filtered.filter(request =>
+                request.leave_type?.toLowerCase().includes(searchLower) ||
+                request.leave_reason?.toLowerCase().includes(searchLower) ||
+                request.status?.toLowerCase().includes(searchLower)
+            );
+        }
+
+        setFilteredRequests(filtered);
+    }, [leaveRequests, searchTerm]);
+
+    // ✅ PERMISSIONS: Permission loading check
+    if (permissionsLoading) {
+        return (
+            <>
+                <PageTitle subName="Leave Management" title="My Leave" />
+                <Row>
+                    <Col xl={12}>
+                        <Card>
+                            <CardBody className="text-center py-5">
+                                <Spinner animation="border" variant="primary" />
+                                <p className="mt-2">Checking permissions...</p>
+                            </CardBody>
+                        </Card>
+                    </Col>
+                </Row>
+            </>
+        );
+    }
+
+    if (loading) {
+        return (
+            <>
+                <PageTitle subName="Leave Management" title="My Leave" />
+                <Row>
+                    <Col xl={12}>
+                        <Card>
+                            <CardBody className="text-center py-5">
+                                <Spinner animation="border" variant="primary" />
+                                <p className="mt-2">Loading your leave information...</p>
+                            </CardBody>
+                        </Card>
+                    </Col>
+                </Row>
+            </>
+        );
+    }
+
+    return (
+        <PageAccessGuard featureName="employee-leave" requiredAction="view">
+            <>
+                <PageTitle subName="Leave Management" title="My Leave" />
+
+                {/* Alert */}
+                {alert.show && (
+                    <Row>
+                        <Col xl={12}>
+                            <Alert variant={alert.type} dismissible onClose={() => setAlert({ show: false, message: '', type: '' })}>
+                                {alert.message}
+                            </Alert>
+                        </Col>
+                    </Row>
+                )}
+
+                {/* Quick Stats */}
+                <Row className="mb-4">
+                    <Col md={3}>
+                        <Card className="border-0 bg-primary text-white">
+                            <CardBody className="text-center">
+                                <IconifyIcon icon="solar:calendar-broken" className="fs-24 mb-2" />
+                                <h4 className="mb-1">{leaveRequests.length}</h4>
+                                <small>Total Requests</small>
+                            </CardBody>
+                        </Card>
+                    </Col>
+                    <Col md={3}>
+                        <Card className="border-0 bg-warning text-white">
+                            <CardBody className="text-center">
+                                <IconifyIcon icon="solar:clock-circle-broken" className="fs-24 mb-2" />
+                                <h4 className="mb-1">{leaveRequests.filter(r => r.status === 'Pending').length}</h4>
+                                <small>Pending</small>
+                            </CardBody>
+                        </Card>
+                    </Col>
+                    <Col md={3}>
+                        <Card className="border-0 bg-success text-white">
+                            <CardBody className="text-center">
+                                <IconifyIcon icon="solar:check-circle-broken" className="fs-24 mb-2" />
+                                <h4 className="mb-1">{leaveRequests.filter(r => r.status === 'Approved').length}</h4>
+                                <small>Approved</small>
+                            </CardBody>
+                        </Card>
+                    </Col>
+                    <Col md={3}>
+                        <Card className="border-0 bg-info text-white">
+                            <CardBody className="text-center">
+                                <IconifyIcon icon="solar:shield-check-broken" className="fs-24 mb-2" />
+                                <h4 className="mb-1">{leaveBalances.length}</h4>
+                                <small>Leave Types</small>
+                            </CardBody>
+                        </Card>
+                    </Col>
+                </Row>
+
+                {/* Main Content */}
+                <Row>
+                    <Col xl={12}>
+                        <Card>
+                            <CardHeader className="border-bottom">
+                                <div className="d-flex justify-content-between align-items-center mb-3">
+                                    <CardTitle as={'h4'} className="mb-0">
+                                        My Leave Management
+                                        {uiPermissions.isReadOnly && (
+                                            <Badge bg="secondary" className="ms-2">Read Only</Badge>
+                                        )}
+                                    </CardTitle>
+                                    {uiPermissions.canCreate && (
+                                        <Button
+                                            variant="primary"
+                                            onClick={() => handleShowModal('create')}
+                                            disabled={submitting}
+                                        >
+                                            <IconifyIcon icon="solar:plus-broken" className="me-1" />
+                                            Request Leave
+                                        </Button>
+                                    )}
+                                </div>
+
+                                {/* Tabs */}
+                                <Nav variant="tabs">
+                                    <Nav.Item>
+                                        <Nav.Link
+                                            active={activeTab === 'requests'}
+                                            onClick={() => setActiveTab('requests')}
+                                            className="cursor-pointer"
+                                        >
+                                            <IconifyIcon icon="solar:calendar-broken" className="me-1" />
+                                            My Requests
+                                        </Nav.Link>
+                                    </Nav.Item>
+                                    <Nav.Item>
+                                        <Nav.Link
+                                            active={activeTab === 'balance'}
+                                            onClick={() => setActiveTab('balance')}
+                                            className="cursor-pointer"
+                                        >
+                                            <IconifyIcon icon="solar:pie-chart-broken" className="me-1" />
+                                            Leave Balance
+                                        </Nav.Link>
+                                    </Nav.Item>
+                                </Nav>
+                            </CardHeader>
+
+                            <CardBody className="p-0">
+                                {activeTab === 'requests' && (
+                                    <>
+                                        {/* Filters for Requests Tab */}
+                                        <div className="p-3 border-bottom">
+                                            <Row className="g-3">
+                                                <Col md={3}>
+                                                    <Form.Group>
+                                                        <Form.Label className="small">Status</Form.Label>
+                                                        <Form.Select
+                                                            value={selectedStatus}
+                                                            onChange={(e) => setSelectedStatus(e.target.value)}
+                                                        >
+                                                            {statusOptions.map(option => (
+                                                                <option key={option.value} value={option.value}>
+                                                                    {option.label}
+                                                                </option>
+                                                            ))}
+                                                        </Form.Select>
+                                                    </Form.Group>
+                                                </Col>
+                                                <Col md={3}>
+                                                    <Form.Group>
+                                                        <Form.Label className="small">Year</Form.Label>
+                                                        <Form.Select
+                                                            value={selectedYear}
+                                                            onChange={(e) => setSelectedYear(e.target.value)}
+                                                        >
+                                                            {yearOptions.map(year => (
+                                                                <option key={year.value} value={year.value}>
+                                                                    {year.label}
+                                                                </option>
+                                                            ))}
+                                                        </Form.Select>
+                                                    </Form.Group>
+                                                </Col>
+                                                <Col md={6}>
+                                                    <Form.Group>
+                                                        <Form.Label className="small">Search</Form.Label>
+                                                        <InputGroup>
+                                                            <InputGroup.Text>
+                                                                <IconifyIcon icon="solar:magnifer-broken" />
+                                                            </InputGroup.Text>
+                                                            <Form.Control
+                                                                type="text"
+                                                                placeholder="Search by leave type or reason..."
+                                                                value={searchTerm}
+                                                                onChange={(e) => setSearchTerm(e.target.value)}
+                                                            />
+                                                        </InputGroup>
+                                                    </Form.Group>
+                                                </Col>
+                                            </Row>
+                                        </div>
+
+                                        {/* Requests Table */}
+                                        {filteredRequests.length === 0 ? (
+                                            <div className="text-center py-5">
+                                                <IconifyIcon icon="solar:calendar-broken" className="fs-48 text-muted mb-3" />
+                                                <h5 className="text-muted">No Leave Requests Found</h5>
+                                                <p className="text-muted">
+                                                    {leaveRequests.length === 0 ?
+                                                        'You haven\'t submitted any leave requests yet.' :
+                                                        'No requests match your current search criteria.'
+                                                    }
+                                                </p>
+                                                {uiPermissions.canCreate && leaveRequests.length === 0 && (
+                                                    <Button
+                                                        variant="primary"
+                                                        onClick={() => handleShowModal('create')}
+                                                    >
+                                                        <IconifyIcon icon="solar:plus-broken" className="me-1" />
+                                                        Submit Your First Request
+                                                    </Button>
+                                                )}
+                                            </div>
+                                        ) : (
+                                            <div className="table-responsive">
+                                                <Table className="align-middle text-nowrap table-hover mb-0">
+                                                    <thead className="bg-light-subtle">
+                                                        <tr>
+                                                            <th>#</th>
+                                                            <th>Leave Type</th>
+                                                            <th>Duration</th>
+                                                            <th>Days</th>
+                                                            <th>Status</th>
+                                                            <th>Submitted</th>
+                                                            <th style={{ width: '150px' }}>Actions</th>
+                                                        </tr>
+                                                    </thead>
+                                                    <tbody>
+                                                        {filteredRequests.map((request, idx) => (
+                                                            <tr key={request.id}>
+                                                                <td>{idx + 1}</td>
+                                                                <td>
+                                                                    <Badge bg="info">{request.leave_type}</Badge>
+                                                                </td>
+                                                                <td>
+                                                                    <div className="small">
+                                                                        <div>{new Date(request.leave_start_date).toLocaleDateString()}</div>
+                                                                        <div className="text-muted">to {new Date(request.leave_end_date).toLocaleDateString()}</div>
+                                                                    </div>
+                                                                </td>
+                                                                <td>
+                                                                    <Badge bg="secondary">{request.leave_days} days</Badge>
+                                                                </td>
+                                                                <td>
+                                                                    <Badge bg={getStatusBadge(request.status)}>
+                                                                        {request.status}
+                                                                    </Badge>
+                                                                </td>
+                                                                <td>
+                                                                    <small className="text-muted">
+                                                                        {new Date(request.created_at).toLocaleDateString()}
+                                                                    </small>
+                                                                </td>
+                                                                <td>
+                                                                    <div className="d-flex gap-1">
+                                                                        <Button
+                                                                            variant="outline-info"
+                                                                            size="sm"
+                                                                            onClick={() => handleShowDetails(request)}
+                                                                            title="View Details"
+                                                                        >
+                                                                            <IconifyIcon icon="solar:eye-broken" />
+                                                                        </Button>
+                                                                        {uiPermissions.canUpdate && request.status === 'Pending' && (
+                                                                            <Button
+                                                                                variant="outline-primary"
+                                                                                size="sm"
+                                                                                onClick={() => handleShowModal('edit', request)}
+                                                                                disabled={submitting}
+                                                                                title="Edit Request"
+                                                                            >
+                                                                                <IconifyIcon icon="solar:pen-2-broken" />
+                                                                            </Button>
+                                                                        )}
+                                                                        {uiPermissions.canUpdate && request.status === 'Pending' && (
+                                                                            <Button
+                                                                                variant="outline-danger"
+                                                                                size="sm"
+                                                                                onClick={() => cancelLeaveRequest(request.id)}
+                                                                                disabled={submitting}
+                                                                                title="Cancel Request"
+                                                                            >
+                                                                                <IconifyIcon icon="solar:close-circle-broken" />
+                                                                            </Button>
+                                                                        )}
+                                                                    </div>
+                                                                </td>
+                                                            </tr>
+                                                        ))}
+                                                    </tbody>
+                                                </Table>
+                                            </div>
+                                        )}
+                                    </>
+                                )}
+
+                                {activeTab === 'balance' && (
+                                    <>
+                                        {/* Filters for Balance Tab */}
+                                        <div className="p-3 border-bottom">
+                                            <Row className="g-3">
+                                                <Col md={3}>
+                                                    <Form.Group>
+                                                        <Form.Label className="small">Year</Form.Label>
+                                                        <Form.Select
+                                                            value={selectedYear}
+                                                            onChange={(e) => setSelectedYear(e.target.value)}
+                                                        >
+                                                            {yearOptions.map(year => (
+                                                                <option key={year.value} value={year.value}>
+                                                                    {year.label}
+                                                                </option>
+                                                            ))}
+                                                        </Form.Select>
+                                                    </Form.Group>
+                                                </Col>
+                                            </Row>
+                                        </div>
+
+                                        {/* Balance Cards */}
+                                        {leaveBalances.length === 0 ? (
+                                            <div className="text-center py-5">
+                                                <IconifyIcon icon="solar:pie-chart-broken" className="fs-48 text-muted mb-3" />
+                                                <h5 className="text-muted">No Leave Balance Found</h5>
+                                                <p className="text-muted">
+                                                    No leave balance information available for {selectedYear}.
+                                                </p>
+                                            </div>
+                                        ) : (
+                                            <div className="p-3">
+                                                <Row>
+                                                    {leaveBalances.map((balance, idx) => {
+                                                        const policy = leavePolicies.find(p => p.id === balance.leave_policy);
+                                                        const allocatedDays = policy ? policy.leave_days_per_year : 0;
+                                                        const usedDays = balance.total_used_days || 0;
+                                                        const carryForward = balance.carry_forward_balance || 0;
+                                                        const totalAvailable = allocatedDays + carryForward;
+                                                        const remainingDays = Math.max(0, totalAvailable - usedDays);
+                                                        const usagePercentage = getUsagePercentage(usedDays, totalAvailable);
+
+                                                        return (
+                                                            <Col md={6} lg={4} key={balance.id} className="mb-4">
+                                                                <Card className="h-100 border">
+                                                                    <CardHeader className="bg-light">
+                                                                        <div className="d-flex justify-content-between align-items-center">
+                                                                            <h6 className="mb-0">{balance.leave_type}</h6>
+                                                                            <Badge bg="primary">{selectedYear}</Badge>
+                                                                        </div>
+                                                                    </CardHeader>
+                                                                    <CardBody>
+                                                                        <div className="mb-3">
+                                                                            <div className="d-flex justify-content-between mb-1">
+                                                                                <small className="text-muted">Usage</small>
+                                                                                <small className="text-muted">
+                                                                                    {usedDays} / {totalAvailable} days
+                                                                                </small>
+                                                                            </div>
+                                                                            <ProgressBar
+                                                                                variant={getUsageColor(usagePercentage)}
+                                                                                now={usagePercentage}
+                                                                                style={{ height: '10px' }}
+                                                                            />
+                                                                            <small className="text-muted">
+                                                                                {usagePercentage.toFixed(1)}% used
+                                                                            </small>
+                                                                        </div>
+
+                                                                        <Row className="text-center">
+                                                                            <Col>
+                                                                                <div className="border rounded p-2">
+                                                                                    <div className="fw-bold text-primary fs-5">{allocatedDays}</div>
+                                                                                    <small className="text-muted">Allocated</small>
+                                                                                </div>
+                                                                            </Col>
+                                                                            <Col>
+                                                                                <div className="border rounded p-2">
+                                                                                    <div className="fw-bold text-danger fs-5">{usedDays}</div>
+                                                                                    <small className="text-muted">Used</small>
+                                                                                </div>
+                                                                            </Col>
+                                                                            <Col>
+                                                                                <div className="border rounded p-2">
+                                                                                    <div className="fw-bold text-success fs-5">{remainingDays}</div>
+                                                                                    <small className="text-muted">Remaining</small>
+                                                                                </div>
+                                                                            </Col>
+                                                                        </Row>
+
+                                                                        {carryForward > 0 && (
+                                                                            <div className="mt-3">
+                                                                                <Alert variant="info" className="py-2 mb-0">
+                                                                                    <small>
+                                                                                        <IconifyIcon icon="solar:arrow-right-broken" className="me-1" />
+                                                                                        {carryForward} days carried forward from previous year
+                                                                                    </small>
+                                                                                </Alert>
+                                                                            </div>
+                                                                        )}
+                                                                    </CardBody>
+                                                                </Card>
+                                                            </Col>
+                                                        );
+                                                    })}
+                                                </Row>
+                                            </div>
+                                        )}
+                                    </>
+                                )}
+                            </CardBody>
+
+                            <CardFooter>
+                                <div className="d-flex justify-content-between align-items-center">
+                                    <span className="text-muted">
+                                        {activeTab === 'requests'
+                                            ? `Showing ${filteredRequests.length} of ${leaveRequests.length} requests`
+                                            : `Showing ${leaveBalances.length} leave types for ${selectedYear}`
+                                        }
+                                    </span>
+                                </div>
+                            </CardFooter>
+                        </Card>
+                    </Col>
+                </Row>
+
+                {/* Request Form Modal */}
+                <Modal show={showModal} onHide={handleCloseModal} size="lg" centered>
+                    <Modal.Header closeButton>
+                        <Modal.Title>
+                            <IconifyIcon icon="solar:calendar-add-broken" className="me-2" />
+                            {modalMode === 'create' ? 'Request Leave' : 'Edit Leave Request'}
+                        </Modal.Title>
+                    </Modal.Header>
+                    <Modal.Body>
+                        <Form>
+                            <Form.Group className="mb-3">
+                                <Form.Label>Leave Type <span className="text-danger">*</span></Form.Label>
+                                <Form.Select
+                                    value={formData.leave_policy}
+                                    onChange={(e) => setFormData({ ...formData, leave_policy: e.target.value })}
+                                    disabled={submitting}
+                                    required
+                                >
+                                    <option value="">Select Leave Type</option>
+                                    {leavePolicies.map(policy => (
+                                        <option key={policy.id} value={policy.id}>
+                                            {policy.leave_type} ({policy.leave_days_per_year} days allocated)
+                                        </option>
+                                    ))}
+                                </Form.Select>
+                            </Form.Group>
+
+                            <Row>
+                                <Col md={6}>
+                                    <Form.Group className="mb-3">
+                                        <Form.Label>Start Date <span className="text-danger">*</span></Form.Label>
+                                        <Form.Control
+                                            type="date"
+                                            value={formData.leave_start_date}
+                                            onChange={(e) => setFormData({ ...formData, leave_start_date: e.target.value })}
+                                            disabled={submitting}
+                                            min={new Date().toISOString().split('T')[0]}
+                                            required
+                                        />
+                                    </Form.Group>
+                                </Col>
+                                <Col md={6}>
+                                    <Form.Group className="mb-3">
+                                        <Form.Label>End Date <span className="text-danger">*</span></Form.Label>
+                                        <Form.Control
+                                            type="date"
+                                            value={formData.leave_end_date}
+                                            onChange={(e) => setFormData({ ...formData, leave_end_date: e.target.value })}
+                                            disabled={submitting}
+                                            min={formData.leave_start_date || new Date().toISOString().split('T')[0]}
+                                            required
+                                        />
+                                    </Form.Group>
+                                </Col>
+                            </Row>
+
+                            {formData.leave_start_date && formData.leave_end_date && (
+                                <Alert variant="info" className="mb-3">
+                                    <small>
+                                        <IconifyIcon icon="solar:info-circle-broken" className="me-1" />
+                                        Total leave days: <strong>{calculateLeaveDays()} days</strong>
+                                    </small>
+                                </Alert>
+                            )}
+
+                            <Form.Group className="mb-3">
+                                <Form.Label>Reason <span className="text-danger">*</span></Form.Label>
+                                <Form.Control
+                                    as="textarea"
+                                    rows={4}
+                                    value={formData.leave_reason}
+                                    onChange={(e) => setFormData({ ...formData, leave_reason: e.target.value })}
+                                    disabled={submitting}
+                                    placeholder="Please provide a reason for your leave request..."
+                                    required
+                                />
+                            </Form.Group>
+
+                            {formData.leave_policy && (
+                                <div className="bg-light p-3 rounded">
+                                    <h6>Leave Policy Information</h6>
+                                    {(() => {
+                                        const policy = leavePolicies.find(p => p.id.toString() === formData.leave_policy.toString());
+                                        const balance = leaveBalances.find(b => b.leave_policy.toString() === formData.leave_policy.toString());
+
+                                        if (policy && balance) {
+                                            const allocatedDays = policy.leave_days_per_year;
+                                            const usedDays = balance.total_used_days || 0;
+                                            const carryForward = balance.carry_forward_balance || 0;
+                                            const availableDays = allocatedDays + carryForward - usedDays;
+                                            const requestedDays = calculateLeaveDays();
+
+                                            return (
+                                                <div className="small">
+                                                    <div><strong>Available Balance:</strong> {Math.max(0, availableDays)} days</div>
+                                                    <div><strong>Requesting:</strong> {requestedDays} days</div>
+                                                    {requestedDays > availableDays && (
+                                                        <div className="text-danger mt-2">
+                                                            <IconifyIcon icon="solar:danger-broken" className="me-1" />
+                                                            Insufficient balance! You need {requestedDays - availableDays} more days.
+                                                        </div>
+                                                    )}
+                                                    <div className="text-muted mt-2">
+                                                        {policy.is_paid ? 'This is a paid leave' : 'This is an unpaid leave'} •
+                                                        {policy.requires_approval ? ' Requires approval' : ' Auto-approved'}
+                                                    </div>
+                                                </div>
+                                            );
+                                        }
+                                        return null;
+                                    })()}
+                                </div>
+                            )}
+                        </Form>
+                    </Modal.Body>
+                    <Modal.Footer>
+                        <Button variant="secondary" onClick={handleCloseModal} disabled={submitting}>
+                            Cancel
+                        </Button>
+                        <Button
+                            variant="primary"
+                            onClick={handleSubmit}
+                            disabled={submitting || !formData.leave_policy || !formData.leave_start_date || !formData.leave_end_date || !formData.leave_reason}
+                        >
+                            {submitting ? (
+                                <>
+                                    <Spinner animation="border" size="sm" className="me-1" />
+                                    {modalMode === 'create' ? 'Submitting...' : 'Updating...'}
+                                </>
+                            ) : (
+                                <>
+                                    <IconifyIcon icon="solar:check-circle-broken" className="me-1" />
+                                    {modalMode === 'create' ? 'Submit Request' : 'Update Request'}
+                                </>
+                            )}
+                        </Button>
+                    </Modal.Footer>
+                </Modal>
+
+                {/* Request Details Modal */}
+                <Modal show={showDetailsModal} onHide={() => setShowDetailsModal(false)} size="lg" centered>
+                    <Modal.Header closeButton>
+                        <Modal.Title>
+                            <IconifyIcon icon="solar:document-text-broken" className="me-2" />
+                            Leave Request Details
+                        </Modal.Title>
+                    </Modal.Header>
+                    <Modal.Body>
+                        {selectedRequest && (
+                            <div>
+                                <Row>
+                                    <Col md={6}>
+                                        <h6>Request Information</h6>
+                                        <div className="mb-3">
+                                            <strong>Leave Type:</strong> {selectedRequest.leave_type}<br />
+                                            <strong>Duration:</strong> {selectedRequest.leave_days} days<br />
+                                            <strong>Start:</strong> {new Date(selectedRequest.leave_start_date).toLocaleDateString()}<br />
+                                            <strong>End:</strong> {new Date(selectedRequest.leave_end_date).toLocaleDateString()}<br />
+                                            <strong>Status:</strong> <Badge bg={getStatusBadge(selectedRequest.status)}>{selectedRequest.status}</Badge>
+                                        </div>
+                                    </Col>
+                                    <Col md={6}>
+                                        <h6>Timeline</h6>
+                                        <div className="mb-3">
+                                            <strong>Submitted:</strong> {new Date(selectedRequest.created_at).toLocaleString()}<br />
+                                            <strong>Last Updated:</strong> {new Date(selectedRequest.updated_at).toLocaleString()}
+                                        </div>
+                                    </Col>
+                                </Row>
+
+                                {selectedRequest.leave_reason && (
+                                    <div className="mb-3">
+                                        <h6>Reason</h6>
+                                        <p className="bg-light p-3 rounded">{selectedRequest.leave_reason}</p>
+                                    </div>
+                                )}
+
+                                {selectedRequest.approvals && selectedRequest.approvals.length > 0 && (
+                                    <div>
+                                        <h6>Approval Status</h6>
+                                        <div className="table-responsive">
+                                            <Table size="sm">
+                                                <thead>
+                                                    <tr>
+                                                        <th>Layer</th>
+                                                        <th>Approver</th>
+                                                        <th>Status</th>
+                                                        <th>Comments</th>
+                                                        <th>Date</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody>
+                                                    {selectedRequest.approvals.map((approval, idx) => (
+                                                        <tr key={idx}>
+                                                            <td>Layer {approval.signatory_layer}</td>
+                                                            <td>{approval.signatory_name || 'Not Assigned'}</td>
+                                                            <td>
+                                                                <Badge bg={getStatusBadge(approval.status)}>
+                                                                    {approval.status}
+                                                                </Badge>
+                                                            </td>
+                                                            <td>
+                                                                <small>{approval.comments || '-'}</small>
+                                                            </td>
+                                                            <td>
+                                                                <small>
+                                                                    {approval.updated_at ?
+                                                                        new Date(approval.updated_at).toLocaleDateString() :
+                                                                        '-'
+                                                                    }
+                                                                </small>
+                                                            </td>
+                                                        </tr>
+                                                    ))}
+                                                </tbody>
+                                            </Table>
+                                        </div>
+                                    </div>
+                                )}
+                            </div>
+                        )}
+                    </Modal.Body>
+                    <Modal.Footer>
+                        <Button variant="secondary" onClick={() => setShowDetailsModal(false)}>
+                            Close
+                        </Button>
+                    </Modal.Footer>
+                </Modal>
+            </>
+        </PageAccessGuard>
+    );
+};
+
+export default EmployeeLeavePage;
