@@ -107,7 +107,7 @@ const ItemManagementPage = () => {
     // API Functions
     const fetchStores = useCallback(async () => {
         try {
-            const response = await fetch(`${API_BASE_URL}/api/service_inventory/store/get-all-stores/`, {
+            const response = await fetch(`${API_BASE_URL}/api/service_inventory/stores/fetch-all/`, {
                 headers: {
                     'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
@@ -130,7 +130,7 @@ const ItemManagementPage = () => {
 
     const fetchCategories = useCallback(async () => {
         try {
-            const response = await fetch(`${API_BASE_URL}/api/service_inventory/category/get-all-category/`, {
+            const response = await fetch(`${API_BASE_URL}/api/service_inventory/categories/fetch-all/`, {
                 headers: {
                     'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
@@ -153,21 +153,8 @@ const ItemManagementPage = () => {
 
     const fetchItems = useCallback(async () => {
         try {
-            if (!storeFilter) {
-                setItems([]);
-                return;
-            }
 
-            let url = `${API_BASE_URL}/api/service_inventory/item/get-by-store/?store_id=${storeFilter}`;
-
-            // Add filters
-            const params = new URLSearchParams();
-            if (categoryFilter) params.append('category_id', categoryFilter);
-            if (searchTerm) params.append('search', searchTerm);
-
-            if (params.toString()) {
-                url += '&' + params.toString();
-            }
+            let url = `${API_BASE_URL}/api/service_inventory/items/fetch-all/`;
 
             const response = await fetch(url, {
                 headers: {
@@ -212,20 +199,8 @@ const ItemManagementPage = () => {
     }, [fetchInitialData, permissionsLoading, uiPermissions.canView]);
 
     useEffect(() => {
-        if (storeFilter) {
-            fetchItems();
-        }
-    }, [fetchItems, storeFilter]);
-
-    // Search effect with debounce
-    useEffect(() => {
-        const timeoutId = setTimeout(() => {
-            if (storeFilter && !loading) {
-                fetchItems();
-            }
-        }, 500);
-        return () => clearTimeout(timeoutId);
-    }, [searchTerm, categoryFilter, fetchItems, storeFilter, loading]);
+        fetchItems();
+    }, [fetchItems]);
 
     // Form Functions
     const resetForm = () => {
@@ -334,7 +309,7 @@ const ItemManagementPage = () => {
                 is_active: formData.is_active
             };
 
-            const response = await fetch(`${API_BASE_URL}/api/service_inventory/item/create-item/`, {
+            const response = await fetch(`${API_BASE_URL}/api/service_inventory/items/create/`, {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
@@ -345,20 +320,10 @@ const ItemManagementPage = () => {
 
             if (response.ok) {
                 const data = await response.json();
-                if (data.success) {
-                    setShowCreateModal(false);
-                    resetForm();
-                    // Refresh items if store is selected
-                    if (storeFilter) {
-                        await fetchItems();
-                    }
-                    showAlert('Item created successfully!', 'success');
-                } else {
-                    showAlert(data.error || 'Failed to create item', 'danger');
-                    if (data.errors) {
-                        setFormErrors(data.errors);
-                    }
-                }
+                setShowCreateModal(false);
+                resetForm();
+                await fetchItems();
+                showAlert('Item created successfully!', 'success');
             } else {
                 const errorData = await response.json();
                 console.error('Create item validation errors:', errorData);
@@ -397,8 +362,8 @@ const ItemManagementPage = () => {
                 is_active: formData.is_active
             };
 
-            const response = await fetch(`${API_BASE_URL}/api/service_inventory/item/${selectedItem.id}/update-item/?store_id=${selectedItem.store}`, {
-                method: 'PATCH',
+            const response = await fetch(`${API_BASE_URL}/api/service_inventory/items/${selectedItem.id}/update/`, {
+                method: 'PUT',
                 headers: {
                     'Content-Type': 'application/json',
                     'Authorization': `Bearer ${API_TOKEN}`,
@@ -408,20 +373,12 @@ const ItemManagementPage = () => {
 
             if (response.ok) {
                 const data = await response.json();
-                if (data.success) {
-                    setShowEditModal(false);
-                    resetForm();
-                    // Refresh items if store is selected
-                    if (storeFilter) {
-                        await fetchItems();
-                    }
-                    showAlert('Item updated successfully!', 'success');
-                } else {
-                    showAlert(data.error || 'Failed to update item', 'danger');
-                    if (data.errors) {
-                        setFormErrors(data.errors);
-                    }
-                }
+                setShowEditModal(false);
+                resetForm();
+                // Refresh items if store is selected
+                await fetchItems();
+                showAlert('Item updated successfully!', 'success');
+
             } else {
                 const errorData = await response.json();
                 console.error('Update item validation errors:', errorData);
@@ -447,7 +404,7 @@ const ItemManagementPage = () => {
 
         setDeleteLoading(true);
         try {
-            const response = await fetch(`${API_BASE_URL}/api/service_inventory/item/${selectedItem.id}/delete-item/?store_id=${selectedItem.store}`, {
+            const response = await fetch(`${API_BASE_URL}/api/service_inventory/items/${selectedItem.id}/delete/`, {
                 method: 'DELETE',
                 headers: {
                     'Authorization': `Bearer ${API_TOKEN}`,
@@ -456,13 +413,9 @@ const ItemManagementPage = () => {
 
             if (response.ok) {
                 const data = await response.json();
-                if (data.success) {
-                    setShowDeleteModal(false);
-                    await fetchItems();
-                    showAlert('Item deactivated successfully!', 'success');
-                } else {
-                    showAlert(data.error || 'Failed to deactivate item', 'danger');
-                }
+                setShowDeleteModal(false);
+                await fetchItems();
+                showAlert('Item deactivated successfully!', 'success');
             } else {
                 const errorData = await response.json();
                 showAlert(errorData.error || 'Failed to deactivate item', 'danger');
@@ -482,7 +435,7 @@ const ItemManagementPage = () => {
         }
         setQrLoading(true);
         try {
-            const response = await fetch(`${API_BASE_URL}/api/service_inventory/item/${item.id}/generate-qr/?store_id=${item.store}`, {
+            const response = await fetch(`${API_BASE_URL}/api/service_inventory/items/${item.id}/generate-qr/`, {
                 headers: {
                     'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
@@ -491,13 +444,9 @@ const ItemManagementPage = () => {
 
             if (response.ok) {
                 const data = await response.json();
-                if (data.success) {
-                    setQrCodeData(data);
-                    setSelectedItem(item);
-                    setShowQRModal(true);
-                } else {
-                    showAlert(data.error || 'Failed to generate QR code', 'danger');
-                }
+                setQrCodeData(data);
+                setSelectedItem(item);
+                setShowQRModal(true);
             } else {
                 const errorData = await response.json();
                 showAlert(errorData.error || 'Failed to generate QR code', 'danger');
@@ -511,7 +460,7 @@ const ItemManagementPage = () => {
 
     const handleDownloadQR = async (item) => {
         try {
-            const response = await fetch(`${API_BASE_URL}/api/service_inventory/item/${item.id}/download-qr/?store_id=${item.store}`, {
+            const response = await fetch(`${API_BASE_URL}/api/service_inventory/items/${item.id}/download-qr/`, {
                 headers: {
                     'Authorization': `Bearer ${API_TOKEN}`,
                 },

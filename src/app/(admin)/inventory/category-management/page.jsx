@@ -78,7 +78,7 @@ const CategoryManagementPage = () => {
     // API Functions
     const fetchCategories = useCallback(async () => {
         try {
-            let url = `${API_BASE_URL}/api/service_inventory/category/get-all-category/`;
+            let url = `${API_BASE_URL}/api/service_inventory/categories/fetch-all/`;
 
             const response = await fetch(url, {
                 headers: {
@@ -166,7 +166,7 @@ const CategoryManagementPage = () => {
 
         setSubmitLoading(true);
         try {
-            const response = await fetch(`${API_BASE_URL}/api/service_inventory/category/create-category/`, {
+            const response = await fetch(`${API_BASE_URL}/api/service_inventory/categories/create/`, {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
@@ -180,13 +180,11 @@ const CategoryManagementPage = () => {
 
             if (response.ok) {
                 const data = await response.json();
-                if (data.success) {
+                if (data) {
                     setShowCreateModal(false);
                     resetForm();
                     await fetchCategories();
                     showAlert('Category created successfully!', 'success');
-                } else {
-                    showAlert(data.error || 'Failed to create category', 'danger');
                 }
             } else {
                 const errorData = await response.json();
@@ -211,8 +209,8 @@ const CategoryManagementPage = () => {
 
         setSubmitLoading(true);
         try {
-            const response = await fetch(`${API_BASE_URL}/api/service_inventory/category/${selectedCategory.id}/update-category/`, {
-                method: 'PATCH',
+            const response = await fetch(`${API_BASE_URL}/api/service_inventory/categories/${selectedCategory.id}/update/`, {
+                method: 'PUT',
                 headers: {
                     'Content-Type': 'application/json',
                     'Authorization': `Bearer ${API_TOKEN}`,
@@ -225,13 +223,12 @@ const CategoryManagementPage = () => {
 
             if (response.ok) {
                 const data = await response.json();
-                if (data.success) {
+                console.log(data)
+                if (data) {
                     setShowEditModal(false);
                     resetForm();
                     await fetchCategories();
                     showAlert('Category updated successfully!', 'success');
-                } else {
-                    showAlert(data.error || 'Failed to update category', 'danger');
                 }
             } else {
                 const errorData = await response.json();
@@ -256,7 +253,7 @@ const CategoryManagementPage = () => {
 
         setDeleteLoading(true);
         try {
-            const response = await fetch(`${API_BASE_URL}/api/service_inventory/category/${selectedCategory.id}/delete-category/`, {
+            const response = await fetch(`${API_BASE_URL}/api/service_inventory/categories/${selectedCategory.id}/delete/`, {
                 method: 'DELETE',
                 headers: {
                     'Authorization': `Bearer ${API_TOKEN}`,
@@ -264,14 +261,9 @@ const CategoryManagementPage = () => {
             });
 
             if (response.ok) {
-                const data = await response.json();
-                if (data.success) {
-                    setShowDeleteModal(false);
-                    await fetchCategories();
-                    showAlert('Category deleted successfully!', 'success');
-                } else {
-                    showAlert(data.error || 'Failed to delete category', 'danger');
-                }
+                setShowDeleteModal(false);
+                await fetchCategories();
+                showAlert('Category deleted successfully!', 'success');
             } else {
                 const errorData = await response.json();
                 showAlert(errorData.error || 'Failed to delete category', 'danger');
