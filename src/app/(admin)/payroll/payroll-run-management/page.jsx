@@ -4,7 +4,7 @@ import PageTitle from '@/components/PageTitle';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import {
     Button, Card, CardBody, CardFooter, CardHeader, CardTitle, Col, Row, Form,
-    Modal, InputGroup, Alert, Badge, Table, Spinner, Nav, ProgressBar, Dropdown
+    Modal, InputGroup, Alert, Badge, Table, Spinner, Nav, ProgressBar, ButtonGroup
 } from 'react-bootstrap';
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import BaseURL from '@/components/BaseURL';
@@ -58,7 +58,10 @@ const PayrollRunManagementPage = () => {
     const [showCreateModal, setShowCreateModal] = useState(false);
     const [showCalculationModal, setShowCalculationModal] = useState(false);
     const [showExcelModal, setShowExcelModal] = useState(false);
+    const [showApprovalModal, setShowApprovalModal] = useState(false);
+    const [showSummaryModal, setShowSummaryModal] = useState(false);
     const [selectedPayrollRun, setSelectedPayrollRun] = useState(null);
+    const [payrollSummary, setPayrollSummary] = useState(null);
 
     // Form states
     const [formData, setFormData] = useState({
@@ -120,11 +123,7 @@ const PayrollRunManagementPage = () => {
 
     const fetchPayrollRuns = async () => {
         try {
-            const params = new URLSearchParams();
-            if (filters.companyId) params.append('company_id', filters.companyId);
-            if (filters.status) params.append('status', filters.status);
-
-            const response = await fetch(`${API_BASE_URL}/api/service_payroll/payroll-runs/fetch-all/?${params}`, {
+            const response = await fetch(`${API_BASE_URL}/api/service_payroll/payroll-runs/fetch-all/`, {
                 method: 'GET',
                 headers: {
                     'Content-Type': 'application/json',
@@ -199,15 +198,26 @@ const PayrollRunManagementPage = () => {
     };
 
     const createPayrollRun = async () => {
-        if (!uiPermissions.canCreate) {
+        if (!uiPermissions.canCreate && !selectedPayrollRun) {
             showAlert('You do not have permission to create payroll runs', 'warning');
+            return;
+        }
+
+        if (!uiPermissions.canUpdate && selectedPayrollRun) {
+            showAlert('You do not have permission to update payroll runs', 'warning');
             return;
         }
 
         try {
             setSubmitting(true);
-            const response = await fetch(`${API_BASE_URL}/api/service_payroll/payroll-runs/create/`, {
-                method: 'POST',
+            const url = selectedPayrollRun
+                ? `${API_BASE_URL}/api/service_payroll/payroll-runs/${selectedPayrollRun.id}/update/`
+                : `${API_BASE_URL}/api/service_payroll/payroll-runs/create/`;
+
+            const method = selectedPayrollRun ? 'PUT' : 'POST';
+
+            const response = await fetch(url, {
+                method: method,
                 headers: {
                     'Content-Type': 'application/json',
                     'Authorization': `Bearer ${API_TOKEN}`,
@@ -216,17 +226,18 @@ const PayrollRunManagementPage = () => {
             });
 
             if (response.ok) {
-                showAlert('Payroll run created successfully', 'success');
+                showAlert(`Payroll run ${selectedPayrollRun ? 'updated' : 'created'} successfully`, 'success');
                 setShowCreateModal(false);
                 resetForm();
+                setSelectedPayrollRun(null);
                 fetchPayrollRuns();
             } else {
                 const error = await response.json();
-                showAlert(error.error || 'Failed to create payroll run', 'danger');
+                showAlert(error.error || `Failed to ${selectedPayrollRun ? 'update' : 'create'} payroll run`, 'danger');
             }
         } catch (error) {
-            console.error('Error creating payroll run:', error);
-            showAlert('Failed to create payroll run', 'danger');
+            console.error(`Error ${selectedPayrollRun ? 'updating' : 'creating'} payroll run:`, error);
+            showAlert(`Failed to ${selectedPayrollRun ? 'update' : 'create'} payroll run`, 'danger');
         } finally {
             setSubmitting(false);
         }
@@ -291,7 +302,74 @@ const PayrollRunManagementPage = () => {
         }
     };
 
-    const approvePayroll = async (payrollRunId, approverData) => {
+    const updatePayrollRun = async (payrollRunId, updateData) => {
+        if (!uiPermissions.canUpdate) {
+            showAlert('You do not have permission to update payroll runs', 'warning');
+            return;
+        }
+
+        try {
+            setSubmitting(true);
+            const response = await fetch(`${API_BASE_URL}/api/service_payroll/payroll-runs/${payrollRunId}/update/`, {
+                method: 'PUT',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${API_TOKEN}`,
+                },
+                body: JSON.stringify(updateData)
+            });
+
+            if (response.ok) {
+                showAlert('Payroll run updated successfully', 'success');
+                fetchPayrollRuns();
+            } else {
+                const error = await response.json();
+                showAlert(error.error || 'Failed to update payroll run', 'danger');
+            }
+        } catch (error) {
+            console.error('Error updating payroll run:', error);
+            showAlert('Failed to update payroll run', 'danger');
+        } finally {
+            setSubmitting(false);
+        }
+    };
+
+    const deletePayrollRun = async (payrollRunId) => {
+        if (!uiPermissions.canDelete) {
+            showAlert('You do not have permission to delete payroll runs', 'warning');
+            return;
+        }
+
+        if (!confirm('Are you sure you want to delete this payroll run?')) {
+            return;
+        }
+
+        try {
+            setSubmitting(true);
+            const response = await fetch(`${API_BASE_URL}/api/service_payroll/payroll-runs/${payrollRunId}/delete/`, {
+                method: 'DELETE',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${API_TOKEN}`,
+                },
+            });
+
+            if (response.ok) {
+                showAlert('Payroll run deleted successfully', 'success');
+                fetchPayrollRuns();
+            } else {
+                const error = await response.json();
+                showAlert(error.error || 'Failed to delete payroll run', 'danger');
+            }
+        } catch (error) {
+            console.error('Error deleting payroll run:', error);
+            showAlert('Failed to delete payroll run', 'danger');
+        } finally {
+            setSubmitting(false);
+        }
+    };
+
+    const approvePayroll = async (payrollRunId) => {
         if (!uiPermissions.canApprove) {
             showAlert('You do not have permission to approve payroll', 'warning');
             return;
@@ -299,6 +377,14 @@ const PayrollRunManagementPage = () => {
 
         try {
             setSubmitting(true);
+            // Get username from localStorage
+            const username = localStorage.getItem('username') || localStorage.getItem('user_name') || 'CURRENT_USER';
+
+            const approverData = {
+                approved_by: username,
+                approval_notes: 'Approved via system'
+            };
+
             const response = await fetch(`${API_BASE_URL}/api/service_payroll/payroll-runs/${payrollRunId}/approve/`, {
                 method: 'POST',
                 headers: {
@@ -310,6 +396,7 @@ const PayrollRunManagementPage = () => {
 
             if (response.ok) {
                 showAlert('Payroll approved successfully', 'success');
+                setShowApprovalModal(false);
                 fetchPayrollRuns();
             } else {
                 const error = await response.json();
@@ -354,6 +441,64 @@ const PayrollRunManagementPage = () => {
         }
     };
 
+    const markAsPaid = async (payrollRunId) => {
+        if (!uiPermissions.canUpdate) {
+            showAlert('You do not have permission to mark payroll as paid', 'warning');
+            return;
+        }
+
+        try {
+            setSubmitting(true);
+            const response = await fetch(`${API_BASE_URL}/api/service_payroll/payroll-runs/${payrollRunId}/mark-paid/`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${API_TOKEN}`,
+                },
+                body: JSON.stringify({
+                    payment_date: new Date().toISOString().split('T')[0]
+                })
+            });
+
+            if (response.ok) {
+                showAlert('Payroll marked as paid successfully', 'success');
+                fetchPayrollRuns();
+            } else {
+                const error = await response.json();
+                showAlert(error.error || 'Failed to mark payroll as paid', 'danger');
+            }
+        } catch (error) {
+            console.error('Error marking payroll as paid:', error);
+            showAlert('Failed to mark payroll as paid', 'danger');
+        } finally {
+            setSubmitting(false);
+        }
+    };
+
+    const fetchPayrollSummary = async (payrollRunId) => {
+        try {
+            const response = await fetch(`${API_BASE_URL}/api/service_payroll/payroll-runs/${payrollRunId}/summary/`, {
+                method: 'GET',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${API_TOKEN}`,
+                },
+            });
+
+            if (response.ok) {
+                const data = await response.json();
+                setPayrollSummary(data);
+                setShowSummaryModal(true);
+            } else {
+                const error = await response.json();
+                showAlert(error.error || 'Failed to fetch payroll summary', 'danger');
+            }
+        } catch (error) {
+            console.error('Error fetching payroll summary:', error);
+            showAlert('Failed to fetch payroll summary', 'danger');
+        }
+    };
+
     // ==================== HELPER FUNCTIONS ====================
 
     const showAlert = useCallback((message, type) => {
@@ -368,6 +513,7 @@ const PayrollRunManagementPage = () => {
             run_name: '',
             notes: ''
         });
+        setSelectedPayrollRun(null);
     };
 
     const handleFilterChange = (e) => {
@@ -496,7 +642,11 @@ const PayrollRunManagementPage = () => {
         let filtered = payrollRuns;
 
         if (filters.companyId) {
-            filtered = filtered.filter(run => run.company.toString() === filters.companyId);
+            // Find the selected company name
+            const selectedCompany = companies.find(company => company.id.toString() === filters.companyId);
+            if (selectedCompany) {
+                filtered = filtered.filter(run => run.company_name === selectedCompany.name);
+            }
         }
 
         if (filters.status) {
@@ -504,7 +654,7 @@ const PayrollRunManagementPage = () => {
         }
 
         return filtered;
-    }, [payrollRuns, filters]);
+    }, [payrollRuns, filters, companies]);
 
     // Pagination
     const totalPages = Math.ceil(filteredPayrollRuns.length / itemsPerPage);
@@ -522,12 +672,6 @@ const PayrollRunManagementPage = () => {
             setLoading(false);
         }
     }, [permissionsLoading, uiPermissions.canView]);
-
-    useEffect(() => {
-        if (filters.companyId || filters.status) {
-            fetchPayrollRuns();
-        }
-    }, [filters]);
 
     useEffect(() => {
         if (formData.company) {
@@ -706,63 +850,116 @@ const PayrollRunManagementPage = () => {
                                                             <td>{formatCurrency(run.total_net_pay)}</td>
                                                             <td>{new Date(run.created_at).toLocaleDateString()}</td>
                                                             <td>
-                                                                <Dropdown>
-                                                                    <Dropdown.Toggle
+                                                                <div className="d-flex flex-wrap gap-1">
+                                                                    {/* View Details Button - Always visible */}
+                                                                    <Button
                                                                         variant="outline-primary"
                                                                         size="sm"
-                                                                        id={`dropdown-${run.id}`}
+                                                                        onClick={() => loadCalculationResults(run.id).then(() => setShowExcelModal(true))}
+                                                                        title="View Details"
                                                                     >
-                                                                        <IconifyIcon icon="solar:menu-dots-broken" />
-                                                                    </Dropdown.Toggle>
+                                                                        <IconifyIcon icon="solar:eye-broken" />
+                                                                    </Button>
 
-                                                                    <Dropdown.Menu>
-                                                                        <Dropdown.Item
-                                                                            onClick={() => loadCalculationResults(run.id).then(() => setShowExcelModal(true))}
+                                                                    {/* Calculate Button - Only for DRAFT/PROCESSING */}
+                                                                    {(run.status === 'DRAFT' || run.status === 'PROCESSING') && uiPermissions.canGenerate && (
+                                                                        <Button
+                                                                            variant="outline-info"
+                                                                            size="sm"
+                                                                            onClick={() => {
+                                                                                setSelectedPayrollRun(run);
+                                                                                setShowCalculationModal(true);
+                                                                            }}
+                                                                            title="Calculate Payroll"
                                                                         >
-                                                                            <IconifyIcon icon="solar:eye-broken" className="me-1" />
-                                                                            View Details
-                                                                        </Dropdown.Item>
+                                                                            <IconifyIcon icon="solar:calculator-broken" />
+                                                                        </Button>
+                                                                    )}
 
-                                                                        {(run.status === 'DRAFT' || run.status === 'PROCESSING') && uiPermissions.canGenerate && (
-                                                                            <Dropdown.Item
-                                                                                onClick={() => {
-                                                                                    setSelectedPayrollRun(run);
-                                                                                    setShowCalculationModal(true);
-                                                                                }}
-                                                                            >
-                                                                                <IconifyIcon icon="solar:calculator-broken" className="me-1" />
-                                                                                Calculate
-                                                                            </Dropdown.Item>
-                                                                        )}
+                                                                    {/* Approve Button - Only for CALCULATED */}
+                                                                    {run.status === 'CALCULATED' && uiPermissions.canApprove && (
+                                                                        <Button
+                                                                            variant="outline-success"
+                                                                            size="sm"
+                                                                            onClick={() => approvePayroll(run.id)}
+                                                                            disabled={submitting}
+                                                                            title="Approve Payroll"
+                                                                        >
+                                                                            <IconifyIcon icon="solar:check-circle-broken" />
+                                                                        </Button>
+                                                                    )}
 
-                                                                        {run.status === 'CALCULATED' && uiPermissions.canApprove && (
-                                                                            <Dropdown.Item
-                                                                                onClick={() => approvePayroll(run.id, { approved_by: 'CURRENT_USER', approval_notes: '' })}
-                                                                                disabled={submitting}
-                                                                            >
-                                                                                <IconifyIcon icon="solar:check-circle-broken" className="me-1" />
-                                                                                Approve
-                                                                            </Dropdown.Item>
-                                                                        )}
+                                                                    {/* Finalize Button - Only for APPROVED */}
+                                                                    {run.status === 'APPROVED' && uiPermissions.canUpdate && (
+                                                                        <Button
+                                                                            variant="outline-warning"
+                                                                            size="sm"
+                                                                            onClick={() => finalizePayroll(run.id)}
+                                                                            disabled={submitting}
+                                                                            title="Finalize Payroll"
+                                                                        >
+                                                                            <IconifyIcon icon="solar:shield-check-broken" />
+                                                                        </Button>
+                                                                    )}
 
-                                                                        {run.status === 'APPROVED' && uiPermissions.canUpdate && (
-                                                                            <Dropdown.Item
-                                                                                onClick={() => finalizePayroll(run.id)}
-                                                                                disabled={submitting}
-                                                                            >
-                                                                                <IconifyIcon icon="solar:shield-check-broken" className="me-1" />
-                                                                                Finalize
-                                                                            </Dropdown.Item>
-                                                                        )}
+                                                                    {/* Mark as Paid Button - Only for FINALIZED */}
+                                                                    {run.status === 'FINALIZED' && uiPermissions.canUpdate && (
+                                                                        <Button
+                                                                            variant="outline-primary"
+                                                                            size="sm"
+                                                                            onClick={() => markAsPaid(run.id)}
+                                                                            disabled={submitting}
+                                                                            title="Mark as Paid"
+                                                                        >
+                                                                            <IconifyIcon icon="solar:dollar-minimalistic-broken" />
+                                                                        </Button>
+                                                                    )}
 
-                                                                        {uiPermissions.canExport && (
-                                                                            <Dropdown.Item>
-                                                                                <IconifyIcon icon="solar:download-broken" className="me-1" />
-                                                                                Export
-                                                                            </Dropdown.Item>
-                                                                        )}
-                                                                    </Dropdown.Menu>
-                                                                </Dropdown>
+                                                                    {/* Export Button - Always visible if user has permission */}
+                                                                    {uiPermissions.canExport && (
+                                                                        <Button
+                                                                            variant="outline-secondary"
+                                                                            size="sm"
+                                                                            title="Export"
+                                                                        >
+                                                                            <IconifyIcon icon="solar:download-broken" />
+                                                                        </Button>
+                                                                    )}
+
+                                                                    {/* Edit Button - For DRAFT status */}
+                                                                    {run.status === 'DRAFT' && uiPermissions.canUpdate && (
+                                                                        <Button
+                                                                            variant="outline-secondary"
+                                                                            size="sm"
+                                                                            onClick={() => {
+                                                                                setSelectedPayrollRun(run);
+                                                                                setFormData({
+                                                                                    company: run.company,
+                                                                                    pay_period: run.pay_period,
+                                                                                    run_name: run.run_name,
+                                                                                    notes: run.notes || ''
+                                                                                });
+                                                                                setShowCreateModal(true);
+                                                                            }}
+                                                                            title="Edit"
+                                                                        >
+                                                                            <IconifyIcon icon="solar:pen-2-broken" />
+                                                                        </Button>
+                                                                    )}
+
+                                                                    {/* Delete Button - For DRAFT status */}
+                                                                    {run.status === 'DRAFT' && uiPermissions.canDelete && (
+                                                                        <Button
+                                                                            variant="outline-danger"
+                                                                            size="sm"
+                                                                            onClick={() => deletePayrollRun(run.id)}
+                                                                            disabled={submitting}
+                                                                            title="Delete"
+                                                                        >
+                                                                            <IconifyIcon icon="solar:trash-bin-trash-broken" />
+                                                                        </Button>
+                                                                    )}
+                                                                </div>
                                                             </td>
                                                         </tr>
                                                     ))}
@@ -814,12 +1011,12 @@ const PayrollRunManagementPage = () => {
                     </Col>
                 </Row>
 
-                {/* Create Payroll Run Modal */}
+                {/* Create/Edit Payroll Run Modal */}
                 <Modal show={showCreateModal} onHide={() => setShowCreateModal(false)} size="lg" centered>
                     <Modal.Header closeButton>
                         <Modal.Title>
-                            <IconifyIcon icon="solar:add-circle-broken" className="me-2" />
-                            Create Payroll Run
+                            <IconifyIcon icon={selectedPayrollRun ? "solar:pen-2-broken" : "solar:add-circle-broken"} className="me-2" />
+                            {selectedPayrollRun ? 'Edit Payroll Run' : 'Create Payroll Run'}
                         </Modal.Title>
                     </Modal.Header>
                     <Modal.Body>
@@ -904,12 +1101,12 @@ const PayrollRunManagementPage = () => {
                             {submitting ? (
                                 <>
                                     <Spinner animation="border" size="sm" className="me-1" />
-                                    Creating...
+                                    {selectedPayrollRun ? 'Updating...' : 'Creating...'}
                                 </>
                             ) : (
                                 <>
                                     <IconifyIcon icon="solar:check-circle-broken" className="me-1" />
-                                    Create Payroll Run
+                                    {selectedPayrollRun ? 'Update Payroll Run' : 'Create Payroll Run'}
                                 </>
                             )}
                         </Button>
@@ -1054,7 +1251,7 @@ const PayrollRunManagementPage = () => {
                     <Modal.Body style={{ padding: 0 }}>
                         <div style={{ height: '70vh', overflowY: 'auto' }}>
                             <Table striped bordered hover size="sm" className="mb-0">
-                                <thead className="bg-primary text-white sticky-top">
+                                <thead className="bg-light border-bottom sticky-top">
                                     <tr>
                                         <th style={{ minWidth: '120px' }}>Employee</th>
                                         <th style={{ minWidth: '100px' }}>Base Salary</th>
@@ -1072,7 +1269,7 @@ const PayrollRunManagementPage = () => {
                                 <tbody>
                                     {excelData.map((record, index) => (
                                         <tr key={record.id || index}>
-                                            <td className="bg-light">
+                                            <td>
                                                 <div className="fw-medium" style={{ fontSize: '0.85rem' }}>
                                                     {record.employee_name}
                                                 </div>
@@ -1118,8 +1315,8 @@ const PayrollRunManagementPage = () => {
                                                     style={{ fontSize: '0.85rem' }}
                                                 />
                                             </td>
-                                            <td className="bg-success bg-opacity-10">
-                                                <div className="fw-bold text-success" style={{ fontSize: '0.85rem' }}>
+                                            <td>
+                                                <div className="fw-bold" style={{ fontSize: '0.85rem' }}>
                                                     {formatCurrency(record.gross_salary)}
                                                 </div>
                                             </td>
@@ -1133,22 +1330,22 @@ const PayrollRunManagementPage = () => {
                                                     style={{ fontSize: '0.85rem' }}
                                                 />
                                             </td>
-                                            <td className="bg-warning bg-opacity-10">
+                                            <td>
                                                 <div style={{ fontSize: '0.85rem' }}>
                                                     {formatCurrency(record.tax_deductions)}
                                                 </div>
                                             </td>
-                                            <td className="bg-primary bg-opacity-10">
-                                                <div className="fw-bold text-primary" style={{ fontSize: '0.85rem' }}>
+                                            <td>
+                                                <div className="fw-bold" style={{ fontSize: '0.85rem' }}>
                                                     {formatCurrency(record.net_salary)}
                                                 </div>
                                             </td>
-                                            <td className="bg-light">
+                                            <td>
                                                 <div style={{ fontSize: '0.85rem' }}>
                                                     {record.days_worked || 0}/{record.total_working_days || 0}
                                                 </div>
                                             </td>
-                                            <td className="bg-light">
+                                            <td>
                                                 <div style={{ fontSize: '0.85rem' }}>
                                                     {parseFloat(record.overtime_hours || 0).toFixed(1)}h
                                                 </div>
