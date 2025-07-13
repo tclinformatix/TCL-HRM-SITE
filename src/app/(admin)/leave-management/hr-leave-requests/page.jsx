@@ -107,7 +107,7 @@ const HRLeaveRequestsPage = () => {
 
     const fetchEmployees = async () => {
         try {
-            const response = await fetch(`${API_BASE_URL}/api/service_employee/employee/fetch-all/`, {
+            const response = await fetch(`${API_BASE_URL}/api/employee/employees/fetch-all/`, {
                 headers: {
                     'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
