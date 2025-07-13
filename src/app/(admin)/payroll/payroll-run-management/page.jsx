@@ -46,6 +46,10 @@ const PayrollRunManagementPage = () => {
     const [payPeriods, setPayPeriods] = useState([]);
     const [employees, setEmployees] = useState([]);
 
+    // View states
+    const [currentView, setCurrentView] = useState('list'); // 'list' or 'excel'
+    const [currentPayrollRun, setCurrentPayrollRun] = useState(null);
+
     // Filter states
     const [filters, setFilters] = useState({
         companyId: '',
@@ -57,9 +61,10 @@ const PayrollRunManagementPage = () => {
     // Modal states
     const [showCreateModal, setShowCreateModal] = useState(false);
     const [showCalculationModal, setShowCalculationModal] = useState(false);
-    const [showExcelModal, setShowExcelModal] = useState(false);
     const [showApprovalModal, setShowApprovalModal] = useState(false);
     const [showSummaryModal, setShowSummaryModal] = useState(false);
+    const [showConfirmModal, setShowConfirmModal] = useState(false);
+    const [confirmAction, setConfirmAction] = useState(null);
     const [selectedPayrollRun, setSelectedPayrollRun] = useState(null);
     const [payrollSummary, setPayrollSummary] = useState(null);
 
@@ -264,9 +269,11 @@ const PayrollRunManagementPage = () => {
                 const result = await response.json();
                 showAlert('Payroll calculated successfully', 'success');
 
-                // Load calculation results into Excel-like interface
+                // Load calculation results into Excel view
                 await loadCalculationResults(payrollRunId);
-                setShowExcelModal(true);
+                const payrollRun = payrollRuns.find(run => run.id === payrollRunId);
+                setCurrentPayrollRun(payrollRun);
+                setCurrentView('excel');
                 fetchPayrollRuns();
             } else {
                 const error = await response.json();
@@ -278,6 +285,7 @@ const PayrollRunManagementPage = () => {
         } finally {
             setCalculating(false);
             setShowCalculationModal(false);
+            setShowConfirmModal(false);
         }
     };
 
@@ -340,10 +348,6 @@ const PayrollRunManagementPage = () => {
             return;
         }
 
-        if (!confirm('Are you sure you want to delete this payroll run?')) {
-            return;
-        }
-
         try {
             setSubmitting(true);
             const response = await fetch(`${API_BASE_URL}/api/service_payroll/payroll-runs/${payrollRunId}/delete/`, {
@@ -366,6 +370,7 @@ const PayrollRunManagementPage = () => {
             showAlert('Failed to delete payroll run', 'danger');
         } finally {
             setSubmitting(false);
+            setShowConfirmModal(false);
         }
     };
 
@@ -396,8 +401,12 @@ const PayrollRunManagementPage = () => {
 
             if (response.ok) {
                 showAlert('Payroll approved successfully', 'success');
-                setShowApprovalModal(false);
                 fetchPayrollRuns();
+                // Update current payroll run if in excel view
+                if (currentView === 'excel' && currentPayrollRun?.id === payrollRunId) {
+                    const updatedRun = { ...currentPayrollRun, status: 'APPROVED' };
+                    setCurrentPayrollRun(updatedRun);
+                }
             } else {
                 const error = await response.json();
                 showAlert(error.error || 'Failed to approve payroll', 'danger');
@@ -407,6 +416,7 @@ const PayrollRunManagementPage = () => {
             showAlert('Failed to approve payroll', 'danger');
         } finally {
             setSubmitting(false);
+            setShowConfirmModal(false);
         }
     };
 
@@ -429,6 +439,11 @@ const PayrollRunManagementPage = () => {
             if (response.ok) {
                 showAlert('Payroll finalized successfully', 'success');
                 fetchPayrollRuns();
+                // Update current payroll run if in excel view
+                if (currentView === 'excel' && currentPayrollRun?.id === payrollRunId) {
+                    const updatedRun = { ...currentPayrollRun, status: 'FINALIZED' };
+                    setCurrentPayrollRun(updatedRun);
+                }
             } else {
                 const error = await response.json();
                 showAlert(error.error || 'Failed to finalize payroll', 'danger');
@@ -438,6 +453,7 @@ const PayrollRunManagementPage = () => {
             showAlert('Failed to finalize payroll', 'danger');
         } finally {
             setSubmitting(false);
+            setShowConfirmModal(false);
         }
     };
 
@@ -463,6 +479,11 @@ const PayrollRunManagementPage = () => {
             if (response.ok) {
                 showAlert('Payroll marked as paid successfully', 'success');
                 fetchPayrollRuns();
+                // Update current payroll run if in excel view
+                if (currentView === 'excel' && currentPayrollRun?.id === payrollRunId) {
+                    const updatedRun = { ...currentPayrollRun, status: 'PAID' };
+                    setCurrentPayrollRun(updatedRun);
+                }
             } else {
                 const error = await response.json();
                 showAlert(error.error || 'Failed to mark payroll as paid', 'danger');
@@ -472,6 +493,7 @@ const PayrollRunManagementPage = () => {
             showAlert('Failed to mark payroll as paid', 'danger');
         } finally {
             setSubmitting(false);
+            setShowConfirmModal(false);
         }
     };
 
@@ -540,7 +562,7 @@ const PayrollRunManagementPage = () => {
         }));
     };
 
-    // Excel-like data update handler
+    // Excel-like data update handler with proper calculations
     const handleExcelDataUpdate = (recordId, field, value) => {
         if (!uiPermissions.canUpdate) {
             showAlert('You do not have permission to update payroll records', 'warning');
@@ -550,22 +572,31 @@ const PayrollRunManagementPage = () => {
         setExcelData(prev => {
             const updated = prev.map(record => {
                 if (record.id === recordId) {
-                    const updatedRecord = { ...record, [field]: parseFloat(value) || 0 };
+                    // Create a copy of the record and update the specific field
+                    const updatedRecord = { ...record };
+                    updatedRecord[field] = parseFloat(value) || 0;
 
-                    // Recalculate totals
-                    if (['base_salary', 'total_allowances', 'total_overtime', 'total_bonuses'].includes(field)) {
-                        updatedRecord.gross_salary =
-                            updatedRecord.base_salary +
-                            updatedRecord.total_allowances +
-                            updatedRecord.total_overtime +
-                            updatedRecord.total_bonuses;
+                    // Use the updated record values for calculations (preserving existing values)
+                    const baseSalary = parseFloat(updatedRecord.base_salary) || 0;
+                    const allowances = parseFloat(updatedRecord.total_allowances) || 0;
+                    const overtime = parseFloat(updatedRecord.total_overtime) || 0;
+                    const bonuses = parseFloat(updatedRecord.total_bonuses) || 0;
+                    const deductions = parseFloat(updatedRecord.total_deductions) || 0;
+                    const taxDeductions = parseFloat(updatedRecord.tax_deductions) || 0;
 
-                        updatedRecord.net_salary = updatedRecord.gross_salary - updatedRecord.total_deductions;
-                    }
+                    // Calculate gross salary: base + allowances + overtime + bonuses
+                    updatedRecord.gross_salary = baseSalary + allowances + overtime + bonuses;
 
-                    if (field === 'total_deductions') {
-                        updatedRecord.net_salary = updatedRecord.gross_salary - updatedRecord.total_deductions;
-                    }
+                    // Calculate net salary: gross - deductions - tax
+                    updatedRecord.net_salary = updatedRecord.gross_salary - deductions - taxDeductions;
+
+                    // Round to 2 decimal places
+                    updatedRecord.gross_salary = Math.round(updatedRecord.gross_salary * 100) / 100;
+                    updatedRecord.net_salary = Math.round(updatedRecord.net_salary * 100) / 100;
+
+                    // Ensure non-negative values
+                    updatedRecord.gross_salary = Math.max(0, updatedRecord.gross_salary);
+                    updatedRecord.net_salary = Math.max(0, updatedRecord.net_salary);
 
                     return updatedRecord;
                 }
@@ -576,7 +607,6 @@ const PayrollRunManagementPage = () => {
             return updated;
         });
     };
-
     const saveExcelChanges = async () => {
         if (!uiPermissions.canUpdate) {
             showAlert('You do not have permission to update payroll records', 'warning');
@@ -619,6 +649,44 @@ const PayrollRunManagementPage = () => {
         }
     };
 
+    const handleConfirmAction = (action, payrollRun) => {
+        setConfirmAction(action);
+        setSelectedPayrollRun(payrollRun);
+        setShowConfirmModal(true);
+    };
+
+    const executeConfirmAction = () => {
+        if (!confirmAction || !selectedPayrollRun) return;
+
+        switch (confirmAction.type) {
+            case 'calculate':
+                calculatePayroll(selectedPayrollRun.id);
+                break;
+            case 'approve':
+                approvePayroll(selectedPayrollRun.id);
+                break;
+            case 'finalize':
+                finalizePayroll(selectedPayrollRun.id);
+                break;
+            case 'markPaid':
+                markAsPaid(selectedPayrollRun.id);
+                break;
+            case 'delete':
+                deletePayrollRun(selectedPayrollRun.id);
+                break;
+            default:
+                setShowConfirmModal(false);
+        }
+    };
+
+    const goBackToList = () => {
+        setCurrentView('list');
+        setCurrentPayrollRun(null);
+        setExcelData([]);
+        setOriginalExcelData([]);
+        setHasExcelChanges(false);
+    };
+
     const getStatusColor = (status) => {
         const statusColors = {
             'DRAFT': 'secondary',
@@ -635,6 +703,15 @@ const PayrollRunManagementPage = () => {
     const formatCurrency = (amount) => {
         if (!amount) return '৳0.00';
         return `৳${parseFloat(amount).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+    };
+
+    // Calculate totals for footer
+    const calculateTotals = () => {
+        return excelData.reduce((totals, record) => ({
+            totalGross: totals.totalGross + (parseFloat(record.gross_salary) || 0),
+            totalTax: totals.totalTax + (parseFloat(record.tax_deductions) || 0),
+            totalNet: totals.totalNet + (parseFloat(record.net_salary) || 0)
+        }), { totalGross: 0, totalTax: 0, totalNet: 0 });
     };
 
     // Filter data
@@ -718,6 +795,574 @@ const PayrollRunManagementPage = () => {
         );
     }
 
+
+    // Excel View (Replace the existing Excel View section)
+    if (currentView === 'excel' && currentPayrollRun) {
+        const totals = calculateTotals();
+
+        // Define consistent column widths
+        const columnWidths = {
+            employee: '180px',
+            baseSalary: '120px',
+            allowances: '120px',
+            overtime: '120px',
+            bonuses: '120px',
+            grossSalary: '130px',
+            deductions: '120px',
+            tax: '110px',
+            daysWorked: '110px',
+            otHours: '100px',
+            netSalary: '130px'
+        };
+
+        return (
+            <PageAccessGuard featureName="payroll-run-management" requiredAction="view">
+                <>
+                    {/* Alert */}
+                    {alert.show && (
+                        <div className="position-fixed top-0 start-50 translate-middle-x" style={{ zIndex: 9999, marginTop: '20px' }}>
+                            <Alert variant={alert.type} dismissible onClose={() => setAlert({ show: false, message: '', type: '' })}>
+                                {alert.message}
+                            </Alert>
+                        </div>
+                    )}
+
+                    <Row>
+                        <Col xl={12}>
+                            <Card style={{ height: 'calc(100vh - 140px)' }}>
+                                {/* Fixed Card Header */}
+                                <CardHeader className="border-bottom" style={{
+                                    position: 'sticky',
+                                    top: 0,
+                                    zIndex: 120,
+                                    padding: '1rem 1.5rem',
+                                    backgroundColor: 'var(--bs-tertiary-bg)',
+                                    borderBottom: '1px solid var(--bs-border-color)'
+                                }}>
+                                    <div className="d-flex align-items-center justify-content-between">
+                                        <div className="d-flex align-items-center">
+                                            <Button
+                                                variant="outline-secondary"
+                                                onClick={goBackToList}
+                                                className="me-3"
+                                                size="sm"
+                                            >
+                                                <IconifyIcon icon="solar:arrow-left-broken" className="me-1" />
+                                                Back
+                                            </Button>
+                                            <div>
+                                                <CardTitle as="h5" className="mb-1">{currentPayrollRun.run_name}</CardTitle>
+                                                <div className="text-muted small">
+                                                    <span>{currentPayrollRun.company_name}</span>
+                                                    <span className="mx-2">•</span>
+                                                    <span>{currentPayrollRun.pay_period_name}</span>
+                                                    <span className="mx-2">•</span>
+                                                    <Badge bg={getStatusColor(currentPayrollRun.status)}>
+                                                        {currentPayrollRun.status}
+                                                    </Badge>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <div className="d-flex align-items-center gap-2">
+                                            {hasExcelChanges && (
+                                                <Badge bg="warning" text="dark">
+                                                    <IconifyIcon icon="solar:pen-2-broken" className="me-1" />
+                                                    Changes Pending
+                                                </Badge>
+                                            )}
+                                            {uiPermissions.isReadOnly && (
+                                                <Badge bg="secondary">Read Only</Badge>
+                                            )}
+
+                                            {/* Action Buttons */}
+                                            {hasExcelChanges && uiPermissions.canUpdate && (
+                                                <>
+                                                    <Button
+                                                        variant="outline-secondary"
+                                                        size="sm"
+                                                        onClick={() => {
+                                                            setExcelData(JSON.parse(JSON.stringify(originalExcelData)));
+                                                            setHasExcelChanges(false);
+                                                        }}
+                                                    >
+                                                        <IconifyIcon icon="solar:refresh-broken" className="me-1" />
+                                                        Reset
+                                                    </Button>
+                                                    <Button
+                                                        variant="primary"
+                                                        size="sm"
+                                                        onClick={saveExcelChanges}
+                                                        disabled={submitting}
+                                                    >
+                                                        {submitting ? (
+                                                            <>
+                                                                <Spinner animation="border" size="sm" className="me-1" />
+                                                                Saving...
+                                                            </>
+                                                        ) : (
+                                                            <>
+                                                                <IconifyIcon icon="solar:diskette-broken" className="me-1" />
+                                                                Save Changes
+                                                            </>
+                                                        )}
+                                                    </Button>
+                                                </>
+                                            )}
+                                        </div>
+                                    </div>
+                                </CardHeader>
+
+                                {/* Scrollable Table Content */}
+                                <CardBody className="p-0" style={{
+                                    height: 'calc(100vh - 300px)',
+                                    overflow: 'auto'
+                                }}>
+                                    <div className="table-responsive" style={{ height: '100%' }}>
+                                        <table className="table table-hover mb-0" style={{
+                                            minWidth: 'max-content',
+                                            tableLayout: 'fixed',
+                                        }}>
+                                            {/* Sticky Column Headers */}
+                                            <thead className="table-light" style={{
+                                                position: 'sticky',
+                                                top: 0,
+                                                zIndex: 100
+                                            }}>
+                                                <tr>
+                                                    <th style={{
+                                                        width: columnWidths.employee,
+                                                        position: 'sticky',
+                                                        left: 0,
+
+                                                        padding: '12px 8px',
+                                                        fontSize: '13px',
+                                                        fontWeight: '600',
+                                                        textAlign: 'center',
+                                                        verticalAlign: 'middle'
+                                                    }}>Employee</th>
+                                                    <th style={{
+                                                        width: columnWidths.baseSalary,
+
+                                                        padding: '12px 8px',
+                                                        fontSize: '13px',
+                                                        fontWeight: '600',
+                                                        textAlign: 'center',
+                                                        verticalAlign: 'middle'
+                                                    }}>Base Salary</th>
+                                                    <th style={{
+                                                        width: columnWidths.allowances,
+
+                                                        padding: '12px 8px',
+                                                        fontSize: '13px',
+                                                        fontWeight: '600',
+                                                        textAlign: 'center',
+                                                        verticalAlign: 'middle'
+                                                    }}>Allowances</th>
+                                                    <th style={{
+                                                        width: columnWidths.overtime,
+
+                                                        padding: '12px 8px',
+                                                        fontSize: '13px',
+                                                        fontWeight: '600',
+                                                        textAlign: 'center',
+                                                        verticalAlign: 'middle'
+                                                    }}>Overtime</th>
+                                                    <th style={{
+                                                        width: columnWidths.bonuses,
+
+                                                        padding: '12px 8px',
+                                                        fontSize: '13px',
+                                                        fontWeight: '600',
+                                                        textAlign: 'center',
+                                                        verticalAlign: 'middle'
+                                                    }}>Bonuses</th>
+                                                    <th style={{
+                                                        width: columnWidths.grossSalary,
+                                                        backgroundColor: '#d2cbff',
+                                                        color: '#055160',
+
+                                                        padding: '12px 8px',
+                                                        fontSize: '13px',
+                                                        fontWeight: '600',
+                                                        textAlign: 'center',
+                                                        verticalAlign: 'middle'
+                                                    }}>Gross Salary</th>
+                                                    <th style={{
+                                                        width: columnWidths.deductions,
+
+                                                        padding: '12px 8px',
+                                                        fontSize: '13px',
+                                                        fontWeight: '600',
+                                                        textAlign: 'center',
+                                                        verticalAlign: 'middle'
+                                                    }}>Deductions</th>
+                                                    <th style={{
+                                                        width: columnWidths.tax,
+
+                                                        padding: '12px 8px',
+                                                        fontSize: '13px',
+                                                        fontWeight: '600',
+                                                        textAlign: 'center',
+                                                        verticalAlign: 'middle'
+                                                    }}>Tax</th>
+                                                    <th style={{
+                                                        width: columnWidths.daysWorked,
+
+                                                        padding: '12px 8px',
+                                                        fontSize: '13px',
+                                                        fontWeight: '600',
+                                                        textAlign: 'center',
+                                                        verticalAlign: 'middle'
+                                                    }}>Days Worked</th>
+                                                    <th style={{
+                                                        width: columnWidths.otHours,
+
+                                                        padding: '12px 8px',
+                                                        fontSize: '13px',
+                                                        fontWeight: '600',
+                                                        textAlign: 'center',
+                                                        verticalAlign: 'middle'
+                                                    }}>OT Hours</th>
+                                                    <th style={{
+                                                        width: columnWidths.netSalary,
+                                                        backgroundColor: '#d1e7dd',
+                                                        color: '#0f5132',
+
+                                                        padding: '12px 8px',
+                                                        fontSize: '13px',
+                                                        fontWeight: '600',
+                                                        textAlign: 'center',
+                                                        verticalAlign: 'middle'
+                                                    }}>Net Salary</th>
+                                                </tr>
+                                            </thead>
+
+                                            {/* Data Rows */}
+                                            <tbody>
+                                                {excelData.map((record, index) => (
+                                                    <tr key={record.id || index} style={{
+                                                        height: '60px',
+                                                        backgroundColor: index % 2 === 0 ? 'var(--bs-body-bg)' : 'var(--bs-gray-50)'
+                                                    }}>
+                                                        {/* Employee - Sticky */}
+                                                        <td style={{
+                                                            width: columnWidths.employee,
+                                                            position: 'sticky',
+                                                            left: 0,
+                                                            backgroundColor: index % 2 === 0 ? 'var(--bs-body-bg)' : 'var(--bs-gray-50)',
+                                                            zIndex: 10,
+                                                            border: '1px solid var(--bs-border-color)',
+                                                            padding: '8px',
+                                                            verticalAlign: 'middle',
+                                                            boxShadow: '1px 0 0 var(--bs-border-color)'
+                                                        }}>
+                                                            <div className="fw-medium" style={{ fontSize: '13px', lineHeight: '1.3' }}>
+                                                                {record.employee_name}
+                                                            </div>
+                                                            <small className="text-muted" style={{ fontSize: '11px' }}>
+                                                                {record.employee_id_display}
+                                                            </small>
+                                                        </td>
+
+                                                        {/* Editable Base Salary */}
+                                                        <td style={{
+                                                            width: columnWidths.baseSalary,
+                                                            border: '1px solid var(--bs-border-color)',
+                                                            padding: '6px',
+                                                            verticalAlign: 'middle'
+                                                        }}>
+                                                            <Form.Control
+                                                                type="number"
+                                                                size="sm"
+                                                                value={record.base_salary || 0}
+                                                                onChange={(e) => handleExcelDataUpdate(record.id, 'base_salary', e.target.value)}
+                                                                disabled={uiPermissions.isReadOnly}
+                                                                style={{
+                                                                    fontSize: '13px',
+                                                                    border: '1px solid var(--bs-border-color)',
+                                                                    borderRadius: '4px',
+                                                                    textAlign: 'right',
+                                                                    height: '36px',
+                                                                    backgroundColor: uiPermissions.isReadOnly ? 'var(--bs-secondary-bg)' : 'var(--bs-body-bg)',
+                                                                    color: 'var(--bs-body-color)'
+                                                                }}
+                                                                step="0.01"
+                                                                min="0"
+                                                            />
+                                                        </td>
+
+                                                        {/* Editable Allowances */}
+                                                        <td style={{
+                                                            width: columnWidths.allowances,
+                                                            border: '1px solid var(--bs-border-color)',
+                                                            padding: '6px',
+                                                            verticalAlign: 'middle'
+                                                        }}>
+                                                            <Form.Control
+                                                                type="number"
+                                                                size="sm"
+                                                                value={record.total_allowances || 0}
+                                                                onChange={(e) => handleExcelDataUpdate(record.id, 'total_allowances', e.target.value)}
+                                                                disabled={uiPermissions.isReadOnly}
+                                                                style={{
+                                                                    fontSize: '13px',
+                                                                    border: '1px solid var(--bs-border-color)',
+                                                                    borderRadius: '4px',
+                                                                    textAlign: 'right',
+                                                                    height: '36px',
+                                                                    backgroundColor: uiPermissions.isReadOnly ? 'var(--bs-secondary-bg)' : 'var(--bs-body-bg)',
+                                                                    color: 'var(--bs-body-color)'
+                                                                }}
+                                                                step="0.01"
+                                                                min="0"
+                                                            />
+                                                        </td>
+
+                                                        {/* Editable Overtime */}
+                                                        <td style={{
+                                                            width: columnWidths.overtime,
+                                                            border: '1px solid var(--bs-border-color)',
+                                                            padding: '6px',
+                                                            verticalAlign: 'middle'
+                                                        }}>
+                                                            <Form.Control
+                                                                type="number"
+                                                                size="sm"
+                                                                value={record.total_overtime || 0}
+                                                                onChange={(e) => handleExcelDataUpdate(record.id, 'total_overtime', e.target.value)}
+                                                                disabled={uiPermissions.isReadOnly}
+                                                                style={{
+                                                                    fontSize: '13px',
+                                                                    border: '1px solid var(--bs-border-color)',
+                                                                    borderRadius: '4px',
+                                                                    textAlign: 'right',
+                                                                    height: '36px',
+                                                                    backgroundColor: uiPermissions.isReadOnly ? 'var(--bs-secondary-bg)' : 'var(--bs-body-bg)',
+                                                                    color: 'var(--bs-body-color)'
+                                                                }}
+                                                                step="0.01"
+                                                                min="0"
+                                                            />
+                                                        </td>
+
+                                                        {/* Editable Bonuses */}
+                                                        <td style={{
+                                                            width: columnWidths.bonuses,
+                                                            border: '1px solid var(--bs-border-color)',
+                                                            padding: '6px',
+                                                            verticalAlign: 'middle'
+                                                        }}>
+                                                            <Form.Control
+                                                                type="number"
+                                                                size="sm"
+                                                                value={record.total_bonuses || 0}
+                                                                onChange={(e) => handleExcelDataUpdate(record.id, 'total_bonuses', e.target.value)}
+                                                                disabled={uiPermissions.isReadOnly}
+                                                                style={{
+                                                                    fontSize: '13px',
+                                                                    border: '1px solid var(--bs-border-color)',
+                                                                    borderRadius: '4px',
+                                                                    textAlign: 'right',
+                                                                    height: '36px',
+                                                                    backgroundColor: uiPermissions.isReadOnly ? 'var(--bs-secondary-bg)' : 'var(--bs-body-bg)',
+                                                                    color: 'var(--bs-body-color)'
+                                                                }}
+                                                                step="0.01"
+                                                                min="0"
+                                                            />
+                                                        </td>
+
+                                                        {/* Non-editable Gross Salary */}
+                                                        <td style={{
+                                                            width: columnWidths.grossSalary,
+                                                            border: '1px solid var(--bs-border-color)',
+                                                            padding: '12px 8px',
+                                                            verticalAlign: 'middle',
+                                                            backgroundColor: 'var(--bs-primary-bg-subtle)',
+                                                            textAlign: 'right'
+                                                        }}>
+                                                            <div className="fw-bold" style={{ fontSize: '13px', color: 'var(--bs-primary-text-emphasis)' }}>
+                                                                {formatCurrency(record.gross_salary)}
+                                                            </div>
+                                                        </td>
+
+                                                        {/* Editable Deductions */}
+                                                        <td style={{
+                                                            width: columnWidths.deductions,
+                                                            border: '1px solid var(--bs-border-color)',
+                                                            padding: '6px',
+                                                            verticalAlign: 'middle'
+                                                        }}>
+                                                            <Form.Control
+                                                                type="number"
+                                                                size="sm"
+                                                                value={record.total_deductions || 0}
+                                                                onChange={(e) => handleExcelDataUpdate(record.id, 'total_deductions', e.target.value)}
+                                                                disabled={uiPermissions.isReadOnly}
+                                                                style={{
+                                                                    fontSize: '13px',
+                                                                    border: '1px solid var(--bs-border-color)',
+                                                                    borderRadius: '4px',
+                                                                    textAlign: 'right',
+                                                                    height: '36px',
+                                                                    backgroundColor: uiPermissions.isReadOnly ? 'var(--bs-secondary-bg)' : 'var(--bs-body-bg)',
+                                                                    color: 'var(--bs-body-color)'
+                                                                }}
+                                                                step="0.01"
+                                                                min="0"
+                                                            />
+                                                        </td>
+
+                                                        {/* Editable Tax */}
+                                                        <td style={{
+                                                            width: columnWidths.tax,
+                                                            border: '1px solid var(--bs-border-color)',
+                                                            padding: '6px',
+                                                            verticalAlign: 'middle'
+                                                        }}>
+                                                            <Form.Control
+                                                                type="number"
+                                                                size="sm"
+                                                                value={record.tax_deductions || 0}
+                                                                onChange={(e) => handleExcelDataUpdate(record.id, 'tax_deductions', e.target.value)}
+                                                                disabled={uiPermissions.isReadOnly}
+                                                                style={{
+                                                                    fontSize: '13px',
+                                                                    border: '1px solid var(--bs-border-color)',
+                                                                    borderRadius: '4px',
+                                                                    textAlign: 'right',
+                                                                    height: '36px',
+                                                                    backgroundColor: uiPermissions.isReadOnly ? 'var(--bs-secondary-bg)' : 'var(--bs-body-bg)',
+                                                                    color: 'var(--bs-body-color)'
+                                                                }}
+                                                                step="0.01"
+                                                                min="0"
+                                                            />
+                                                        </td>
+
+                                                        {/* Editable Days Worked */}
+                                                        <td style={{
+                                                            width: columnWidths.daysWorked,
+                                                            border: '1px solid var(--bs-border-color)',
+                                                            padding: '6px',
+                                                            verticalAlign: 'middle'
+                                                        }}>
+                                                            <div className="d-flex align-items-center justify-content-center">
+                                                                <Form.Control
+                                                                    type="number"
+                                                                    size="sm"
+                                                                    value={record.days_worked || 0}
+                                                                    onChange={(e) => handleExcelDataUpdate(record.id, 'days_worked', e.target.value)}
+                                                                    disabled={uiPermissions.isReadOnly}
+                                                                    style={{
+                                                                        fontSize: '13px',
+                                                                        border: '1px solid var(--bs-border-color)',
+                                                                        borderRadius: '4px',
+                                                                        textAlign: 'center',
+                                                                        width: '50px',
+                                                                        height: '36px',
+                                                                        backgroundColor: uiPermissions.isReadOnly ? 'var(--bs-secondary-bg)' : 'var(--bs-body-bg)',
+                                                                        color: 'var(--bs-body-color)'
+                                                                    }}
+                                                                    max={record.total_working_days || 31}
+                                                                    min="0"
+                                                                />
+                                                                <span style={{ fontSize: '13px', margin: '0 4px', color: 'var(--bs-body-color)' }}>/</span>
+                                                                <span style={{ fontSize: '13px', color: 'var(--bs-secondary-color)', minWidth: '20px' }}>
+                                                                    {record.total_working_days || 0}
+                                                                </span>
+                                                            </div>
+                                                        </td>
+
+                                                        {/* Editable OT Hours */}
+                                                        <td style={{
+                                                            width: columnWidths.otHours,
+                                                            border: '1px solid var(--bs-border-color)',
+                                                            padding: '6px',
+                                                            verticalAlign: 'middle'
+                                                        }}>
+                                                            <Form.Control
+                                                                type="number"
+                                                                size="sm"
+                                                                value={record.overtime_hours || 0}
+                                                                onChange={(e) => handleExcelDataUpdate(record.id, 'overtime_hours', e.target.value)}
+                                                                disabled={uiPermissions.isReadOnly}
+                                                                style={{
+                                                                    fontSize: '13px',
+                                                                    border: '1px solid var(--bs-border-color)',
+                                                                    borderRadius: '4px',
+                                                                    textAlign: 'right',
+                                                                    height: '36px',
+                                                                    backgroundColor: uiPermissions.isReadOnly ? 'var(--bs-secondary-bg)' : 'var(--bs-body-bg)',
+                                                                    color: 'var(--bs-body-color)'
+                                                                }}
+                                                                step="0.1"
+                                                                min="0"
+                                                            />
+                                                        </td>
+
+                                                        {/* Non-editable Net Salary */}
+                                                        <td style={{
+                                                            width: columnWidths.netSalary,
+                                                            border: '1px solid var(--bs-border-color)',
+                                                            padding: '12px 8px',
+                                                            verticalAlign: 'middle',
+                                                            backgroundColor: 'var(--bs-success-bg-subtle)',
+                                                            textAlign: 'right'
+                                                        }}>
+                                                            <div className="fw-bold" style={{ fontSize: '13px', color: 'var(--bs-success-text-emphasis)' }}>
+                                                                {formatCurrency(record.net_salary)}
+                                                            </div>
+                                                        </td>
+                                                    </tr>
+                                                ))}
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </CardBody>
+
+                                {/* Fixed Footer */}
+                                <CardFooter className="border-top" style={{
+                                    position: 'sticky',
+                                    bottom: 0,
+                                    zIndex: 1020,
+                                    backgroundColor: 'var(--bs-tertiary-bg)',
+                                    borderTop: '1px solid var(--bs-border-color)'
+                                }}>
+                                    <div className="d-flex justify-content-between align-items-center">
+                                        {/* Totals */}
+                                        <div className="d-flex align-items-center gap-4">
+                                            <div className="text-center">
+                                                <small className="text-muted d-block">Total Gross</small>
+                                                <div className="fw-bold text-primary">{formatCurrency(totals.totalGross)}</div>
+                                            </div>
+                                            <div className="text-center">
+                                                <small className="text-muted d-block">Total Tax</small>
+                                                <div className="fw-bold text-warning">{formatCurrency(totals.totalTax)}</div>
+                                            </div>
+                                            <div className="text-center">
+                                                <small className="text-muted d-block">Total Net</small>
+                                                <div className="fw-bold text-success">{formatCurrency(totals.totalNet)}</div>
+                                            </div>
+                                            <div className="text-muted">
+                                                • {excelData.length} employees
+                                                {hasExcelChanges && (
+                                                    <span className="text-warning ms-2">• Unsaved changes</span>
+                                                )}
+                                            </div>
+                                        </div>
+                                    </div>
+                                </CardFooter>
+                            </Card>
+                        </Col>
+                    </Row>
+                </>
+            </PageAccessGuard>
+        );
+    }
+
+    // List View (Default)
     return (
         <PageAccessGuard featureName="payroll-run-management" requiredAction="view">
             <>
@@ -855,7 +1500,12 @@ const PayrollRunManagementPage = () => {
                                                                     <Button
                                                                         variant="outline-primary"
                                                                         size="sm"
-                                                                        onClick={() => loadCalculationResults(run.id).then(() => setShowExcelModal(true))}
+                                                                        onClick={() => {
+                                                                            loadCalculationResults(run.id).then(() => {
+                                                                                setCurrentPayrollRun(run);
+                                                                                setCurrentView('excel');
+                                                                            });
+                                                                        }}
                                                                         title="View Details"
                                                                     >
                                                                         <IconifyIcon icon="solar:eye-broken" />
@@ -881,7 +1531,7 @@ const PayrollRunManagementPage = () => {
                                                                         <Button
                                                                             variant="outline-success"
                                                                             size="sm"
-                                                                            onClick={() => approvePayroll(run.id)}
+                                                                            onClick={() => handleConfirmAction({ type: 'approve', title: 'Approve Payroll', message: 'Are you sure you want to approve this payroll? This action cannot be undone.' }, run)}
                                                                             disabled={submitting}
                                                                             title="Approve Payroll"
                                                                         >
@@ -894,7 +1544,7 @@ const PayrollRunManagementPage = () => {
                                                                         <Button
                                                                             variant="outline-warning"
                                                                             size="sm"
-                                                                            onClick={() => finalizePayroll(run.id)}
+                                                                            onClick={() => handleConfirmAction({ type: 'finalize', title: 'Finalize Payroll', message: 'Are you sure you want to finalize this payroll? This will lock all changes and prepare for payment.' }, run)}
                                                                             disabled={submitting}
                                                                             title="Finalize Payroll"
                                                                         >
@@ -907,7 +1557,7 @@ const PayrollRunManagementPage = () => {
                                                                         <Button
                                                                             variant="outline-primary"
                                                                             size="sm"
-                                                                            onClick={() => markAsPaid(run.id)}
+                                                                            onClick={() => handleConfirmAction({ type: 'markPaid', title: 'Mark as Paid', message: 'Are you sure you want to mark this payroll as paid? This indicates that all payments have been processed.' }, run)}
                                                                             disabled={submitting}
                                                                             title="Mark as Paid"
                                                                         >
@@ -916,7 +1566,7 @@ const PayrollRunManagementPage = () => {
                                                                     )}
 
                                                                     {/* Export Button - Always visible if user has permission */}
-                                                                    {uiPermissions.canExport && (
+                                                                    {/* {uiPermissions.canExport && (
                                                                         <Button
                                                                             variant="outline-secondary"
                                                                             size="sm"
@@ -924,7 +1574,7 @@ const PayrollRunManagementPage = () => {
                                                                         >
                                                                             <IconifyIcon icon="solar:download-broken" />
                                                                         </Button>
-                                                                    )}
+                                                                    )} */}
 
                                                                     {/* Edit Button - For DRAFT status */}
                                                                     {run.status === 'DRAFT' && uiPermissions.canUpdate && (
@@ -952,7 +1602,7 @@ const PayrollRunManagementPage = () => {
                                                                         <Button
                                                                             variant="outline-danger"
                                                                             size="sm"
-                                                                            onClick={() => deletePayrollRun(run.id)}
+                                                                            onClick={() => handleConfirmAction({ type: 'delete', title: 'Delete Payroll Run', message: 'Are you sure you want to delete this payroll run? This action cannot be undone.' }, run)}
                                                                             disabled={submitting}
                                                                             title="Delete"
                                                                         >
@@ -1216,201 +1866,82 @@ const PayrollRunManagementPage = () => {
                         </Button>
                         <Button
                             variant="primary"
-                            onClick={() => calculatePayroll(selectedPayrollRun?.id)}
+                            onClick={() => handleConfirmAction({ type: 'calculate', title: 'Calculate Payroll', message: 'Are you sure you want to calculate payroll for all employees? This will process salaries, deductions, and taxes based on the selected settings.' }, selectedPayrollRun)}
                             disabled={calculating || !selectedPayrollRun}
                         >
-                            {calculating ? (
-                                <>
-                                    <Spinner animation="border" size="sm" className="me-1" />
-                                    Calculating...
-                                </>
-                            ) : (
-                                <>
-                                    <IconifyIcon icon="solar:play-broken" className="me-1" />
-                                    Start Calculation
-                                </>
-                            )}
+                            <IconifyIcon icon="solar:play-broken" className="me-1" />
+                            Start Calculation
                         </Button>
                     </Modal.Footer>
                 </Modal>
 
-                {/* Excel-like Modal for Payroll Results */}
-                <Modal show={showExcelModal} onHide={() => setShowExcelModal(false)} size="xl" fullscreen="lg-down">
+                {/* Confirmation Modal */}
+                <Modal show={showConfirmModal} onHide={() => setShowConfirmModal(false)} centered>
                     <Modal.Header closeButton>
                         <Modal.Title>
-                            <IconifyIcon icon="solar:table-broken" className="me-2" />
-                            Payroll Calculation Results
-                            {hasExcelChanges && (
-                                <Badge bg="warning" className="ms-2">
-                                    <IconifyIcon icon="solar:pen-2-broken" className="me-1" />
-                                    Changes Pending
-                                </Badge>
-                            )}
+                            <IconifyIcon icon="solar:question-circle-broken" className="me-2" />
+                            {confirmAction?.title || 'Confirm Action'}
                         </Modal.Title>
                     </Modal.Header>
-                    <Modal.Body style={{ padding: 0 }}>
-                        <div style={{ height: '70vh', overflowY: 'auto' }}>
-                            <Table striped bordered hover size="sm" className="mb-0">
-                                <thead className="bg-light border-bottom sticky-top">
-                                    <tr>
-                                        <th style={{ minWidth: '120px' }}>Employee</th>
-                                        <th style={{ minWidth: '100px' }}>Base Salary</th>
-                                        <th style={{ minWidth: '100px' }}>Allowances</th>
-                                        <th style={{ minWidth: '100px' }}>Overtime</th>
-                                        <th style={{ minWidth: '100px' }}>Bonuses</th>
-                                        <th style={{ minWidth: '100px' }}>Gross Salary</th>
-                                        <th style={{ minWidth: '100px' }}>Deductions</th>
-                                        <th style={{ minWidth: '100px' }}>Tax</th>
-                                        <th style={{ minWidth: '100px' }}>Net Salary</th>
-                                        <th style={{ minWidth: '80px' }}>Days Worked</th>
-                                        <th style={{ minWidth: '80px' }}>OT Hours</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    {excelData.map((record, index) => (
-                                        <tr key={record.id || index}>
-                                            <td>
-                                                <div className="fw-medium" style={{ fontSize: '0.85rem' }}>
-                                                    {record.employee_name}
-                                                </div>
-                                                <small className="text-muted">{record.employee_id_display}</small>
-                                            </td>
-                                            <td>
-                                                <Form.Control
-                                                    type="number"
-                                                    size="sm"
-                                                    value={record.base_salary || 0}
-                                                    onChange={(e) => handleExcelDataUpdate(record.id, 'base_salary', e.target.value)}
-                                                    disabled={uiPermissions.isReadOnly}
-                                                    style={{ fontSize: '0.85rem' }}
-                                                />
-                                            </td>
-                                            <td>
-                                                <Form.Control
-                                                    type="number"
-                                                    size="sm"
-                                                    value={record.total_allowances || 0}
-                                                    onChange={(e) => handleExcelDataUpdate(record.id, 'total_allowances', e.target.value)}
-                                                    disabled={uiPermissions.isReadOnly}
-                                                    style={{ fontSize: '0.85rem' }}
-                                                />
-                                            </td>
-                                            <td>
-                                                <Form.Control
-                                                    type="number"
-                                                    size="sm"
-                                                    value={record.total_overtime || 0}
-                                                    onChange={(e) => handleExcelDataUpdate(record.id, 'total_overtime', e.target.value)}
-                                                    disabled={uiPermissions.isReadOnly}
-                                                    style={{ fontSize: '0.85rem' }}
-                                                />
-                                            </td>
-                                            <td>
-                                                <Form.Control
-                                                    type="number"
-                                                    size="sm"
-                                                    value={record.total_bonuses || 0}
-                                                    onChange={(e) => handleExcelDataUpdate(record.id, 'total_bonuses', e.target.value)}
-                                                    disabled={uiPermissions.isReadOnly}
-                                                    style={{ fontSize: '0.85rem' }}
-                                                />
-                                            </td>
-                                            <td>
-                                                <div className="fw-bold" style={{ fontSize: '0.85rem' }}>
-                                                    {formatCurrency(record.gross_salary)}
-                                                </div>
-                                            </td>
-                                            <td>
-                                                <Form.Control
-                                                    type="number"
-                                                    size="sm"
-                                                    value={record.total_deductions || 0}
-                                                    onChange={(e) => handleExcelDataUpdate(record.id, 'total_deductions', e.target.value)}
-                                                    disabled={uiPermissions.isReadOnly}
-                                                    style={{ fontSize: '0.85rem' }}
-                                                />
-                                            </td>
-                                            <td>
-                                                <div style={{ fontSize: '0.85rem' }}>
-                                                    {formatCurrency(record.tax_deductions)}
-                                                </div>
-                                            </td>
-                                            <td>
-                                                <div className="fw-bold" style={{ fontSize: '0.85rem' }}>
-                                                    {formatCurrency(record.net_salary)}
-                                                </div>
-                                            </td>
-                                            <td>
-                                                <div style={{ fontSize: '0.85rem' }}>
-                                                    {record.days_worked || 0}/{record.total_working_days || 0}
-                                                </div>
-                                            </td>
-                                            <td>
-                                                <div style={{ fontSize: '0.85rem' }}>
-                                                    {parseFloat(record.overtime_hours || 0).toFixed(1)}h
-                                                </div>
-                                            </td>
-                                        </tr>
-                                    ))}
-                                </tbody>
-                            </Table>
+                    <Modal.Body>
+                        <div className="text-center">
+                            <IconifyIcon
+                                icon={
+                                    confirmAction?.type === 'delete' ? "solar:trash-bin-trash-broken" :
+                                        confirmAction?.type === 'calculate' ? "solar:calculator-broken" :
+                                            confirmAction?.type === 'approve' ? "solar:check-circle-broken" :
+                                                confirmAction?.type === 'finalize' ? "solar:shield-check-broken" :
+                                                    confirmAction?.type === 'markPaid' ? "solar:dollar-minimalistic-broken" :
+                                                        "solar:question-circle-broken"
+                                }
+                                className={`fs-48 mb-3 ${confirmAction?.type === 'delete' ? 'text-danger' :
+                                    confirmAction?.type === 'calculate' ? 'text-info' :
+                                        confirmAction?.type === 'approve' ? 'text-success' :
+                                            confirmAction?.type === 'finalize' ? 'text-warning' :
+                                                confirmAction?.type === 'markPaid' ? 'text-primary' :
+                                                    'text-muted'
+                                    }`}
+                            />
+                            <p className="mb-3">
+                                {confirmAction?.message || 'Are you sure you want to proceed with this action?'}
+                            </p>
+                            {selectedPayrollRun && (
+                                <div className="text-muted">
+                                    <strong>Payroll Run:</strong> {selectedPayrollRun.run_name}
+                                    <br />
+                                    <strong>Company:</strong> {selectedPayrollRun.company_name}
+                                </div>
+                            )}
                         </div>
                     </Modal.Body>
                     <Modal.Footer>
-                        <div className="d-flex justify-content-between align-items-center w-100">
-                            <div>
-                                <small className="text-muted">
-                                    Showing {excelData.length} employee records
-                                    {hasExcelChanges && (
-                                        <span className="text-warning ms-2">
-                                            • Unsaved changes detected
-                                        </span>
-                                    )}
-                                </small>
-                            </div>
-                            <div className="d-flex gap-2">
-                                {hasExcelChanges && uiPermissions.canUpdate && (
-                                    <Button
-                                        variant="outline-secondary"
-                                        onClick={() => {
-                                            setExcelData(JSON.parse(JSON.stringify(originalExcelData)));
-                                            setHasExcelChanges(false);
-                                        }}
-                                    >
-                                        <IconifyIcon icon="solar:refresh-broken" className="me-1" />
-                                        Reset Changes
-                                    </Button>
-                                )}
-                                <Button variant="secondary" onClick={() => setShowExcelModal(false)}>
-                                    Close
-                                </Button>
-                                {hasExcelChanges && uiPermissions.canUpdate && (
-                                    <Button
-                                        variant="primary"
-                                        onClick={saveExcelChanges}
-                                        disabled={submitting}
-                                    >
-                                        {submitting ? (
-                                            <>
-                                                <Spinner animation="border" size="sm" className="me-1" />
-                                                Saving...
-                                            </>
-                                        ) : (
-                                            <>
-                                                <IconifyIcon icon="solar:diskette-broken" className="me-1" />
-                                                Save Changes
-                                            </>
-                                        )}
-                                    </Button>
-                                )}
-                                {uiPermissions.canExport && (
-                                    <Button variant="success">
-                                        <IconifyIcon icon="solar:download-broken" className="me-1" />
-                                        Export Excel
-                                    </Button>
-                                )}
-                            </div>
-                        </div>
+                        <Button variant="secondary" onClick={() => setShowConfirmModal(false)}>
+                            Cancel
+                        </Button>
+                        <Button
+                            variant={
+                                confirmAction?.type === 'delete' ? 'danger' :
+                                    confirmAction?.type === 'calculate' ? 'info' :
+                                        confirmAction?.type === 'approve' ? 'success' :
+                                            confirmAction?.type === 'finalize' ? 'warning' :
+                                                confirmAction?.type === 'markPaid' ? 'primary' :
+                                                    'primary'
+                            }
+                            onClick={executeConfirmAction}
+                            disabled={submitting || calculating}
+                        >
+                            {(submitting || calculating) ? (
+                                <>
+                                    <Spinner animation="border" size="sm" className="me-1" />
+                                    Processing...
+                                </>
+                            ) : (
+                                <>
+                                    <IconifyIcon icon="solar:check-circle-broken" className="me-1" />
+                                    {confirmAction?.title || 'Confirm'}
+                                </>
+                            )}
+                        </Button>
                     </Modal.Footer>
                 </Modal>
             </>

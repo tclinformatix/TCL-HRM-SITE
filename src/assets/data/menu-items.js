@@ -100,6 +100,31 @@ export const MENU_ITEMS = [
       label: 'Termination Signatory',
       url: '/employees/termination-signatory',
       parentKey: 'employees'
+    }, {
+      key: 'employee-allowances',
+      label: 'Employee Allowances',
+      url: '/employees/employee-allowances',
+      parentKey: 'employees'
+    }, {
+      key: 'employee-deductions',
+      label: 'Employee Deductions',
+      url: '/employees/employee-deductions',
+      parentKey: 'employees'
+    }, {
+      key: 'employee-loans',
+      label: 'Employee Loans',
+      url: '/employees/employee-loans',
+      parentKey: 'employees'
+    }, {
+      key: 'employee-salary-management',
+      label: 'Employee Salary Management',
+      url: '/employees/employee-salary-management',
+      parentKey: 'employees'
+    }, {
+      key: 'employee-salary-structures',
+      label: 'Employee Salary Structures',
+      url: '/employees/employee-salary-structures',
+      parentKey: 'employees'
     }]
   }, {
     key: 'attendance',
@@ -129,6 +154,16 @@ export const MENU_ITEMS = [
       key: 'attendance-regularization-request',
       label: 'Regularization Request',
       url: '/attendance/attendance-regularization-request',
+      parentKey: 'attendance'
+    }, {
+      key: 'overtime-types',
+      label: 'Overtime Types',
+      url: '/attendance/overtime-types',
+      parentKey: 'attendance'
+    }, {
+      key: 'overtime-records',
+      label: 'Overtime Records',
+      url: '/attendance/overtime-records',
       parentKey: 'attendance'
     }, {
       key: 'holiday',
@@ -175,8 +210,7 @@ export const MENU_ITEMS = [
       label: 'Employee Leave',
       url: '/leave-management/employee-leave',
       parentKey: 'leave-management'
-    }
-    ]
+    }]
   },
   {
     key: 'inventory',
@@ -236,39 +270,102 @@ export const MENU_ITEMS = [
       url: '/payroll/pay-period',
       parentKey: 'payroll'
     }, {
-      key: 'salary',
-      label: 'Salary',
-      parentKey: 'payroll',
-      children: [{
-        key: 'salary-grade',
-        label: 'Grade',
-        url: '/payroll/salary-grade',
-        parentKey: 'salary'
-      }, {
-        key: 'salary-structure',
-        label: 'Structure',
-        url: '/payroll/salary-structure',
-        parentKey: 'salary'
-      }, {
-        key: 'salary-allowance-deduction',
-        label: 'Allowance and Deduction',
-        url: '/payroll/salary-allowance-deduction',
-        parentKey: 'salary'
-      }]
-
-    }, {
-      key: 'allowance-type',
-      label: 'Allowance Type',
-      url: '/payroll/allowance-type',
+      key: 'payroll-run-management',
+      label: 'Payroll Run',
+      url: '/payroll/payroll-run-management',
       parentKey: 'payroll'
     }, {
-      key: 'deduction-type',
-      label: 'Deduction Type',
-      url: '/payroll/deduction-type',
+      key: 'payroll-record-management',
+      label: 'Payroll Record',
+      url: '/payroll/payroll-record-management',
+      parentKey: 'payroll'
+    }, {
+      key: 'payment-method-management',
+      label: 'Payment Method',
+      url: '/payroll/payment-method-management',
+      parentKey: 'payroll'
+    }, {
+      key: 'tax-brackets',
+      label: 'Tax Brackets',
+      url: '/payroll/tax-brackets',
       parentKey: 'payroll'
     }]
-  },
-  {
+  }, {
+    key: 'salary',
+    label: 'Salary',
+    icon: 'ri:cash-line',
+    children: [{
+      key: 'salary-grade',
+      label: 'Salary Grade',
+      url: '/salary/salary-grade',
+      parentKey: 'salary'
+    }, {
+      key: 'salary-structure',
+      label: 'Salary Structure',
+      url: '/salary/salary-structure',
+      parentKey: 'salary'
+    }, {
+      key: 'salary-allowance-deduction',
+      label: 'Allowance and Deduction',
+      url: '/salary/salary-allowance-deduction',
+      parentKey: 'salary'
+    }, {
+      key: 'salary-allowance-type',
+      label: 'Salary Allowance Type',
+      url: '/salary/salary-allowance-type',
+      parentKey: 'salary'
+    }, {
+      key: 'salary-deduction-type',
+      label: 'Salary Deduction Type',
+      url: '/salary/salary-deduction-type',
+      parentKey: 'salary'
+    }, {
+      key: 'salary-advance-management',
+      label: 'Salary Advance Management',
+      url: '/salary/salary-advance-management',
+      parentKey: 'salary'
+    }, {
+      key: 'bonus-types',
+      label: 'Bonus Types',
+      url: '/salary/bonus-types',
+      parentKey: 'salary'
+    }, {
+      key: 'bonus-records',
+      label: 'Bonus Records',
+      url: '/salary/bonus-records',
+      parentKey: 'salary'
+    }]
+  }, {
+    key: 'loan',
+    label: 'Loan',
+    icon: 'ri:shake-hands-line',
+    children: [{
+      key: 'loan-analytics',
+      label: 'Loan Analytics',
+      url: '/loan/loan-analytics',
+      parentKey: 'loan'
+    }, {
+      key: 'loan-calculator',
+      label: 'Loan Calculator',
+      url: '/loan/loan-calculator',
+      parentKey: 'loan'
+    }, {
+      key: 'loan-repayments',
+      label: 'Loan Repayments',
+      url: '/loan/loan-repayments',
+      parentKey: 'loan'
+    }, {
+      key: 'loan-reports',
+      label: 'Loan Reports',
+      url: '/loan/loan-reports',
+      parentKey: 'loan'
+    }, {
+      key: 'loan-types',
+      label: 'Loan Types',
+      url: '/loan/loan-types',
+      parentKey: 'loan'
+    }]
+  }, {
     key: 'permissions',
     label: 'Permissions',
     icon: 'ri:lock-line',
@@ -293,8 +390,7 @@ export const MENU_ITEMS = [
       url: '/permissions/employee-permissions',
       parentKey: 'permissions'
     }]
-  },
-  {
+  }, {
     key: 'settings',
     label: 'Settings',
     icon: 'ri:settings-4-line',
