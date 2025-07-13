@@ -395,7 +395,7 @@ const AddEmployee = ({
     }
   }, [selectedCompany, selectedAppointmentLocation, selectedWorkingLocation, selectedDepartment, uiPermissions.isReadOnly]);
 
-  // Company selection handler - filters locations and departments
+  // Company selection handler - filters locations only
   useEffect(() => {
     console.log('Company selection changed:', selectedCompany);
 
@@ -411,18 +411,6 @@ const AddEmployee = ({
       console.log('No company selected or no locations available');
     }
 
-    // Filter departments based on selected company
-    if (selectedCompany && departments.length > 0) {
-      const filtered = departments.filter(department =>
-        department.company && department.company.toString() === selectedCompany.toString()
-      );
-      setFilteredDepartments(filtered);
-      console.log('Filtered departments:', filtered.length, filtered);
-    } else {
-      setFilteredDepartments([]);
-      console.log('No company selected or no departments available');
-    }
-
     // Reset dependent fields when company changes (but not on initial load)
     if (selectedCompany && !uiPermissions.isReadOnly) {
       console.log('Resetting dependent fields for company change');
@@ -436,37 +424,56 @@ const AddEmployee = ({
       setGeneratedId('');
       setValue('employee_id', '');
     }
-  }, [selectedCompany, locations, departments, setValue, uiPermissions.isReadOnly]);
 
-  // Department selection handler - filters designations
+    // Reset filtered departments and designations when company changes
+    setFilteredDepartments([]);
+    setFilteredDesignations([]);
+  }, [selectedCompany, locations, setValue, uiPermissions.isReadOnly]);
+
+  // Department selection handler - filters designations based on working location, not company
+  useEffect(() => {
+    console.log('Working location selection changed:', selectedWorkingLocation);
+
+    // Filter departments based on selected working location (not company)
+    if (selectedWorkingLocation && departments.length > 0) {
+      const filtered = departments.filter(department =>
+        department.location && department.location.toString() === selectedWorkingLocation.toString()
+      );
+      setFilteredDepartments(filtered);
+      console.log('Filtered departments by working location:', filtered.length, filtered);
+    } else {
+      setFilteredDepartments([]);
+      console.log('No working location selected or no departments available');
+    }
+
+    // Reset department and designation when working location changes
+    if (selectedWorkingLocation && !uiPermissions.isReadOnly) {
+      setValue('employee_department', '');
+      setValue('employee_designation', '');
+    }
+  }, [selectedWorkingLocation, departments, setValue, uiPermissions.isReadOnly]);
+
+  // Designation selection handler - filters based on department
   useEffect(() => {
     console.log('Department selection changed:', selectedDepartment);
 
-    // Filter designations based on company and department
-    if (selectedCompany && designations.length > 0) {
-      let filtered = designations.filter(designation =>
-        designation.company && designation.company.toString() === selectedCompany.toString()
+    // Filter designations based on department (department already filtered by working location)
+    if (selectedDepartment && designations.length > 0) {
+      const filtered = designations.filter(designation =>
+        designation.department && designation.department.toString() === selectedDepartment.toString()
       );
-
-      // Further filter by department if selected
-      if (selectedDepartment) {
-        filtered = filtered.filter(designation =>
-          designation.department && designation.department.toString() === selectedDepartment.toString()
-        );
-      }
-
       setFilteredDesignations(filtered);
-      console.log('Filtered designations:', filtered.length, filtered);
+      console.log('Filtered designations by department:', filtered.length, filtered);
     } else {
       setFilteredDesignations([]);
-      console.log('No company selected or no designations available');
+      console.log('No department selected or no designations available');
     }
 
     // Reset designation when department changes
     if (selectedDepartment && !uiPermissions.isReadOnly) {
       setValue('employee_designation', '');
     }
-  }, [selectedCompany, selectedDepartment, designations, setValue, uiPermissions.isReadOnly]);
+  }, [selectedDepartment, designations, setValue, uiPermissions.isReadOnly]);
 
   // Main form data update handler
   useEffect(() => {
@@ -486,7 +493,7 @@ const AddEmployee = ({
     }
   }, [watchedFields, setFormData, setCompletedTabs]);
 
- 
+
 
   // ✅ PERMISSIONS: File handling functions with permission checks
   const handlePhotoChange = (e) => {
