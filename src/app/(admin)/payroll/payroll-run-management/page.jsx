@@ -45,6 +45,8 @@ const PayrollRunManagementPage = () => {
     const [companies, setCompanies] = useState([]);
     const [payPeriods, setPayPeriods] = useState([]);
     const [employees, setEmployees] = useState([]);
+    const [cameFromCalculationModal, setCameFromCalculationModal] = useState(false);
+
 
     // View states
     const [currentView, setCurrentView] = useState('list'); // 'list' or 'excel'
@@ -649,14 +651,39 @@ const PayrollRunManagementPage = () => {
         }
     };
 
-    const handleConfirmAction = (action, payrollRun) => {
+    const handleConfirmAction = (action, payrollRun, fromCalculationModal = false) => {
         setConfirmAction(action);
         setSelectedPayrollRun(payrollRun);
+
+        // If coming from calculation modal, close it first
+        if (fromCalculationModal) {
+            setShowCalculationModal(false);
+            setCameFromCalculationModal(true);
+        }
+
         setShowConfirmModal(true);
+    };
+
+    // Add a new function to handle confirmation modal cancel
+    const handleConfirmCancel = () => {
+        setShowConfirmModal(false);
+
+        // If we came from calculation modal, reopen it
+        if (cameFromCalculationModal && confirmAction?.type === 'calculate') {
+            setCameFromCalculationModal(false);
+            setShowCalculationModal(true);
+        }
+
+        // Reset states
+        setConfirmAction(null);
+        setSelectedPayrollRun(null);
     };
 
     const executeConfirmAction = () => {
         if (!confirmAction || !selectedPayrollRun) return;
+
+        // Reset the flag since we're proceeding
+        setCameFromCalculationModal(false);
 
         switch (confirmAction.type) {
             case 'calculate':
@@ -1043,14 +1070,14 @@ const PayrollRunManagementPage = () => {
                                                 {excelData.map((record, index) => (
                                                     <tr key={record.id || index} style={{
                                                         height: '60px',
-                                                        backgroundColor: index % 2 === 0 ? 'var(--bs-body-bg)' : 'var(--bs-gray-50)'
+                                                        backgroundColor: index % 2 === 0 ? 'var(--bs-body-bg)' : 'var(--bs-white)'
                                                     }}>
                                                         {/* Employee - Sticky */}
                                                         <td style={{
                                                             width: columnWidths.employee,
                                                             position: 'sticky',
                                                             left: 0,
-                                                            backgroundColor: index % 2 === 0 ? 'var(--bs-body-bg)' : 'var(--bs-gray-50)',
+                                                            backgroundColor: index % 2 === 0 ? 'var(--bs-body-bg)' : 'var(--bs-white)',
                                                             zIndex: 10,
                                                             border: '1px solid var(--bs-border-color)',
                                                             padding: '8px',
@@ -1866,7 +1893,11 @@ const PayrollRunManagementPage = () => {
                         </Button>
                         <Button
                             variant="primary"
-                            onClick={() => handleConfirmAction({ type: 'calculate', title: 'Calculate Payroll', message: 'Are you sure you want to calculate payroll for all employees? This will process salaries, deductions, and taxes based on the selected settings.' }, selectedPayrollRun)}
+                            onClick={() => handleConfirmAction({
+                                type: 'calculate',
+                                title: 'Calculate Payroll',
+                                message: 'Are you sure you want to calculate payroll for all employees? This will process salaries, deductions, and taxes based on the selected settings.'
+                            }, selectedPayrollRun, true)} // Add the third parameter 'true'
                             disabled={calculating || !selectedPayrollRun}
                         >
                             <IconifyIcon icon="solar:play-broken" className="me-1" />
@@ -1915,7 +1946,7 @@ const PayrollRunManagementPage = () => {
                         </div>
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={() => setShowConfirmModal(false)}>
+                        <Button variant="secondary" onClick={handleConfirmCancel}>
                             Cancel
                         </Button>
                         <Button
