@@ -38,7 +38,7 @@ const ProfileDropdown = () => {
     if (!user) return 'User';
 
     // Try to get name from different possible fields in JWT payload
-    return user.username || user.email || user.user_id || 'User';
+    return user.username || user.email || 'User';
   };
 
   return (
@@ -56,7 +56,7 @@ const ProfileDropdown = () => {
           <Image
             className="rounded-circle"
             width={32}
-            src={avatar1}
+            // src={avatar1}
             alt="avatar"
           />
         </span>
@@ -67,7 +67,7 @@ const ProfileDropdown = () => {
           Welcome {getUserDisplayName()}!
         </DropdownHeader>
 
-        <DropdownItem as={Link} href="/profile">
+        {/* <DropdownItem as={Link} href="/profile">
           <IconifyIcon icon="solar:user-circle-broken" className="align-middle me-2 fs-18" />
           <span className="align-middle">My Profile</span>
         </DropdownItem>
@@ -90,7 +90,7 @@ const ProfileDropdown = () => {
         <DropdownItem as={Link} href="/auth/change-password">
           <IconifyIcon icon="solar:lock-keyhole-broken" className="align-middle me-2 fs-18" />
           <span className="align-middle">Change Password</span>
-        </DropdownItem>
+        </DropdownItem> */}
 
         <div className="dropdown-divider my-1" />
 
