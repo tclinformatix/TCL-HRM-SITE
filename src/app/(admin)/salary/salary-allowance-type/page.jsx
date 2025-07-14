@@ -8,17 +8,18 @@ import BaseURL from '@/components/BaseURL';
 import { usePagePermissions } from '@/hooks/usePermissions';
 import PageAccessGuard from '@/components/PageAccessGuard';
 
-const SalaryGradeManagementPage = () => {
+const AllowanceTypeManagementPage = () => {
     const API_BASE_URL = BaseURL;
     const API_TOKEN = localStorage.getItem('access_token') || '';
 
     // Basic States
-    const [salaryGrades, setSalaryGrades] = useState([]);
+    const [allowanceTypes, setAllowanceTypes] = useState([]);
     const [companies, setCompanies] = useState([]);
     const [loading, setLoading] = useState(true);
     const [searchTerm, setSearchTerm] = useState('');
     const [companyFilter, setCompanyFilter] = useState('');
     const [statusFilter, setStatusFilter] = useState('');
+    const [calculationTypeFilter, setCalculationTypeFilter] = useState('');
     const [currentPage, setCurrentPage] = useState(1);
     const [itemsPerPage] = useState(10);
 
@@ -27,35 +28,44 @@ const SalaryGradeManagementPage = () => {
     const [showEditModal, setShowEditModal] = useState(false);
     const [showDeleteModal, setShowDeleteModal] = useState(false);
     const [showViewModal, setShowViewModal] = useState(false);
-    const [showCloneModal, setShowCloneModal] = useState(false);
+    const [showBulkCreateModal, setShowBulkCreateModal] = useState(false);
     const [showBulkStatusModal, setShowBulkStatusModal] = useState(false);
-    const [showStatisticsModal, setShowStatisticsModal] = useState(false);
 
     // Form states
-    const [selectedGrade, setSelectedGrade] = useState(null);
-    const [selectedGrades, setSelectedGrades] = useState([]);
-    const [statistics, setStatistics] = useState(null);
+    const [selectedAllowance, setSelectedAllowance] = useState(null);
+    const [selectedAllowances, setSelectedAllowances] = useState([]);
     const [formData, setFormData] = useState({
         company: '',
-        grade_name: '',
-        grade_code: '',
-        min_salary: '',
-        max_salary: '',
-        description: '',
-        is_active: true
+        allowance_name: '',
+        allowance_code: '',
+        calculation_type: 'FIXED',
+        default_amount: '',
+        is_taxable: true,
+        is_mandatory: false,
+        is_active: true,
+        description: ''
     });
-    const [cloneData, setCloneData] = useState({
-        source_grade_id: '',
-        target_company_id: '',
-        new_grade_code: '',
-        new_grade_name: ''
-    });
+    const [bulkFormData, setBulkFormData] = useState([{
+        allowance_name: '',
+        allowance_code: '',
+        calculation_type: 'FIXED',
+        default_amount: '',
+        is_taxable: true,
+        is_mandatory: false,
+        description: ''
+    }]);
     const [bulkStatusData, setBulkStatusData] = useState({
         is_active: true
     });
     const [formErrors, setFormErrors] = useState({});
     const [submitLoading, setSubmitLoading] = useState(false);
     const [alert, setAlert] = useState({ show: false, message: '', type: '' });
+
+    // Constants
+    const calculationTypeChoices = [
+        { value: 'FIXED', label: 'Fixed Amount' },
+        { value: 'PERCENTAGE', label: 'Percentage of Base Salary' }
+    ];
 
     // ✅ PERMISSIONS
     const {
@@ -64,7 +74,7 @@ const SalaryGradeManagementPage = () => {
         hasPermission,
         hasAnyPermission,
         isSuperUser
-    } = usePagePermissions('salary-grades', ['view', 'create', 'update', 'delete']);
+    } = usePagePermissions('allowance-types', ['view', 'create', 'update', 'delete']);
 
     const uiPermissions = useMemo(() => ({
         canView: hasPermission('view'),
@@ -78,7 +88,7 @@ const SalaryGradeManagementPage = () => {
 
     useEffect(() => {
         if (!permissionsLoading && uiPermissions.canView) {
-            fetchSalaryGrades();
+            fetchAllowanceTypes();
             fetchCompanies();
         } else if (!permissionsLoading && !uiPermissions.canView) {
             setLoading(false);
@@ -87,10 +97,10 @@ const SalaryGradeManagementPage = () => {
 
     // ==================== API FUNCTIONS ====================
 
-    const fetchSalaryGrades = async () => {
+    const fetchAllowanceTypes = async () => {
         try {
             setLoading(true);
-            const response = await fetch(`${API_BASE_URL}/api/service_payroll/salary-grades/fetch-all/`, {
+            const response = await fetch(`${API_BASE_URL}/api/service_payroll/allowance-types/fetch-all/`, {
                 method: 'GET',
                 headers: {
                     'Content-Type': 'application/json',
@@ -100,15 +110,57 @@ const SalaryGradeManagementPage = () => {
 
             if (response.ok) {
                 const data = await response.json();
-                setSalaryGrades(data);
+                setAllowanceTypes(data);
             } else {
-                throw new Error('Failed to fetch salary grades');
+                throw new Error('Failed to fetch allowance types');
             }
         } catch (error) {
-            console.error('Error fetching salary grades:', error);
-            showAlert('Failed to fetch salary grades', 'danger');
+            console.error('Error fetching allowance types:', error);
+            showAlert('Failed to fetch allowance types', 'danger');
         } finally {
             setLoading(false);
+        }
+    };
+
+    const fetchAllowanceTypesByCompany = async (companyId) => {
+        try {
+            const response = await fetch(`${API_BASE_URL}/api/service_payroll/allowance-types/fetch-by-company/?company_id=${companyId}`, {
+                method: 'GET',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${API_TOKEN}`,
+                },
+            });
+
+            if (response.ok) {
+                return await response.json();
+            } else {
+                throw new Error('Failed to fetch allowance types by company');
+            }
+        } catch (error) {
+            console.error('Error fetching allowance types by company:', error);
+            throw error;
+        }
+    };
+
+    const fetchActiveAllowanceTypes = async () => {
+        try {
+            const response = await fetch(`${API_BASE_URL}/api/service_payroll/allowance-types/fetch-active/`, {
+                method: 'GET',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${API_TOKEN}`,
+                },
+            });
+
+            if (response.ok) {
+                return await response.json();
+            } else {
+                throw new Error('Failed to fetch active allowance types');
+            }
+        } catch (error) {
+            console.error('Error fetching active allowance types:', error);
+            throw error;
         }
     };
 
@@ -131,63 +183,85 @@ const SalaryGradeManagementPage = () => {
         }
     };
 
-    const fetchStatistics = async (companyId) => {
-        try {
-            const response = await fetch(`${API_BASE_URL}/api/service_payroll/salary-grades/grade-statistics/?company_id=${companyId}`, {
-                method: 'GET',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${API_TOKEN}`,
-                },
-            });
-
-            if (response.ok) {
-                const data = await response.json();
-                setStatistics(data);
-            }
-        } catch (error) {
-            console.error('Error fetching statistics:', error);
-        }
-    };
-
-    const createSalaryGrade = async (gradeData) => {
-        const response = await fetch(`${API_BASE_URL}/api/service_payroll/salary-grades/create/`, {
+    const createAllowanceType = async (allowanceData) => {
+        const response = await fetch(`${API_BASE_URL}/api/service_payroll/allowance-types/create/`, {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
                 'Authorization': `Bearer ${API_TOKEN}`,
             },
-            body: JSON.stringify(gradeData),
+            body: JSON.stringify(allowanceData),
         });
 
         if (!response.ok) {
             const errorData = await response.json();
-            throw new Error(errorData.error || 'Failed to create salary grade');
+            throw new Error(errorData.error || 'Failed to create allowance type');
         }
 
         return response.json();
     };
 
-    const updateSalaryGrade = async (id, gradeData) => {
-        const response = await fetch(`${API_BASE_URL}/api/service_payroll/salary-grades/${id}/update/`, {
+    const bulkCreateAllowanceTypes = async (allowancesData, companyId) => {
+        const dataWithCompany = allowancesData.map(item => ({
+            ...item,
+            company: companyId
+        }));
+
+        const response = await fetch(`${API_BASE_URL}/api/service_payroll/allowance-types/bulk-create/`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${API_TOKEN}`,
+            },
+            body: JSON.stringify(dataWithCompany),
+        });
+
+        if (!response.ok) {
+            const errorData = await response.json();
+            throw new Error(errorData.error || 'Failed to bulk create allowance types');
+        }
+
+        return response.json();
+    };
+
+    const updateAllowanceType = async (id, allowanceData) => {
+        const response = await fetch(`${API_BASE_URL}/api/service_payroll/allowance-types/${id}/update/`, {
             method: 'PUT',
             headers: {
                 'Content-Type': 'application/json',
                 'Authorization': `Bearer ${API_TOKEN}`,
             },
-            body: JSON.stringify(gradeData),
+            body: JSON.stringify(allowanceData),
         });
 
         if (!response.ok) {
             const errorData = await response.json();
-            throw new Error(errorData.error || 'Failed to update salary grade');
+            throw new Error(errorData.error || 'Failed to update allowance type');
         }
 
         return response.json();
     };
 
-    const deleteSalaryGrade = async (id) => {
-        const response = await fetch(`${API_BASE_URL}/api/service_payroll/salary-grades/${id}/delete/`, {
+    const partialUpdateAllowanceType = async (id, allowanceData) => {
+        const response = await fetch(`${API_BASE_URL}/api/service_payroll/allowance-types/${id}/partial-update/`, {
+            method: 'PATCH',
+            headers: {
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${API_TOKEN}`,
+            },
+            body: JSON.stringify(allowanceData),
+        });
+
+        if (!response.ok) {
+            const errorData = await response.json();
+            throw new Error(errorData.error || 'Failed to update allowance type');
+        }
+
+        return response.json();
+    };
+
+    const deleteAllowanceType = async (id) => {
+        const response = await fetch(`${API_BASE_URL}/api/service_payroll/allowance-types/${id}/delete/`, {
             method: 'DELETE',
             headers: {
                 'Authorization': `Bearer ${API_TOKEN}`,
@@ -196,13 +270,13 @@ const SalaryGradeManagementPage = () => {
 
         if (!response.ok) {
             const errorData = await response.json();
-            throw new Error(errorData.error || 'Failed to delete salary grade');
+            throw new Error(errorData.error || 'Failed to delete allowance type');
         }
     };
 
-    const toggleGradeStatus = async (id) => {
-        const response = await fetch(`${API_BASE_URL}/api/service_payroll/salary-grades/${id}/toggle-status/`, {
-            method: 'POST',
+    const toggleAllowanceStatus = async (id) => {
+        const response = await fetch(`${API_BASE_URL}/api/service_payroll/allowance-types/${id}/toggle-status/`, {
+            method: 'PATCH',
             headers: {
                 'Authorization': `Bearer ${API_TOKEN}`,
             },
@@ -216,33 +290,15 @@ const SalaryGradeManagementPage = () => {
         return response.json();
     };
 
-    const cloneSalaryGrade = async (cloneData) => {
-        const response = await fetch(`${API_BASE_URL}/api/service_payroll/salary-grades/clone-grade/`, {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'Authorization': `Bearer ${API_TOKEN}`,
-            },
-            body: JSON.stringify(cloneData),
-        });
-
-        if (!response.ok) {
-            const errorData = await response.json();
-            throw new Error(errorData.error || 'Failed to clone salary grade');
-        }
-
-        return response.json();
-    };
-
-    const bulkStatusUpdate = async (gradeIds, isActive) => {
-        const response = await fetch(`${API_BASE_URL}/api/service_payroll/salary-grades/bulk-status-update/`, {
-            method: 'POST',
+    const bulkStatusUpdate = async (allowanceIds, isActive) => {
+        const response = await fetch(`${API_BASE_URL}/api/service_payroll/allowance-types/bulk-update-status/`, {
+            method: 'PATCH',
             headers: {
                 'Content-Type': 'application/json',
                 'Authorization': `Bearer ${API_TOKEN}`,
             },
             body: JSON.stringify({
-                grade_ids: gradeIds,
+                allowance_type_ids: allowanceIds,
                 is_active: isActive
             }),
         });
@@ -265,15 +321,17 @@ const SalaryGradeManagementPage = () => {
     const resetForm = () => {
         setFormData({
             company: '',
-            grade_name: '',
-            grade_code: '',
-            min_salary: '',
-            max_salary: '',
-            description: '',
-            is_active: true
+            allowance_name: '',
+            allowance_code: '',
+            calculation_type: 'FIXED',
+            default_amount: '',
+            is_taxable: true,
+            is_mandatory: false,
+            is_active: true,
+            description: ''
         });
         setFormErrors({});
-        setSelectedGrade(null);
+        setSelectedAllowance(null);
     };
 
     const validateForm = () => {
@@ -282,21 +340,18 @@ const SalaryGradeManagementPage = () => {
         if (!formData.company) {
             errors.company = 'Company is required';
         }
-        if (!formData.grade_name) {
-            errors.grade_name = 'Grade name is required';
+        if (!formData.allowance_name) {
+            errors.allowance_name = 'Allowance name is required';
         }
-        if (!formData.grade_code) {
-            errors.grade_code = 'Grade code is required';
+        if (!formData.allowance_code) {
+            errors.allowance_code = 'Allowance code is required';
         }
-        if (!formData.min_salary || formData.min_salary < 0) {
-            errors.min_salary = 'Minimum salary is required and must be non-negative';
-        }
-        if (!formData.max_salary || formData.max_salary < 0) {
-            errors.max_salary = 'Maximum salary is required and must be non-negative';
+        if (!formData.default_amount || formData.default_amount < 0) {
+            errors.default_amount = 'Default amount is required and must be non-negative';
         }
 
-        if (formData.min_salary && formData.max_salary && parseFloat(formData.min_salary) > parseFloat(formData.max_salary)) {
-            errors.max_salary = 'Maximum salary cannot be less than minimum salary';
+        if (formData.calculation_type === 'PERCENTAGE' && formData.default_amount > 100) {
+            errors.default_amount = 'For percentage calculation, amount should not exceed 100%';
         }
 
         setFormErrors(errors);
@@ -307,88 +362,87 @@ const SalaryGradeManagementPage = () => {
 
     const handleAddClick = () => {
         if (!uiPermissions.canCreate) {
-            showAlert('You do not have permission to create salary grades', 'warning');
+            showAlert('You do not have permission to create allowance types', 'warning');
             return;
         }
         resetForm();
         setShowAddModal(true);
     };
 
-    const handleEditClick = (grade) => {
+    const handleEditClick = (allowance) => {
         if (!uiPermissions.canUpdate) {
-            showAlert('You do not have permission to update salary grades', 'warning');
+            showAlert('You do not have permission to update allowance types', 'warning');
             return;
         }
-        setSelectedGrade(grade);
+        setSelectedAllowance(allowance);
         setFormData({
-            company: grade.company_pk || '',
-            grade_name: grade.grade_name || '',
-            grade_code: grade.grade_code || '',
-            min_salary: grade.min_salary || '',
-            max_salary: grade.max_salary || '',
-            description: grade.description || '',
-            is_active: grade.is_active ?? true
+            company: allowance.company?.id || '',
+            allowance_name: allowance.allowance_name || '',
+            allowance_code: allowance.allowance_code || '',
+            calculation_type: allowance.calculation_type || 'FIXED',
+            default_amount: allowance.default_amount || '',
+            is_taxable: allowance.is_taxable ?? true,
+            is_mandatory: allowance.is_mandatory ?? false,
+            is_active: allowance.is_active ?? true,
+            description: allowance.description || ''
         });
         setFormErrors({});
         setShowEditModal(true);
     };
 
-    const handleViewClick = (grade) => {
-        setSelectedGrade(grade);
+    const handleViewClick = (allowance) => {
+        setSelectedAllowance(allowance);
         setShowViewModal(true);
     };
 
-    const handleDeleteClick = (grade) => {
+    const handleDeleteClick = (allowance) => {
         if (!uiPermissions.canDelete) {
-            showAlert('You do not have permission to delete salary grades', 'warning');
+            showAlert('You do not have permission to delete allowance types', 'warning');
             return;
         }
-        setSelectedGrade(grade);
+        setSelectedAllowance(allowance);
         setShowDeleteModal(true);
     };
 
-    const handleCloneClick = (grade) => {
-        if (!uiPermissions.canCreate) {
-            showAlert('You do not have permission to clone salary grades', 'warning');
-            return;
-        }
-        setSelectedGrade(grade);
-        setCloneData({
-            source_grade_id: grade.id,
-            target_company_id: '',
-            new_grade_code: '',
-            new_grade_name: grade.grade_name + ' (Copy)'
-        });
-        setShowCloneModal(true);
-    };
-
-    const handleToggleStatus = async (grade) => {
+    const handleToggleStatus = async (allowance) => {
         if (!uiPermissions.canUpdate) {
-            showAlert('You do not have permission to update salary grade status', 'warning');
+            showAlert('You do not have permission to update allowance type status', 'warning');
             return;
         }
 
         try {
-            await toggleGradeStatus(grade.id);
-            await fetchSalaryGrades();
-            showAlert(`Salary grade ${grade.is_active ? 'deactivated' : 'activated'} successfully!`, 'success');
+            await toggleAllowanceStatus(allowance.id);
+            await fetchAllowanceTypes();
+            showAlert(`Allowance type ${allowance.is_active ? 'deactivated' : 'activated'} successfully!`, 'success');
         } catch (error) {
             showAlert(error.message, 'danger');
         }
     };
 
-    const handleStatisticsClick = async (companyId) => {
-        await fetchStatistics(companyId);
-        setShowStatisticsModal(true);
+    const handleBulkCreateClick = () => {
+        if (!uiPermissions.canCreate) {
+            showAlert('You do not have permission to create allowance types', 'warning');
+            return;
+        }
+        setBulkFormData([{
+            allowance_name: '',
+            allowance_code: '',
+            calculation_type: 'FIXED',
+            default_amount: '',
+            is_taxable: true,
+            is_mandatory: false,
+            description: ''
+        }]);
+        setShowBulkCreateModal(true);
     };
 
     const handleBulkStatusClick = () => {
         if (!uiPermissions.canUpdate) {
-            showAlert('You do not have permission to update salary grade status', 'warning');
+            showAlert('You do not have permission to update allowance type status', 'warning');
             return;
         }
-        if (selectedGrades.length === 0) {
-            showAlert('Please select salary grades to update', 'warning');
+        if (selectedAllowances.length === 0) {
+            showAlert('Please select allowance types to update', 'warning');
             return;
         }
         setBulkStatusData({ is_active: true });
@@ -411,16 +465,40 @@ const SalaryGradeManagementPage = () => {
         }
     };
 
+    const handleBulkInputChange = (index, field, value) => {
+        setBulkFormData(prev => prev.map((item, i) =>
+            i === index ? { ...item, [field]: value } : item
+        ));
+    };
+
+    const addBulkRow = () => {
+        setBulkFormData(prev => [...prev, {
+            allowance_name: '',
+            allowance_code: '',
+            calculation_type: 'FIXED',
+            default_amount: '',
+            is_taxable: true,
+            is_mandatory: false,
+            description: ''
+        }]);
+    };
+
+    const removeBulkRow = (index) => {
+        if (bulkFormData.length > 1) {
+            setBulkFormData(prev => prev.filter((_, i) => i !== index));
+        }
+    };
+
     const handleAddSubmit = async () => {
         if (!validateForm()) return;
 
         setSubmitLoading(true);
         try {
-            await createSalaryGrade(formData);
+            await createAllowanceType(formData);
             setShowAddModal(false);
             resetForm();
-            await fetchSalaryGrades();
-            showAlert('Salary grade created successfully!', 'success');
+            await fetchAllowanceTypes();
+            showAlert('Allowance type created successfully!', 'success');
         } catch (error) {
             showAlert(error.message, 'danger');
         } finally {
@@ -433,11 +511,11 @@ const SalaryGradeManagementPage = () => {
 
         setSubmitLoading(true);
         try {
-            await updateSalaryGrade(selectedGrade.id, formData);
+            await updateAllowanceType(selectedAllowance.id, formData);
             setShowEditModal(false);
             resetForm();
-            await fetchSalaryGrades();
-            showAlert('Salary grade updated successfully!', 'success');
+            await fetchAllowanceTypes();
+            showAlert('Allowance type updated successfully!', 'success');
         } catch (error) {
             showAlert(error.message, 'danger');
         } finally {
@@ -448,30 +526,41 @@ const SalaryGradeManagementPage = () => {
     const handleDeleteConfirm = async () => {
         setSubmitLoading(true);
         try {
-            await deleteSalaryGrade(selectedGrade.id);
+            await deleteAllowanceType(selectedAllowance.id);
             setShowDeleteModal(false);
-            await fetchSalaryGrades();
-            showAlert('Salary grade deleted successfully!', 'success');
+            await fetchAllowanceTypes();
+            showAlert('Allowance type deleted successfully!', 'success');
         } catch (error) {
             showAlert(error.message, 'danger');
         } finally {
             setSubmitLoading(false);
-            setSelectedGrade(null);
+            setSelectedAllowance(null);
         }
     };
 
-    const handleCloneSubmit = async () => {
-        if (!cloneData.target_company_id || !cloneData.new_grade_code) {
-            showAlert('Please fill all required fields', 'warning');
+    const handleBulkCreateSubmit = async () => {
+        const companyId = bulkFormData[0]?.company;
+        if (!companyId) {
+            showAlert('Please select a company', 'warning');
+            return;
+        }
+
+        // Validate bulk data
+        const validData = bulkFormData.filter(item =>
+            item.allowance_name && item.allowance_code && item.default_amount
+        );
+
+        if (validData.length === 0) {
+            showAlert('Please fill at least one complete row', 'warning');
             return;
         }
 
         setSubmitLoading(true);
         try {
-            await cloneSalaryGrade(cloneData);
-            setShowCloneModal(false);
-            await fetchSalaryGrades();
-            showAlert('Salary grade cloned successfully!', 'success');
+            await bulkCreateAllowanceTypes(validData, companyId);
+            setShowBulkCreateModal(false);
+            await fetchAllowanceTypes();
+            showAlert(`${validData.length} allowance types created successfully!`, 'success');
         } catch (error) {
             showAlert(error.message, 'danger');
         } finally {
@@ -482,10 +571,10 @@ const SalaryGradeManagementPage = () => {
     const handleBulkStatusSubmit = async () => {
         setSubmitLoading(true);
         try {
-            await bulkStatusUpdate(selectedGrades, bulkStatusData.is_active);
+            await bulkStatusUpdate(selectedAllowances, bulkStatusData.is_active);
             setShowBulkStatusModal(false);
-            setSelectedGrades([]);
-            await fetchSalaryGrades();
+            setSelectedAllowances([]);
+            await fetchAllowanceTypes();
             showAlert('Status updated successfully!', 'success');
         } catch (error) {
             showAlert(error.message, 'danger');
@@ -496,42 +585,47 @@ const SalaryGradeManagementPage = () => {
 
     // ==================== COMPUTED VALUES ====================
 
-    const filteredGrades = useMemo(() => {
-        return salaryGrades.filter(grade => {
+    const filteredAllowances = useMemo(() => {
+        return allowanceTypes.filter(allowance => {
             const matchesSearch = searchTerm === '' ||
-                grade.grade_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                grade.grade_code?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                grade.company_name?.toLowerCase().includes(searchTerm.toLowerCase());
+                allowance.allowance_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                allowance.allowance_code?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                allowance.company_details?.name?.toLowerCase().includes(searchTerm.toLowerCase());
 
-            const matchesCompany = companyFilter === '' || grade.company_name === companyFilter;
+            const matchesCompany = companyFilter === '' ||
+                allowance.company_details?.id?.toString() === companyFilter;
             const matchesStatus = statusFilter === '' ||
-                (statusFilter === 'active' && grade.is_active) ||
-                (statusFilter === 'inactive' && !grade.is_active);
+                (statusFilter === 'active' && allowance.is_active) ||
+                (statusFilter === 'inactive' && !allowance.is_active);
+            const matchesCalculationType = calculationTypeFilter === '' ||
+                allowance.calculation_type === calculationTypeFilter;
 
-            return matchesSearch && matchesCompany && matchesStatus;
+            return matchesSearch && matchesCompany && matchesStatus && matchesCalculationType;
         });
-    }, [salaryGrades, searchTerm, companyFilter, statusFilter]);
+    }, [allowanceTypes, searchTerm, companyFilter, statusFilter, calculationTypeFilter]);
 
     const filterOptions = useMemo(() => {
-        const companyNames = [...new Set(salaryGrades.map(grade => grade.company_name).filter(Boolean))];
+        const companyNames = [...new Set(allowanceTypes.map(allowance =>
+            allowance.company_details?.name).filter(Boolean))];
         return { companyNames };
-    }, [salaryGrades]);
+    }, [allowanceTypes]);
 
     // Pagination
-    const totalPages = Math.ceil(filteredGrades.length / itemsPerPage);
+    const totalPages = Math.ceil(filteredAllowances.length / itemsPerPage);
     const startIndex = (currentPage - 1) * itemsPerPage;
     const endIndex = startIndex + itemsPerPage;
-    const currentGrades = filteredGrades.slice(startIndex, endIndex);
+    const currentAllowances = filteredAllowances.slice(startIndex, endIndex);
 
     // Reset to first page when filters change
     useEffect(() => {
         setCurrentPage(1);
-    }, [searchTerm, companyFilter, statusFilter]);
+    }, [searchTerm, companyFilter, statusFilter, calculationTypeFilter]);
 
     const clearFilters = () => {
         setSearchTerm('');
         setCompanyFilter('');
         setStatusFilter('');
+        setCalculationTypeFilter('');
         setCurrentPage(1);
     };
 
@@ -541,9 +635,15 @@ const SalaryGradeManagementPage = () => {
             <Badge bg="secondary" className="fs-12">Inactive</Badge>;
     };
 
-    const formatCurrency = (amount) => {
+    const getCalculationTypeBadge = (type) => {
+        return type === 'FIXED' ?
+            <Badge bg="primary" className="fs-12">Fixed</Badge> :
+            <Badge bg="info" className="fs-12">Percentage</Badge>;
+    };
+
+    const formatAmount = (amount, type) => {
         if (!amount) return '0';
-        return new Intl.NumberFormat('en-US', {
+        return type === 'PERCENTAGE' ? `${amount}%` : new Intl.NumberFormat('en-US', {
             style: 'decimal',
             minimumFractionDigits: 2,
             maximumFractionDigits: 2
@@ -554,7 +654,7 @@ const SalaryGradeManagementPage = () => {
     if (permissionsLoading) {
         return (
             <>
-                <PageTitle subName="Payroll Management" title="Salary Grade Management" />
+                <PageTitle subName="Payroll Management" title="Allowance Type Management" />
                 <Row>
                     <Col xl={12}>
                         <Card>
@@ -576,7 +676,7 @@ const SalaryGradeManagementPage = () => {
     if (loading) {
         return (
             <>
-                <PageTitle subName="Payroll Management" title="Salary Grade Management" />
+                <PageTitle subName="Payroll Management" title="Allowance Type Management" />
                 <Row>
                     <Col xl={12}>
                         <Card>
@@ -585,7 +685,7 @@ const SalaryGradeManagementPage = () => {
                                     <div className="spinner-border text-primary" role="status">
                                         <span className="visually-hidden">Loading...</span>
                                     </div>
-                                    <span className="ms-2">Loading salary grades...</span>
+                                    <span className="ms-2">Loading allowance types...</span>
                                 </div>
                             </CardBody>
                         </Card>
@@ -596,9 +696,9 @@ const SalaryGradeManagementPage = () => {
     }
 
     return (
-        <PageAccessGuard featureName="salary-grades" requiredAction="view">
+        <PageAccessGuard featureName="allowance-types" requiredAction="view">
             <>
-                <PageTitle subName="Payroll Management" title="Salary Grade Management" />
+                <PageTitle subName="Payroll Management" title="Allowance Type Management" />
 
                 {/* Alert */}
                 {alert.show && (
@@ -616,18 +716,24 @@ const SalaryGradeManagementPage = () => {
                         <Card>
                             <CardHeader className="border-bottom">
                                 <div className="d-flex justify-content-between align-items-center mb-3">
-                                    <CardTitle as={'h4'} className="mb-0">Salary Grades</CardTitle>
+                                    <CardTitle as={'h4'} className="mb-0">Allowance Types</CardTitle>
                                     <div className="d-flex gap-2">
                                         {uiPermissions.canCreate && (
-                                            <Button variant="primary" size="sm" onClick={handleAddClick}>
-                                                <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
-                                                Add Grade
-                                            </Button>
+                                            <>
+                                                <Button variant="outline-primary" size="sm" onClick={handleBulkCreateClick}>
+                                                    <IconifyIcon icon="solar:list-arrow-up-broken" className="me-1" />
+                                                    Bulk Create
+                                                </Button>
+                                                <Button variant="primary" size="sm" onClick={handleAddClick}>
+                                                    <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
+                                                    Add Type
+                                                </Button>
+                                            </>
                                         )}
-                                        {uiPermissions.canUpdate && selectedGrades.length > 0 && (
+                                        {uiPermissions.canUpdate && selectedAllowances.length > 0 && (
                                             <Button variant="warning" size="sm" onClick={handleBulkStatusClick}>
                                                 <IconifyIcon icon="solar:refresh-broken" className="me-1" />
-                                                Update Status ({selectedGrades.length})
+                                                Update Status ({selectedAllowances.length})
                                             </Button>
                                         )}
                                     </div>
@@ -635,31 +741,31 @@ const SalaryGradeManagementPage = () => {
 
                                 {/* Search and Filters */}
                                 <Row className="g-3">
-                                    <Col md={4}>
+                                    <Col md={3}>
                                         <InputGroup>
                                             <InputGroup.Text>
                                                 <IconifyIcon icon="solar:magnifer-broken" />
                                             </InputGroup.Text>
                                             <Form.Control
                                                 type="text"
-                                                placeholder="Search grades..."
+                                                placeholder="Search allowances..."
                                                 value={searchTerm}
                                                 onChange={(e) => setSearchTerm(e.target.value)}
                                             />
                                         </InputGroup>
                                     </Col>
-                                    <Col md={3}>
+                                    <Col md={2}>
                                         <Form.Select
                                             value={companyFilter}
                                             onChange={(e) => setCompanyFilter(e.target.value)}
                                         >
                                             <option value="">All Companies</option>
-                                            {filterOptions.companyNames.map(company => (
-                                                <option key={company} value={company}>{company}</option>
+                                            {companies.map(company => (
+                                                <option key={company.id} value={company.id}>{company.name}</option>
                                             ))}
                                         </Form.Select>
                                     </Col>
-                                    <Col md={3}>
+                                    <Col md={2}>
                                         <Form.Select
                                             value={statusFilter}
                                             onChange={(e) => setStatusFilter(e.target.value)}
@@ -670,43 +776,64 @@ const SalaryGradeManagementPage = () => {
                                         </Form.Select>
                                     </Col>
                                     <Col md={2}>
+                                        <Form.Select
+                                            value={calculationTypeFilter}
+                                            onChange={(e) => setCalculationTypeFilter(e.target.value)}
+                                        >
+                                            <option value="">All Types</option>
+                                            {calculationTypeChoices.map(choice => (
+                                                <option key={choice.value} value={choice.value}>{choice.label}</option>
+                                            ))}
+                                        </Form.Select>
+                                    </Col>
+                                    <Col md={1}>
                                         <Button
                                             variant="outline-secondary"
                                             className="w-100"
                                             onClick={clearFilters}
-                                            disabled={!searchTerm && !companyFilter && !statusFilter}
+                                            disabled={!searchTerm && !companyFilter && !statusFilter && !calculationTypeFilter}
                                         >
-                                            <IconifyIcon icon="solar:refresh-broken" className="me-1" />
-                                            Clear
+                                            <IconifyIcon icon="solar:refresh-broken" />
+                                        </Button>
+                                    </Col>
+                                    <Col md={2}>
+                                        <Button
+                                            variant="outline-dark"
+                                            className="w-100"
+                                            onClick={fetchAllowanceTypes}
+                                        >
+                                            <IconifyIcon icon="solar:refresh-circle-broken" className="me-1" />
+                                            Refresh
                                         </Button>
                                     </Col>
                                 </Row>
 
                                 {/* Filter Summary */}
-                                {(searchTerm || companyFilter || statusFilter) && (
+                                {(searchTerm || companyFilter || statusFilter || calculationTypeFilter) && (
                                     <div className="mt-3">
                                         <small className="text-muted">
-                                            Showing {filteredGrades.length} of {salaryGrades.length} salary grades
+                                            Showing {filteredAllowances.length} of {allowanceTypes.length} allowance types
                                             {searchTerm && <span className="ms-1">• Search: "{searchTerm}"</span>}
-                                            {companyFilter && <span className="ms-1">• Company: {companyFilter}</span>}
+                                            {companyFilter && <span className="ms-1">• Company: {companies.find(c => c.id == companyFilter)?.name}</span>}
                                             {statusFilter && <span className="ms-1">• Status: {statusFilter}</span>}
+                                            {calculationTypeFilter && <span className="ms-1">• Type: {calculationTypeChoices.find(c => c.value === calculationTypeFilter)?.label}</span>}
                                         </small>
                                     </div>
                                 )}
                             </CardHeader>
 
                             <CardBody className="p-0">
-                                {currentGrades.length === 0 ? (
+                                {currentAllowances.length === 0 ? (
                                     <div className="text-center py-5">
-                                        <IconifyIcon icon="solar:medal-ribbon-broken" className="fs-48 text-muted mb-3" />
-                                        <h5 className="text-muted">No Salary Grades Found</h5>
+                                        <IconifyIcon icon="solar:gift-broken" className="fs-48 text-muted mb-3" />
+                                        <h5 className="text-muted">No Allowance Types Found</h5>
                                         <p className="text-muted mb-3">
-                                            {filteredGrades.length === 0 && salaryGrades.length > 0
+                                            {filteredAllowances.length === 0 && allowanceTypes.length > 0
                                                 ? "Try adjusting your search or filter criteria"
-                                                : "Get started by creating salary grades for your companies"
+                                                : "Get started by creating allowance types for your companies"
                                             }
                                         </p>
-                                        {filteredGrades.length === 0 && salaryGrades.length > 0 ? (
+                                        {filteredAllowances.length === 0 && allowanceTypes.length > 0 ? (
                                             <Button variant="outline-primary" onClick={clearFilters}>
                                                 <IconifyIcon icon="solar:refresh-broken" className="me-1" />
                                                 Clear Filters
@@ -714,10 +841,16 @@ const SalaryGradeManagementPage = () => {
                                         ) : (
                                             <>
                                                 {uiPermissions.canCreate && (
-                                                    <Button variant="primary" onClick={handleAddClick}>
-                                                        <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
-                                                        Add Grade
-                                                    </Button>
+                                                    <div className="d-flex gap-2 justify-content-center">
+                                                        <Button variant="outline-primary" onClick={handleBulkCreateClick}>
+                                                            <IconifyIcon icon="solar:list-arrow-up-broken" className="me-1" />
+                                                            Bulk Create
+                                                        </Button>
+                                                        <Button variant="primary" onClick={handleAddClick}>
+                                                            <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
+                                                            Add Type
+                                                        </Button>
+                                                    </div>
                                                 )}
                                             </>
                                         )}
@@ -730,36 +863,38 @@ const SalaryGradeManagementPage = () => {
                                                     <th style={{ width: '30px' }}>
                                                         <Form.Check
                                                             type="checkbox"
-                                                            checked={selectedGrades.length === currentGrades.length && currentGrades.length > 0}
+                                                            checked={selectedAllowances.length === currentAllowances.length && currentAllowances.length > 0}
                                                             onChange={(e) => {
                                                                 if (e.target.checked) {
-                                                                    setSelectedGrades(currentGrades.map(g => g.id));
+                                                                    setSelectedAllowances(currentAllowances.map(a => a.id));
                                                                 } else {
-                                                                    setSelectedGrades([]);
+                                                                    setSelectedAllowances([]);
                                                                 }
                                                             }}
                                                         />
                                                     </th>
                                                     <th style={{ width: '50px' }}>#</th>
-                                                    <th>Grade</th>
+                                                    <th>Allowance</th>
                                                     <th>Company</th>
-                                                    <th>Salary Range</th>
+                                                    <th>Type</th>
+                                                    <th>Default Amount</th>
+                                                    <th>Properties</th>
                                                     <th>Status</th>
                                                     <th style={{ width: '150px' }}>Actions</th>
                                                 </tr>
                                             </thead>
                                             <tbody>
-                                                {currentGrades.map((grade, idx) => (
-                                                    <tr key={grade.id}>
+                                                {currentAllowances.map((allowance, idx) => (
+                                                    <tr key={allowance.id}>
                                                         <td>
                                                             <Form.Check
                                                                 type="checkbox"
-                                                                checked={selectedGrades.includes(grade.id)}
+                                                                checked={selectedAllowances.includes(allowance.id)}
                                                                 onChange={(e) => {
                                                                     if (e.target.checked) {
-                                                                        setSelectedGrades([...selectedGrades, grade.id]);
+                                                                        setSelectedAllowances([...selectedAllowances, allowance.id]);
                                                                     } else {
-                                                                        setSelectedGrades(selectedGrades.filter(id => id !== grade.id));
+                                                                        setSelectedAllowances(selectedAllowances.filter(id => id !== allowance.id));
                                                                     }
                                                                 }}
                                                             />
@@ -768,41 +903,49 @@ const SalaryGradeManagementPage = () => {
                                                         <td>
                                                             <div className="d-flex align-items-center gap-2">
                                                                 <div className="avatar-sm bg-primary bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center">
-                                                                    <IconifyIcon icon="solar:medal-ribbon-broken" className="text-primary fs-18" />
+                                                                    <IconifyIcon icon="solar:gift-broken" className="text-primary fs-18" />
                                                                 </div>
                                                                 <div>
                                                                     <span className="text-dark fw-medium fs-15">
-                                                                        {grade.grade_name}
+                                                                        {allowance.allowance_name}
                                                                     </span>
                                                                     <small className="text-muted d-block">
-                                                                        Code: {grade.grade_code}
+                                                                        Code: {allowance.allowance_code}
                                                                     </small>
                                                                 </div>
                                                             </div>
                                                         </td>
                                                         <td>
                                                             <span className="text-muted">
-                                                                {grade.company_name}
+                                                                {allowance.company_details?.name}
                                                             </span>
                                                         </td>
                                                         <td>
-                                                            <div>
-                                                                <div className="fw-medium text-dark">
-                                                                    {formatCurrency(grade.min_salary)} - {formatCurrency(grade.max_salary)}
-                                                                </div>
-                                                                <small className="text-muted">
-                                                                    Range: {formatCurrency(grade.max_salary - grade.min_salary)}
-                                                                </small>
+                                                            {getCalculationTypeBadge(allowance.calculation_type)}
+                                                        </td>
+                                                        <td>
+                                                            <div className="fw-medium text-dark">
+                                                                {formatAmount(allowance.default_amount, allowance.calculation_type)}
+                                                            </div>
+                                                        </td>
+                                                        <td>
+                                                            <div className="d-flex gap-1">
+                                                                {allowance.is_taxable && (
+                                                                    <Badge bg="warning" className="fs-11">Taxable</Badge>
+                                                                )}
+                                                                {allowance.is_mandatory && (
+                                                                    <Badge bg="danger" className="fs-11">Mandatory</Badge>
+                                                                )}
                                                             </div>
                                                         </td>
                                                         <td>
                                                             <button
                                                                 className="btn btn-link p-0 border-0"
-                                                                onClick={() => handleToggleStatus(grade)}
+                                                                onClick={() => handleToggleStatus(allowance)}
                                                                 disabled={!uiPermissions.canUpdate}
                                                                 style={{ textDecoration: 'none' }}
                                                             >
-                                                                {getStatusBadge(grade.is_active)}
+                                                                {getStatusBadge(allowance.is_active)}
                                                             </button>
                                                         </td>
                                                         <td>
@@ -810,8 +953,8 @@ const SalaryGradeManagementPage = () => {
                                                                 <Button
                                                                     variant="light"
                                                                     size="sm"
-                                                                    title="View Grade"
-                                                                    onClick={() => handleViewClick(grade)}
+                                                                    title="View Type"
+                                                                    onClick={() => handleViewClick(allowance)}
                                                                 >
                                                                     <IconifyIcon icon="solar:eye-broken" className="align-middle fs-16" />
                                                                 </Button>
@@ -819,28 +962,18 @@ const SalaryGradeManagementPage = () => {
                                                                     <Button
                                                                         variant="soft-primary"
                                                                         size="sm"
-                                                                        title="Edit Grade"
-                                                                        onClick={() => handleEditClick(grade)}
+                                                                        title="Edit Type"
+                                                                        onClick={() => handleEditClick(allowance)}
                                                                     >
                                                                         <IconifyIcon icon="solar:pen-2-broken" className="align-middle fs-16" />
-                                                                    </Button>
-                                                                )}
-                                                                {uiPermissions.canCreate && (
-                                                                    <Button
-                                                                        variant="soft-warning"
-                                                                        size="sm"
-                                                                        title="Clone Grade"
-                                                                        onClick={() => handleCloneClick(grade)}
-                                                                    >
-                                                                        <IconifyIcon icon="solar:copy-broken" className="align-middle fs-16" />
                                                                     </Button>
                                                                 )}
                                                                 {uiPermissions.canDelete && (
                                                                     <Button
                                                                         variant="soft-danger"
                                                                         size="sm"
-                                                                        title="Delete Grade"
-                                                                        onClick={() => handleDeleteClick(grade)}
+                                                                        title="Delete Type"
+                                                                        onClick={() => handleDeleteClick(allowance)}
                                                                     >
                                                                         <IconifyIcon icon="solar:trash-bin-minimalistic-2-broken" className="align-middle fs-16" />
                                                                     </Button>
@@ -860,7 +993,7 @@ const SalaryGradeManagementPage = () => {
                                 <CardFooter>
                                     <div className="d-flex justify-content-between align-items-center">
                                         <div className="text-muted">
-                                            Showing {startIndex + 1} to {Math.min(endIndex, filteredGrades.length)} of {filteredGrades.length} grades
+                                            Showing {startIndex + 1} to {Math.min(endIndex, filteredAllowances.length)} of {filteredAllowances.length} types
                                         </div>
                                         <nav aria-label="Page navigation">
                                             <ul className="pagination justify-content-end mb-0">
@@ -919,58 +1052,70 @@ const SalaryGradeManagementPage = () => {
                     </Col>
                 </Row>
 
-                {/* View Grade Modal */}
+                {/* View Allowance Modal */}
                 <Modal show={showViewModal} onHide={() => setShowViewModal(false)} size="lg" centered>
                     <Modal.Header closeButton>
                         <Modal.Title>
                             <IconifyIcon icon="solar:eye-broken" className="me-2" />
-                            Salary Grade Details
+                            Allowance Type Details
                         </Modal.Title>
                     </Modal.Header>
                     <Modal.Body>
-                        {selectedGrade && (
+                        {selectedAllowance && (
                             <Row>
                                 <Col md={6}>
                                     <div className="mb-3">
-                                        <label className="form-label fw-semibold">Grade Name</label>
-                                        <p className="text-muted mb-0">{selectedGrade.grade_name}</p>
+                                        <label className="form-label fw-semibold">Allowance Name</label>
+                                        <p className="text-muted mb-0">{selectedAllowance.allowance_name}</p>
                                     </div>
                                     <div className="mb-3">
-                                        <label className="form-label fw-semibold">Grade Code</label>
-                                        <p className="text-muted mb-0">{selectedGrade.grade_code}</p>
+                                        <label className="form-label fw-semibold">Allowance Code</label>
+                                        <p className="text-muted mb-0">{selectedAllowance.allowance_code}</p>
                                     </div>
                                     <div className="mb-3">
                                         <label className="form-label fw-semibold">Company</label>
-                                        <p className="text-muted mb-0">{selectedGrade.company_name}</p>
+                                        <p className="text-muted mb-0">{selectedAllowance.company_details?.name}</p>
                                     </div>
                                     <div className="mb-3">
-                                        <label className="form-label fw-semibold">Status</label>
-                                        <div>{getStatusBadge(selectedGrade.is_active)}</div>
+                                        <label className="form-label fw-semibold">Calculation Type</label>
+                                        <div>{getCalculationTypeBadge(selectedAllowance.calculation_type)}</div>
                                     </div>
                                 </Col>
                                 <Col md={6}>
                                     <div className="mb-3">
-                                        <label className="form-label fw-semibold">Minimum Salary</label>
-                                        <p className="text-muted mb-0">{formatCurrency(selectedGrade.min_salary)}</p>
+                                        <label className="form-label fw-semibold">Default Amount</label>
+                                        <p className="text-muted mb-0">
+                                            {formatAmount(selectedAllowance.default_amount, selectedAllowance.calculation_type)}
+                                        </p>
                                     </div>
                                     <div className="mb-3">
-                                        <label className="form-label fw-semibold">Maximum Salary</label>
-                                        <p className="text-muted mb-0">{formatCurrency(selectedGrade.max_salary)}</p>
+                                        <label className="form-label fw-semibold">Properties</label>
+                                        <div className="d-flex gap-2">
+                                            {selectedAllowance.is_taxable && (
+                                                <Badge bg="warning" className="fs-12">Taxable</Badge>
+                                            )}
+                                            {selectedAllowance.is_mandatory && (
+                                                <Badge bg="danger" className="fs-12">Mandatory</Badge>
+                                            )}
+                                            {!selectedAllowance.is_taxable && !selectedAllowance.is_mandatory && (
+                                                <span className="text-muted">None</span>
+                                            )}
+                                        </div>
                                     </div>
                                     <div className="mb-3">
-                                        <label className="form-label fw-semibold">Salary Range</label>
-                                        <p className="text-muted mb-0">{formatCurrency(selectedGrade.max_salary - selectedGrade.min_salary)}</p>
+                                        <label className="form-label fw-semibold">Status</label>
+                                        <div>{getStatusBadge(selectedAllowance.is_active)}</div>
                                     </div>
                                     <div className="mb-3">
                                         <label className="form-label fw-semibold">Created Date</label>
-                                        <p className="text-muted mb-0">{new Date(selectedGrade.created_at).toLocaleDateString()}</p>
+                                        <p className="text-muted mb-0">{new Date(selectedAllowance.created_at).toLocaleDateString()}</p>
                                     </div>
                                 </Col>
-                                {selectedGrade.description && (
+                                {selectedAllowance.description && (
                                     <Col md={12}>
                                         <div className="mb-3">
                                             <label className="form-label fw-semibold">Description</label>
-                                            <p className="text-muted mb-0">{selectedGrade.description}</p>
+                                            <p className="text-muted mb-0">{selectedAllowance.description}</p>
                                         </div>
                                     </Col>
                                 )}
@@ -986,22 +1131,22 @@ const SalaryGradeManagementPage = () => {
                                 variant="primary"
                                 onClick={() => {
                                     setShowViewModal(false);
-                                    handleEditClick(selectedGrade);
+                                    handleEditClick(selectedAllowance);
                                 }}
                             >
                                 <IconifyIcon icon="solar:pen-2-broken" className="me-1" />
-                                Edit Grade
+                                Edit Type
                             </Button>
                         )}
                     </Modal.Footer>
                 </Modal>
 
-                {/* Add Grade Modal */}
+                {/* Add Allowance Modal */}
                 <Modal show={showAddModal} onHide={() => setShowAddModal(false)} size="lg" centered>
                     <Modal.Header closeButton>
                         <Modal.Title>
                             <IconifyIcon icon="solar:add-circle-broken" className="me-2" />
-                            Add Salary Grade
+                            Add Allowance Type
                         </Modal.Title>
                     </Modal.Header>
                     <Modal.Body>
@@ -1029,17 +1174,17 @@ const SalaryGradeManagementPage = () => {
                             </Col>
                             <Col md={6}>
                                 <Form.Group className="mb-3">
-                                    <Form.Label>Grade Name <span className="text-danger">*</span></Form.Label>
+                                    <Form.Label>Allowance Name <span className="text-danger">*</span></Form.Label>
                                     <Form.Control
                                         type="text"
-                                        name="grade_name"
-                                        value={formData.grade_name}
+                                        name="allowance_name"
+                                        value={formData.allowance_name}
                                         onChange={handleInputChange}
-                                        placeholder="e.g., Senior Manager"
-                                        isInvalid={!!formErrors.grade_name}
+                                        placeholder="e.g., Housing Allowance"
+                                        isInvalid={!!formErrors.allowance_name}
                                     />
                                     <Form.Control.Feedback type="invalid">
-                                        {formErrors.grade_name}
+                                        {formErrors.allowance_name}
                                     </Form.Control.Feedback>
                                 </Form.Group>
                             </Col>
@@ -1048,30 +1193,34 @@ const SalaryGradeManagementPage = () => {
                         <Row>
                             <Col md={6}>
                                 <Form.Group className="mb-3">
-                                    <Form.Label>Grade Code <span className="text-danger">*</span></Form.Label>
+                                    <Form.Label>Allowance Code <span className="text-danger">*</span></Form.Label>
                                     <Form.Control
                                         type="text"
-                                        name="grade_code"
-                                        value={formData.grade_code}
+                                        name="allowance_code"
+                                        value={formData.allowance_code}
                                         onChange={handleInputChange}
-                                        placeholder="e.g., SM01"
-                                        isInvalid={!!formErrors.grade_code}
+                                        placeholder="e.g., HA01"
+                                        isInvalid={!!formErrors.allowance_code}
                                     />
                                     <Form.Control.Feedback type="invalid">
-                                        {formErrors.grade_code}
+                                        {formErrors.allowance_code}
                                     </Form.Control.Feedback>
                                 </Form.Group>
                             </Col>
                             <Col md={6}>
                                 <Form.Group className="mb-3">
-                                    <Form.Label>Status</Form.Label>
-                                    <Form.Check
-                                        type="switch"
-                                        name="is_active"
-                                        checked={formData.is_active}
+                                    <Form.Label>Calculation Type</Form.Label>
+                                    <Form.Select
+                                        name="calculation_type"
+                                        value={formData.calculation_type}
                                         onChange={handleInputChange}
-                                        label="Active"
-                                    />
+                                    >
+                                        {calculationTypeChoices.map(choice => (
+                                            <option key={choice.value} value={choice.value}>
+                                                {choice.label}
+                                            </option>
+                                        ))}
+                                    </Form.Select>
                                 </Form.Group>
                             </Col>
                         </Row>
@@ -1079,38 +1228,52 @@ const SalaryGradeManagementPage = () => {
                         <Row>
                             <Col md={6}>
                                 <Form.Group className="mb-3">
-                                    <Form.Label>Minimum Salary <span className="text-danger">*</span></Form.Label>
+                                    <Form.Label>
+                                        Default Amount <span className="text-danger">*</span>
+                                        {formData.calculation_type === 'PERCENTAGE' && <span className="text-muted"> (%)</span>}
+                                    </Form.Label>
                                     <Form.Control
                                         type="number"
-                                        name="min_salary"
-                                        value={formData.min_salary}
+                                        name="default_amount"
+                                        value={formData.default_amount}
                                         onChange={handleInputChange}
                                         placeholder="0.00"
                                         step="0.01"
                                         min="0"
-                                        isInvalid={!!formErrors.min_salary}
+                                        max={formData.calculation_type === 'PERCENTAGE' ? "100" : undefined}
+                                        isInvalid={!!formErrors.default_amount}
                                     />
                                     <Form.Control.Feedback type="invalid">
-                                        {formErrors.min_salary}
+                                        {formErrors.default_amount}
                                     </Form.Control.Feedback>
                                 </Form.Group>
                             </Col>
                             <Col md={6}>
                                 <Form.Group className="mb-3">
-                                    <Form.Label>Maximum Salary <span className="text-danger">*</span></Form.Label>
-                                    <Form.Control
-                                        type="number"
-                                        name="max_salary"
-                                        value={formData.max_salary}
-                                        onChange={handleInputChange}
-                                        placeholder="0.00"
-                                        step="0.01"
-                                        min="0"
-                                        isInvalid={!!formErrors.max_salary}
-                                    />
-                                    <Form.Control.Feedback type="invalid">
-                                        {formErrors.max_salary}
-                                    </Form.Control.Feedback>
+                                    <Form.Label>Properties</Form.Label>
+                                    <div className="d-flex flex-column gap-2">
+                                        <Form.Check
+                                            type="checkbox"
+                                            name="is_taxable"
+                                            checked={formData.is_taxable}
+                                            onChange={handleInputChange}
+                                            label="Taxable"
+                                        />
+                                        <Form.Check
+                                            type="checkbox"
+                                            name="is_mandatory"
+                                            checked={formData.is_mandatory}
+                                            onChange={handleInputChange}
+                                            label="Mandatory"
+                                        />
+                                        <Form.Check
+                                            type="checkbox"
+                                            name="is_active"
+                                            checked={formData.is_active}
+                                            onChange={handleInputChange}
+                                            label="Active"
+                                        />
+                                    </div>
                                 </Form.Group>
                             </Col>
                         </Row>
@@ -1150,19 +1313,19 @@ const SalaryGradeManagementPage = () => {
                             ) : (
                                 <>
                                     <IconifyIcon icon="solar:check-circle-broken" className="me-1" />
-                                    Create Grade
+                                    Create Type
                                 </>
                             )}
                         </Button>
                     </Modal.Footer>
                 </Modal>
 
-                {/* Edit Grade Modal */}
+                {/* Edit Allowance Modal */}
                 <Modal show={showEditModal} onHide={() => setShowEditModal(false)} size="lg" centered>
                     <Modal.Header closeButton>
                         <Modal.Title>
                             <IconifyIcon icon="solar:pen-2-broken" className="me-2" />
-                            Edit Salary Grade
+                            Edit Allowance Type
                         </Modal.Title>
                     </Modal.Header>
                     <Modal.Body>
@@ -1172,7 +1335,7 @@ const SalaryGradeManagementPage = () => {
                                     <Form.Label>Company</Form.Label>
                                     <Form.Control
                                         type="text"
-                                        value={selectedGrade?.company_name || ''}
+                                        value={selectedAllowance?.company_details?.name || ''}
                                         disabled
                                         className="bg-light"
                                     />
@@ -1183,17 +1346,17 @@ const SalaryGradeManagementPage = () => {
                             </Col>
                             <Col md={6}>
                                 <Form.Group className="mb-3">
-                                    <Form.Label>Grade Name <span className="text-danger">*</span></Form.Label>
+                                    <Form.Label>Allowance Name <span className="text-danger">*</span></Form.Label>
                                     <Form.Control
                                         type="text"
-                                        name="grade_name"
-                                        value={formData.grade_name}
+                                        name="allowance_name"
+                                        value={formData.allowance_name}
                                         onChange={handleInputChange}
-                                        placeholder="e.g., Senior Manager"
-                                        isInvalid={!!formErrors.grade_name}
+                                        placeholder="e.g., Housing Allowance"
+                                        isInvalid={!!formErrors.allowance_name}
                                     />
                                     <Form.Control.Feedback type="invalid">
-                                        {formErrors.grade_name}
+                                        {formErrors.allowance_name}
                                     </Form.Control.Feedback>
                                 </Form.Group>
                             </Col>
@@ -1202,30 +1365,34 @@ const SalaryGradeManagementPage = () => {
                         <Row>
                             <Col md={6}>
                                 <Form.Group className="mb-3">
-                                    <Form.Label>Grade Code <span className="text-danger">*</span></Form.Label>
+                                    <Form.Label>Allowance Code <span className="text-danger">*</span></Form.Label>
                                     <Form.Control
                                         type="text"
-                                        name="grade_code"
-                                        value={formData.grade_code}
+                                        name="allowance_code"
+                                        value={formData.allowance_code}
                                         onChange={handleInputChange}
-                                        placeholder="e.g., SM01"
-                                        isInvalid={!!formErrors.grade_code}
+                                        placeholder="e.g., HA01"
+                                        isInvalid={!!formErrors.allowance_code}
                                     />
                                     <Form.Control.Feedback type="invalid">
-                                        {formErrors.grade_code}
+                                        {formErrors.allowance_code}
                                     </Form.Control.Feedback>
                                 </Form.Group>
                             </Col>
                             <Col md={6}>
                                 <Form.Group className="mb-3">
-                                    <Form.Label>Status</Form.Label>
-                                    <Form.Check
-                                        type="switch"
-                                        name="is_active"
-                                        checked={formData.is_active}
+                                    <Form.Label>Calculation Type</Form.Label>
+                                    <Form.Select
+                                        name="calculation_type"
+                                        value={formData.calculation_type}
                                         onChange={handleInputChange}
-                                        label="Active"
-                                    />
+                                    >
+                                        {calculationTypeChoices.map(choice => (
+                                            <option key={choice.value} value={choice.value}>
+                                                {choice.label}
+                                            </option>
+                                        ))}
+                                    </Form.Select>
                                 </Form.Group>
                             </Col>
                         </Row>
@@ -1233,38 +1400,52 @@ const SalaryGradeManagementPage = () => {
                         <Row>
                             <Col md={6}>
                                 <Form.Group className="mb-3">
-                                    <Form.Label>Minimum Salary <span className="text-danger">*</span></Form.Label>
+                                    <Form.Label>
+                                        Default Amount <span className="text-danger">*</span>
+                                        {formData.calculation_type === 'PERCENTAGE' && <span className="text-muted"> (%)</span>}
+                                    </Form.Label>
                                     <Form.Control
                                         type="number"
-                                        name="min_salary"
-                                        value={formData.min_salary}
+                                        name="default_amount"
+                                        value={formData.default_amount}
                                         onChange={handleInputChange}
                                         placeholder="0.00"
                                         step="0.01"
                                         min="0"
-                                        isInvalid={!!formErrors.min_salary}
+                                        max={formData.calculation_type === 'PERCENTAGE' ? "100" : undefined}
+                                        isInvalid={!!formErrors.default_amount}
                                     />
                                     <Form.Control.Feedback type="invalid">
-                                        {formErrors.min_salary}
+                                        {formErrors.default_amount}
                                     </Form.Control.Feedback>
                                 </Form.Group>
                             </Col>
                             <Col md={6}>
                                 <Form.Group className="mb-3">
-                                    <Form.Label>Maximum Salary <span className="text-danger">*</span></Form.Label>
-                                    <Form.Control
-                                        type="number"
-                                        name="max_salary"
-                                        value={formData.max_salary}
-                                        onChange={handleInputChange}
-                                        placeholder="0.00"
-                                        step="0.01"
-                                        min="0"
-                                        isInvalid={!!formErrors.max_salary}
-                                    />
-                                    <Form.Control.Feedback type="invalid">
-                                        {formErrors.max_salary}
-                                    </Form.Control.Feedback>
+                                    <Form.Label>Properties</Form.Label>
+                                    <div className="d-flex flex-column gap-2">
+                                        <Form.Check
+                                            type="checkbox"
+                                            name="is_taxable"
+                                            checked={formData.is_taxable}
+                                            onChange={handleInputChange}
+                                            label="Taxable"
+                                        />
+                                        <Form.Check
+                                            type="checkbox"
+                                            name="is_mandatory"
+                                            checked={formData.is_mandatory}
+                                            onChange={handleInputChange}
+                                            label="Mandatory"
+                                        />
+                                        <Form.Check
+                                            type="checkbox"
+                                            name="is_active"
+                                            checked={formData.is_active}
+                                            onChange={handleInputChange}
+                                            label="Active"
+                                        />
+                                    </div>
                                 </Form.Group>
                             </Col>
                         </Row>
@@ -1304,7 +1485,7 @@ const SalaryGradeManagementPage = () => {
                             ) : (
                                 <>
                                     <IconifyIcon icon="solar:check-circle-broken" className="me-1" />
-                                    Update Grade
+                                    Update Type
                                 </>
                             )}
                         </Button>
@@ -1320,25 +1501,25 @@ const SalaryGradeManagementPage = () => {
                         </Modal.Title>
                     </Modal.Header>
                     <Modal.Body>
-                        {selectedGrade && (
+                        {selectedAllowance && (
                             <div>
-                                <p className="mb-3">Are you sure you want to delete this salary grade? This action cannot be undone.</p>
+                                <p className="mb-3">Are you sure you want to delete this allowance type? This action cannot be undone.</p>
                                 <div className="bg-light p-3 rounded">
                                     <div className="d-flex align-items-center gap-3">
                                         <div className="avatar-md bg-danger bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center">
-                                            <IconifyIcon icon="solar:medal-ribbon-broken" className="text-danger fs-24" />
+                                            <IconifyIcon icon="solar:gift-broken" className="text-danger fs-24" />
                                         </div>
                                         <div>
-                                            <h6 className="mb-1">{selectedGrade.grade_name}</h6>
+                                            <h6 className="mb-1">{selectedAllowance.allowance_name}</h6>
                                             <p className="text-muted mb-0">
-                                                {selectedGrade.company_name} • {selectedGrade.grade_code}
+                                                {selectedAllowance.company_details?.name} • {selectedAllowance.allowance_code}
                                             </p>
                                         </div>
                                     </div>
                                 </div>
                                 <div className="alert alert-warning mt-3 mb-0">
                                     <small>
-                                        <strong>Warning:</strong> Deleting this salary grade may affect related salary structures and employees.
+                                        <strong>Warning:</strong> Deleting this allowance type may affect related salary structures and employees.
                                     </small>
                                 </div>
                             </div>
@@ -1363,105 +1544,165 @@ const SalaryGradeManagementPage = () => {
                             ) : (
                                 <>
                                     <IconifyIcon icon="solar:trash-bin-minimalistic-2-broken" className="me-1" />
-                                    Delete Grade
+                                    Delete Type
                                 </>
                             )}
                         </Button>
                     </Modal.Footer>
                 </Modal>
 
-                {/* Clone Grade Modal */}
-                <Modal show={showCloneModal} onHide={() => setShowCloneModal(false)} centered>
+                {/* Bulk Create Modal */}
+                <Modal show={showBulkCreateModal} onHide={() => setShowBulkCreateModal(false)} size="xl" centered>
                     <Modal.Header closeButton>
                         <Modal.Title>
-                            <IconifyIcon icon="solar:copy-broken" className="me-2" />
-                            Clone Salary Grade
+                            <IconifyIcon icon="solar:list-arrow-up-broken" className="me-2" />
+                            Bulk Create Allowance Types
                         </Modal.Title>
                     </Modal.Header>
-                    <Modal.Body>
-                        {selectedGrade && (
-                            <div>
-                                <div className="mb-3">
-                                    <label className="form-label fw-semibold">Source Grade</label>
-                                    <div className="bg-light p-3 rounded">
-                                        <div className="d-flex align-items-center gap-3">
-                                            <div className="avatar-sm bg-primary bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center">
-                                                <IconifyIcon icon="solar:medal-ribbon-broken" className="text-primary fs-18" />
-                                            </div>
-                                            <div>
-                                                <h6 className="mb-1">{selectedGrade.grade_name}</h6>
-                                                <p className="text-muted mb-0">
-                                                    {selectedGrade.company_name} • {selectedGrade.grade_code}
-                                                </p>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
+                    <Modal.Body style={{ maxHeight: '70vh', overflowY: 'auto' }}>
+                        <div className="mb-3">
+                            <Form.Group>
+                                <Form.Label>Company <span className="text-danger">*</span></Form.Label>
+                                <Form.Select
+                                    value={bulkFormData[0]?.company || ''}
+                                    onChange={(e) => {
+                                        const company = e.target.value;
+                                        setBulkFormData(prev => prev.map(item => ({ ...item, company })));
+                                    }}
+                                >
+                                    <option value="">Select Company</option>
+                                    {companies.map(company => (
+                                        <option key={company.id} value={company.id}>
+                                            {company.name}
+                                        </option>
+                                    ))}
+                                </Form.Select>
+                            </Form.Group>
+                        </div>
 
-                                <Form.Group className="mb-3">
-                                    <Form.Label>Target Company <span className="text-danger">*</span></Form.Label>
-                                    <Form.Select
-                                        value={cloneData.target_company_id}
-                                        onChange={(e) => setCloneData({ ...cloneData, target_company_id: e.target.value })}
-                                    >
-                                        <option value="">Select Target Company</option>
-                                        {companies.map(company => (
-                                            <option key={company.id} value={company.id}>
-                                                {company.name}
-                                            </option>
-                                        ))}
-                                    </Form.Select>
-                                </Form.Group>
+                        <div className="table-responsive">
+                            <table className="table table-bordered">
+                                <thead>
+                                    <tr>
+                                        <th style={{ width: '200px' }}>Name <span className="text-danger">*</span></th>
+                                        <th style={{ width: '120px' }}>Code <span className="text-danger">*</span></th>
+                                        <th style={{ width: '120px' }}>Type</th>
+                                        <th style={{ width: '100px' }}>Amount <span className="text-danger">*</span></th>
+                                        <th style={{ width: '80px' }}>Taxable</th>
+                                        <th style={{ width: '80px' }}>Mandatory</th>
+                                        <th style={{ width: '150px' }}>Description</th>
+                                        <th style={{ width: '50px' }}>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {bulkFormData.map((item, index) => (
+                                        <tr key={index}>
+                                            <td>
+                                                <Form.Control
+                                                    type="text"
+                                                    size="sm"
+                                                    value={item.allowance_name}
+                                                    onChange={(e) => handleBulkInputChange(index, 'allowance_name', e.target.value)}
+                                                    placeholder="Allowance name"
+                                                />
+                                            </td>
+                                            <td>
+                                                <Form.Control
+                                                    type="text"
+                                                    size="sm"
+                                                    value={item.allowance_code}
+                                                    onChange={(e) => handleBulkInputChange(index, 'allowance_code', e.target.value)}
+                                                    placeholder="Code"
+                                                />
+                                            </td>
+                                            <td>
+                                                <Form.Select
+                                                    size="sm"
+                                                    value={item.calculation_type}
+                                                    onChange={(e) => handleBulkInputChange(index, 'calculation_type', e.target.value)}
+                                                >
+                                                    {calculationTypeChoices.map(choice => (
+                                                        <option key={choice.value} value={choice.value}>
+                                                            {choice.label}
+                                                        </option>
+                                                    ))}
+                                                </Form.Select>
+                                            </td>
+                                            <td>
+                                                <Form.Control
+                                                    type="number"
+                                                    size="sm"
+                                                    value={item.default_amount}
+                                                    onChange={(e) => handleBulkInputChange(index, 'default_amount', e.target.value)}
+                                                    placeholder="0.00"
+                                                    step="0.01"
+                                                    min="0"
+                                                />
+                                            </td>
+                                            <td>
+                                                <Form.Check
+                                                    type="checkbox"
+                                                    checked={item.is_taxable}
+                                                    onChange={(e) => handleBulkInputChange(index, 'is_taxable', e.target.checked)}
+                                                />
+                                            </td>
+                                            <td>
+                                                <Form.Check
+                                                    type="checkbox"
+                                                    checked={item.is_mandatory}
+                                                    onChange={(e) => handleBulkInputChange(index, 'is_mandatory', e.target.checked)}
+                                                />
+                                            </td>
+                                            <td>
+                                                <Form.Control
+                                                    type="text"
+                                                    size="sm"
+                                                    value={item.description}
+                                                    onChange={(e) => handleBulkInputChange(index, 'description', e.target.value)}
+                                                    placeholder="Description"
+                                                />
+                                            </td>
+                                            <td>
+                                                <Button
+                                                    variant="danger"
+                                                    size="sm"
+                                                    onClick={() => removeBulkRow(index)}
+                                                    disabled={bulkFormData.length === 1}
+                                                >
+                                                    <IconifyIcon icon="solar:trash-bin-minimalistic-2-broken" />
+                                                </Button>
+                                            </td>
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            </table>
+                        </div>
 
-                                <Form.Group className="mb-3">
-                                    <Form.Label>New Grade Code <span className="text-danger">*</span></Form.Label>
-                                    <Form.Control
-                                        type="text"
-                                        value={cloneData.new_grade_code}
-                                        onChange={(e) => setCloneData({ ...cloneData, new_grade_code: e.target.value })}
-                                        placeholder="Enter unique grade code"
-                                    />
-                                </Form.Group>
-
-                                <Form.Group className="mb-3">
-                                    <Form.Label>New Grade Name</Form.Label>
-                                    <Form.Control
-                                        type="text"
-                                        value={cloneData.new_grade_name}
-                                        onChange={(e) => setCloneData({ ...cloneData, new_grade_name: e.target.value })}
-                                        placeholder="Leave blank to use original name"
-                                    />
-                                </Form.Group>
-
-                                <div className="alert alert-info">
-                                    <small>
-                                        <strong>Note:</strong> All grade configuration will be copied to the target company.
-                                        You can modify them later if needed.
-                                    </small>
-                                </div>
-                            </div>
-                        )}
+                        <Button variant="outline-primary" onClick={addBulkRow}>
+                            <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
+                            Add Row
+                        </Button>
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={() => setShowCloneModal(false)}>
+                        <Button variant="secondary" onClick={() => setShowBulkCreateModal(false)}>
                             Cancel
                         </Button>
                         <Button
-                            variant="warning"
-                            onClick={handleCloneSubmit}
-                            disabled={submitLoading || !cloneData.target_company_id || !cloneData.new_grade_code}
+                            variant="primary"
+                            onClick={handleBulkCreateSubmit}
+                            disabled={submitLoading}
                         >
                             {submitLoading ? (
                                 <>
                                     <div className="spinner-border spinner-border-sm me-2" role="status">
                                         <span className="visually-hidden">Loading...</span>
                                     </div>
-                                    Cloning...
+                                    Creating...
                                 </>
                             ) : (
                                 <>
-                                    <IconifyIcon icon="solar:copy-broken" className="me-1" />
-                                    Clone Grade
+                                    <IconifyIcon icon="solar:check-circle-broken" className="me-1" />
+                                    Create Types
                                 </>
                             )}
                         </Button>
@@ -1478,9 +1719,9 @@ const SalaryGradeManagementPage = () => {
                     </Modal.Header>
                     <Modal.Body>
                         <div className="mb-3">
-                            <label className="form-label fw-semibold">Selected Grades</label>
+                            <label className="form-label fw-semibold">Selected Types</label>
                             <div className="bg-light p-3 rounded">
-                                <p className="mb-0 text-muted">{selectedGrades.length} grades selected</p>
+                                <p className="mb-0 text-muted">{selectedAllowances.length} allowance types selected</p>
                             </div>
                         </div>
 
@@ -1504,7 +1745,7 @@ const SalaryGradeManagementPage = () => {
 
                         <div className="alert alert-warning">
                             <small>
-                                <strong>Warning:</strong> This will update the status of all selected salary grades.
+                                <strong>Warning:</strong> This will update the status of all selected allowance types.
                             </small>
                         </div>
                     </Modal.Body>
@@ -1572,6 +1813,12 @@ const SalaryGradeManagementPage = () => {
                         font-size: 1.25rem;
                     }
 
+                    .avatar-lg {
+                        width: 64px;
+                        height: 64px;
+                        font-size: 1.5rem;
+                    }
+
                     .fs-11 {
                         font-size: 0.6875rem;
                     }
@@ -1609,4 +1856,4 @@ const SalaryGradeManagementPage = () => {
     );
 };
 
-export default SalaryGradeManagementPage;
+export default AllowanceTypeManagementPage;

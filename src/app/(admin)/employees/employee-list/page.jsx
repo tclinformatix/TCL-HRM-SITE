@@ -9,6 +9,7 @@ import { Button, Card, CardBody, CardFooter, CardHeader, CardTitle, Col, Row, Fo
 import { useState, useEffect, useMemo } from 'react';
 import { usePagePermissions } from '@/hooks/usePermissions';
 import PageAccessGuard from '@/components/PageAccessGuard';
+import BaseURL from '@/components/BaseURL';
 
 const EmployeeListPage = () => {
     // ✅ PERMISSIONS: Hook for employee-list permissions
@@ -41,6 +42,21 @@ const EmployeeListPage = () => {
     const [employeeToDelete, setEmployeeToDelete] = useState(null);
     const [deleteError, setDeleteError] = useState('');
 
+    const [companyFilter, setCompanyFilter] = useState('');
+    const [locationFilter, setLocationFilter] = useState('');
+    const [designationFilter, setDesignationFilter] = useState('');
+
+    // Dropdown data states
+    const [companies, setCompanies] = useState([]);
+    const [departments, setDepartments] = useState([]);
+    const [designations, setDesignations] = useState([]);
+    const [locations, setLocations] = useState([]);
+    const [dropdownLoading, setDropdownLoading] = useState(false);
+
+    // API Configuration
+    const API_BASE_URL = BaseURL;
+    const API_TOKEN = localStorage.getItem('access_token') || '';
+
     // ✅ PERMISSIONS: Helper function to show permission alerts
     const showPermissionAlert = (action) => {
         setDeleteError(`You do not have permission to ${action} employees`);
@@ -51,10 +67,60 @@ const EmployeeListPage = () => {
         // ✅ PERMISSIONS: Only fetch data if user has view permission
         if (!permissionsLoading && uiPermissions.canView) {
             fetchEmployees();
+            fetchDropdownData(); // Add this line
         } else if (!permissionsLoading && !uiPermissions.canView) {
             setLoading(false);
         }
     }, [permissionsLoading, uiPermissions.canView]);
+
+    const fetchDropdownData = async () => {
+        try {
+            setDropdownLoading(true);
+
+            const headers = {
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${API_TOKEN}`
+            };
+
+            // Fetch all dropdown data concurrently
+            const [companiesRes, departmentsRes, designationsRes, locationsRes] = await Promise.all([
+                fetch(`${API_BASE_URL}/api/business_company/company/fetch-all/`, { headers }),
+                fetch(`${API_BASE_URL}/api/business_company/company-department/fetch-all/`, { headers }),
+                fetch(`${API_BASE_URL}/api/business_company/company-designation/fetch-all/`, { headers }),
+                fetch(`${API_BASE_URL}/api/business_company/company-location/fetch-all/`, { headers })
+            ]);
+
+            // Process companies
+            if (companiesRes.ok) {
+                const companiesData = await companiesRes.json();
+                setCompanies(Array.isArray(companiesData) ? companiesData : []);
+            }
+
+            // Process departments
+            if (departmentsRes.ok) {
+                const departmentsData = await departmentsRes.json();
+                setDepartments(Array.isArray(departmentsData) ? departmentsData : []);
+            }
+
+            // Process designations
+            if (designationsRes.ok) {
+                const designationsData = await designationsRes.json();
+                setDesignations(Array.isArray(designationsData) ? designationsData : []);
+            }
+
+            // Process locations
+            if (locationsRes.ok) {
+                const locationsData = await locationsRes.json();
+                setLocations(Array.isArray(locationsData) ? locationsData : []);
+            }
+
+        } catch (error) {
+            console.error('Error fetching dropdown data:', error);
+        } finally {
+            setDropdownLoading(false);
+        }
+    };
+
 
     const fetchEmployees = async () => {
         try {
@@ -68,12 +134,59 @@ const EmployeeListPage = () => {
         }
     };
 
-    // Get unique departments and statuses for filter options
+    // Get filtered dropdown options based on hierarchy
     const filterOptions = useMemo(() => {
-        const departments = [...new Set(employeeData.map(emp => emp.employee_department_name).filter(Boolean))];
+        // All companies
+        const allCompanies = companies;
+
+        // Filter locations based on selected company
+        const filteredLocations = companyFilter
+            ? locations.filter(location =>
+                location.company && location.company.toString() === companyFilter
+            )
+            : locations;
+
+        // Filter departments based on selected company and location
+        const filteredDepartments = companyFilter
+            ? departments.filter(department =>
+                department.company && department.company.toString() === companyFilter
+            )
+            : departments;
+
+        // Further filter departments by location if location is selected
+        const finalFilteredDepartments = locationFilter && filteredLocations.length > 0
+            ? filteredDepartments.filter(department => {
+                const selectedLocation = filteredLocations.find(loc => loc.id.toString() === locationFilter);
+                return selectedLocation && department.location && department.location.toString() === selectedLocation.id.toString();
+            })
+            : filteredDepartments;
+
+        // Filter designations based on selected company and department
+        const filteredDesignations = companyFilter
+            ? designations.filter(designation =>
+                designation.company && designation.company.toString() === companyFilter
+            )
+            : designations;
+
+        // Further filter designations by department if department is selected
+        const finalFilteredDesignations = departmentFilter && finalFilteredDepartments.length > 0
+            ? filteredDesignations.filter(designation => {
+                const selectedDepartment = finalFilteredDepartments.find(dept => dept.id.toString() === departmentFilter);
+                return selectedDepartment && designation.department && designation.department.toString() === selectedDepartment.id.toString();
+            })
+            : filteredDesignations;
+
+        // Get unique statuses from employee data
         const statuses = [...new Set(employeeData.map(emp => emp.employee_status).filter(Boolean))];
-        return { departments, statuses };
-    }, [employeeData]);
+
+        return {
+            companies: allCompanies,
+            locations: filteredLocations,
+            departments: finalFilteredDepartments,
+            designations: finalFilteredDesignations,
+            statuses
+        };
+    }, [companies, locations, departments, designations, employeeData, companyFilter, locationFilter, departmentFilter]);
 
     // Filter and search employees
     const filteredEmployees = useMemo(() => {
@@ -86,11 +199,22 @@ const EmployeeListPage = () => {
                 employee.contact_information?.employee_personal_email?.toLowerCase().includes(searchTerm.toLowerCase());
 
             const matchesStatus = statusFilter === '' || employee.employee_status === statusFilter;
-            const matchesDepartment = departmentFilter === '' || employee.employee_department_name === departmentFilter;
 
-            return matchesSearch && matchesStatus && matchesDepartment;
+            const matchesCompany = companyFilter === '' ||
+                (employee.employee_company && employee.employee_company.toString() === companyFilter);
+
+            const matchesLocation = locationFilter === '' ||
+                (employee.employee_working_location && employee.employee_working_location.toString() === locationFilter);
+
+            const matchesDepartment = departmentFilter === '' ||
+                (employee.employee_department && employee.employee_department.toString() === departmentFilter);
+
+            const matchesDesignation = designationFilter === '' ||
+                (employee.employee_designation && employee.employee_designation.toString() === designationFilter);
+
+            return matchesSearch && matchesStatus && matchesDepartment && matchesCompany && matchesLocation && matchesDesignation;
         });
-    }, [employeeData, searchTerm, statusFilter, departmentFilter]);
+    }, [employeeData, searchTerm, statusFilter, departmentFilter, companyFilter, locationFilter, designationFilter]);
 
     // Pagination
     const totalPages = Math.ceil(filteredEmployees.length / itemsPerPage);
@@ -101,7 +225,40 @@ const EmployeeListPage = () => {
     // Reset to first page when filters change
     useEffect(() => {
         setCurrentPage(1);
-    }, [searchTerm, statusFilter, departmentFilter]);
+    }, [searchTerm, statusFilter, departmentFilter, companyFilter, locationFilter, designationFilter]);
+
+    // Reset dependent filters when company changes
+    useEffect(() => {
+        if (companyFilter === '') {
+            setLocationFilter('');
+            setDepartmentFilter('');
+            setDesignationFilter('');
+        } else {
+            // Reset location-dependent filters when company changes
+            setLocationFilter('');
+            setDepartmentFilter('');
+            setDesignationFilter('');
+        }
+    }, [companyFilter]);
+
+    // Reset department and designation filters when location changes
+    useEffect(() => {
+        if (locationFilter === '') {
+            setDepartmentFilter('');
+            setDesignationFilter('');
+        } else {
+            // Reset department-dependent filters when location changes
+            setDepartmentFilter('');
+            setDesignationFilter('');
+        }
+    }, [locationFilter]);
+
+    // Reset designation filter when department changes
+    useEffect(() => {
+        if (departmentFilter === '') {
+            setDesignationFilter('');
+        }
+    }, [departmentFilter]);
 
     // ✅ PERMISSIONS: Handle delete employee with permission check
     const handleDeleteClick = (employee) => {
@@ -149,6 +306,9 @@ const EmployeeListPage = () => {
         setSearchTerm('');
         setStatusFilter('');
         setDepartmentFilter('');
+        setCompanyFilter('');
+        setLocationFilter('');
+        setDesignationFilter('');
         setCurrentPage(1);
     };
 
@@ -173,7 +333,7 @@ const EmployeeListPage = () => {
         );
     }
 
-    if (loading) {
+    if (loading || dropdownLoading) {
         return (
             <>
                 <PageTitle subName="Employee Management" title="Employee List" />
@@ -185,7 +345,9 @@ const EmployeeListPage = () => {
                                     <div className="spinner-border text-primary" role="status">
                                         <span className="visually-hidden">Loading...</span>
                                     </div>
-                                    <span className="ms-2">Loading employees...</span>
+                                    <span className="ms-2">
+                                        {loading ? 'Loading employees...' : 'Loading filter options...'}
+                                    </span>
                                 </div>
                             </CardBody>
                         </Card>
@@ -220,7 +382,7 @@ const EmployeeListPage = () => {
 
                                 {/* Search and Filters */}
                                 <Row className="g-3">
-                                    <Col md={4}>
+                                    <Col md={2}>
                                         <InputGroup>
                                             <InputGroup.Text>
                                                 <IconifyIcon icon="solar:magnifer-broken" />
@@ -233,49 +395,90 @@ const EmployeeListPage = () => {
                                             />
                                         </InputGroup>
                                     </Col>
-                                    <Col md={3}>
+                                    <Col md={2}>
+                                        <Form.Select
+                                            value={companyFilter}
+                                            onChange={(e) => setCompanyFilter(e.target.value)}
+                                            disabled={dropdownLoading}
+                                        >
+                                            <option value="">All Companies</option>
+                                            {filterOptions.companies.map(company => (
+                                                <option key={company.id} value={company.id}>{company.name}</option>
+                                            ))}
+                                        </Form.Select>
+                                    </Col>
+                                    <Col md={2}>
+                                        <Form.Select
+                                            value={locationFilter}
+                                            onChange={(e) => setLocationFilter(e.target.value)}
+                                            disabled={!companyFilter || dropdownLoading}
+                                        >
+                                            <option value="">All Locations</option>
+                                            {filterOptions.locations.map(location => (
+                                                <option key={location.id} value={location.id}>
+                                                    {location.name} - {location.location_type}
+                                                </option>
+                                            ))}
+                                        </Form.Select>
+                                    </Col>
+                                    <Col md={2}>
+                                        <Form.Select
+                                            value={departmentFilter}
+                                            onChange={(e) => setDepartmentFilter(e.target.value)}
+                                            disabled={!companyFilter || dropdownLoading}
+                                        >
+                                            <option value="">All Departments</option>
+                                            {filterOptions.departments.map(dept => (
+                                                <option key={dept.id} value={dept.id}>{dept.name}</option>
+                                            ))}
+                                        </Form.Select>
+                                    </Col>
+                                    <Col md={2}>
+                                        <Form.Select
+                                            value={designationFilter}
+                                            onChange={(e) => setDesignationFilter(e.target.value)}
+                                            disabled={!companyFilter || dropdownLoading}
+                                        >
+                                            <option value="">All Designations</option>
+                                            {filterOptions.designations.map(designation => (
+                                                <option key={designation.id} value={designation.id}>{designation.title}</option>
+                                            ))}
+                                        </Form.Select>
+                                    </Col>
+                                    <Col md={1}>
                                         <Form.Select
                                             value={statusFilter}
                                             onChange={(e) => setStatusFilter(e.target.value)}
                                         >
-                                            <option value="">All Status</option>
+                                            <option value="">Status</option>
                                             {filterOptions.statuses.map(status => (
                                                 <option key={status} value={status}>{status}</option>
                                             ))}
                                         </Form.Select>
                                     </Col>
-                                    <Col md={3}>
-                                        <Form.Select
-                                            value={departmentFilter}
-                                            onChange={(e) => setDepartmentFilter(e.target.value)}
-                                        >
-                                            <option value="">All Departments</option>
-                                            {filterOptions.departments.map(dept => (
-                                                <option key={dept} value={dept}>{dept}</option>
-                                            ))}
-                                        </Form.Select>
-                                    </Col>
-                                    <Col md={2}>
+                                    <Col md={1}>
                                         <Button
                                             variant="outline-secondary"
                                             className="w-100"
                                             onClick={clearFilters}
-                                            disabled={!searchTerm && !statusFilter && !departmentFilter}
+                                            disabled={!searchTerm && !statusFilter && !departmentFilter && !companyFilter && !locationFilter && !designationFilter}
                                         >
-                                            <IconifyIcon icon="solar:refresh-broken" className="me-1" />
-                                            Clear
+                                            <IconifyIcon icon="solar:refresh-broken" />
                                         </Button>
                                     </Col>
                                 </Row>
 
                                 {/* Filter Summary */}
-                                {(searchTerm || statusFilter || departmentFilter) && (
+                                {(searchTerm || statusFilter || departmentFilter || companyFilter || locationFilter || designationFilter) && (
                                     <div className="mt-3">
                                         <small className="text-muted">
                                             Showing {filteredEmployees.length} of {employeeData.length} employees
                                             {searchTerm && <span className="ms-1">• Search: "{searchTerm}"</span>}
+                                            {companyFilter && <span className="ms-1">• Company: {filterOptions.companies.find(c => c.id.toString() === companyFilter)?.name}</span>}
+                                            {locationFilter && <span className="ms-1">• Location: {filterOptions.locations.find(l => l.id.toString() === locationFilter)?.name}</span>}
+                                            {departmentFilter && <span className="ms-1">• Department: {filterOptions.departments.find(d => d.id.toString() === departmentFilter)?.name}</span>}
+                                            {designationFilter && <span className="ms-1">• Designation: {filterOptions.designations.find(d => d.id.toString() === designationFilter)?.title}</span>}
                                             {statusFilter && <span className="ms-1">• Status: {statusFilter}</span>}
-                                            {departmentFilter && <span className="ms-1">• Department: {departmentFilter}</span>}
                                         </small>
                                     </div>
                                 )}
@@ -311,12 +514,12 @@ const EmployeeListPage = () => {
                                         <table className="table align-middle text-nowrap table-hover table-centered mb-0">
                                             <thead className="bg-light-subtle">
                                                 <tr>
-                                                    <th style={{ width: 20 }}>
-                                                    </th>
+                                                    <th style={{ width: 20 }}></th>
                                                     <th>Employee ID & Name</th>
                                                     <th>Department</th>
                                                     <th>Designation</th>
                                                     <th>Company</th>
+                                                    <th>Working Location</th> {/* Add this line */}
                                                     <th>Status</th>
                                                     <th>Joining Date</th>
                                                     <th>Contact</th>
@@ -374,6 +577,17 @@ const EmployeeListPage = () => {
                                                         <td>
                                                             <span className="text-muted">
                                                                 {employee.employee_company_name || 'Not Assigned'}
+                                                            </span>
+                                                        </td>
+                                                        <td>
+                                                            <span className="text-muted">
+                                                                {(() => {
+                                                                    if (!employee.employee_working_location) return 'Not Assigned';
+                                                                    const workingLocation = locations.find(loc =>
+                                                                        loc.id && loc.id.toString() === employee.employee_working_location.toString()
+                                                                    );
+                                                                    return workingLocation ? `${workingLocation.name} - ${workingLocation.location_type}` : 'Not Assigned';
+                                                                })()}
                                                             </span>
                                                         </td>
                                                         <td>

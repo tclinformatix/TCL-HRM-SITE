@@ -131,7 +131,7 @@ const StoreManagementPage = () => {
         }
     }, [API_BASE_URL, apiToken, showAlert]);
 
-    const fetchLocations = useCallback(async (companyId = null) => {
+    const fetchLocations = useCallback(async (companyId = null, isForForm = false) => {
         try {
             let url = `${API_BASE_URL}/api/business_company/company-location/fetch-all/`;
             if (companyId) {
@@ -154,10 +154,18 @@ const StoreManagementPage = () => {
                 console.log('Fetched locations:', locations); // Debug log
 
                 if (companyId) {
-                    // For form modals - set filtered locations for the specific company
-                    console.log('Setting filtered locations for company:', companyId, locations); // Debug log
+                    // Filter locations for the specific company
                     const companyLocations = locations.filter(loc => loc.company == companyId);
-                    setLocations(companyLocations);
+
+                    if (isForForm) {
+                        // For form modals - set filtered locations for the specific company
+                        console.log('Setting filtered locations for form company:', companyId, companyLocations); // Debug log
+                        setFilteredLocations(companyLocations);
+                    } else {
+                        // For filter dropdown
+                        console.log('Setting filtered locations for filter company:', companyId, companyLocations); // Debug log
+                        setFilteredLocationsForFilter(companyLocations);
+                    }
                     return companyLocations;
 
                 } else {
@@ -176,7 +184,7 @@ const StoreManagementPage = () => {
 
     const fetchStores = useCallback(async () => {
         try {
-            const response = await fetch(`${API_BASE_URL}/api/service_inventory/store/get-all-stores/`, {
+            const response = await fetch(`${API_BASE_URL}/api/service_inventory/stores/fetch-all/`, {
                 headers: {
                     'Authorization': `Bearer ${apiToken}`,
                     'Content-Type': 'application/json',
@@ -223,8 +231,8 @@ const StoreManagementPage = () => {
     useEffect(() => {
         console.log('Form company changed, formData.company:', formData.company); // Debug log
         if (formData.company) {
-            // Fetch locations specific to the selected company
-            fetchLocations(formData.company);
+            // Fetch locations specific to the selected company for form
+            fetchLocations(formData.company, true); // Pass true for isForForm
         } else {
             // Clear filtered locations if no company selected
             console.log('No form company, clearing form locations'); // Debug log
@@ -237,10 +245,7 @@ const StoreManagementPage = () => {
         console.log('Filter company changed, companyFilter:', companyFilter); // Debug log
         if (companyFilter) {
             // Fetch locations specific to the selected company for filtering
-            fetchLocations(companyFilter).then(companyLocations => {
-                console.log('Setting filter locations:', companyLocations); // Debug log
-                setFilteredLocationsForFilter(companyLocations);
-            });
+            fetchLocations(companyFilter, false); // Pass false for isForForm
         } else {
             // If no company selected, clear the locations for filter
             console.log('No company filter, clearing filter locations'); // Debug log
@@ -358,7 +363,7 @@ const StoreManagementPage = () => {
 
         setSubmitLoading(true);
         try {
-            const response = await fetch(`${API_BASE_URL}/api/service_inventory/store/create-store/`, {
+            const response = await fetch(`${API_BASE_URL}/api/service_inventory/stores/create/`, {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
@@ -369,14 +374,10 @@ const StoreManagementPage = () => {
 
             if (response.ok) {
                 const data = await response.json();
-                if (data.success) {
-                    setShowCreateModal(false);
-                    resetForm();
-                    await fetchStores();
-                    showAlert('Store created successfully!', 'success');
-                } else {
-                    showAlert(data.error || 'Failed to create store', 'danger');
-                }
+                setShowCreateModal(false);
+                resetForm();
+                await fetchStores();
+                showAlert('Store created successfully!', 'success');
             } else {
                 const errorData = await response.json();
                 if (errorData.errors) {
@@ -401,8 +402,8 @@ const StoreManagementPage = () => {
 
         setSubmitLoading(true);
         try {
-            const response = await fetch(`${API_BASE_URL}/api/service_inventory/store/${selectedStore.id}/update-store/`, {
-                method: 'PATCH',
+            const response = await fetch(`${API_BASE_URL}/api/service_inventory/stores/${selectedStore.id}/update/`, {
+                method: 'PUT',
                 headers: {
                     'Content-Type': 'application/json',
                     'Authorization': `Bearer ${apiToken}`,
@@ -412,14 +413,10 @@ const StoreManagementPage = () => {
 
             if (response.ok) {
                 const data = await response.json();
-                if (data.success) {
-                    setShowEditModal(false);
-                    resetForm();
-                    await fetchStores();
-                    showAlert('Store updated successfully!', 'success');
-                } else {
-                    showAlert(data.error || 'Failed to update store', 'danger');
-                }
+                setShowEditModal(false);
+                resetForm();
+                await fetchStores();
+                showAlert('Store updated successfully!', 'success');
             } else {
                 const errorData = await response.json();
                 if (errorData.errors) {
@@ -444,7 +441,7 @@ const StoreManagementPage = () => {
 
         setDeleteLoading(true);
         try {
-            const response = await fetch(`${API_BASE_URL}/api/service_inventory/store/${selectedStore.id}/delete-store/`, {
+            const response = await fetch(`${API_BASE_URL}/api/service_inventory/stores/${selectedStore.id}/delete/`, {
                 method: 'DELETE',
                 headers: {
                     'Authorization': `Bearer ${apiToken}`,
@@ -453,13 +450,9 @@ const StoreManagementPage = () => {
 
             if (response.ok) {
                 const data = await response.json();
-                if (data.success) {
-                    setShowDeleteModal(false);
-                    await fetchStores();
-                    showAlert('Store deleted successfully!', 'success');
-                } else {
-                    showAlert(data.error || 'Failed to delete store', 'danger');
-                }
+                setShowDeleteModal(false);
+                await fetchStores();
+                showAlert('Store deleted successfully!', 'success');
             } else {
                 const errorData = await response.json();
                 showAlert(errorData.error || 'Failed to delete store', 'danger');
@@ -481,24 +474,25 @@ const StoreManagementPage = () => {
     const handleEditClick = async (store) => {
         setSelectedStore(store);
 
-        // Set form data
+        // Find company and location IDs based on names
+        const selectedCompany = companies.find(comp => comp.name === store.company_name);
+        const selectedLocation = locations.find(loc => loc.name === store.location_name);
+
+        // Set form data with IDs
         setFormData({
             name: store.name || '',
-            company: store.company || '',
-            location: store.location || '',
+            company: selectedCompany ? selectedCompany.id : '',
+            location: selectedLocation ? selectedLocation.id : '',
             is_active: store.is_active !== undefined ? store.is_active : true
         });
 
         // Set search values for display
-        const selectedCompany = companies.find(comp => comp.id === store.company);
-        const selectedLocation = locations.find(loc => loc.id === store.location);
-
-        setFormCompanySearch(selectedCompany ? selectedCompany.name : '');
-        setFormLocationSearch(selectedLocation ? selectedLocation.name : '');
+        setFormCompanySearch(store.company_name || '');
+        setFormLocationSearch(store.location_name || '');
 
         // Fetch company-specific locations if company is selected
-        if (store.company) {
-            await fetchLocations(store.company);
+        if (selectedCompany) {
+            await fetchLocations(selectedCompany.id, true); // Pass true for isForForm
         }
 
         setShowEditModal(true);
@@ -514,13 +508,21 @@ const StoreManagementPage = () => {
         setShowDeleteModal(true);
     };
 
-    // Helper functions for display
-    const getCompanyName = (companyId) => {
+    // Helper functions for display - update these to handle both ID and name fields
+    const getCompanyName = (companyId, companyName) => {
+        // If companyName is provided directly, use it
+        if (companyName) return companyName;
+
+        // Otherwise, look up by ID
         const company = companies.find(comp => comp.id === companyId);
         return company ? company.name : companyId;
     };
 
-    const getLocationName = (locationId) => {
+    const getLocationName = (locationId, locationName) => {
+        // If locationName is provided directly, use it
+        if (locationName) return locationName;
+
+        // Otherwise, look up by ID
         const location = locations.find(loc => loc.id === locationId);
         return location ? location.name : locationId;
     };
@@ -728,7 +730,6 @@ const StoreManagementPage = () => {
                                                     <th>Company</th>
                                                     <th>Location</th>
                                                     <th>Status</th>
-                                                    <th>Created Date</th>
                                                     <th style={{ width: '120px' }}>Actions</th>
                                                 </tr>
                                             </thead>
@@ -753,12 +754,12 @@ const StoreManagementPage = () => {
                                                         </td>
                                                         <td>
                                                             <Badge bg="info" className="fs-12">
-                                                                {getCompanyName(store.company)}
+                                                                {getCompanyName(store.company, store.company_name)}
                                                             </Badge>
                                                         </td>
                                                         <td>
                                                             <Badge bg="secondary" className="fs-12">
-                                                                {getLocationName(store.location)}
+                                                                {getLocationName(store.location, store.location_name)}
                                                             </Badge>
                                                         </td>
                                                         <td>
@@ -766,7 +767,6 @@ const StoreManagementPage = () => {
                                                                 {store.is_active ? 'Active' : 'Inactive'}
                                                             </Badge>
                                                         </td>
-                                                        <td>{formatDate(store.created_at)}</td>
                                                         <td>
                                                             <div className="d-flex gap-1">
                                                                 <Button
@@ -1000,7 +1000,7 @@ const StoreManagementPage = () => {
                                         label="Company"
                                         required={true}
                                         data={companies}
-                                        value={formData.company}
+                                        value={formData.company}  // Changed from formData.company_name
                                         onChange={handleFormCompanyChange}
                                         searchValue={formCompanySearch}
                                         onSearchChange={setFormCompanySearch}
@@ -1019,7 +1019,7 @@ const StoreManagementPage = () => {
                                         label="Location"
                                         required={true}
                                         data={filteredLocations}
-                                        value={formData.location}
+                                        value={formData.location}  // Changed from formData.location_name
                                         onChange={handleFormLocationChange}
                                         searchValue={formLocationSearch}
                                         onSearchChange={setFormLocationSearch}
@@ -1112,22 +1112,13 @@ const StoreManagementPage = () => {
                                     <Col md={6}>
                                         <div className="mb-3">
                                             <label className="form-label fw-semibold">Company</label>
-                                            <p className="text-muted mb-0">{getCompanyName(selectedStore.company)}</p>
+                                            <p className="text-muted mb-0">{getCompanyName(selectedStore.company, selectedStore.company_name)}</p>
                                         </div>
                                     </Col>
                                     <Col md={6}>
                                         <div className="mb-3">
                                             <label className="form-label fw-semibold">Location</label>
-                                            <p className="text-muted mb-0">{getLocationName(selectedStore.location)}</p>
-                                        </div>
-                                    </Col>
-                                </Row>
-
-                                <Row>
-                                    <Col md={12}>
-                                        <div className="mb-3">
-                                            <label className="form-label fw-semibold">Created Date</label>
-                                            <p className="text-muted mb-0">{formatDate(selectedStore.created_at)}</p>
+                                            <p className="text-muted mb-0">{getLocationName(selectedStore.location, selectedStore.location_name)}</p>
                                         </div>
                                     </Col>
                                 </Row>
@@ -1173,10 +1164,10 @@ const StoreManagementPage = () => {
                                             <strong>Store:</strong> {selectedStore.name}
                                         </div>
                                         <div className="col-6 mb-2">
-                                            <strong>Company:</strong> {getCompanyName(selectedStore.company)}
+                                            <strong>Company:</strong> {getCompanyName(selectedStore.company, selectedStore.company_name)}
                                         </div>
                                         <div className="col-6 mb-2">
-                                            <strong>Location:</strong> {getLocationName(selectedStore.location)}
+                                            <strong>Location:</strong> {getLocationName(selectedStore.location, selectedStore.location_name)}
                                         </div>
                                         <div className="col-12">
                                             <strong>Status:</strong>

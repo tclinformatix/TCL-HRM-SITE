@@ -1,0 +1,1983 @@
+'use client';
+
+import PageTitle from '@/components/PageTitle';
+import IconifyIcon from '@/components/wrappers/IconifyIcon';
+import {
+    Button, Card, CardBody, CardFooter, CardHeader, CardTitle, Col, Row, Form,
+    Modal, InputGroup, Alert, Badge, Table, Spinner, Nav, ProgressBar, ButtonGroup
+} from 'react-bootstrap';
+import { useState, useEffect, useMemo, useCallback } from 'react';
+import BaseURL from '@/components/BaseURL';
+import { usePagePermissions } from '@/hooks/usePermissions';
+import PageAccessGuard from '@/components/PageAccessGuard';
+
+const PayrollRunManagementPage = () => {
+    const API_BASE_URL = BaseURL;
+    const API_TOKEN = localStorage.getItem('access_token') || '';
+
+    // ✅ PERMISSIONS
+    const {
+        permissions,
+        loading: permissionsLoading,
+        hasPermission,
+        hasAnyPermission,
+        isSuperUser
+    } = usePagePermissions('payroll-run-management', [
+        'view', 'create', 'update', 'delete', 'approve', 'generate', 'export'
+    ]);
+
+    const uiPermissions = useMemo(() => ({
+        canView: hasPermission('view'),
+        canCreate: hasPermission('create'),
+        canUpdate: hasPermission('update'),
+        canDelete: hasPermission('delete'),
+        canApprove: hasPermission('approve'),
+        canGenerate: hasPermission('generate'),
+        canExport: hasPermission('export'),
+        canManage: hasAnyPermission(['create', 'update', 'delete']),
+        isReadOnly: hasPermission('view') && !hasAnyPermission(['create', 'update', 'delete', 'approve']),
+        isSuperUser: isSuperUser
+    }), [permissions, isSuperUser]);
+
+    // States
+    const [loading, setLoading] = useState(true);
+    const [payrollRuns, setPayrollRuns] = useState([]);
+    const [companies, setCompanies] = useState([]);
+    const [payPeriods, setPayPeriods] = useState([]);
+    const [employees, setEmployees] = useState([]);
+    const [cameFromCalculationModal, setCameFromCalculationModal] = useState(false);
+
+
+    // View states
+    const [currentView, setCurrentView] = useState('list'); // 'list' or 'excel'
+    const [currentPayrollRun, setCurrentPayrollRun] = useState(null);
+
+    // Filter states
+    const [filters, setFilters] = useState({
+        companyId: '',
+        status: '',
+        startDate: '',
+        endDate: ''
+    });
+
+    // Modal states
+    const [showCreateModal, setShowCreateModal] = useState(false);
+    const [showCalculationModal, setShowCalculationModal] = useState(false);
+    const [showApprovalModal, setShowApprovalModal] = useState(false);
+    const [showSummaryModal, setShowSummaryModal] = useState(false);
+    const [showConfirmModal, setShowConfirmModal] = useState(false);
+    const [confirmAction, setConfirmAction] = useState(null);
+    const [selectedPayrollRun, setSelectedPayrollRun] = useState(null);
+    const [payrollSummary, setPayrollSummary] = useState(null);
+
+    // Form states
+    const [formData, setFormData] = useState({
+        company: '',
+        pay_period: '',
+        run_name: '',
+        notes: ''
+    });
+
+    // Calculation states
+    const [calculationData, setCalculationData] = useState({
+        include_overtime: true,
+        include_bonuses: true,
+        include_loans: true,
+        include_advances: true,
+        allowance_taxable: true,
+        overtime_taxable: true,
+        bonus_taxable: true,
+        employee_ids: [],
+        generate_excel_file: true
+    });
+
+    // Excel-like data for payroll calculation results
+    const [excelData, setExcelData] = useState([]);
+    const [originalExcelData, setOriginalExcelData] = useState([]);
+    const [hasExcelChanges, setHasExcelChanges] = useState(false);
+
+    // Processing states
+    const [submitting, setSubmitting] = useState(false);
+    const [calculating, setCalculating] = useState(false);
+
+    // Alert state
+    const [alert, setAlert] = useState({ show: false, message: '', type: '' });
+
+    // Active tab
+    const [activeTab, setActiveTab] = useState('list');
+
+    // Pagination
+    const [currentPage, setCurrentPage] = useState(1);
+    const [itemsPerPage] = useState(10);
+
+    // ==================== API FUNCTIONS ====================
+
+    const fetchInitialData = async () => {
+        try {
+            setLoading(true);
+            await Promise.all([
+                fetchPayrollRuns(),
+                fetchCompanies(),
+                fetchPayPeriods()
+            ]);
+        } catch (error) {
+            console.error('Error fetching initial data:', error);
+            showAlert('Failed to load initial data', 'danger');
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    const fetchPayrollRuns = async () => {
+        try {
+            const response = await fetch(`${API_BASE_URL}/api/service_payroll/payroll-runs/fetch-all/`, {
+                method: 'GET',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${API_TOKEN}`,
+                },
+            });
+
+            if (response.ok) {
+                const data = await response.json();
+                setPayrollRuns(data || []);
+            }
+        } catch (error) {
+            console.error('Error fetching payroll runs:', error);
+        }
+    };
+
+    const fetchCompanies = async () => {
+        try {
+            const response = await fetch(`${API_BASE_URL}/api/business_company/company/fetch-all/`, {
+                method: 'GET',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${API_TOKEN}`,
+                },
+            });
+
+            if (response.ok) {
+                const data = await response.json();
+                setCompanies(data || []);
+            }
+        } catch (error) {
+            console.error('Error fetching companies:', error);
+        }
+    };
+
+    const fetchPayPeriods = async () => {
+        try {
+            const response = await fetch(`${API_BASE_URL}/api/service_payroll/pay-periods/fetch-all/`, {
+                method: 'GET',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${API_TOKEN}`,
+                },
+            });
+
+            if (response.ok) {
+                const data = await response.json();
+                setPayPeriods(data || []);
+            }
+        } catch (error) {
+            console.error('Error fetching pay periods:', error);
+        }
+    };
+
+    const fetchEmployees = async (companyId) => {
+        try {
+            const response = await fetch(`${API_BASE_URL}/api/employee/employee-basic-information/fetch-by-company/?company_id=${companyId}`, {
+                method: 'GET',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${API_TOKEN}`,
+                },
+            });
+
+            if (response.ok) {
+                const data = await response.json();
+                setEmployees(data || []);
+            }
+        } catch (error) {
+            console.error('Error fetching employees:', error);
+        }
+    };
+
+    const createPayrollRun = async () => {
+        if (!uiPermissions.canCreate && !selectedPayrollRun) {
+            showAlert('You do not have permission to create payroll runs', 'warning');
+            return;
+        }
+
+        if (!uiPermissions.canUpdate && selectedPayrollRun) {
+            showAlert('You do not have permission to update payroll runs', 'warning');
+            return;
+        }
+
+        try {
+            setSubmitting(true);
+            const url = selectedPayrollRun
+                ? `${API_BASE_URL}/api/service_payroll/payroll-runs/${selectedPayrollRun.id}/update/`
+                : `${API_BASE_URL}/api/service_payroll/payroll-runs/create/`;
+
+            const method = selectedPayrollRun ? 'PUT' : 'POST';
+
+            const response = await fetch(url, {
+                method: method,
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${API_TOKEN}`,
+                },
+                body: JSON.stringify(formData)
+            });
+
+            if (response.ok) {
+                showAlert(`Payroll run ${selectedPayrollRun ? 'updated' : 'created'} successfully`, 'success');
+                setShowCreateModal(false);
+                resetForm();
+                setSelectedPayrollRun(null);
+                fetchPayrollRuns();
+            } else {
+                const error = await response.json();
+                showAlert(error.error || `Failed to ${selectedPayrollRun ? 'update' : 'create'} payroll run`, 'danger');
+            }
+        } catch (error) {
+            console.error(`Error ${selectedPayrollRun ? 'updating' : 'creating'} payroll run:`, error);
+            showAlert(`Failed to ${selectedPayrollRun ? 'update' : 'create'} payroll run`, 'danger');
+        } finally {
+            setSubmitting(false);
+        }
+    };
+
+    const calculatePayroll = async (payrollRunId) => {
+        if (!uiPermissions.canGenerate) {
+            showAlert('You do not have permission to calculate payroll', 'warning');
+            return;
+        }
+
+        try {
+            setCalculating(true);
+            const response = await fetch(`${API_BASE_URL}/api/service_payroll/payroll-runs/${payrollRunId}/calculate/`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${API_TOKEN}`,
+                },
+                body: JSON.stringify(calculationData)
+            });
+
+            if (response.ok) {
+                const result = await response.json();
+                showAlert('Payroll calculated successfully', 'success');
+
+                // Load calculation results into Excel view
+                await loadCalculationResults(payrollRunId);
+                const payrollRun = payrollRuns.find(run => run.id === payrollRunId);
+                setCurrentPayrollRun(payrollRun);
+                setCurrentView('excel');
+                fetchPayrollRuns();
+            } else {
+                const error = await response.json();
+                showAlert(error.error || 'Failed to calculate payroll', 'danger');
+            }
+        } catch (error) {
+            console.error('Error calculating payroll:', error);
+            showAlert('Failed to calculate payroll', 'danger');
+        } finally {
+            setCalculating(false);
+            setShowCalculationModal(false);
+            setShowConfirmModal(false);
+        }
+    };
+
+    const loadCalculationResults = async (payrollRunId) => {
+        try {
+            const response = await fetch(`${API_BASE_URL}/api/service_payroll/payroll-records/fetch-all/?payroll_run_id=${payrollRunId}`, {
+                method: 'GET',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${API_TOKEN}`,
+                },
+            });
+
+            if (response.ok) {
+                const data = await response.json();
+                setExcelData(data || []);
+                setOriginalExcelData(JSON.parse(JSON.stringify(data || [])));
+                setHasExcelChanges(false);
+            }
+        } catch (error) {
+            console.error('Error loading calculation results:', error);
+        }
+    };
+
+    const updatePayrollRun = async (payrollRunId, updateData) => {
+        if (!uiPermissions.canUpdate) {
+            showAlert('You do not have permission to update payroll runs', 'warning');
+            return;
+        }
+
+        try {
+            setSubmitting(true);
+            const response = await fetch(`${API_BASE_URL}/api/service_payroll/payroll-runs/${payrollRunId}/update/`, {
+                method: 'PUT',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${API_TOKEN}`,
+                },
+                body: JSON.stringify(updateData)
+            });
+
+            if (response.ok) {
+                showAlert('Payroll run updated successfully', 'success');
+                fetchPayrollRuns();
+            } else {
+                const error = await response.json();
+                showAlert(error.error || 'Failed to update payroll run', 'danger');
+            }
+        } catch (error) {
+            console.error('Error updating payroll run:', error);
+            showAlert('Failed to update payroll run', 'danger');
+        } finally {
+            setSubmitting(false);
+        }
+    };
+
+    const deletePayrollRun = async (payrollRunId) => {
+        if (!uiPermissions.canDelete) {
+            showAlert('You do not have permission to delete payroll runs', 'warning');
+            return;
+        }
+
+        try {
+            setSubmitting(true);
+            const response = await fetch(`${API_BASE_URL}/api/service_payroll/payroll-runs/${payrollRunId}/delete/`, {
+                method: 'DELETE',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${API_TOKEN}`,
+                },
+            });
+
+            if (response.ok) {
+                showAlert('Payroll run deleted successfully', 'success');
+                fetchPayrollRuns();
+            } else {
+                const error = await response.json();
+                showAlert(error.error || 'Failed to delete payroll run', 'danger');
+            }
+        } catch (error) {
+            console.error('Error deleting payroll run:', error);
+            showAlert('Failed to delete payroll run', 'danger');
+        } finally {
+            setSubmitting(false);
+            setShowConfirmModal(false);
+        }
+    };
+
+    const approvePayroll = async (payrollRunId) => {
+        if (!uiPermissions.canApprove) {
+            showAlert('You do not have permission to approve payroll', 'warning');
+            return;
+        }
+
+        try {
+            setSubmitting(true);
+            // Get username from localStorage
+            const username = localStorage.getItem('username') || localStorage.getItem('user_name') || 'CURRENT_USER';
+
+            const approverData = {
+                approved_by: username,
+                approval_notes: 'Approved via system'
+            };
+
+            const response = await fetch(`${API_BASE_URL}/api/service_payroll/payroll-runs/${payrollRunId}/approve/`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${API_TOKEN}`,
+                },
+                body: JSON.stringify(approverData)
+            });
+
+            if (response.ok) {
+                showAlert('Payroll approved successfully', 'success');
+                fetchPayrollRuns();
+                // Update current payroll run if in excel view
+                if (currentView === 'excel' && currentPayrollRun?.id === payrollRunId) {
+                    const updatedRun = { ...currentPayrollRun, status: 'APPROVED' };
+                    setCurrentPayrollRun(updatedRun);
+                }
+            } else {
+                const error = await response.json();
+                showAlert(error.error || 'Failed to approve payroll', 'danger');
+            }
+        } catch (error) {
+            console.error('Error approving payroll:', error);
+            showAlert('Failed to approve payroll', 'danger');
+        } finally {
+            setSubmitting(false);
+            setShowConfirmModal(false);
+        }
+    };
+
+    const finalizePayroll = async (payrollRunId) => {
+        if (!uiPermissions.canUpdate) {
+            showAlert('You do not have permission to finalize payroll', 'warning');
+            return;
+        }
+
+        try {
+            setSubmitting(true);
+            const response = await fetch(`${API_BASE_URL}/api/service_payroll/payroll-runs/${payrollRunId}/finalize/`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${API_TOKEN}`,
+                },
+            });
+
+            if (response.ok) {
+                showAlert('Payroll finalized successfully', 'success');
+                fetchPayrollRuns();
+                // Update current payroll run if in excel view
+                if (currentView === 'excel' && currentPayrollRun?.id === payrollRunId) {
+                    const updatedRun = { ...currentPayrollRun, status: 'FINALIZED' };
+                    setCurrentPayrollRun(updatedRun);
+                }
+            } else {
+                const error = await response.json();
+                showAlert(error.error || 'Failed to finalize payroll', 'danger');
+            }
+        } catch (error) {
+            console.error('Error finalizing payroll:', error);
+            showAlert('Failed to finalize payroll', 'danger');
+        } finally {
+            setSubmitting(false);
+            setShowConfirmModal(false);
+        }
+    };
+
+    const markAsPaid = async (payrollRunId) => {
+        if (!uiPermissions.canUpdate) {
+            showAlert('You do not have permission to mark payroll as paid', 'warning');
+            return;
+        }
+
+        try {
+            setSubmitting(true);
+            const response = await fetch(`${API_BASE_URL}/api/service_payroll/payroll-runs/${payrollRunId}/mark-paid/`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${API_TOKEN}`,
+                },
+                body: JSON.stringify({
+                    payment_date: new Date().toISOString().split('T')[0]
+                })
+            });
+
+            if (response.ok) {
+                showAlert('Payroll marked as paid successfully', 'success');
+                fetchPayrollRuns();
+                // Update current payroll run if in excel view
+                if (currentView === 'excel' && currentPayrollRun?.id === payrollRunId) {
+                    const updatedRun = { ...currentPayrollRun, status: 'PAID' };
+                    setCurrentPayrollRun(updatedRun);
+                }
+            } else {
+                const error = await response.json();
+                showAlert(error.error || 'Failed to mark payroll as paid', 'danger');
+            }
+        } catch (error) {
+            console.error('Error marking payroll as paid:', error);
+            showAlert('Failed to mark payroll as paid', 'danger');
+        } finally {
+            setSubmitting(false);
+            setShowConfirmModal(false);
+        }
+    };
+
+    const fetchPayrollSummary = async (payrollRunId) => {
+        try {
+            const response = await fetch(`${API_BASE_URL}/api/service_payroll/payroll-runs/${payrollRunId}/summary/`, {
+                method: 'GET',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${API_TOKEN}`,
+                },
+            });
+
+            if (response.ok) {
+                const data = await response.json();
+                setPayrollSummary(data);
+                setShowSummaryModal(true);
+            } else {
+                const error = await response.json();
+                showAlert(error.error || 'Failed to fetch payroll summary', 'danger');
+            }
+        } catch (error) {
+            console.error('Error fetching payroll summary:', error);
+            showAlert('Failed to fetch payroll summary', 'danger');
+        }
+    };
+
+    // ==================== HELPER FUNCTIONS ====================
+
+    const showAlert = useCallback((message, type) => {
+        setAlert({ show: true, message, type });
+        setTimeout(() => setAlert({ show: false, message: '', type: '' }), 5000);
+    }, []);
+
+    const resetForm = () => {
+        setFormData({
+            company: '',
+            pay_period: '',
+            run_name: '',
+            notes: ''
+        });
+        setSelectedPayrollRun(null);
+    };
+
+    const handleFilterChange = (e) => {
+        const { name, value } = e.target;
+        setFilters(prev => ({
+            ...prev,
+            [name]: value
+        }));
+    };
+
+    const handleFormChange = (e) => {
+        const { name, value } = e.target;
+        setFormData(prev => ({
+            ...prev,
+            [name]: value
+        }));
+    };
+
+    const handleCalculationChange = (e) => {
+        const { name, value, type, checked } = e.target;
+        setCalculationData(prev => ({
+            ...prev,
+            [name]: type === 'checkbox' ? checked : value
+        }));
+    };
+
+    // Excel-like data update handler with proper calculations
+    const handleExcelDataUpdate = (recordId, field, value) => {
+        if (!uiPermissions.canUpdate) {
+            showAlert('You do not have permission to update payroll records', 'warning');
+            return;
+        }
+
+        setExcelData(prev => {
+            const updated = prev.map(record => {
+                if (record.id === recordId) {
+                    // Create a copy of the record and update the specific field
+                    const updatedRecord = { ...record };
+                    updatedRecord[field] = parseFloat(value) || 0;
+
+                    // Use the updated record values for calculations (preserving existing values)
+                    const baseSalary = parseFloat(updatedRecord.base_salary) || 0;
+                    const allowances = parseFloat(updatedRecord.total_allowances) || 0;
+                    const overtime = parseFloat(updatedRecord.total_overtime) || 0;
+                    const bonuses = parseFloat(updatedRecord.total_bonuses) || 0;
+                    const deductions = parseFloat(updatedRecord.total_deductions) || 0;
+                    const taxDeductions = parseFloat(updatedRecord.tax_deductions) || 0;
+
+                    // Calculate gross salary: base + allowances + overtime + bonuses
+                    updatedRecord.gross_salary = baseSalary + allowances + overtime + bonuses;
+
+                    // Calculate net salary: gross - deductions - tax
+                    updatedRecord.net_salary = updatedRecord.gross_salary - deductions - taxDeductions;
+
+                    // Round to 2 decimal places
+                    updatedRecord.gross_salary = Math.round(updatedRecord.gross_salary * 100) / 100;
+                    updatedRecord.net_salary = Math.round(updatedRecord.net_salary * 100) / 100;
+
+                    // Ensure non-negative values
+                    updatedRecord.gross_salary = Math.max(0, updatedRecord.gross_salary);
+                    updatedRecord.net_salary = Math.max(0, updatedRecord.net_salary);
+
+                    return updatedRecord;
+                }
+                return record;
+            });
+
+            setHasExcelChanges(true);
+            return updated;
+        });
+    };
+    const saveExcelChanges = async () => {
+        if (!uiPermissions.canUpdate) {
+            showAlert('You do not have permission to update payroll records', 'warning');
+            return;
+        }
+
+        try {
+            setSubmitting(true);
+
+            // Update each modified record
+            for (const record of excelData) {
+                const originalRecord = originalExcelData.find(orig => orig.id === record.id);
+
+                // Check if record has changes
+                const hasChanges = Object.keys(record).some(key =>
+                    key !== 'id' && record[key] !== originalRecord?.[key]
+                );
+
+                if (hasChanges) {
+                    await fetch(`${API_BASE_URL}/api/service_payroll/payroll-records/${record.id}/update/`, {
+                        method: 'PUT',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Authorization': `Bearer ${API_TOKEN}`,
+                        },
+                        body: JSON.stringify(record)
+                    });
+                }
+            }
+
+            showAlert('Payroll records updated successfully', 'success');
+            setOriginalExcelData(JSON.parse(JSON.stringify(excelData)));
+            setHasExcelChanges(false);
+
+        } catch (error) {
+            console.error('Error saving Excel changes:', error);
+            showAlert('Failed to save changes', 'danger');
+        } finally {
+            setSubmitting(false);
+        }
+    };
+
+    const handleConfirmAction = (action, payrollRun, fromCalculationModal = false) => {
+        setConfirmAction(action);
+        setSelectedPayrollRun(payrollRun);
+
+        // If coming from calculation modal, close it first
+        if (fromCalculationModal) {
+            setShowCalculationModal(false);
+            setCameFromCalculationModal(true);
+        }
+
+        setShowConfirmModal(true);
+    };
+
+    // Add a new function to handle confirmation modal cancel
+    const handleConfirmCancel = () => {
+        setShowConfirmModal(false);
+
+        // If we came from calculation modal, reopen it
+        if (cameFromCalculationModal && confirmAction?.type === 'calculate') {
+            setCameFromCalculationModal(false);
+            setShowCalculationModal(true);
+        }
+
+        // Reset states
+        setConfirmAction(null);
+        setSelectedPayrollRun(null);
+    };
+
+    const executeConfirmAction = () => {
+        if (!confirmAction || !selectedPayrollRun) return;
+
+        // Reset the flag since we're proceeding
+        setCameFromCalculationModal(false);
+
+        switch (confirmAction.type) {
+            case 'calculate':
+                calculatePayroll(selectedPayrollRun.id);
+                break;
+            case 'approve':
+                approvePayroll(selectedPayrollRun.id);
+                break;
+            case 'finalize':
+                finalizePayroll(selectedPayrollRun.id);
+                break;
+            case 'markPaid':
+                markAsPaid(selectedPayrollRun.id);
+                break;
+            case 'delete':
+                deletePayrollRun(selectedPayrollRun.id);
+                break;
+            default:
+                setShowConfirmModal(false);
+        }
+    };
+
+    const goBackToList = () => {
+        setCurrentView('list');
+        setCurrentPayrollRun(null);
+        setExcelData([]);
+        setOriginalExcelData([]);
+        setHasExcelChanges(false);
+    };
+
+    const getStatusColor = (status) => {
+        const statusColors = {
+            'DRAFT': 'secondary',
+            'PROCESSING': 'warning',
+            'CALCULATED': 'info',
+            'APPROVED': 'primary',
+            'FINALIZED': 'success',
+            'PAID': 'success',
+            'CANCELLED': 'danger'
+        };
+        return statusColors[status] || 'secondary';
+    };
+
+    const formatCurrency = (amount) => {
+        if (!amount) return '৳0.00';
+        return `৳${parseFloat(amount).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+    };
+
+    // Calculate totals for footer
+    const calculateTotals = () => {
+        return excelData.reduce((totals, record) => ({
+            totalGross: totals.totalGross + (parseFloat(record.gross_salary) || 0),
+            totalTax: totals.totalTax + (parseFloat(record.tax_deductions) || 0),
+            totalNet: totals.totalNet + (parseFloat(record.net_salary) || 0)
+        }), { totalGross: 0, totalTax: 0, totalNet: 0 });
+    };
+
+    // Filter data
+    const filteredPayrollRuns = useMemo(() => {
+        let filtered = payrollRuns;
+
+        if (filters.companyId) {
+            // Find the selected company name
+            const selectedCompany = companies.find(company => company.id.toString() === filters.companyId);
+            if (selectedCompany) {
+                filtered = filtered.filter(run => run.company_name === selectedCompany.name);
+            }
+        }
+
+        if (filters.status) {
+            filtered = filtered.filter(run => run.status === filters.status);
+        }
+
+        return filtered;
+    }, [payrollRuns, filters, companies]);
+
+    // Pagination
+    const totalPages = Math.ceil(filteredPayrollRuns.length / itemsPerPage);
+    const currentData = useMemo(() => {
+        const start = (currentPage - 1) * itemsPerPage;
+        const end = start + itemsPerPage;
+        return filteredPayrollRuns.slice(start, end);
+    }, [filteredPayrollRuns, currentPage, itemsPerPage]);
+
+    // Effects
+    useEffect(() => {
+        if (!permissionsLoading && uiPermissions.canView) {
+            fetchInitialData();
+        } else if (!permissionsLoading && !uiPermissions.canView) {
+            setLoading(false);
+        }
+    }, [permissionsLoading, uiPermissions.canView]);
+
+    useEffect(() => {
+        if (formData.company) {
+            fetchEmployees(formData.company);
+        }
+    }, [formData.company]);
+
+    // Loading states
+    if (permissionsLoading) {
+        return (
+            <>
+                <PageTitle subName="Payroll Management" title="Payroll Run Management" />
+                <Row>
+                    <Col xl={12}>
+                        <Card>
+                            <CardBody className="text-center py-5">
+                                <div className="d-flex justify-content-center align-items-center">
+                                    <Spinner animation="border" variant="primary" />
+                                    <span className="ms-2">Checking permissions...</span>
+                                </div>
+                            </CardBody>
+                        </Card>
+                    </Col>
+                </Row>
+            </>
+        );
+    }
+
+    if (loading) {
+        return (
+            <>
+                <PageTitle subName="Payroll Management" title="Payroll Run Management" />
+                <Row>
+                    <Col xl={12}>
+                        <Card>
+                            <CardBody className="text-center py-5">
+                                <Spinner animation="border" variant="primary" />
+                                <p className="mt-2">Loading payroll data...</p>
+                            </CardBody>
+                        </Card>
+                    </Col>
+                </Row>
+            </>
+        );
+    }
+
+
+    // Excel View (Replace the existing Excel View section)
+    if (currentView === 'excel' && currentPayrollRun) {
+        const totals = calculateTotals();
+
+        // Define consistent column widths
+        const columnWidths = {
+            employee: '180px',
+            baseSalary: '120px',
+            allowances: '120px',
+            overtime: '120px',
+            bonuses: '120px',
+            grossSalary: '130px',
+            deductions: '120px',
+            tax: '110px',
+            daysWorked: '110px',
+            otHours: '100px',
+            netSalary: '130px'
+        };
+
+        return (
+            <PageAccessGuard featureName="payroll-run-management" requiredAction="view">
+                <>
+                    {/* Alert */}
+                    {alert.show && (
+                        <div className="position-fixed top-0 start-50 translate-middle-x" style={{ zIndex: 9999, marginTop: '20px' }}>
+                            <Alert variant={alert.type} dismissible onClose={() => setAlert({ show: false, message: '', type: '' })}>
+                                {alert.message}
+                            </Alert>
+                        </div>
+                    )}
+
+                    <Row>
+                        <Col xl={12}>
+                            <Card style={{ height: 'calc(100vh - 140px)' }}>
+                                {/* Fixed Card Header */}
+                                <CardHeader className="border-bottom" style={{
+                                    position: 'sticky',
+                                    top: 0,
+                                    zIndex: 120,
+                                    padding: '1rem 1.5rem',
+                                    backgroundColor: 'var(--bs-tertiary-bg)',
+                                    borderBottom: '1px solid var(--bs-border-color)'
+                                }}>
+                                    <div className="d-flex align-items-center justify-content-between">
+                                        <div className="d-flex align-items-center">
+                                            <Button
+                                                variant="outline-secondary"
+                                                onClick={goBackToList}
+                                                className="me-3"
+                                                size="sm"
+                                            >
+                                                <IconifyIcon icon="solar:arrow-left-broken" className="me-1" />
+                                                Back
+                                            </Button>
+                                            <div>
+                                                <CardTitle as="h5" className="mb-1">{currentPayrollRun.run_name}</CardTitle>
+                                                <div className="text-muted small">
+                                                    <span>{currentPayrollRun.company_name}</span>
+                                                    <span className="mx-2">•</span>
+                                                    <span>{currentPayrollRun.pay_period_name}</span>
+                                                    <span className="mx-2">•</span>
+                                                    <Badge bg={getStatusColor(currentPayrollRun.status)}>
+                                                        {currentPayrollRun.status}
+                                                    </Badge>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <div className="d-flex align-items-center gap-2">
+                                            {hasExcelChanges && (
+                                                <Badge bg="warning" text="dark">
+                                                    <IconifyIcon icon="solar:pen-2-broken" className="me-1" />
+                                                    Changes Pending
+                                                </Badge>
+                                            )}
+                                            {uiPermissions.isReadOnly && (
+                                                <Badge bg="secondary">Read Only</Badge>
+                                            )}
+
+                                            {/* Action Buttons */}
+                                            {hasExcelChanges && uiPermissions.canUpdate && (
+                                                <>
+                                                    <Button
+                                                        variant="outline-secondary"
+                                                        size="sm"
+                                                        onClick={() => {
+                                                            setExcelData(JSON.parse(JSON.stringify(originalExcelData)));
+                                                            setHasExcelChanges(false);
+                                                        }}
+                                                    >
+                                                        <IconifyIcon icon="solar:refresh-broken" className="me-1" />
+                                                        Reset
+                                                    </Button>
+                                                    <Button
+                                                        variant="primary"
+                                                        size="sm"
+                                                        onClick={saveExcelChanges}
+                                                        disabled={submitting}
+                                                    >
+                                                        {submitting ? (
+                                                            <>
+                                                                <Spinner animation="border" size="sm" className="me-1" />
+                                                                Saving...
+                                                            </>
+                                                        ) : (
+                                                            <>
+                                                                <IconifyIcon icon="solar:diskette-broken" className="me-1" />
+                                                                Save Changes
+                                                            </>
+                                                        )}
+                                                    </Button>
+                                                </>
+                                            )}
+                                        </div>
+                                    </div>
+                                </CardHeader>
+
+                                {/* Scrollable Table Content */}
+                                <CardBody className="p-0" style={{
+                                    height: 'calc(100vh - 300px)',
+                                    overflow: 'auto'
+                                }}>
+                                    <div className="table-responsive" style={{ height: '100%' }}>
+                                        <table className="table table-hover mb-0" style={{
+                                            minWidth: 'max-content',
+                                            tableLayout: 'fixed',
+                                        }}>
+                                            {/* Sticky Column Headers */}
+                                            <thead className="table-light" style={{
+                                                position: 'sticky',
+                                                top: 0,
+                                                zIndex: 100
+                                            }}>
+                                                <tr>
+                                                    <th style={{
+                                                        width: columnWidths.employee,
+                                                        position: 'sticky',
+                                                        left: 0,
+
+                                                        padding: '12px 8px',
+                                                        fontSize: '13px',
+                                                        fontWeight: '600',
+                                                        textAlign: 'center',
+                                                        verticalAlign: 'middle'
+                                                    }}>Employee</th>
+                                                    <th style={{
+                                                        width: columnWidths.baseSalary,
+
+                                                        padding: '12px 8px',
+                                                        fontSize: '13px',
+                                                        fontWeight: '600',
+                                                        textAlign: 'center',
+                                                        verticalAlign: 'middle'
+                                                    }}>Base Salary</th>
+                                                    <th style={{
+                                                        width: columnWidths.allowances,
+
+                                                        padding: '12px 8px',
+                                                        fontSize: '13px',
+                                                        fontWeight: '600',
+                                                        textAlign: 'center',
+                                                        verticalAlign: 'middle'
+                                                    }}>Allowances</th>
+                                                    <th style={{
+                                                        width: columnWidths.overtime,
+
+                                                        padding: '12px 8px',
+                                                        fontSize: '13px',
+                                                        fontWeight: '600',
+                                                        textAlign: 'center',
+                                                        verticalAlign: 'middle'
+                                                    }}>Overtime</th>
+                                                    <th style={{
+                                                        width: columnWidths.bonuses,
+
+                                                        padding: '12px 8px',
+                                                        fontSize: '13px',
+                                                        fontWeight: '600',
+                                                        textAlign: 'center',
+                                                        verticalAlign: 'middle'
+                                                    }}>Bonuses</th>
+                                                    <th style={{
+                                                        width: columnWidths.grossSalary,
+                                                        backgroundColor: '#d2cbff',
+                                                        color: '#055160',
+
+                                                        padding: '12px 8px',
+                                                        fontSize: '13px',
+                                                        fontWeight: '600',
+                                                        textAlign: 'center',
+                                                        verticalAlign: 'middle'
+                                                    }}>Gross Salary</th>
+                                                    <th style={{
+                                                        width: columnWidths.deductions,
+
+                                                        padding: '12px 8px',
+                                                        fontSize: '13px',
+                                                        fontWeight: '600',
+                                                        textAlign: 'center',
+                                                        verticalAlign: 'middle'
+                                                    }}>Deductions</th>
+                                                    <th style={{
+                                                        width: columnWidths.tax,
+
+                                                        padding: '12px 8px',
+                                                        fontSize: '13px',
+                                                        fontWeight: '600',
+                                                        textAlign: 'center',
+                                                        verticalAlign: 'middle'
+                                                    }}>Tax</th>
+                                                    <th style={{
+                                                        width: columnWidths.daysWorked,
+
+                                                        padding: '12px 8px',
+                                                        fontSize: '13px',
+                                                        fontWeight: '600',
+                                                        textAlign: 'center',
+                                                        verticalAlign: 'middle'
+                                                    }}>Days Worked</th>
+                                                    <th style={{
+                                                        width: columnWidths.otHours,
+
+                                                        padding: '12px 8px',
+                                                        fontSize: '13px',
+                                                        fontWeight: '600',
+                                                        textAlign: 'center',
+                                                        verticalAlign: 'middle'
+                                                    }}>OT Hours</th>
+                                                    <th style={{
+                                                        width: columnWidths.netSalary,
+                                                        backgroundColor: '#d1e7dd',
+                                                        color: '#0f5132',
+
+                                                        padding: '12px 8px',
+                                                        fontSize: '13px',
+                                                        fontWeight: '600',
+                                                        textAlign: 'center',
+                                                        verticalAlign: 'middle'
+                                                    }}>Net Salary</th>
+                                                </tr>
+                                            </thead>
+
+                                            {/* Data Rows */}
+                                            <tbody>
+                                                {excelData.map((record, index) => (
+                                                    <tr key={record.id || index} style={{
+                                                        height: '60px',
+                                                        backgroundColor: index % 2 === 0 ? 'var(--bs-body-bg)' : 'var(--bs-white)'
+                                                    }}>
+                                                        {/* Employee - Sticky */}
+                                                        <td style={{
+                                                            width: columnWidths.employee,
+                                                            position: 'sticky',
+                                                            left: 0,
+                                                            backgroundColor: index % 2 === 0 ? 'var(--bs-body-bg)' : 'var(--bs-white)',
+                                                            zIndex: 10,
+                                                            border: '1px solid var(--bs-border-color)',
+                                                            padding: '8px',
+                                                            verticalAlign: 'middle',
+                                                            boxShadow: '1px 0 0 var(--bs-border-color)'
+                                                        }}>
+                                                            <div className="fw-medium" style={{ fontSize: '13px', lineHeight: '1.3' }}>
+                                                                {record.employee_name}
+                                                            </div>
+                                                            <small className="text-muted" style={{ fontSize: '11px' }}>
+                                                                {record.employee_id_display}
+                                                            </small>
+                                                        </td>
+
+                                                        {/* Editable Base Salary */}
+                                                        <td style={{
+                                                            width: columnWidths.baseSalary,
+                                                            border: '1px solid var(--bs-border-color)',
+                                                            padding: '6px',
+                                                            verticalAlign: 'middle'
+                                                        }}>
+                                                            <Form.Control
+                                                                type="number"
+                                                                size="sm"
+                                                                value={record.base_salary || 0}
+                                                                onChange={(e) => handleExcelDataUpdate(record.id, 'base_salary', e.target.value)}
+                                                                disabled={uiPermissions.isReadOnly}
+                                                                style={{
+                                                                    fontSize: '13px',
+                                                                    border: '1px solid var(--bs-border-color)',
+                                                                    borderRadius: '4px',
+                                                                    textAlign: 'right',
+                                                                    height: '36px',
+                                                                    backgroundColor: uiPermissions.isReadOnly ? 'var(--bs-secondary-bg)' : 'var(--bs-body-bg)',
+                                                                    color: 'var(--bs-body-color)'
+                                                                }}
+                                                                step="0.01"
+                                                                min="0"
+                                                            />
+                                                        </td>
+
+                                                        {/* Editable Allowances */}
+                                                        <td style={{
+                                                            width: columnWidths.allowances,
+                                                            border: '1px solid var(--bs-border-color)',
+                                                            padding: '6px',
+                                                            verticalAlign: 'middle'
+                                                        }}>
+                                                            <Form.Control
+                                                                type="number"
+                                                                size="sm"
+                                                                value={record.total_allowances || 0}
+                                                                onChange={(e) => handleExcelDataUpdate(record.id, 'total_allowances', e.target.value)}
+                                                                disabled={uiPermissions.isReadOnly}
+                                                                style={{
+                                                                    fontSize: '13px',
+                                                                    border: '1px solid var(--bs-border-color)',
+                                                                    borderRadius: '4px',
+                                                                    textAlign: 'right',
+                                                                    height: '36px',
+                                                                    backgroundColor: uiPermissions.isReadOnly ? 'var(--bs-secondary-bg)' : 'var(--bs-body-bg)',
+                                                                    color: 'var(--bs-body-color)'
+                                                                }}
+                                                                step="0.01"
+                                                                min="0"
+                                                            />
+                                                        </td>
+
+                                                        {/* Editable Overtime */}
+                                                        <td style={{
+                                                            width: columnWidths.overtime,
+                                                            border: '1px solid var(--bs-border-color)',
+                                                            padding: '6px',
+                                                            verticalAlign: 'middle'
+                                                        }}>
+                                                            <Form.Control
+                                                                type="number"
+                                                                size="sm"
+                                                                value={record.total_overtime || 0}
+                                                                onChange={(e) => handleExcelDataUpdate(record.id, 'total_overtime', e.target.value)}
+                                                                disabled={uiPermissions.isReadOnly}
+                                                                style={{
+                                                                    fontSize: '13px',
+                                                                    border: '1px solid var(--bs-border-color)',
+                                                                    borderRadius: '4px',
+                                                                    textAlign: 'right',
+                                                                    height: '36px',
+                                                                    backgroundColor: uiPermissions.isReadOnly ? 'var(--bs-secondary-bg)' : 'var(--bs-body-bg)',
+                                                                    color: 'var(--bs-body-color)'
+                                                                }}
+                                                                step="0.01"
+                                                                min="0"
+                                                            />
+                                                        </td>
+
+                                                        {/* Editable Bonuses */}
+                                                        <td style={{
+                                                            width: columnWidths.bonuses,
+                                                            border: '1px solid var(--bs-border-color)',
+                                                            padding: '6px',
+                                                            verticalAlign: 'middle'
+                                                        }}>
+                                                            <Form.Control
+                                                                type="number"
+                                                                size="sm"
+                                                                value={record.total_bonuses || 0}
+                                                                onChange={(e) => handleExcelDataUpdate(record.id, 'total_bonuses', e.target.value)}
+                                                                disabled={uiPermissions.isReadOnly}
+                                                                style={{
+                                                                    fontSize: '13px',
+                                                                    border: '1px solid var(--bs-border-color)',
+                                                                    borderRadius: '4px',
+                                                                    textAlign: 'right',
+                                                                    height: '36px',
+                                                                    backgroundColor: uiPermissions.isReadOnly ? 'var(--bs-secondary-bg)' : 'var(--bs-body-bg)',
+                                                                    color: 'var(--bs-body-color)'
+                                                                }}
+                                                                step="0.01"
+                                                                min="0"
+                                                            />
+                                                        </td>
+
+                                                        {/* Non-editable Gross Salary */}
+                                                        <td style={{
+                                                            width: columnWidths.grossSalary,
+                                                            border: '1px solid var(--bs-border-color)',
+                                                            padding: '12px 8px',
+                                                            verticalAlign: 'middle',
+                                                            backgroundColor: 'var(--bs-primary-bg-subtle)',
+                                                            textAlign: 'right'
+                                                        }}>
+                                                            <div className="fw-bold" style={{ fontSize: '13px', color: 'var(--bs-primary-text-emphasis)' }}>
+                                                                {formatCurrency(record.gross_salary)}
+                                                            </div>
+                                                        </td>
+
+                                                        {/* Editable Deductions */}
+                                                        <td style={{
+                                                            width: columnWidths.deductions,
+                                                            border: '1px solid var(--bs-border-color)',
+                                                            padding: '6px',
+                                                            verticalAlign: 'middle'
+                                                        }}>
+                                                            <Form.Control
+                                                                type="number"
+                                                                size="sm"
+                                                                value={record.total_deductions || 0}
+                                                                onChange={(e) => handleExcelDataUpdate(record.id, 'total_deductions', e.target.value)}
+                                                                disabled={uiPermissions.isReadOnly}
+                                                                style={{
+                                                                    fontSize: '13px',
+                                                                    border: '1px solid var(--bs-border-color)',
+                                                                    borderRadius: '4px',
+                                                                    textAlign: 'right',
+                                                                    height: '36px',
+                                                                    backgroundColor: uiPermissions.isReadOnly ? 'var(--bs-secondary-bg)' : 'var(--bs-body-bg)',
+                                                                    color: 'var(--bs-body-color)'
+                                                                }}
+                                                                step="0.01"
+                                                                min="0"
+                                                            />
+                                                        </td>
+
+                                                        {/* Editable Tax */}
+                                                        <td style={{
+                                                            width: columnWidths.tax,
+                                                            border: '1px solid var(--bs-border-color)',
+                                                            padding: '6px',
+                                                            verticalAlign: 'middle'
+                                                        }}>
+                                                            <Form.Control
+                                                                type="number"
+                                                                size="sm"
+                                                                value={record.tax_deductions || 0}
+                                                                onChange={(e) => handleExcelDataUpdate(record.id, 'tax_deductions', e.target.value)}
+                                                                disabled={uiPermissions.isReadOnly}
+                                                                style={{
+                                                                    fontSize: '13px',
+                                                                    border: '1px solid var(--bs-border-color)',
+                                                                    borderRadius: '4px',
+                                                                    textAlign: 'right',
+                                                                    height: '36px',
+                                                                    backgroundColor: uiPermissions.isReadOnly ? 'var(--bs-secondary-bg)' : 'var(--bs-body-bg)',
+                                                                    color: 'var(--bs-body-color)'
+                                                                }}
+                                                                step="0.01"
+                                                                min="0"
+                                                            />
+                                                        </td>
+
+                                                        {/* Editable Days Worked */}
+                                                        <td style={{
+                                                            width: columnWidths.daysWorked,
+                                                            border: '1px solid var(--bs-border-color)',
+                                                            padding: '6px',
+                                                            verticalAlign: 'middle'
+                                                        }}>
+                                                            <div className="d-flex align-items-center justify-content-center">
+                                                                <Form.Control
+                                                                    type="number"
+                                                                    size="sm"
+                                                                    value={record.days_worked || 0}
+                                                                    onChange={(e) => handleExcelDataUpdate(record.id, 'days_worked', e.target.value)}
+                                                                    disabled={uiPermissions.isReadOnly}
+                                                                    style={{
+                                                                        fontSize: '13px',
+                                                                        border: '1px solid var(--bs-border-color)',
+                                                                        borderRadius: '4px',
+                                                                        textAlign: 'center',
+                                                                        width: '50px',
+                                                                        height: '36px',
+                                                                        backgroundColor: uiPermissions.isReadOnly ? 'var(--bs-secondary-bg)' : 'var(--bs-body-bg)',
+                                                                        color: 'var(--bs-body-color)'
+                                                                    }}
+                                                                    max={record.total_working_days || 31}
+                                                                    min="0"
+                                                                />
+                                                                <span style={{ fontSize: '13px', margin: '0 4px', color: 'var(--bs-body-color)' }}>/</span>
+                                                                <span style={{ fontSize: '13px', color: 'var(--bs-secondary-color)', minWidth: '20px' }}>
+                                                                    {record.total_working_days || 0}
+                                                                </span>
+                                                            </div>
+                                                        </td>
+
+                                                        {/* Editable OT Hours */}
+                                                        <td style={{
+                                                            width: columnWidths.otHours,
+                                                            border: '1px solid var(--bs-border-color)',
+                                                            padding: '6px',
+                                                            verticalAlign: 'middle'
+                                                        }}>
+                                                            <Form.Control
+                                                                type="number"
+                                                                size="sm"
+                                                                value={record.overtime_hours || 0}
+                                                                onChange={(e) => handleExcelDataUpdate(record.id, 'overtime_hours', e.target.value)}
+                                                                disabled={uiPermissions.isReadOnly}
+                                                                style={{
+                                                                    fontSize: '13px',
+                                                                    border: '1px solid var(--bs-border-color)',
+                                                                    borderRadius: '4px',
+                                                                    textAlign: 'right',
+                                                                    height: '36px',
+                                                                    backgroundColor: uiPermissions.isReadOnly ? 'var(--bs-secondary-bg)' : 'var(--bs-body-bg)',
+                                                                    color: 'var(--bs-body-color)'
+                                                                }}
+                                                                step="0.1"
+                                                                min="0"
+                                                            />
+                                                        </td>
+
+                                                        {/* Non-editable Net Salary */}
+                                                        <td style={{
+                                                            width: columnWidths.netSalary,
+                                                            border: '1px solid var(--bs-border-color)',
+                                                            padding: '12px 8px',
+                                                            verticalAlign: 'middle',
+                                                            backgroundColor: 'var(--bs-success-bg-subtle)',
+                                                            textAlign: 'right'
+                                                        }}>
+                                                            <div className="fw-bold" style={{ fontSize: '13px', color: 'var(--bs-success-text-emphasis)' }}>
+                                                                {formatCurrency(record.net_salary)}
+                                                            </div>
+                                                        </td>
+                                                    </tr>
+                                                ))}
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </CardBody>
+
+                                {/* Fixed Footer */}
+                                <CardFooter className="border-top" style={{
+                                    position: 'sticky',
+                                    bottom: 0,
+                                    zIndex: 1020,
+                                    backgroundColor: 'var(--bs-tertiary-bg)',
+                                    borderTop: '1px solid var(--bs-border-color)'
+                                }}>
+                                    <div className="d-flex justify-content-between align-items-center">
+                                        {/* Totals */}
+                                        <div className="d-flex align-items-center gap-4">
+                                            <div className="text-center">
+                                                <small className="text-muted d-block">Total Gross</small>
+                                                <div className="fw-bold text-primary">{formatCurrency(totals.totalGross)}</div>
+                                            </div>
+                                            <div className="text-center">
+                                                <small className="text-muted d-block">Total Tax</small>
+                                                <div className="fw-bold text-warning">{formatCurrency(totals.totalTax)}</div>
+                                            </div>
+                                            <div className="text-center">
+                                                <small className="text-muted d-block">Total Net</small>
+                                                <div className="fw-bold text-success">{formatCurrency(totals.totalNet)}</div>
+                                            </div>
+                                            <div className="text-muted">
+                                                • {excelData.length} employees
+                                                {hasExcelChanges && (
+                                                    <span className="text-warning ms-2">• Unsaved changes</span>
+                                                )}
+                                            </div>
+                                        </div>
+                                    </div>
+                                </CardFooter>
+                            </Card>
+                        </Col>
+                    </Row>
+                </>
+            </PageAccessGuard>
+        );
+    }
+
+    // List View (Default)
+    return (
+        <PageAccessGuard featureName="payroll-run-management" requiredAction="view">
+            <>
+                <PageTitle subName="Payroll Management" title="Payroll Run Management" />
+
+                {/* Alert */}
+                {alert.show && (
+                    <Row>
+                        <Col xl={12}>
+                            <Alert variant={alert.type} dismissible onClose={() => setAlert({ show: false, message: '', type: '' })}>
+                                {alert.message}
+                            </Alert>
+                        </Col>
+                    </Row>
+                )}
+
+                {/* Main Content */}
+                <Row>
+                    <Col xl={12}>
+                        <Card>
+                            <CardHeader>
+                                <div className="d-flex justify-content-between align-items-center">
+                                    <CardTitle as={'h4'} className="mb-0">
+                                        Payroll Runs
+                                        {uiPermissions.isReadOnly && (
+                                            <Badge bg="secondary" className="ms-2">Read Only</Badge>
+                                        )}
+                                    </CardTitle>
+                                    {uiPermissions.canCreate && (
+                                        <Button
+                                            variant="primary"
+                                            onClick={() => setShowCreateModal(true)}
+                                        >
+                                            <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
+                                            Create Payroll Run
+                                        </Button>
+                                    )}
+                                </div>
+
+                                {/* Filters */}
+                                <Row className="g-3 mt-3">
+                                    <Col md={3}>
+                                        <Form.Group>
+                                            <Form.Label>Company</Form.Label>
+                                            <Form.Select
+                                                name="companyId"
+                                                value={filters.companyId}
+                                                onChange={handleFilterChange}
+                                            >
+                                                <option value="">All Companies</option>
+                                                {companies.map(company => (
+                                                    <option key={company.id} value={company.id}>
+                                                        {company.name}
+                                                    </option>
+                                                ))}
+                                            </Form.Select>
+                                        </Form.Group>
+                                    </Col>
+                                    <Col md={3}>
+                                        <Form.Group>
+                                            <Form.Label>Status</Form.Label>
+                                            <Form.Select
+                                                name="status"
+                                                value={filters.status}
+                                                onChange={handleFilterChange}
+                                            >
+                                                <option value="">All Status</option>
+                                                <option value="DRAFT">Draft</option>
+                                                <option value="PROCESSING">Processing</option>
+                                                <option value="CALCULATED">Calculated</option>
+                                                <option value="APPROVED">Approved</option>
+                                                <option value="FINALIZED">Finalized</option>
+                                                <option value="PAID">Paid</option>
+                                                <option value="CANCELLED">Cancelled</option>
+                                            </Form.Select>
+                                        </Form.Group>
+                                    </Col>
+                                </Row>
+                            </CardHeader>
+
+                            <CardBody>
+                                {currentData.length === 0 ? (
+                                    <div className="text-center py-5">
+                                        <IconifyIcon icon="solar:calculator-broken" className="fs-48 text-muted mb-3" />
+                                        <h5 className="text-muted">No Payroll Runs Found</h5>
+                                        <p className="text-muted">Create your first payroll run to get started.</p>
+                                        {uiPermissions.canCreate && (
+                                            <Button
+                                                variant="primary"
+                                                onClick={() => setShowCreateModal(true)}
+                                            >
+                                                <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
+                                                Create Payroll Run
+                                            </Button>
+                                        )}
+                                    </div>
+                                ) : (
+                                    <>
+                                        <div className="table-responsive">
+                                            <Table striped hover>
+                                                <thead>
+                                                    <tr>
+                                                        <th>Run Name</th>
+                                                        <th>Company</th>
+                                                        <th>Pay Period</th>
+                                                        <th>Status</th>
+                                                        <th>Employees</th>
+                                                        <th>Total Net Pay</th>
+                                                        <th>Created</th>
+                                                        <th>Actions</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody>
+                                                    {currentData.map((run) => (
+                                                        <tr key={run.id}>
+                                                            <td>
+                                                                <div className="fw-medium">{run.run_name}</div>
+                                                                {run.notes && (
+                                                                    <small className="text-muted">{run.notes}</small>
+                                                                )}
+                                                            </td>
+                                                            <td>{run.company_name}</td>
+                                                            <td>{run.pay_period_name}</td>
+                                                            <td>
+                                                                <Badge bg={getStatusColor(run.status)}>
+                                                                    {run.status}
+                                                                </Badge>
+                                                            </td>
+                                                            <td>{run.total_employees}</td>
+                                                            <td>{formatCurrency(run.total_net_pay)}</td>
+                                                            <td>{new Date(run.created_at).toLocaleDateString()}</td>
+                                                            <td>
+                                                                <div className="d-flex flex-wrap gap-1">
+                                                                    {/* View Details Button - Always visible */}
+                                                                    <Button
+                                                                        variant="outline-primary"
+                                                                        size="sm"
+                                                                        onClick={() => {
+                                                                            loadCalculationResults(run.id).then(() => {
+                                                                                setCurrentPayrollRun(run);
+                                                                                setCurrentView('excel');
+                                                                            });
+                                                                        }}
+                                                                        title="View Details"
+                                                                    >
+                                                                        <IconifyIcon icon="solar:eye-broken" />
+                                                                    </Button>
+
+                                                                    {/* Calculate Button - Only for DRAFT/PROCESSING */}
+                                                                    {(run.status === 'DRAFT' || run.status === 'PROCESSING') && uiPermissions.canGenerate && (
+                                                                        <Button
+                                                                            variant="outline-info"
+                                                                            size="sm"
+                                                                            onClick={() => {
+                                                                                setSelectedPayrollRun(run);
+                                                                                setShowCalculationModal(true);
+                                                                            }}
+                                                                            title="Calculate Payroll"
+                                                                        >
+                                                                            <IconifyIcon icon="solar:calculator-broken" />
+                                                                        </Button>
+                                                                    )}
+
+                                                                    {/* Approve Button - Only for CALCULATED */}
+                                                                    {run.status === 'CALCULATED' && uiPermissions.canApprove && (
+                                                                        <Button
+                                                                            variant="outline-success"
+                                                                            size="sm"
+                                                                            onClick={() => handleConfirmAction({ type: 'approve', title: 'Approve Payroll', message: 'Are you sure you want to approve this payroll? This action cannot be undone.' }, run)}
+                                                                            disabled={submitting}
+                                                                            title="Approve Payroll"
+                                                                        >
+                                                                            <IconifyIcon icon="solar:check-circle-broken" />
+                                                                        </Button>
+                                                                    )}
+
+                                                                    {/* Finalize Button - Only for APPROVED */}
+                                                                    {run.status === 'APPROVED' && uiPermissions.canUpdate && (
+                                                                        <Button
+                                                                            variant="outline-warning"
+                                                                            size="sm"
+                                                                            onClick={() => handleConfirmAction({ type: 'finalize', title: 'Finalize Payroll', message: 'Are you sure you want to finalize this payroll? This will lock all changes and prepare for payment.' }, run)}
+                                                                            disabled={submitting}
+                                                                            title="Finalize Payroll"
+                                                                        >
+                                                                            <IconifyIcon icon="solar:shield-check-broken" />
+                                                                        </Button>
+                                                                    )}
+
+                                                                    {/* Mark as Paid Button - Only for FINALIZED */}
+                                                                    {run.status === 'FINALIZED' && uiPermissions.canUpdate && (
+                                                                        <Button
+                                                                            variant="outline-primary"
+                                                                            size="sm"
+                                                                            onClick={() => handleConfirmAction({ type: 'markPaid', title: 'Mark as Paid', message: 'Are you sure you want to mark this payroll as paid? This indicates that all payments have been processed.' }, run)}
+                                                                            disabled={submitting}
+                                                                            title="Mark as Paid"
+                                                                        >
+                                                                            <IconifyIcon icon="solar:dollar-minimalistic-broken" />
+                                                                        </Button>
+                                                                    )}
+
+                                                                    {/* Export Button - Always visible if user has permission */}
+                                                                    {/* {uiPermissions.canExport && (
+                                                                        <Button
+                                                                            variant="outline-secondary"
+                                                                            size="sm"
+                                                                            title="Export"
+                                                                        >
+                                                                            <IconifyIcon icon="solar:download-broken" />
+                                                                        </Button>
+                                                                    )} */}
+
+                                                                    {/* Edit Button - For DRAFT status */}
+                                                                    {run.status === 'DRAFT' && uiPermissions.canUpdate && (
+                                                                        <Button
+                                                                            variant="outline-secondary"
+                                                                            size="sm"
+                                                                            onClick={() => {
+                                                                                setSelectedPayrollRun(run);
+                                                                                setFormData({
+                                                                                    company: run.company,
+                                                                                    pay_period: run.pay_period,
+                                                                                    run_name: run.run_name,
+                                                                                    notes: run.notes || ''
+                                                                                });
+                                                                                setShowCreateModal(true);
+                                                                            }}
+                                                                            title="Edit"
+                                                                        >
+                                                                            <IconifyIcon icon="solar:pen-2-broken" />
+                                                                        </Button>
+                                                                    )}
+
+                                                                    {/* Delete Button - For DRAFT status */}
+                                                                    {run.status === 'DRAFT' && uiPermissions.canDelete && (
+                                                                        <Button
+                                                                            variant="outline-danger"
+                                                                            size="sm"
+                                                                            onClick={() => handleConfirmAction({ type: 'delete', title: 'Delete Payroll Run', message: 'Are you sure you want to delete this payroll run? This action cannot be undone.' }, run)}
+                                                                            disabled={submitting}
+                                                                            title="Delete"
+                                                                        >
+                                                                            <IconifyIcon icon="solar:trash-bin-trash-broken" />
+                                                                        </Button>
+                                                                    )}
+                                                                </div>
+                                                            </td>
+                                                        </tr>
+                                                    ))}
+                                                </tbody>
+                                            </Table>
+                                        </div>
+
+                                        {/* Pagination */}
+                                        {totalPages > 1 && (
+                                            <div className="d-flex justify-content-center mt-3">
+                                                <nav>
+                                                    <ul className="pagination">
+                                                        <li className={`page-item ${currentPage === 1 ? 'disabled' : ''}`}>
+                                                            <button
+                                                                className="page-link"
+                                                                onClick={() => setCurrentPage(prev => Math.max(prev - 1, 1))}
+                                                                disabled={currentPage === 1}
+                                                            >
+                                                                Previous
+                                                            </button>
+                                                        </li>
+                                                        {[...Array(totalPages)].map((_, index) => (
+                                                            <li key={index} className={`page-item ${currentPage === index + 1 ? 'active' : ''}`}>
+                                                                <button
+                                                                    className="page-link"
+                                                                    onClick={() => setCurrentPage(index + 1)}
+                                                                >
+                                                                    {index + 1}
+                                                                </button>
+                                                            </li>
+                                                        ))}
+                                                        <li className={`page-item ${currentPage === totalPages ? 'disabled' : ''}`}>
+                                                            <button
+                                                                className="page-link"
+                                                                onClick={() => setCurrentPage(prev => Math.min(prev + 1, totalPages))}
+                                                                disabled={currentPage === totalPages}
+                                                            >
+                                                                Next
+                                                            </button>
+                                                        </li>
+                                                    </ul>
+                                                </nav>
+                                            </div>
+                                        )}
+                                    </>
+                                )}
+                            </CardBody>
+                        </Card>
+                    </Col>
+                </Row>
+
+                {/* Create/Edit Payroll Run Modal */}
+                <Modal show={showCreateModal} onHide={() => setShowCreateModal(false)} size="lg" centered>
+                    <Modal.Header closeButton>
+                        <Modal.Title>
+                            <IconifyIcon icon={selectedPayrollRun ? "solar:pen-2-broken" : "solar:add-circle-broken"} className="me-2" />
+                            {selectedPayrollRun ? 'Edit Payroll Run' : 'Create Payroll Run'}
+                        </Modal.Title>
+                    </Modal.Header>
+                    <Modal.Body>
+                        <Form>
+                            <Row className="g-3">
+                                <Col md={6}>
+                                    <Form.Group>
+                                        <Form.Label>Company <span className="text-danger">*</span></Form.Label>
+                                        <Form.Select
+                                            name="company"
+                                            value={formData.company}
+                                            onChange={handleFormChange}
+                                            required
+                                        >
+                                            <option value="">Select Company</option>
+                                            {companies.map(company => (
+                                                <option key={company.id} value={company.id}>
+                                                    {company.name}
+                                                </option>
+                                            ))}
+                                        </Form.Select>
+                                    </Form.Group>
+                                </Col>
+                                <Col md={6}>
+                                    <Form.Group>
+                                        <Form.Label>Pay Period <span className="text-danger">*</span></Form.Label>
+                                        <Form.Select
+                                            name="pay_period"
+                                            value={formData.pay_period}
+                                            onChange={handleFormChange}
+                                            required
+                                        >
+                                            <option value="">Select Pay Period</option>
+                                            {payPeriods
+                                                .filter(period => !formData.company || period.company.toString() === formData.company)
+                                                .map(period => (
+                                                    <option key={period.id} value={period.id}>
+                                                        {period.period_name}
+                                                    </option>
+                                                ))}
+                                        </Form.Select>
+                                    </Form.Group>
+                                </Col>
+                                <Col md={12}>
+                                    <Form.Group>
+                                        <Form.Label>Run Name <span className="text-danger">*</span></Form.Label>
+                                        <Form.Control
+                                            type="text"
+                                            name="run_name"
+                                            value={formData.run_name}
+                                            onChange={handleFormChange}
+                                            placeholder="e.g., Regular Payroll - January 2025"
+                                            required
+                                        />
+                                    </Form.Group>
+                                </Col>
+                                <Col md={12}>
+                                    <Form.Group>
+                                        <Form.Label>Notes</Form.Label>
+                                        <Form.Control
+                                            as="textarea"
+                                            rows={3}
+                                            name="notes"
+                                            value={formData.notes}
+                                            onChange={handleFormChange}
+                                            placeholder="Optional notes about this payroll run..."
+                                        />
+                                    </Form.Group>
+                                </Col>
+                            </Row>
+                        </Form>
+                    </Modal.Body>
+                    <Modal.Footer>
+                        <Button variant="secondary" onClick={() => setShowCreateModal(false)}>
+                            Cancel
+                        </Button>
+                        <Button
+                            variant="primary"
+                            onClick={createPayrollRun}
+                            disabled={submitting || !formData.company || !formData.pay_period || !formData.run_name}
+                        >
+                            {submitting ? (
+                                <>
+                                    <Spinner animation="border" size="sm" className="me-1" />
+                                    {selectedPayrollRun ? 'Updating...' : 'Creating...'}
+                                </>
+                            ) : (
+                                <>
+                                    <IconifyIcon icon="solar:check-circle-broken" className="me-1" />
+                                    {selectedPayrollRun ? 'Update Payroll Run' : 'Create Payroll Run'}
+                                </>
+                            )}
+                        </Button>
+                    </Modal.Footer>
+                </Modal>
+
+                {/* Calculation Modal */}
+                <Modal show={showCalculationModal} onHide={() => setShowCalculationModal(false)} size="lg" centered>
+                    <Modal.Header closeButton>
+                        <Modal.Title>
+                            <IconifyIcon icon="solar:calculator-broken" className="me-2" />
+                            Calculate Payroll
+                        </Modal.Title>
+                    </Modal.Header>
+                    <Modal.Body>
+                        <Form>
+                            <Row className="g-3">
+                                <Col md={12}>
+                                    <h6>Calculation Settings</h6>
+                                    <hr />
+                                </Col>
+
+                                <Col md={6}>
+                                    <Form.Check
+                                        type="checkbox"
+                                        name="include_overtime"
+                                        checked={calculationData.include_overtime}
+                                        onChange={handleCalculationChange}
+                                        label="Include Overtime"
+                                    />
+                                </Col>
+                                <Col md={6}>
+                                    <Form.Check
+                                        type="checkbox"
+                                        name="include_bonuses"
+                                        checked={calculationData.include_bonuses}
+                                        onChange={handleCalculationChange}
+                                        label="Include Bonuses"
+                                    />
+                                </Col>
+                                <Col md={6}>
+                                    <Form.Check
+                                        type="checkbox"
+                                        name="include_loans"
+                                        checked={calculationData.include_loans}
+                                        onChange={handleCalculationChange}
+                                        label="Include Loan Deductions"
+                                    />
+                                </Col>
+                                <Col md={6}>
+                                    <Form.Check
+                                        type="checkbox"
+                                        name="include_advances"
+                                        checked={calculationData.include_advances}
+                                        onChange={handleCalculationChange}
+                                        label="Include Advance Deductions"
+                                    />
+                                </Col>
+
+                                <Col md={12}>
+                                    <h6 className="mt-3">Tax Settings</h6>
+                                    <hr />
+                                </Col>
+
+                                <Col md={6}>
+                                    <Form.Check
+                                        type="checkbox"
+                                        name="allowance_taxable"
+                                        checked={calculationData.allowance_taxable}
+                                        onChange={handleCalculationChange}
+                                        label="Include Taxable Allowances"
+                                    />
+                                </Col>
+                                <Col md={6}>
+                                    <Form.Check
+                                        type="checkbox"
+                                        name="overtime_taxable"
+                                        checked={calculationData.overtime_taxable}
+                                        onChange={handleCalculationChange}
+                                        label="Tax Overtime Pay"
+                                    />
+                                </Col>
+                                <Col md={6}>
+                                    <Form.Check
+                                        type="checkbox"
+                                        name="bonus_taxable"
+                                        checked={calculationData.bonus_taxable}
+                                        onChange={handleCalculationChange}
+                                        label="Tax Bonus Pay"
+                                    />
+                                </Col>
+                                <Col md={6}>
+                                    <Form.Check
+                                        type="checkbox"
+                                        name="generate_excel_file"
+                                        checked={calculationData.generate_excel_file}
+                                        onChange={handleCalculationChange}
+                                        label="Generate Excel Report"
+                                    />
+                                </Col>
+                            </Row>
+                        </Form>
+                    </Modal.Body>
+                    <Modal.Footer>
+                        <Button variant="secondary" onClick={() => setShowCalculationModal(false)}>
+                            Cancel
+                        </Button>
+                        <Button
+                            variant="primary"
+                            onClick={() => handleConfirmAction({
+                                type: 'calculate',
+                                title: 'Calculate Payroll',
+                                message: 'Are you sure you want to calculate payroll for all employees? This will process salaries, deductions, and taxes based on the selected settings.'
+                            }, selectedPayrollRun, true)} // Add the third parameter 'true'
+                            disabled={calculating || !selectedPayrollRun}
+                        >
+                            <IconifyIcon icon="solar:play-broken" className="me-1" />
+                            Start Calculation
+                        </Button>
+                    </Modal.Footer>
+                </Modal>
+
+                {/* Confirmation Modal */}
+                <Modal show={showConfirmModal} onHide={() => setShowConfirmModal(false)} centered>
+                    <Modal.Header closeButton>
+                        <Modal.Title>
+                            <IconifyIcon icon="solar:question-circle-broken" className="me-2" />
+                            {confirmAction?.title || 'Confirm Action'}
+                        </Modal.Title>
+                    </Modal.Header>
+                    <Modal.Body>
+                        <div className="text-center">
+                            <IconifyIcon
+                                icon={
+                                    confirmAction?.type === 'delete' ? "solar:trash-bin-trash-broken" :
+                                        confirmAction?.type === 'calculate' ? "solar:calculator-broken" :
+                                            confirmAction?.type === 'approve' ? "solar:check-circle-broken" :
+                                                confirmAction?.type === 'finalize' ? "solar:shield-check-broken" :
+                                                    confirmAction?.type === 'markPaid' ? "solar:dollar-minimalistic-broken" :
+                                                        "solar:question-circle-broken"
+                                }
+                                className={`fs-48 mb-3 ${confirmAction?.type === 'delete' ? 'text-danger' :
+                                    confirmAction?.type === 'calculate' ? 'text-info' :
+                                        confirmAction?.type === 'approve' ? 'text-success' :
+                                            confirmAction?.type === 'finalize' ? 'text-warning' :
+                                                confirmAction?.type === 'markPaid' ? 'text-primary' :
+                                                    'text-muted'
+                                    }`}
+                            />
+                            <p className="mb-3">
+                                {confirmAction?.message || 'Are you sure you want to proceed with this action?'}
+                            </p>
+                            {selectedPayrollRun && (
+                                <div className="text-muted">
+                                    <strong>Payroll Run:</strong> {selectedPayrollRun.run_name}
+                                    <br />
+                                    <strong>Company:</strong> {selectedPayrollRun.company_name}
+                                </div>
+                            )}
+                        </div>
+                    </Modal.Body>
+                    <Modal.Footer>
+                        <Button variant="secondary" onClick={handleConfirmCancel}>
+                            Cancel
+                        </Button>
+                        <Button
+                            variant={
+                                confirmAction?.type === 'delete' ? 'danger' :
+                                    confirmAction?.type === 'calculate' ? 'info' :
+                                        confirmAction?.type === 'approve' ? 'success' :
+                                            confirmAction?.type === 'finalize' ? 'warning' :
+                                                confirmAction?.type === 'markPaid' ? 'primary' :
+                                                    'primary'
+                            }
+                            onClick={executeConfirmAction}
+                            disabled={submitting || calculating}
+                        >
+                            {(submitting || calculating) ? (
+                                <>
+                                    <Spinner animation="border" size="sm" className="me-1" />
+                                    Processing...
+                                </>
+                            ) : (
+                                <>
+                                    <IconifyIcon icon="solar:check-circle-broken" className="me-1" />
+                                    {confirmAction?.title || 'Confirm'}
+                                </>
+                            )}
+                        </Button>
+                    </Modal.Footer>
+                </Modal>
+            </>
+        </PageAccessGuard>
+    );
+};
+
+export default PayrollRunManagementPage;

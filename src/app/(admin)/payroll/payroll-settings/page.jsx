@@ -45,8 +45,8 @@ const PayrollSettingsManagementPage = () => {
         overtime_multiplier: 1.50,
         tax_calculation_enabled: true,
         auto_calculate_statutory_deductions: true,
-        fiscal_start_month: 6,
-        fiscal_end_month: 7,
+        fiscal_start: '2024-06-01', // Changed from fiscal_start_month
+        fiscal_end: '2025-07-30',   // Changed from fiscal_end_month
         exemption_type: 'FIXED',
         exemption_amount: 450000,
         allow_negative_pay: false,
@@ -315,12 +315,16 @@ const PayrollSettingsManagementPage = () => {
             errors.overtime_multiplier = 'Overtime multiplier must be greater than 0';
         }
 
-        if (formData.fiscal_start_month < 1 || formData.fiscal_start_month > 12) {
-            errors.fiscal_start_month = 'Fiscal start month must be between 1 and 12';
+        if (!formData.fiscal_start) {
+            errors.fiscal_start = 'Fiscal start date is required';
         }
 
-        if (formData.fiscal_end_month < 1 || formData.fiscal_end_month > 12) {
-            errors.fiscal_end_month = 'Fiscal end month must be between 1 and 12';
+        if (!formData.fiscal_end) {
+            errors.fiscal_end = 'Fiscal end date is required';
+        }
+
+        if (formData.fiscal_start && formData.fiscal_end && formData.fiscal_start >= formData.fiscal_end) {
+            errors.fiscal_end = 'Fiscal end date must be after fiscal start date';
         }
 
         if (formData.exemption_type === 'PERCENTAGE' && (formData.exemption_amount <= 0 || formData.exemption_amount >= 100)) {
@@ -365,8 +369,8 @@ const PayrollSettingsManagementPage = () => {
             overtime_multiplier: settings.overtime_multiplier || 1.50,
             tax_calculation_enabled: settings.tax_calculation_enabled ?? true,
             auto_calculate_statutory_deductions: settings.auto_calculate_statutory_deductions ?? true,
-            fiscal_start_month: settings.fiscal_start_month || 6,
-            fiscal_end_month: settings.fiscal_end_month || 7,
+            fiscal_start: settings.fiscal_start || '2024-06-01', // Changed
+            fiscal_end: settings.fiscal_end || '2025-07-30',     // Changed
             exemption_type: settings.exemption_type || 'FIXED',
             exemption_amount: settings.exemption_amount || 450000,
             allow_negative_pay: settings.allow_negative_pay ?? false,
@@ -1005,7 +1009,7 @@ const PayrollSettingsManagementPage = () => {
                                                 <div className="mb-3">
                                                     <label className="form-label fw-semibold">Fiscal Year</label>
                                                     <p className="text-muted mb-0">
-                                                        {getMonthName(selectedSettings.fiscal_start_month)} to {getMonthName(selectedSettings.fiscal_end_month)}
+                                                        {new Date(selectedSettings.fiscal_start).toLocaleDateString()} to {new Date(selectedSettings.fiscal_end).toLocaleDateString()}
                                                     </p>
                                                 </div>
                                                 <div className="mb-3">
@@ -1304,41 +1308,31 @@ const PayrollSettingsManagementPage = () => {
                                     <Row>
                                         <Col md={6}>
                                             <Form.Group className="mb-3">
-                                                <Form.Label>Fiscal Year Start Month</Form.Label>
-                                                <Form.Select
-                                                    name="fiscal_start_month"
-                                                    value={formData.fiscal_start_month}
+                                                <Form.Label>Fiscal Year Start Date</Form.Label>
+                                                <Form.Control
+                                                    type="date"
+                                                    name="fiscal_start"
+                                                    value={formData.fiscal_start}
                                                     onChange={handleInputChange}
-                                                    isInvalid={!!formErrors.fiscal_start_month}
-                                                >
-                                                    {Array.from({ length: 12 }, (_, i) => (
-                                                        <option key={i + 1} value={i + 1}>
-                                                            {getMonthName(i + 1)}
-                                                        </option>
-                                                    ))}
-                                                </Form.Select>
+                                                    isInvalid={!!formErrors.fiscal_start}
+                                                />
                                                 <Form.Control.Feedback type="invalid">
-                                                    {formErrors.fiscal_start_month}
+                                                    {formErrors.fiscal_start}
                                                 </Form.Control.Feedback>
                                             </Form.Group>
                                         </Col>
                                         <Col md={6}>
                                             <Form.Group className="mb-3">
-                                                <Form.Label>Fiscal Year End Month</Form.Label>
-                                                <Form.Select
-                                                    name="fiscal_end_month"
-                                                    value={formData.fiscal_end_month}
+                                                <Form.Label>Fiscal Year End Date</Form.Label>
+                                                <Form.Control
+                                                    type="date"
+                                                    name="fiscal_end"
+                                                    value={formData.fiscal_end}
                                                     onChange={handleInputChange}
-                                                    isInvalid={!!formErrors.fiscal_end_month}
-                                                >
-                                                    {Array.from({ length: 12 }, (_, i) => (
-                                                        <option key={i + 1} value={i + 1}>
-                                                            {getMonthName(i + 1)}
-                                                        </option>
-                                                    ))}
-                                                </Form.Select>
+                                                    isInvalid={!!formErrors.fiscal_end}
+                                                />
                                                 <Form.Control.Feedback type="invalid">
-                                                    {formErrors.fiscal_end_month}
+                                                    {formErrors.fiscal_end}
                                                 </Form.Control.Feedback>
                                             </Form.Group>
                                         </Col>
@@ -1662,41 +1656,31 @@ const PayrollSettingsManagementPage = () => {
                                     <Row>
                                         <Col md={6}>
                                             <Form.Group className="mb-3">
-                                                <Form.Label>Fiscal Year Start Month</Form.Label>
-                                                <Form.Select
-                                                    name="fiscal_start_month"
-                                                    value={formData.fiscal_start_month}
+                                                <Form.Label>Fiscal Year Start Date</Form.Label>
+                                                <Form.Control
+                                                    type="date"
+                                                    name="fiscal_start"
+                                                    value={formData.fiscal_start}
                                                     onChange={handleInputChange}
-                                                    isInvalid={!!formErrors.fiscal_start_month}
-                                                >
-                                                    {Array.from({ length: 12 }, (_, i) => (
-                                                        <option key={i + 1} value={i + 1}>
-                                                            {getMonthName(i + 1)}
-                                                        </option>
-                                                    ))}
-                                                </Form.Select>
+                                                    isInvalid={!!formErrors.fiscal_start}
+                                                />
                                                 <Form.Control.Feedback type="invalid">
-                                                    {formErrors.fiscal_start_month}
+                                                    {formErrors.fiscal_start}
                                                 </Form.Control.Feedback>
                                             </Form.Group>
                                         </Col>
                                         <Col md={6}>
                                             <Form.Group className="mb-3">
-                                                <Form.Label>Fiscal Year End Month</Form.Label>
-                                                <Form.Select
-                                                    name="fiscal_end_month"
-                                                    value={formData.fiscal_end_month}
+                                                <Form.Label>Fiscal Year End Date</Form.Label>
+                                                <Form.Control
+                                                    type="date"
+                                                    name="fiscal_end"
+                                                    value={formData.fiscal_end}
                                                     onChange={handleInputChange}
-                                                    isInvalid={!!formErrors.fiscal_end_month}
-                                                >
-                                                    {Array.from({ length: 12 }, (_, i) => (
-                                                        <option key={i + 1} value={i + 1}>
-                                                            {getMonthName(i + 1)}
-                                                        </option>
-                                                    ))}
-                                                </Form.Select>
+                                                    isInvalid={!!formErrors.fiscal_end}
+                                                />
                                                 <Form.Control.Feedback type="invalid">
-                                                    {formErrors.fiscal_end_month}
+                                                    {formErrors.fiscal_end}
                                                 </Form.Control.Feedback>
                                             </Form.Group>
                                         </Col>

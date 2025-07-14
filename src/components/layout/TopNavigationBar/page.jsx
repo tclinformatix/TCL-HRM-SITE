@@ -25,7 +25,7 @@ const page = () => {
           <div className="navbar-header">
             <div className="d-flex align-items-center gap-2">
               <LeftSideBarToggle />
-              <form className="app-search d-none d-md-block me-auto">
+              {/* <form className="app-search d-none d-md-block me-auto">
                 <div className="position-relative">
                   <input
                     type="search"
@@ -35,12 +35,12 @@ const page = () => {
                   />
                   <IconifyIcon icon="ri:search-line" className="search-widget-icon" />
                 </div>
-              </form>
+              </form> */}
             </div>
             <div className="d-flex align-items-center gap-1">
               <ThemeModeToggle />
               {/* <MaximizeScreen /> */}
-              <Notifications />
+              {/* <Notifications /> */}
               <SettingsLink />
               <ProfileDropdown />
             </div>

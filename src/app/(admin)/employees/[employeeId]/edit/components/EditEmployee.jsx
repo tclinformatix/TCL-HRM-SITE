@@ -332,6 +332,7 @@ const EditEmployee = ({
 
     // Watch specific fields instead of all fields
     const selectedCompany = watch('employee_company');
+    const selectedWorkingLocation = watch('employee_working_location'); // Add this line
     const selectedDepartment = watch('employee_department');
 
     // Watch all fields but use it more efficiently
@@ -454,7 +455,7 @@ const EditEmployee = ({
         }
     }, [originalEmployee, reset, locations, departments, designations]);
 
-    // Company selection handler - filters locations and departments
+    // Company selection handler - filters locations only
     useEffect(() => {
         // Only process if we have actual data and it's not the initial load
         if (!selectedCompany || !originalEmployee) return;
@@ -469,16 +470,6 @@ const EditEmployee = ({
             setFilteredLocations([]);
         }
 
-        // Filter departments based on selected company
-        if (departments.length > 0) {
-            const filtered = departments.filter(department =>
-                department.company && department.company.toString() === selectedCompany.toString()
-            );
-            setFilteredDepartments(filtered);
-        } else {
-            setFilteredDepartments([]);
-        }
-
         // Only reset dependent fields if company actually changed from original
         const originalCompany = originalEmployee.employee_company ? originalEmployee.employee_company.toString() : '';
         if (selectedCompany !== originalCompany && originalEmployee.employee_company) {
@@ -487,25 +478,43 @@ const EditEmployee = ({
             setValue('employee_department', '');
             setValue('employee_designation', '');
         }
-    }, [selectedCompany, locations, departments, setValue, originalEmployee]);
+
+        // Reset filtered departments and designations when company changes
+        setFilteredDepartments([]);
+        setFilteredDesignations([]);
+    }, [selectedCompany, locations, setValue, originalEmployee]);
+
+    // Working location selection handler - filters departments
+    useEffect(() => {
+        if (!selectedWorkingLocation || !originalEmployee) return;
+
+        // Filter departments based on working location
+        if (departments.length > 0) {
+            const filtered = departments.filter(department =>
+                department.location && department.location.toString() === selectedWorkingLocation.toString()
+            );
+            setFilteredDepartments(filtered);
+        } else {
+            setFilteredDepartments([]);
+        }
+
+        // Only reset dependent fields if working location actually changed from original
+        const originalWorkingLocation = originalEmployee.employee_working_location ? originalEmployee.employee_working_location.toString() : '';
+        if (selectedWorkingLocation !== originalWorkingLocation && originalEmployee.employee_working_location) {
+            setValue('employee_department', '');
+            setValue('employee_designation', '');
+        }
+    }, [selectedWorkingLocation, departments, setValue, originalEmployee]);
 
     // Department selection handler - filters designations
     useEffect(() => {
-        if (!selectedCompany || !originalEmployee) return;
+        if (!selectedDepartment || !originalEmployee) return;
 
-        // Filter designations based on company and department
+        // Filter designations based on department
         if (designations.length > 0) {
-            let filtered = designations.filter(designation =>
-                designation.company && designation.company.toString() === selectedCompany.toString()
+            const filtered = designations.filter(designation =>
+                designation.department && designation.department.toString() === selectedDepartment.toString()
             );
-
-            // Further filter by department if selected
-            if (selectedDepartment) {
-                filtered = filtered.filter(designation =>
-                    designation.department && designation.department.toString() === selectedDepartment.toString()
-                );
-            }
-
             setFilteredDesignations(filtered);
         } else {
             setFilteredDesignations([]);
@@ -516,7 +525,7 @@ const EditEmployee = ({
         if (selectedDepartment !== originalDepartment && originalEmployee.employee_department) {
             setValue('employee_designation', '');
         }
-    }, [selectedCompany, selectedDepartment, designations, setValue, originalEmployee]);
+    }, [selectedDepartment, designations, setValue, originalEmployee]);
 
     // Update parent components with validation results - use useEffect with proper dependencies
     useEffect(() => {

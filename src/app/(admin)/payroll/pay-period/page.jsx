@@ -36,6 +36,9 @@ const PayPeriodManagementPage = () => {
     const [showActivePeriodsModal, setShowActivePeriodsModal] = useState(false);
     const [showCurrentPeriodModal, setShowCurrentPeriodModal] = useState(false);
 
+    const [showCompanySelectionModal, setShowCompanySelectionModal] = useState(false);
+    const [selectedCompanyForCurrent, setSelectedCompanyForCurrent] = useState('');
+
     // Form states
     const [selectedPeriod, setSelectedPeriod] = useState(null);
     const [selectedPeriods, setSelectedPeriods] = useState([]);
@@ -136,52 +139,6 @@ const PayPeriodManagementPage = () => {
         }
     };
 
-    const fetchPayPeriodsByCompany = async (companyId) => {
-        try {
-            const response = await fetch(`${API_BASE_URL}/api/service_payroll/pay-periods/fetch-by-company/?company_id=${companyId}`, {
-                method: 'GET',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${API_TOKEN}`,
-                },
-            });
-
-            if (response.ok) {
-                return await response.json();
-            } else {
-                throw new Error('Failed to fetch pay periods by company');
-            }
-        } catch (error) {
-            console.error('Error fetching pay periods by company:', error);
-            throw error;
-        }
-    };
-
-    const fetchPayPeriodsByStatus = async (status, companyId = null) => {
-        try {
-            let url = `${API_BASE_URL}/api/service_payroll/pay-periods/fetch-by-status/?status=${status}`;
-            if (companyId) {
-                url += `&company_id=${companyId}`;
-            }
-
-            const response = await fetch(url, {
-                method: 'GET',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${API_TOKEN}`,
-                },
-            });
-
-            if (response.ok) {
-                return await response.json();
-            } else {
-                throw new Error('Failed to fetch pay periods by status');
-            }
-        } catch (error) {
-            console.error('Error fetching pay periods by status:', error);
-            throw error;
-        }
-    };
 
     const fetchActivePeriods = async (companyId = null) => {
         try {
@@ -535,44 +492,33 @@ const PayPeriodManagementPage = () => {
         }
     };
 
-    const handleViewCurrentPeriodClick = async () => {
-        if (!companyFilter) {
-            showAlert('Please select a company first', 'warning');
+    const handleViewCurrentPeriodClick = () => {
+        setSelectedCompanyForCurrent('');
+        setShowCompanySelectionModal(true);
+    };
+
+    const handleCompanyCurrentSubmit = async () => {
+        if (!selectedCompanyForCurrent) {
+            showAlert('Please select a company', 'warning');
             return;
         }
 
+        setShowCompanySelectionModal(false);
+
         try {
-            await fetchCurrentPeriod(companyFilter);
+            await fetchCurrentPeriod(selectedCompanyForCurrent);
             setShowCurrentPeriodModal(true);
         } catch (error) {
             showAlert(error.message, 'danger');
         }
     };
 
-    const handleFilterByStatus = async (status) => {
-        try {
-            const filteredPeriods = await fetchPayPeriodsByStatus(status, companyFilter);
-            setPayPeriods(filteredPeriods);
-            setStatusFilter(status);
-        } catch (error) {
-            showAlert(error.message, 'danger');
-        }
+    const handleFilterByStatus = (status) => {
+        setStatusFilter(status);
     };
 
-    const handleFilterByCompany = async (companyId) => {
-        if (!companyId) {
-            await fetchPayPeriods();
-            setCompanyFilter('');
-            return;
-        }
-
-        try {
-            const filteredPeriods = await fetchPayPeriodsByCompany(companyId);
-            setPayPeriods(filteredPeriods);
-            setCompanyFilter(companyId);
-        } catch (error) {
-            showAlert(error.message, 'danger');
-        }
+    const handleFilterByCompany = (companyId) => {
+        setCompanyFilter(companyId);
     };
 
     // Form submit handlers
@@ -701,7 +647,7 @@ const PayPeriodManagementPage = () => {
                 period.period_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
                 period.company_name?.toLowerCase().includes(searchTerm.toLowerCase());
 
-            const matchesCompany = companyFilter === '' || period.company_name === companyFilter;
+            const matchesCompany = companyFilter === '' || period.company == companyFilter;
             const matchesStatus = statusFilter === '' || period.status === statusFilter;
 
             return matchesSearch && matchesCompany && matchesStatus;
@@ -729,7 +675,7 @@ const PayPeriodManagementPage = () => {
         setCompanyFilter('');
         setStatusFilter('');
         setCurrentPage(1);
-        fetchPayPeriods(); // Reset to all periods
+        // fetchPayPeriods(); // Reset to all periods
     };
 
     const getStatusBadge = (status) => {
@@ -855,7 +801,7 @@ const PayPeriodManagementPage = () => {
 
                                 {/* Search and Filters */}
                                 <Row className="g-3">
-                                    <Col md={3}>
+                                    <Col md={5}>
                                         <InputGroup>
                                             <InputGroup.Text>
                                                 <IconifyIcon icon="solar:magnifer-broken" />
@@ -901,16 +847,7 @@ const PayPeriodManagementPage = () => {
                                             Clear
                                         </Button>
                                     </Col>
-                                    <Col md={2}>
-                                        <Button
-                                            variant="outline-dark"
-                                            className="w-100"
-                                            onClick={fetchPayPeriods}
-                                        >
-                                            <IconifyIcon icon="solar:refresh-circle-broken" className="me-1" />
-                                            Refresh
-                                        </Button>
-                                    </Col>
+
                                 </Row>
 
                                 {/* Filter Summary */}
@@ -1201,12 +1138,53 @@ const PayPeriodManagementPage = () => {
                     </Modal.Footer>
                 </Modal>
 
+                <Modal show={showCompanySelectionModal} onHide={() => setShowCompanySelectionModal(false)} centered>
+                    <Modal.Header closeButton>
+                        <Modal.Title>
+                            <IconifyIcon icon="solar:buildings-broken" className="me-2" />
+                            Select Company for Current Period
+                        </Modal.Title>
+                    </Modal.Header>
+                    <Modal.Body>
+                        <Form.Group className="mb-3">
+                            <Form.Label>Company <span className="text-danger">*</span></Form.Label>
+                            <Form.Select
+                                value={selectedCompanyForCurrent}
+                                onChange={(e) => setSelectedCompanyForCurrent(e.target.value)}
+                            >
+                                <option value="">Select a company</option>
+                                {companies.map(company => (
+                                    <option key={company.id} value={company.id}>
+                                        {company.name}
+                                    </option>
+                                ))}
+                            </Form.Select>
+                            <Form.Text className="text-muted">
+                                Select a company to view its current pay period
+                            </Form.Text>
+                        </Form.Group>
+                    </Modal.Body>
+                    <Modal.Footer>
+                        <Button variant="secondary" onClick={() => setShowCompanySelectionModal(false)}>
+                            Cancel
+                        </Button>
+                        <Button
+                            variant="primary"
+                            onClick={handleCompanyCurrentSubmit}
+                            disabled={!selectedCompanyForCurrent}
+                        >
+                            <IconifyIcon icon="solar:clock-circle-broken" className="me-1" />
+                            View Current Period
+                        </Button>
+                    </Modal.Footer>
+                </Modal>
+
                 {/* Current Period Modal */}
                 <Modal show={showCurrentPeriodModal} onHide={() => setShowCurrentPeriodModal(false)} centered>
                     <Modal.Header closeButton>
                         <Modal.Title>
                             <IconifyIcon icon="solar:clock-circle-broken" className="me-2" />
-                            Current Pay Period
+                            Current Pay Period - {companies.find(c => c.id == selectedCompanyForCurrent)?.name || 'Company'}
                         </Modal.Title>
                     </Modal.Header>
                     <Modal.Body>

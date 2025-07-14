@@ -74,7 +74,7 @@ const AttendanceRecordPage = () => {
         hasPermission,
         hasAnyPermission,
         isSuperUser
-    } = usePagePermissions('attendance-records', ['view', 'update', 'export']);
+    } = usePagePermissions('record-attendance', ['view', 'update', 'export']);
 
     // ✅ PERMISSIONS: UI permissions object
     const uiPermissions = useMemo(() => ({

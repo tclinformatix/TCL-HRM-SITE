@@ -1,0 +1,998 @@
+'use client';
+
+import PageTitle from '@/components/PageTitle';
+import IconifyIcon from '@/components/wrappers/IconifyIcon';
+import {
+    Button, Card, CardBody, CardFooter, CardHeader, CardTitle, Col, Row, Form,
+    InputGroup, Alert, Badge, Table, Spinner, Modal
+} from 'react-bootstrap';
+import { useState, useEffect, useMemo, useCallback } from 'react';
+import { usePagePermissions } from '@/hooks/usePermissions';
+import PageAccessGuard from '@/components/PageAccessGuard';
+import BaseURL from '@/components/BaseURL';
+
+const HRLeaveRequestsPage = () => {
+    const API_BASE_URL = BaseURL;
+    const API_TOKEN = localStorage.getItem('access_token') || '';
+
+    // ✅ PERMISSIONS: Hook for hr-leave-requests permissions
+    const {
+        permissions,
+        loading: permissionsLoading,
+        hasPermission,
+        hasAnyPermission,
+        isSuperUser
+    } = usePagePermissions('hr-leave-requests', ['view', 'create', 'update', 'delete', 'approve', 'reject']);
+
+    // ✅ PERMISSIONS: UI permissions object
+    const uiPermissions = useMemo(() => ({
+        canView: hasPermission('view'),
+        canCreate: hasPermission('create'),
+        canUpdate: hasPermission('update'),
+        canDelete: hasPermission('delete'),
+        canApprove: hasPermission('approve'),
+        canReject: hasPermission('reject'),
+        canManage: hasAnyPermission(['create', 'update', 'delete', 'approve', 'reject']),
+        isReadOnly: hasPermission('view') && !hasAnyPermission(['create', 'update', 'delete', 'approve', 'reject']),
+        isSuperUser: isSuperUser
+    }), [permissions, isSuperUser]);
+
+    // State Management
+    const [companies, setCompanies] = useState([]);
+    const [employees, setEmployees] = useState([]);
+    const [leavePolicies, setLeavePolicies] = useState([]);
+    const [leaveRequests, setLeaveRequests] = useState([]);
+    const [filteredRequests, setFilteredRequests] = useState([]);
+
+    // Loading states
+    const [loading, setLoading] = useState(true);
+    const [submitting, setSubmitting] = useState(false);
+
+    // Filter States
+    const [selectedCompany, setSelectedCompany] = useState('');
+    const [selectedStatus, setSelectedStatus] = useState('');
+    const [selectedEmployee, setSelectedEmployee] = useState('');
+    const [searchTerm, setSearchTerm] = useState('');
+    const [dateRange, setDateRange] = useState({ start: '', end: '' });
+
+    // Modal States
+    const [showModal, setShowModal] = useState(false);
+    const [showDetailsModal, setShowDetailsModal] = useState(false);
+    const [modalMode, setModalMode] = useState('create'); // 'create', 'edit', 'view'
+    const [selectedRequest, setSelectedRequest] = useState(null);
+
+    // Form States
+    const [formData, setFormData] = useState({
+        employee: '',
+        leave_policy: '',
+        leave_start_date: '',
+        leave_end_date: '',
+        leave_reason: '',
+        status: 'Pending'
+    });
+
+    // Alert State
+    const [alert, setAlert] = useState({ show: false, message: '', type: '' });
+
+    // Status options
+    const statusOptions = [
+        { value: '', label: 'All Status' },
+        { value: 'Pending', label: 'Pending' },
+        { value: 'Approved', label: 'Approved' },
+        { value: 'Rejected', label: 'Rejected' },
+        { value: 'Cancelled', label: 'Cancelled' }
+    ];
+
+    // API Functions
+    const fetchCompanies = async () => {
+        try {
+            const response = await fetch(`${API_BASE_URL}/api/business_company/company/fetch-all/`, {
+                headers: {
+                    'Authorization': `Bearer ${API_TOKEN}`,
+                    'Content-Type': 'application/json',
+                },
+            });
+            if (response.ok) {
+                const data = await response.json();
+                setCompanies(data);
+                if (data.length > 0) {
+                    setSelectedCompany(data[0].id.toString());
+                }
+            }
+        } catch (error) {
+            console.error('Error fetching companies:', error);
+            showAlert('Failed to load companies', 'danger');
+        }
+    };
+
+    const fetchEmployees = async () => {
+        try {
+            const response = await fetch(`${API_BASE_URL}/api/employee/employees/fetch-all/`, {
+                headers: {
+                    'Authorization': `Bearer ${API_TOKEN}`,
+                    'Content-Type': 'application/json',
+                },
+            });
+            if (response.ok) {
+                const data = await response.json();
+                setEmployees(data);
+            }
+        } catch (error) {
+            console.error('Error fetching employees:', error);
+            showAlert('Failed to load employees', 'danger');
+        }
+    };
+
+    const fetchLeavePolicies = async () => {
+        try {
+            const response = await fetch(`${API_BASE_URL}/api/service_leave_management/policies/fetch-all/`, {
+                headers: {
+                    'Authorization': `Bearer ${API_TOKEN}`,
+                    'Content-Type': 'application/json',
+                },
+            });
+            if (response.ok) {
+                const data = await response.json();
+                setLeavePolicies(data);
+            }
+        } catch (error) {
+            console.error('Error fetching leave policies:', error);
+            showAlert('Failed to load leave policies', 'danger');
+        }
+    };
+
+    const fetchLeaveRequests = async () => {
+        try {
+            const params = new URLSearchParams();
+            if (selectedCompany) params.append('company_id', selectedCompany);
+            if (selectedStatus) params.append('status', selectedStatus);
+            if (selectedEmployee) params.append('employee_id', selectedEmployee);
+            if (dateRange.start) params.append('start_date', dateRange.start);
+            if (dateRange.end) params.append('end_date', dateRange.end);
+
+            const response = await fetch(`${API_BASE_URL}/api/service_leave_management/hr/requests/fetch-all/?${params}`, {
+                headers: {
+                    'Authorization': `Bearer ${API_TOKEN}`,
+                    'Content-Type': 'application/json',
+                },
+            });
+            if (response.ok) {
+                const data = await response.json();
+                setLeaveRequests(data);
+            }
+        } catch (error) {
+            console.error('Error fetching leave requests:', error);
+            showAlert('Failed to load leave requests', 'danger');
+        }
+    };
+
+    const createRequest = async () => {
+        if (!uiPermissions.canCreate) {
+            showAlert('You do not have permission to create leave requests', 'warning');
+            return;
+        }
+
+        try {
+            setSubmitting(true);
+            const response = await fetch(`${API_BASE_URL}/api/service_leave_management/hr/requests/create/`, {
+                method: 'POST',
+                headers: {
+                    'Authorization': `Bearer ${API_TOKEN}`,
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify(formData)
+            });
+
+            if (response.ok) {
+                showAlert('Leave request created successfully', 'success');
+                fetchLeaveRequests();
+                handleCloseModal();
+            } else {
+                const error = await response.json();
+                showAlert(`Failed to create request: ${error.detail || 'Unknown error'}`, 'danger');
+            }
+        } catch (error) {
+            console.error('Error creating request:', error);
+            showAlert('Failed to create leave request', 'danger');
+        } finally {
+            setSubmitting(false);
+        }
+    };
+
+    const updateRequest = async () => {
+        if (!uiPermissions.canUpdate) {
+            showAlert('You do not have permission to update leave requests', 'warning');
+            return;
+        }
+
+        try {
+            setSubmitting(true);
+            const response = await fetch(`${API_BASE_URL}/api/service_leave_management/hr/requests/${selectedRequest.id}/update/`, {
+                method: 'PUT',
+                headers: {
+                    'Authorization': `Bearer ${API_TOKEN}`,
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify(formData)
+            });
+
+            if (response.ok) {
+                showAlert('Leave request updated successfully', 'success');
+                fetchLeaveRequests();
+                handleCloseModal();
+            } else {
+                const error = await response.json();
+                showAlert(`Failed to update request: ${error.detail || 'Unknown error'}`, 'danger');
+            }
+        } catch (error) {
+            console.error('Error updating request:', error);
+            showAlert('Failed to update leave request', 'danger');
+        } finally {
+            setSubmitting(false);
+        }
+    };
+
+    const deleteRequest = async (requestId) => {
+        if (!uiPermissions.canDelete) {
+            showAlert('You do not have permission to delete leave requests', 'warning');
+            return;
+        }
+
+        if (!confirm('Are you sure you want to delete this leave request?')) {
+            return;
+        }
+
+        try {
+            setSubmitting(true);
+            const response = await fetch(`${API_BASE_URL}/api/service_leave_management/hr/requests/${requestId}/delete/`, {
+                method: 'DELETE',
+                headers: {
+                    'Authorization': `Bearer ${API_TOKEN}`,
+                    'Content-Type': 'application/json',
+                },
+            });
+
+            if (response.ok) {
+                showAlert('Leave request deleted successfully', 'success');
+                fetchLeaveRequests();
+            } else {
+                const error = await response.json();
+                showAlert(`Failed to delete request: ${error.detail || 'Unknown error'}`, 'danger');
+            }
+        } catch (error) {
+            console.error('Error deleting request:', error);
+            showAlert('Failed to delete leave request', 'danger');
+        } finally {
+            setSubmitting(false);
+        }
+    };
+
+    const approveRequest = async (requestId) => {
+        if (!uiPermissions.canApprove) {
+            showAlert('You do not have permission to approve leave requests', 'warning');
+            return;
+        }
+
+        try {
+            setSubmitting(true);
+            const response = await fetch(`${API_BASE_URL}/api/service_leave_management/hr/requests/${requestId}/approve/`, {
+                method: 'POST',
+                headers: {
+                    'Authorization': `Bearer ${API_TOKEN}`,
+                    'Content-Type': 'application/json',
+                },
+            });
+
+            if (response.ok) {
+                showAlert('Leave request approved successfully', 'success');
+                fetchLeaveRequests();
+            } else {
+                const error = await response.json();
+                showAlert(`Failed to approve request: ${error.detail || 'Unknown error'}`, 'danger');
+            }
+        } catch (error) {
+            console.error('Error approving request:', error);
+            showAlert('Failed to approve leave request', 'danger');
+        } finally {
+            setSubmitting(false);
+        }
+    };
+
+    const rejectRequest = async (requestId, reason) => {
+        if (!uiPermissions.canReject) {
+            showAlert('You do not have permission to reject leave requests', 'warning');
+            return;
+        }
+
+        try {
+            setSubmitting(true);
+            const response = await fetch(`${API_BASE_URL}/api/service_leave_management/hr/requests/${requestId}/reject/`, {
+                method: 'POST',
+                headers: {
+                    'Authorization': `Bearer ${API_TOKEN}`,
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({ reason: reason || 'Rejected by HR' })
+            });
+
+            if (response.ok) {
+                showAlert('Leave request rejected successfully', 'success');
+                fetchLeaveRequests();
+            } else {
+                const error = await response.json();
+                showAlert(`Failed to reject request: ${error.detail || 'Unknown error'}`, 'danger');
+            }
+        } catch (error) {
+            console.error('Error rejecting request:', error);
+            showAlert('Failed to reject leave request', 'danger');
+        } finally {
+            setSubmitting(false);
+        }
+    };
+
+    // Modal Handlers
+    const handleShowModal = (mode, request = null) => {
+        if (mode === 'create' && !uiPermissions.canCreate) {
+            showAlert('You do not have permission to create leave requests', 'warning');
+            return;
+        }
+        if (mode === 'edit' && !uiPermissions.canUpdate) {
+            showAlert('You do not have permission to update leave requests', 'warning');
+            return;
+        }
+
+        setModalMode(mode);
+        setSelectedRequest(request);
+
+        if (mode === 'create') {
+            setFormData({
+                employee: '',
+                leave_policy: '',
+                leave_start_date: '',
+                leave_end_date: '',
+                leave_reason: '',
+                status: 'Pending'
+            });
+        } else if (request) {
+            setFormData({
+                employee: request.employee,
+                leave_policy: request.leave_policy,
+                leave_start_date: request.leave_start_date,
+                leave_end_date: request.leave_end_date,
+                leave_reason: request.leave_reason || '',
+                status: request.status
+            });
+        }
+
+        setShowModal(true);
+    };
+
+    const handleShowDetails = async (request) => {
+        try {
+            const response = await fetch(`${API_BASE_URL}/api/service_leave_management/hr/requests/${request.id}/fetch-request/`, {
+                headers: {
+                    'Authorization': `Bearer ${API_TOKEN}`,
+                    'Content-Type': 'application/json',
+                },
+            });
+            if (response.ok) {
+                const data = await response.json();
+                setSelectedRequest(data);
+                setShowDetailsModal(true);
+            }
+        } catch (error) {
+            console.error('Error fetching request details:', error);
+            showAlert('Failed to load request details', 'danger');
+        }
+    };
+
+    const handleCloseModal = () => {
+        setShowModal(false);
+        setSelectedRequest(null);
+        setFormData({
+            employee: '',
+            leave_policy: '',
+            leave_start_date: '',
+            leave_end_date: '',
+            leave_reason: '',
+            status: 'Pending'
+        });
+    };
+
+    const handleSubmit = () => {
+        if (modalMode === 'create') {
+            createRequest();
+        } else if (modalMode === 'edit') {
+            updateRequest();
+        }
+    };
+
+    // Helper Functions
+    const showAlert = useCallback((message, type) => {
+        setAlert({ show: true, message, type });
+        setTimeout(() => setAlert({ show: false, message: '', type: '' }), 5000);
+    }, []);
+
+    const getStatusBadge = (status) => {
+        const statusMap = {
+            'Pending': 'warning',
+            'Approved': 'success',
+            'Rejected': 'danger',
+            'Cancelled': 'secondary'
+        };
+        return statusMap[status] || 'secondary';
+    };
+
+    const getEmployeeName = (empId) => {
+        const emp = employees.find(e => e.employee_id === empId);
+        return emp ? `${emp.employee_first_name} ${emp.employee_last_name}` : 'Unknown';
+    };
+
+    const getPolicyName = (policyId) => {
+        const policy = leavePolicies.find(p => p.id === policyId);
+        return policy ? policy.leave_type : 'Unknown';
+    };
+
+    // ✅ PERMISSIONS: Modified initial data loading
+    useEffect(() => {
+        if (!permissionsLoading && uiPermissions.canView) {
+            console.log('✅ User has view permission, loading data...');
+            const loadData = async () => {
+                setLoading(true);
+                await Promise.all([
+                    fetchCompanies(),
+                    fetchEmployees(),
+                    fetchLeavePolicies()
+                ]);
+                setLoading(false);
+            };
+            loadData();
+        } else if (!permissionsLoading && !uiPermissions.canView) {
+            console.log('❌ User does not have view permission');
+            setLoading(false);
+        }
+    }, [permissionsLoading, uiPermissions.canView]);
+
+    // Load requests when filters change
+    useEffect(() => {
+        if (selectedCompany && uiPermissions.canView) {
+            fetchLeaveRequests();
+        }
+    }, [selectedCompany, selectedStatus, selectedEmployee, dateRange, uiPermissions.canView]);
+
+    // Filter requests
+    useEffect(() => {
+        let filtered = leaveRequests;
+
+        if (searchTerm.trim()) {
+            const searchLower = searchTerm.toLowerCase();
+            filtered = filtered.filter(request =>
+                request.employee_name?.toLowerCase().includes(searchLower) ||
+                request.leave_type?.toLowerCase().includes(searchLower) ||
+                request.employee?.toString().includes(searchTerm)
+            );
+        }
+
+        setFilteredRequests(filtered);
+    }, [leaveRequests, searchTerm]);
+
+    // ✅ PERMISSIONS: Permission loading check
+    if (permissionsLoading) {
+        return (
+            <>
+                <PageTitle subName="Leave Management" title="HR Leave Requests" />
+                <Row>
+                    <Col xl={12}>
+                        <Card>
+                            <CardBody className="text-center py-5">
+                                <Spinner animation="border" variant="primary" />
+                                <p className="mt-2">Checking permissions...</p>
+                            </CardBody>
+                        </Card>
+                    </Col>
+                </Row>
+            </>
+        );
+    }
+
+    if (loading) {
+        return (
+            <>
+                <PageTitle subName="Leave Management" title="HR Leave Requests" />
+                <Row>
+                    <Col xl={12}>
+                        <Card>
+                            <CardBody className="text-center py-5">
+                                <Spinner animation="border" variant="primary" />
+                                <p className="mt-2">Loading leave requests...</p>
+                            </CardBody>
+                        </Card>
+                    </Col>
+                </Row>
+            </>
+        );
+    }
+
+    return (
+        <PageAccessGuard featureName="hr-leave-requests" requiredAction="view">
+            <>
+                <PageTitle subName="Leave Management" title="HR Leave Requests" />
+
+                {/* Alert */}
+                {alert.show && (
+                    <Row>
+                        <Col xl={12}>
+                            <Alert variant={alert.type} dismissible onClose={() => setAlert({ show: false, message: '', type: '' })}>
+                                {alert.message}
+                            </Alert>
+                        </Col>
+                    </Row>
+                )}
+
+                {/* Main Content */}
+                <Row>
+                    <Col xl={12}>
+                        <Card>
+                            <CardHeader className="border-bottom">
+                                <div className="d-flex justify-content-between align-items-center mb-3">
+                                    <CardTitle as={'h4'} className="mb-0">
+                                        Leave Requests Management
+                                        {uiPermissions.isReadOnly && (
+                                            <Badge bg="secondary" className="ms-2">Read Only</Badge>
+                                        )}
+                                    </CardTitle>
+                                    {uiPermissions.canCreate && (
+                                        <Button
+                                            variant="primary"
+                                            onClick={() => handleShowModal('create')}
+                                            disabled={submitting}
+                                        >
+                                            <IconifyIcon icon="solar:plus-broken" className="me-1" />
+                                            Create Request
+                                        </Button>
+                                    )}
+                                </div>
+
+                                {/* Filters */}
+                                <Row className="g-3">
+                                    <Col md={3}>
+                                        <Form.Group>
+                                            <Form.Label className="small">Company</Form.Label>
+                                            <Form.Select
+                                                value={selectedCompany}
+                                                onChange={(e) => setSelectedCompany(e.target.value)}
+                                            >
+                                                <option value="">All Companies</option>
+                                                {companies.map(company => (
+                                                    <option key={company.id} value={company.id}>
+                                                        {company.name}
+                                                    </option>
+                                                ))}
+                                            </Form.Select>
+                                        </Form.Group>
+                                    </Col>
+                                    <Col md={2}>
+                                        <Form.Group>
+                                            <Form.Label className="small">Status</Form.Label>
+                                            <Form.Select
+                                                value={selectedStatus}
+                                                onChange={(e) => setSelectedStatus(e.target.value)}
+                                            >
+                                                {statusOptions.map(option => (
+                                                    <option key={option.value} value={option.value}>
+                                                        {option.label}
+                                                    </option>
+                                                ))}
+                                            </Form.Select>
+                                        </Form.Group>
+                                    </Col>
+                                    <Col md={3}>
+                                        <Form.Group>
+                                            <Form.Label className="small">Employee</Form.Label>
+                                            <Form.Select
+                                                value={selectedEmployee}
+                                                onChange={(e) => setSelectedEmployee(e.target.value)}
+                                            >
+                                                <option value="">All Employees</option>
+                                                {employees.map(emp => (
+                                                    <option key={emp.employee_id} value={emp.employee_id}>
+                                                        {emp.employee_first_name} {emp.employee_last_name} ({emp.employee_id})
+                                                    </option>
+                                                ))}
+                                            </Form.Select>
+                                        </Form.Group>
+                                    </Col>
+                                    <Col md={4}>
+                                        <Form.Group>
+                                            <Form.Label className="small">Search</Form.Label>
+                                            <InputGroup>
+                                                <InputGroup.Text>
+                                                    <IconifyIcon icon="solar:magnifer-broken" />
+                                                </InputGroup.Text>
+                                                <Form.Control
+                                                    type="text"
+                                                    placeholder="Search by employee name..."
+                                                    value={searchTerm}
+                                                    onChange={(e) => setSearchTerm(e.target.value)}
+                                                />
+                                            </InputGroup>
+                                        </Form.Group>
+                                    </Col>
+                                </Row>
+
+                                <Row className="g-3 mt-2">
+                                    <Col md={3}>
+                                        <Form.Group>
+                                            <Form.Label className="small">Start Date</Form.Label>
+                                            <Form.Control
+                                                type="date"
+                                                value={dateRange.start}
+                                                onChange={(e) => setDateRange({ ...dateRange, start: e.target.value })}
+                                            />
+                                        </Form.Group>
+                                    </Col>
+                                    <Col md={3}>
+                                        <Form.Group>
+                                            <Form.Label className="small">End Date</Form.Label>
+                                            <Form.Control
+                                                type="date"
+                                                value={dateRange.end}
+                                                onChange={(e) => setDateRange({ ...dateRange, end: e.target.value })}
+                                            />
+                                        </Form.Group>
+                                    </Col>
+                                </Row>
+                            </CardHeader>
+
+                            <CardBody className="p-0">
+                                {filteredRequests.length === 0 ? (
+                                    <div className="text-center py-5">
+                                        <IconifyIcon icon="solar:calendar-broken" className="fs-48 text-muted mb-3" />
+                                        <h5 className="text-muted">No Leave Requests Found</h5>
+                                        <p className="text-muted">
+                                            {leaveRequests.length === 0 ?
+                                                'No leave requests found for the selected filters.' :
+                                                'No requests match your current search criteria.'
+                                            }
+                                        </p>
+                                    </div>
+                                ) : (
+                                    <div className="table-responsive">
+                                        <Table className="align-middle text-nowrap table-hover mb-0">
+                                            <thead className="bg-light-subtle">
+                                                <tr>
+                                                    <th>#</th>
+                                                    <th>Employee</th>
+                                                    <th>Leave Type</th>
+                                                    <th>Duration</th>
+                                                    <th>Days</th>
+                                                    <th>Status</th>
+                                                    <th>Submitted</th>
+                                                    <th style={{ width: '200px' }}>Actions</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                {filteredRequests.map((request, idx) => (
+                                                    <tr key={request.id}>
+                                                        <td>{idx + 1}</td>
+                                                        <td>
+                                                            <div className="d-flex align-items-center">
+                                                                <div className="avatar-sm bg-light rounded-circle d-flex align-items-center justify-content-center me-2">
+                                                                    <IconifyIcon icon="solar:user-broken" className="text-muted" />
+                                                                </div>
+                                                                <div>
+                                                                    <div className="fw-medium">{request.employee_name}</div>
+                                                                    <small className="text-muted">ID: {request.employee}</small>
+                                                                </div>
+                                                            </div>
+                                                        </td>
+                                                        <td>
+                                                            <Badge bg="info">{request.leave_type}</Badge>
+                                                        </td>
+                                                        <td>
+                                                            <div className="small">
+                                                                <div>{new Date(request.leave_start_date).toLocaleDateString()}</div>
+                                                                <div className="text-muted">to {new Date(request.leave_end_date).toLocaleDateString()}</div>
+                                                            </div>
+                                                        </td>
+                                                        <td>
+                                                            <Badge bg="secondary">{request.leave_days} days</Badge>
+                                                        </td>
+                                                        <td>
+                                                            <Badge bg={getStatusBadge(request.status)}>
+                                                                {request.status}
+                                                            </Badge>
+                                                        </td>
+                                                        <td>
+                                                            <small className="text-muted">
+                                                                {new Date(request.created_at).toLocaleDateString()}
+                                                            </small>
+                                                        </td>
+                                                        <td>
+                                                            <div className="d-flex gap-1">
+                                                                <Button
+                                                                    variant="outline-info"
+                                                                    size="sm"
+                                                                    onClick={() => handleShowDetails(request)}
+                                                                    title="View Details"
+                                                                >
+                                                                    <IconifyIcon icon="solar:eye-broken" />
+                                                                </Button>
+                                                                {uiPermissions.canUpdate && request.status === 'Pending' && (
+                                                                    <Button
+                                                                        variant="outline-primary"
+                                                                        size="sm"
+                                                                        onClick={() => handleShowModal('edit', request)}
+                                                                        disabled={submitting}
+                                                                        title="Edit Request"
+                                                                    >
+                                                                        <IconifyIcon icon="solar:pen-2-broken" />
+                                                                    </Button>
+                                                                )}
+                                                                {uiPermissions.canApprove && request.status === 'Pending' && (
+                                                                    <Button
+                                                                        variant="outline-success"
+                                                                        size="sm"
+                                                                        onClick={() => approveRequest(request.id)}
+                                                                        disabled={submitting}
+                                                                        title="Approve Request"
+                                                                    >
+                                                                        <IconifyIcon icon="solar:check-circle-broken" />
+                                                                    </Button>
+                                                                )}
+                                                                {uiPermissions.canReject && request.status === 'Pending' && (
+                                                                    <Button
+                                                                        variant="outline-danger"
+                                                                        size="sm"
+                                                                        onClick={() => rejectRequest(request.id)}
+                                                                        disabled={submitting}
+                                                                        title="Reject Request"
+                                                                    >
+                                                                        <IconifyIcon icon="solar:close-circle-broken" />
+                                                                    </Button>
+                                                                )}
+                                                                {uiPermissions.canDelete && (
+                                                                    <Button
+                                                                        variant="outline-danger"
+                                                                        size="sm"
+                                                                        onClick={() => deleteRequest(request.id)}
+                                                                        disabled={submitting}
+                                                                        title="Delete Request"
+                                                                    >
+                                                                        <IconifyIcon icon="solar:trash-bin-broken" />
+                                                                    </Button>
+                                                                )}
+                                                            </div>
+                                                        </td>
+                                                    </tr>
+                                                ))}
+                                            </tbody>
+                                        </Table>
+                                    </div>
+                                )}
+                            </CardBody>
+
+                            <CardFooter>
+                                <div className="d-flex justify-content-between align-items-center">
+                                    <span className="text-muted">
+                                        Showing {filteredRequests.length} of {leaveRequests.length} requests
+                                    </span>
+                                </div>
+                            </CardFooter>
+                        </Card>
+                    </Col>
+                </Row>
+
+                {/* Request Form Modal */}
+                <Modal show={showModal} onHide={handleCloseModal} size="lg" centered>
+                    <Modal.Header closeButton>
+                        <Modal.Title>
+                            <IconifyIcon icon="solar:calendar-add-broken" className="me-2" />
+                            {modalMode === 'create' ? 'Create Leave Request' : 'Edit Leave Request'}
+                        </Modal.Title>
+                    </Modal.Header>
+                    <Modal.Body>
+                        <Form>
+                            <Row>
+                                <Col md={6}>
+                                    <Form.Group className="mb-3">
+                                        <Form.Label>Employee <span className="text-danger">*</span></Form.Label>
+                                        <Form.Select
+                                            value={formData.employee}
+                                            onChange={(e) => setFormData({ ...formData, employee: e.target.value })}
+                                            disabled={submitting}
+                                            required
+                                        >
+                                            <option value="">Select Employee</option>
+                                            {employees.map(emp => (
+                                                <option key={emp.employee_id} value={emp.employee_id}>
+                                                    {emp.employee_first_name} {emp.employee_last_name} ({emp.employee_id})
+                                                </option>
+                                            ))}
+                                        </Form.Select>
+                                    </Form.Group>
+                                </Col>
+                                <Col md={6}>
+                                    <Form.Group className="mb-3">
+                                        <Form.Label>Leave Policy <span className="text-danger">*</span></Form.Label>
+                                        <Form.Select
+                                            value={formData.leave_policy}
+                                            onChange={(e) => setFormData({ ...formData, leave_policy: e.target.value })}
+                                            disabled={submitting}
+                                            required
+                                        >
+                                            <option value="">Select Leave Policy</option>
+                                            {leavePolicies.map(policy => (
+                                                <option key={policy.id} value={policy.id}>
+                                                    {policy.leave_type}
+                                                </option>
+                                            ))}
+                                        </Form.Select>
+                                    </Form.Group>
+                                </Col>
+                            </Row>
+
+                            <Row>
+                                <Col md={6}>
+                                    <Form.Group className="mb-3">
+                                        <Form.Label>Start Date <span className="text-danger">*</span></Form.Label>
+                                        <Form.Control
+                                            type="date"
+                                            value={formData.leave_start_date}
+                                            onChange={(e) => setFormData({ ...formData, leave_start_date: e.target.value })}
+                                            disabled={submitting}
+                                            required
+                                        />
+                                    </Form.Group>
+                                </Col>
+                                <Col md={6}>
+                                    <Form.Group className="mb-3">
+                                        <Form.Label>End Date <span className="text-danger">*</span></Form.Label>
+                                        <Form.Control
+                                            type="date"
+                                            value={formData.leave_end_date}
+                                            onChange={(e) => setFormData({ ...formData, leave_end_date: e.target.value })}
+                                            disabled={submitting}
+                                            min={formData.leave_start_date}
+                                            required
+                                        />
+                                    </Form.Group>
+                                </Col>
+                            </Row>
+
+                            <Form.Group className="mb-3">
+                                <Form.Label>Reason</Form.Label>
+                                <Form.Control
+                                    as="textarea"
+                                    rows={3}
+                                    value={formData.leave_reason}
+                                    onChange={(e) => setFormData({ ...formData, leave_reason: e.target.value })}
+                                    disabled={submitting}
+                                    placeholder="Enter reason for leave..."
+                                />
+                            </Form.Group>
+                        </Form>
+                    </Modal.Body>
+                    <Modal.Footer>
+                        <Button variant="secondary" onClick={handleCloseModal} disabled={submitting}>
+                            Cancel
+                        </Button>
+                        <Button
+                            variant="primary"
+                            onClick={handleSubmit}
+                            disabled={submitting || !formData.employee || !formData.leave_policy || !formData.leave_start_date || !formData.leave_end_date}
+                        >
+                            {submitting ? (
+                                <>
+                                    <Spinner animation="border" size="sm" className="me-1" />
+                                    {modalMode === 'create' ? 'Creating...' : 'Updating...'}
+                                </>
+                            ) : (
+                                <>
+                                    <IconifyIcon icon="solar:check-circle-broken" className="me-1" />
+                                    {modalMode === 'create' ? 'Create Request' : 'Update Request'}
+                                </>
+                            )}
+                        </Button>
+                    </Modal.Footer>
+                </Modal>
+
+                {/* Request Details Modal */}
+                <Modal show={showDetailsModal} onHide={() => setShowDetailsModal(false)} size="lg" centered>
+                    <Modal.Header closeButton>
+                        <Modal.Title>
+                            <IconifyIcon icon="solar:document-text-broken" className="me-2" />
+                            Leave Request Details
+                        </Modal.Title>
+                    </Modal.Header>
+                    <Modal.Body>
+                        {selectedRequest && (
+                            <div>
+                                <Row>
+                                    <Col md={6}>
+                                        <h6>Employee Information</h6>
+                                        <div className="mb-3">
+                                            <strong>Name:</strong> {selectedRequest.employee_name}<br />
+                                            <strong>ID:</strong> {selectedRequest.employee}<br />
+                                            <strong>Company:</strong> {selectedRequest.company_name}<br />
+                                            <strong>Department:</strong> {selectedRequest.department_name}
+                                        </div>
+                                    </Col>
+                                    <Col md={6}>
+                                        <h6>Leave Details</h6>
+                                        <div className="mb-3">
+                                            <strong>Type:</strong> {selectedRequest.leave_type}<br />
+                                            <strong>Duration:</strong> {selectedRequest.leave_days} days<br />
+                                            <strong>Start:</strong> {new Date(selectedRequest.leave_start_date).toLocaleDateString()}<br />
+                                            <strong>End:</strong> {new Date(selectedRequest.leave_end_date).toLocaleDateString()}
+                                        </div>
+                                    </Col>
+                                </Row>
+
+                                {selectedRequest.leave_reason && (
+                                    <div className="mb-3">
+                                        <h6>Reason</h6>
+                                        <p className="bg-light p-3 rounded">{selectedRequest.leave_reason}</p>
+                                    </div>
+                                )}
+
+                                <div className="mb-3">
+                                    <h6>Status & Timeline</h6>
+                                    <div className="d-flex align-items-center gap-3">
+                                        <Badge bg={getStatusBadge(selectedRequest.status)} className="fs-14">
+                                            {selectedRequest.status}
+                                        </Badge>
+                                        <small className="text-muted">
+                                            Submitted: {new Date(selectedRequest.created_at).toLocaleString()}
+                                        </small>
+                                    </div>
+                                </div>
+
+                                {selectedRequest.approvals && selectedRequest.approvals.length > 0 && (
+                                    <div>
+                                        <h6>Approval Status</h6>
+                                        <div className="table-responsive">
+                                            <Table size="sm">
+                                                <thead>
+                                                    <tr>
+                                                        <th>Layer</th>
+                                                        <th>Approver</th>
+                                                        <th>Status</th>
+                                                        <th>Comments</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody>
+                                                    {selectedRequest.approvals.map((approval, idx) => (
+                                                        <tr key={idx}>
+                                                            <td>Layer {approval.signatory_layer}</td>
+                                                            <td>{approval.signatory_name || 'Not Assigned'}</td>
+                                                            <td>
+                                                                <Badge bg={getStatusBadge(approval.status)}>
+                                                                    {approval.status}
+                                                                </Badge>
+                                                            </td>
+                                                            <td>
+                                                                <small>{approval.comments || '-'}</small>
+                                                            </td>
+                                                        </tr>
+                                                    ))}
+                                                </tbody>
+                                            </Table>
+                                        </div>
+                                    </div>
+                                )}
+                            </div>
+                        )}
+                    </Modal.Body>
+                    <Modal.Footer>
+                        <Button variant="secondary" onClick={() => setShowDetailsModal(false)}>
+                            Close
+                        </Button>
+                    </Modal.Footer>
+                </Modal>
+            </>
+        </PageAccessGuard>
+    );
+};
+
+export default HRLeaveRequestsPage;
