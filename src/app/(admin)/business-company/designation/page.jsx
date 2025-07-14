@@ -69,6 +69,16 @@ const DesignationManagementPage = () => {
     // Filtered departments based on selected company
     const [filteredDepartments, setFilteredDepartments] = useState([]);
 
+    const [showAnalysisModal, setShowAnalysisModal] = useState(false);
+    const [analysisData, setAnalysisData] = useState({
+        totalDesignations: 0,
+        designationsByLevel: {},
+        designationsByCompany: {},
+        designationsByDepartment: {},
+        hierarchyData: []
+    });
+    const [analysisLoading, setAnalysisLoading] = useState(false);
+
     // ✅ PERMISSIONS: Hook for designation permissions
     const {
         permissions,
@@ -226,6 +236,60 @@ const DesignationManagementPage = () => {
         }
     };
 
+    const fetchDesignationAnalysis = async () => {
+        setAnalysisLoading(true);
+        try {
+            const totalDesignations = designations.length;
+            
+            // Group by level
+            const byLevel = designations.reduce((acc, des) => {
+                const level = getDesignationLevel(des);
+                acc[level] = (acc[level] || 0) + 1;
+                return acc;
+            }, {});
+            
+            // Group by company
+            const byCompany = designations.reduce((acc, des) => {
+                const company = des.company_name || 'Unknown';
+                acc[company] = (acc[company] || 0) + 1;
+                return acc;
+            }, {});
+            
+            // Group by department
+            const byDepartment = designations.reduce((acc, des) => {
+                const dept = des.department_name || 'Company-wide';
+                acc[dept] = (acc[dept] || 0) + 1;
+                return acc;
+            }, {});
+            
+            // Create hierarchy tree structure
+            const hierarchyTree = createDesignationHierarchy(designations);
+            
+            // Create flat hierarchy data sorted by weight for linear view
+            const hierarchyData = designations
+                .sort((a, b) => (b.designation_weight || 0) - (a.designation_weight || 0))
+                .map(des => ({
+                    ...des,
+                    level: getDesignationLevel(des),
+                    employeeCount: 0 // This would come from API in real implementation
+                }));
+            
+            setAnalysisData({
+                totalDesignations,
+                designationsByLevel: byLevel,
+                designationsByCompany: byCompany,
+                designationsByDepartment: byDepartment,
+                hierarchyData,
+                hierarchyTree // New tree structure
+            });
+        } catch (error) {
+            console.error('Error fetching designation analysis:', error);
+            showAlert('Failed to load designation analysis', 'danger');
+        } finally {
+            setAnalysisLoading(false);
+        }
+    };
+
     // Helper Functions
     const showAlert = (message, type) => {
         setAlert({ show: true, message, type });
@@ -245,6 +309,11 @@ const DesignationManagementPage = () => {
         setFormErrors({});
         setSelectedDesignation(null);
         setFilteredDepartments([]);
+    };
+
+    const handleAnalysisClick = () => {
+        setShowAnalysisModal(true);
+        fetchDesignationAnalysis();
     };
 
     const validateForm = () => {
@@ -1059,6 +1128,14 @@ const DesignationManagementPage = () => {
                                                                         <IconifyIcon icon="solar:trash-bin-minimalistic-2-broken" className="align-middle fs-16" />
                                                                     </Button>
                                                                 )}
+
+                                                                {uiPermissions.canView && (
+                                                                    <Button variant="info" size="sm" onClick={handleAnalysisClick} className="me-2">
+                                                                        <IconifyIcon icon="solar:chart-2-broken" className="me-1" />
+                                                                        Analysis & Hierarchy
+                                                                    </Button>
+                                                                )}
+
                                                             </div>
                                                         </td>
                                                     </tr>
@@ -2156,6 +2233,231 @@ const DesignationManagementPage = () => {
                     </Modal.Footer>
                 </Modal>
 
+                <Modal show={showAnalysisModal} onHide={() => setShowAnalysisModal(false)} size="xl" centered>
+                <Modal.Header closeButton>
+                    <Modal.Title>
+                        <IconifyIcon icon="solar:chart-2-broken" className="me-2" />
+                        Designation Analysis & Hierarchy
+                    </Modal.Title>
+                </Modal.Header>
+                <Modal.Body style={{ maxHeight: '80vh', overflowY: 'auto' }}>
+                    {analysisLoading ? (
+                        <div className="text-center py-5">
+                            <div className="spinner-border text-primary" role="status">
+                                <span className="visually-hidden">Loading...</span>
+                            </div>
+                            <p className="text-muted mt-2">Loading analysis data...</p>
+                        </div>
+                    ) : (
+                        <div>
+                            {/* Summary Cards */}
+                            <Row className="mb-4">
+                                <Col lg={3} md={6}>
+                                    <Card className="bg-primary bg-opacity-10 border-0">
+                                        <CardBody className="text-center">
+                                            <IconifyIcon icon="solar:user-id-broken" className="fs-36 text-primary mb-2" />
+                                            <h4 className="mb-1">{analysisData.totalDesignations}</h4>
+                                            <p className="text-muted mb-0">Total Designations</p>
+                                        </CardBody>
+                                    </Card>
+                                </Col>
+                                <Col lg={3} md={6}>
+                                    <Card className="bg-danger bg-opacity-10 border-0">
+                                        <CardBody className="text-center">
+                                            <IconifyIcon icon="solar:crown-broken" className="fs-36 text-danger mb-2" />
+                                            <h4 className="mb-1">{analysisData.designationsByLevel.Executive || 0}</h4>
+                                            <p className="text-muted mb-0">Executive Level</p>
+                                        </CardBody>
+                                    </Card>
+                                </Col>
+                                <Col lg={3} md={6}>
+                                    <Card className="bg-warning bg-opacity-10 border-0">
+                                        <CardBody className="text-center">
+                                            <IconifyIcon icon="solar:users-group-rounded-broken" className="fs-36 text-warning mb-2" />
+                                            <h4 className="mb-1">{analysisData.designationsByLevel.Management || 0}</h4>
+                                            <p className="text-muted mb-0">Management Level</p>
+                                        </CardBody>
+                                    </Card>
+                                </Col>
+                                <Col lg={3} md={6}>
+                                    <Card className="bg-info bg-opacity-10 border-0">
+                                        <CardBody className="text-center">
+                                            <IconifyIcon icon="solar:user-broken" className="fs-36 text-info mb-2" />
+                                            <h4 className="mb-1">{analysisData.designationsByLevel.Staff || 0}</h4>
+                                            <p className="text-muted mb-0">Staff Level</p>
+                                        </CardBody>
+                                    </Card>
+                                </Col>
+                            </Row>
+
+                            {/* Analysis Charts */}
+                            <Row className="mb-4">
+                                <Col lg={6}>
+                                    <Card>
+                                        <CardHeader>
+                                            <h6 className="mb-0">Designations by Company</h6>
+                                        </CardHeader>
+                                        <CardBody>
+                                            <div className="table-responsive">
+                                                <table className="table table-sm">
+                                                    <thead>
+                                                        <tr>
+                                                            <th>Company</th>
+                                                            <th className="text-end">Count</th>
+                                                            <th className="text-end">Percentage</th>
+                                                        </tr>
+                                                    </thead>
+                                                    <tbody>
+                                                        {Object.entries(analysisData.designationsByCompany).map(([company, count]) => (
+                                                            <tr key={company}>
+                                                                <td>{company}</td>
+                                                                <td className="text-end">
+                                                                    <Badge bg="primary">{count}</Badge>
+                                                                </td>
+                                                                <td className="text-end">
+                                                                    {((count / analysisData.totalDesignations) * 100).toFixed(1)}%
+                                                                </td>
+                                                            </tr>
+                                                        ))}
+                                                    </tbody>
+                                                </table>
+                                            </div>
+                                        </CardBody>
+                                    </Card>
+                                </Col>
+                                <Col lg={6}>
+                                    <Card>
+                                        <CardHeader>
+                                            <h6 className="mb-0">Designations by Department</h6>
+                                        </CardHeader>
+                                        <CardBody>
+                                            <div className="table-responsive">
+                                                <table className="table table-sm">
+                                                    <thead>
+                                                        <tr>
+                                                            <th>Department</th>
+                                                            <th className="text-end">Count</th>
+                                                            <th className="text-end">Percentage</th>
+                                                        </tr>
+                                                    </thead>
+                                                    <tbody>
+                                                        {Object.entries(analysisData.designationsByDepartment)
+                                                            .sort(([,a], [,b]) => b - a)
+                                                            .slice(0, 10)
+                                                            .map(([dept, count]) => (
+                                                            <tr key={dept}>
+                                                                <td>{dept}</td>
+                                                                <td className="text-end">
+                                                                    <Badge bg="info">{count}</Badge>
+                                                                </td>
+                                                                <td className="text-end">
+                                                                    {((count / analysisData.totalDesignations) * 100).toFixed(1)}%
+                                                                </td>
+                                                            </tr>
+                                                        ))}
+                                                    </tbody>
+                                                </table>
+                                            </div>
+                                        </CardBody>
+                                    </Card>
+                                </Col>
+                            </Row>
+
+                            {/* Designation Hierarchy */}
+                            <Card>
+                                <CardHeader>
+                                    <h6 className="mb-0">
+                                        <IconifyIcon icon="solar:hierarchy-broken" className="me-2" />
+                                        Designation Hierarchy (Sorted by Weight)
+                                    </h6>
+                                </CardHeader>
+                                <CardBody>
+                                    <div className="hierarchy-container">
+                                        {analysisData.hierarchyData.map((designation, index) => (
+                                            <div key={designation.id} className="hierarchy-item mb-3">
+                                                <div className="d-flex align-items-center">
+                                                    {/* Hierarchy Level Indicator */}
+                                                    <div className="hierarchy-level me-3">
+                                                        <div className="hierarchy-number">
+                                                            {index + 1}
+                                                        </div>
+                                                        {index < analysisData.hierarchyData.length - 1 && (
+                                                            <div className="hierarchy-line"></div>
+                                                        )}
+                                                    </div>
+                                                    
+                                                    {/* Designation Card */}
+                                                    <Card className="flex-grow-1 mb-0 shadow-sm">
+                                                        <CardBody className="py-3">
+                                                            <Row className="align-items-center">
+                                                                <Col md={4}>
+                                                                    <div className="d-flex align-items-center">
+                                                                        <div className={`avatar-sm bg-${designation.is_executive ? 'danger' : designation.is_management ? 'warning' : 'info'} bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center me-3`}>
+                                                                            <IconifyIcon 
+                                                                                icon={designation.is_executive ? "solar:crown-broken" : designation.is_management ? "solar:users-group-rounded-broken" : "solar:user-broken"} 
+                                                                                className={`text-${designation.is_executive ? 'danger' : designation.is_management ? 'warning' : 'info'} fs-18`} 
+                                                                            />
+                                                                        </div>
+                                                                        <div>
+                                                                            <h6 className="mb-1">{designation.title}</h6>
+                                                                            <small className="text-muted">{designation.company_name}</small>
+                                                                        </div>
+                                                                    </div>
+                                                                </Col>
+                                                                <Col md={2}>
+                                                                    <Badge bg="secondary" className="fs-11">
+                                                                        Weight: {designation.designation_weight || 0}
+                                                                    </Badge>
+                                                                </Col>
+                                                                <Col md={2}>
+                                                                    <span className={`badge ${getLevelBadgeClass(designation)} fs-11`}>
+                                                                        {designation.level}
+                                                                    </span>
+                                                                </Col>
+                                                                <Col md={2}>
+                                                                    <small className="text-muted">
+                                                                        {designation.department_name || 'Company-wide'}
+                                                                    </small>
+                                                                </Col>
+                                                                <Col md={2} className="text-end">
+                                                                    <Button
+                                                                        variant="outline-primary"
+                                                                        size="sm"
+                                                                        onClick={() => {
+                                                                            setShowAnalysisModal(false);
+                                                                            handleViewClick(designation);
+                                                                        }}
+                                                                    >
+                                                                        <IconifyIcon icon="solar:eye-broken" className="fs-14" />
+                                                                    </Button>
+                                                                </Col>
+                                                            </Row>
+                                                        </CardBody>
+                                                    </Card>
+                                                </div>
+                                            </div>
+                                        ))}
+                                    </div>
+                                </CardBody>
+                            </Card>
+                        </div>
+                    )}
+                </Modal.Body>
+                <Modal.Footer>
+                    <Button variant="secondary" onClick={() => setShowAnalysisModal(false)}>
+                        Close
+                    </Button>
+                    <Button 
+                        variant="primary" 
+                        onClick={() => window.print()}
+                        disabled={analysisLoading}
+                    >
+                        <IconifyIcon icon="solar:printer-broken" className="me-1" />
+                        Print Report
+                    </Button>
+                </Modal.Footer>
+            </Modal>
+
                 {/* Custom Styles */}
                 <style jsx>{`
                     .hover-shadow:hover {
@@ -2565,6 +2867,7 @@ const DesignationManagementPage = () => {
                             box-shadow: none;
                         }
                     }
+                        
                 `}
                 </style>
             </>
