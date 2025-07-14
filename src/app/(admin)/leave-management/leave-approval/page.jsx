@@ -611,8 +611,7 @@ const LeaveApprovalsPage = () => {
                                                                     <IconifyIcon icon="solar:eye-broken" />
                                                                 </Button>
                                                                 {uiPermissions.canApprove &&
-                                                                    approval.status === 'pending' &&
-                                                                    canUserActOnApproval(approval) && (
+                                                                    approval.status === 'Pending' && (
                                                                         <Button
                                                                             variant="outline-success"
                                                                             size="sm"
@@ -624,8 +623,7 @@ const LeaveApprovalsPage = () => {
                                                                         </Button>
                                                                     )}
                                                                 {uiPermissions.canReject &&
-                                                                    approval.status === 'pending' &&
-                                                                    canUserActOnApproval(approval) && (
+                                                                    approval.status === 'Pending' && (
                                                                         <Button
                                                                             variant="outline-danger"
                                                                             size="sm"
