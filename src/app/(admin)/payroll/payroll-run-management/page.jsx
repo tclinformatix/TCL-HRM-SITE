@@ -187,7 +187,7 @@ const PayrollRunManagementPage = () => {
 
     const fetchEmployees = async (companyId) => {
         try {
-            const response = await fetch(`${API_BASE_URL}/api/employee/employee-basic-information/fetch-by-company/?company_id=${companyId}`, {
+            const response = await fetch(`${API_BASE_URL}/api/employee/employee-basic-information/fetch-all/?company_id=${companyId}`, {
                 method: 'GET',
                 headers: {
                     'Content-Type': 'application/json',
@@ -712,6 +712,7 @@ const PayrollRunManagementPage = () => {
         setExcelData([]);
         setOriginalExcelData([]);
         setHasExcelChanges(false);
+        fetchPayrollRuns();
     };
 
     const getStatusColor = (status) => {
