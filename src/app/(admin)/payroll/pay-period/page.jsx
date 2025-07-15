@@ -69,7 +69,7 @@ const PayPeriodManagementPage = () => {
         hasPermission,
         hasAnyPermission,
         isSuperUser
-    } = usePagePermissions('pay-periods', ['view', 'create', 'update', 'delete']);
+    } = usePagePermissions('pay-period', ['view', 'create', 'update', 'delete']);
 
     const uiPermissions = useMemo(() => ({
         canView: hasPermission('view'),
@@ -748,7 +748,7 @@ const PayPeriodManagementPage = () => {
     }
 
     return (
-        <PageAccessGuard featureName="pay-periods" requiredAction="view">
+        <PageAccessGuard featureName="pay-period" requiredAction="view">
             <>
                 <PageTitle subName="Payroll Management" title="Pay Period Management" />
 
