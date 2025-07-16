@@ -676,34 +676,45 @@ const PayrollRunManagementPage = () => {
         try {
             setSubmitting(true);
 
-            // Update each modified record
-            for (const record of excelData) {
+            const changedRecords = excelData.filter(record => {
                 const originalRecord = originalExcelData.find(orig => orig.id === record.id);
+                return Object.keys(record).some(key => key !== 'id' && record[key] !== originalRecord?.[key]);
+            });
 
-                // Check if record has changes
-                const hasChanges = Object.keys(record).some(key =>
-                    key !== 'id' && record[key] !== originalRecord?.[key]
-                );
-
-                if (hasChanges) {
-                    await fetch(`${API_BASE_URL}/api/service_payroll/payroll-records/${record.id}/update/`, {
-                        method: 'PUT',
-                        headers: {
-                            'Content-Type': 'application/json',
-                            'Authorization': `Bearer ${API_TOKEN}`,
-                        },
-                        body: JSON.stringify(record)
-                    });
-                }
+            if (changedRecords.length === 0) {
+                showAlert('No changes to save', 'info');
+                return;
             }
 
+            const response = await fetch(`${API_BASE_URL}/api/service_payroll/payroll-records/update/`, {
+                method: 'PUT',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${API_TOKEN}`,
+                },
+                body: JSON.stringify({ payroll_records: changedRecords }),
+            });
+
+            if (!response.ok) {
+                const errorData = await response.json();
+                throw new Error(errorData.error || 'Failed to save changes');
+            }
+
+            const updatedRecords = await response.json();
             showAlert('Payroll records updated successfully', 'success');
-            setOriginalExcelData(JSON.parse(JSON.stringify(excelData)));
+
+            // Optionally replace updated rows in originalExcelData
+            const updatedIds = updatedRecords.map(r => r.id);
+            const newOriginalData = excelData.map(row =>
+                updatedIds.includes(row.id) ? updatedRecords.find(u => u.id === row.id) : row
+            );
+
+            setOriginalExcelData(newOriginalData);
             setHasExcelChanges(false);
 
         } catch (error) {
             console.error('Error saving Excel changes:', error);
-            showAlert('Failed to save changes', 'danger');
+            showAlert(error.message || 'Failed to save changes', 'danger');
         } finally {
             setSubmitting(false);
         }
@@ -1295,7 +1306,7 @@ const PayrollRunManagementPage = () => {
                                                                 size="sm"
                                                                 value={record.base_salary || 0}
                                                                 onChange={(e) => handleExcelDataUpdate(record.id, 'base_salary', e.target.value)}
-                                                                disabled={uiPermissions.isReadOnly}
+                                                                disabled={true}
                                                                 style={{
                                                                     fontSize: '13px',
                                                                     border: '1px solid var(--bs-border-color)',
@@ -1483,7 +1494,7 @@ const PayrollRunManagementPage = () => {
                                                                         backgroundColor: uiPermissions.isReadOnly ? 'var(--bs-secondary-bg)' : 'var(--bs-body-bg)',
                                                                         color: 'var(--bs-body-color)'
                                                                     }}
-                                                                    max={record.total_working_days || 31}
+                                                                    max={record.days_worked || 31}
                                                                     min="0"
                                                                 />
                                                                 <span style={{ fontSize: '13px', margin: '0 4px', color: 'var(--bs-body-color)' }}>/</span>
