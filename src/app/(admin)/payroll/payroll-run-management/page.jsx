@@ -133,6 +133,27 @@ const PayrollRunManagementPage = () => {
         }
     };
 
+    const fetchPayrollRunDetails = async (payrollRunId) => {
+        try {
+            const response = await fetch(`${API_BASE_URL}/api/service_payroll/payroll-runs/${payrollRunId}/fetch-payroll-run/`, {
+                method: 'GET',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${API_TOKEN}`,
+                },
+            });
+
+            if (response.ok) {
+                const data = await response.json();
+                return data;
+            }
+            return null;
+        } catch (error) {
+            console.error('Error fetching payroll run details:', error);
+            return null;
+        }
+    };
+
     const fetchPayrollRuns = async () => {
         try {
             const response = await fetch(`${API_BASE_URL}/api/service_payroll/payroll-runs/fetch-all/`, {
@@ -211,7 +232,7 @@ const PayrollRunManagementPage = () => {
 
     const fetchEmployees = async (companyId) => {
         try {
-            const response = await fetch(`${API_BASE_URL}/api/employee/employee-basic-information/fetch-all/?company_id=${companyId}`, {
+            const response = await fetch(`${API_BASE_URL}/api/employee/employees/fetch-all/?company_id=${companyId}`, {
                 method: 'GET',
                 headers: {
                     'Content-Type': 'application/json',
@@ -560,7 +581,7 @@ const PayrollRunManagementPage = () => {
             pay_period: '',
             run_name: '',
             notes: '',
-            location: [] // Ensure this is always an array
+            location: []
         });
         setSelectedPayrollRun(null);
     };
@@ -910,6 +931,21 @@ const PayrollRunManagementPage = () => {
         }
     }, [formData.company]);
 
+    useEffect(() => {
+        if (selectedPayrollRun && showCreateModal) {
+            console.log('Setting form data for edit:', selectedPayrollRun);
+            setFormData({
+                company: selectedPayrollRun.company.toString(),
+                pay_period: selectedPayrollRun.pay_period.toString(),
+                run_name: selectedPayrollRun.run_name,
+                notes: selectedPayrollRun.notes || '',
+                location: Array.isArray(selectedPayrollRun.location) 
+                    ? selectedPayrollRun.location.map(loc => loc.toString()) 
+                    : (selectedPayrollRun.location ? [selectedPayrollRun.location.toString()] : [])
+            });
+        }
+    }, [selectedPayrollRun, showCreateModal]);
+
     // Loading states
     if (permissionsLoading) {
         return (
@@ -957,6 +993,7 @@ const PayrollRunManagementPage = () => {
         // Define consistent column widths
         const columnWidths = {
             employee: '180px',
+            employee_working_location:'120px',
             baseSalary: '120px',
             allowances: '120px',
             overtime: '120px',
@@ -1096,6 +1133,17 @@ const PayrollRunManagementPage = () => {
                                                         verticalAlign: 'middle'
                                                     }}>Employee</th>
                                                     <th style={{
+                                                        width: columnWidths.employee_working_location,
+                                                        position: 'sticky',
+                                                        left: 0,
+
+                                                        padding: '12px 8px',
+                                                        fontSize: '13px',
+                                                        fontWeight: '600',
+                                                        textAlign: 'center',
+                                                        verticalAlign: 'middle'
+                                                    }}>Location</th>
+                                                    <th style={{
                                                         width: columnWidths.baseSalary,
 
                                                         padding: '12px 8px',
@@ -1217,6 +1265,22 @@ const PayrollRunManagementPage = () => {
                                                             <small className="text-muted" style={{ fontSize: '11px' }}>
                                                                 {record.employee_id_display}
                                                             </small>
+                                                        </td>
+
+                                                        <td style={{
+                                                            width: columnWidths.employee_working_location,
+                                                            position: 'sticky',
+                                                            left: 0,
+                                                            backgroundColor: index % 2 === 0 ? 'var(--bs-body-bg)' : 'var(--bs-white)',
+                                                            zIndex: 5,
+                                                            border: '1px solid var(--bs-border-color)',
+                                                            padding: '8px',
+                                                            verticalAlign: 'middle',
+                                                            boxShadow: '1px 0 0 var(--bs-border-color)'
+                                                        }}>
+                                                            <div className="fw-medium" style={{ fontSize: '13px', lineHeight: '1.3' }}>
+                                                                {record.employee_working_location}
+                                                            </div>
                                                         </td>
 
                                                         {/* Editable Base Salary */}
@@ -1837,14 +1901,20 @@ const PayrollRunManagementPage = () => {
                                                                         <Button
                                                                             variant="outline-secondary"
                                                                             size="sm"
-                                                                            onClick={() => {
-                                                                                setSelectedPayrollRun(run);
+                                                                            onClick={async () => {
+                                                                                // If notes are not in the list response, fetch details
+                                                                                const detailedRun = await fetchPayrollRunDetails(run.id);
+                                                                                const runToEdit = detailedRun || run;
+                                                                                
+                                                                                setSelectedPayrollRun(runToEdit);
                                                                                 setFormData({
-                                                                                    company: run.company,
-                                                                                    pay_period: run.pay_period,
-                                                                                    run_name: run.run_name,
-                                                                                    notes: run.notes || '',
-                                                                                    location: Array.isArray(run.location) ? run.location.map(loc => loc.toString()) : []
+                                                                                    company: runToEdit.company.toString(),
+                                                                                    pay_period: runToEdit.pay_period.toString(),
+                                                                                    run_name: runToEdit.run_name,
+                                                                                    notes: runToEdit.notes || '',
+                                                                                    location: Array.isArray(runToEdit.location) 
+                                                                                        ? runToEdit.location.map(loc => loc.toString()) 
+                                                                                        : (runToEdit.location ? [runToEdit.location.toString()] : [])
                                                                                 });
                                                                                 setShowCreateModal(true);
                                                                             }}
@@ -1919,7 +1989,7 @@ const PayrollRunManagementPage = () => {
                 </Row>
 
                 {/* Create/Edit Payroll Run Modal */}
-                <Modal show={showCreateModal} onHide={() => setShowCreateModal(false)} size="lg" centered>
+                <Modal show={showCreateModal} onHide={() => {setShowCreateModal(false);resetForm();}} size="lg" centered>
                     <Modal.Header closeButton>
                         <Modal.Title>
                             <IconifyIcon icon={selectedPayrollRun ? "solar:pen-2-broken" : "solar:add-circle-broken"} className="me-2" />
