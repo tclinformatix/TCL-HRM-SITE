@@ -55,6 +55,7 @@ const PayrollRunManagementPage = () => {
     // Filter states
     const [filters, setFilters] = useState({
         companyId: '',
+        locationIds: [], // CHANGED: Make it an array for multi-select
         status: '',
         startDate: '',
         endDate: ''
@@ -75,7 +76,8 @@ const PayrollRunManagementPage = () => {
         company: '',
         pay_period: '',
         run_name: '',
-        notes: ''
+        notes: '',
+        location: [] // ADD THIS
     });
 
     // Calculation states
@@ -95,6 +97,7 @@ const PayrollRunManagementPage = () => {
     const [excelData, setExcelData] = useState([]);
     const [originalExcelData, setOriginalExcelData] = useState([]);
     const [hasExcelChanges, setHasExcelChanges] = useState(false);
+    const [locations, setLocations] = useState([]);
 
     // Processing states
     const [submitting, setSubmitting] = useState(false);
@@ -115,10 +118,12 @@ const PayrollRunManagementPage = () => {
     const fetchInitialData = async () => {
         try {
             setLoading(true);
+            // Fetch all data once, filtering will be done client-side
             await Promise.all([
-                fetchPayrollRuns(),
+                fetchPayrollRuns(), // This now fetches ALL payroll runs
                 fetchCompanies(),
-                fetchPayPeriods()
+                fetchPayPeriods(),
+                fetchLocations()
             ]);
         } catch (error) {
             console.error('Error fetching initial data:', error);
@@ -163,6 +168,25 @@ const PayrollRunManagementPage = () => {
             }
         } catch (error) {
             console.error('Error fetching companies:', error);
+        }
+    };
+
+    const fetchLocations = async () => {
+        try {
+            const response = await fetch(`${API_BASE_URL}/api/business_company/company-location/fetch-all/`, {
+                method: 'GET',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${API_TOKEN}`,
+                },
+            });
+
+            if (response.ok) {
+                const data = await response.json();
+                setLocations(data || []);
+            }
+        } catch (error) {
+            console.error('Error fetching locations:', error);
         }
     };
 
@@ -535,17 +559,30 @@ const PayrollRunManagementPage = () => {
             company: '',
             pay_period: '',
             run_name: '',
-            notes: ''
+            notes: '',
+            location: [] // Ensure this is always an array
         });
         setSelectedPayrollRun(null);
     };
 
     const handleFilterChange = (e) => {
         const { name, value } = e.target;
-        setFilters(prev => ({
-            ...prev,
-            [name]: value
-        }));
+
+        if (name === 'companyId') {
+            // Clear location filters when company changes
+            setFilters(prev => ({
+                ...prev,
+                [name]: value,
+                locationIds: []
+            }));
+        } else {
+            setFilters(prev => ({
+                ...prev,
+                [name]: value
+            }));
+        }
+
+        // No API calls needed - filtering happens automatically through useMemo
     };
 
     const handleFormChange = (e) => {
@@ -742,24 +779,106 @@ const PayrollRunManagementPage = () => {
         }), { totalGross: 0, totalTax: 0, totalNet: 0 });
     };
 
+    const getLocationDisplayText = (locationIds) => {
+        if (!locationIds || locationIds.length === 0) return 'No locations';
+
+        const locationNames = locationIds.map(id => {
+            const location = locations.find(loc => loc.id.toString() === id.toString());
+            return location ? location.location_name : `Location ${id}`;
+        });
+
+        if (locationNames.length === 1) {
+            return locationNames[0];
+        } else if (locationNames.length === 2) {
+            return locationNames.join(', ');
+        } else {
+            return `${locationNames[0]} +${locationNames.length - 1} more`;
+        }
+    };
+
+
+    const handleLocationAdd = (locationId) => {
+        if (locationId && !formData.location.includes(locationId)) {
+            setFormData(prev => ({
+                ...prev,
+                location: [...prev.location, locationId]
+            }));
+        }
+    };
+
+    const handleLocationRemove = (locationId) => {
+        setFormData(prev => ({
+            ...prev,
+            location: prev.location.filter(id => id !== locationId)
+        }));
+    };
+
+    const getAvailableLocations = () => {
+        return locations.filter(location =>
+            formData.company &&
+            location.company.toString() === formData.company.toString() &&
+            !formData.location.includes(location.id.toString())
+        );
+    };
+
+    const getSelectedLocations = () => {
+        return formData.location.map(locationId => {
+            return locations.find(loc => loc.id.toString() === locationId.toString());
+        }).filter(Boolean);
+    };
+
     // Filter data
     const filteredPayrollRuns = useMemo(() => {
+        console.log('Filtering payroll runs client-side...', {
+            totalRuns: payrollRuns.length,
+            filters: filters
+        });
+
         let filtered = payrollRuns;
 
+        // Filter by company
         if (filters.companyId) {
-            // Find the selected company name
             const selectedCompany = companies.find(company => company.id.toString() === filters.companyId);
             if (selectedCompany) {
                 filtered = filtered.filter(run => run.company_name === selectedCompany.name);
             }
         }
 
+        // Filter by multiple locations (client-side)
+        if (filters.locationIds && filters.locationIds.length > 0) {
+            filtered = filtered.filter(run => {
+                // Check if run has location data
+                if (!run.location) return false;
+
+                // Handle both array and single value cases from API
+                let runLocationIds = [];
+                if (Array.isArray(run.location)) {
+                    runLocationIds = run.location.map(loc => loc.toString());
+                } else {
+                    runLocationIds = [run.location.toString()];
+                }
+
+                // Check if any of the selected filter locations match the run locations
+                return filters.locationIds.some(filterId =>
+                    runLocationIds.includes(filterId.toString())
+                );
+            });
+        }
+
+        // Filter by status
         if (filters.status) {
             filtered = filtered.filter(run => run.status === filters.status);
         }
 
+        console.log('Filtered results:', {
+            originalCount: payrollRuns.length,
+            filteredCount: filtered.length,
+            filters: filters
+        });
+
         return filtered;
-    }, [payrollRuns, filters, companies]);
+    }, [payrollRuns, filters, companies]); // Removed locations from dependencies as we only need it for display
+
 
     // Pagination
     const totalPages = Math.ceil(filteredPayrollRuns.length / itemsPerPage);
@@ -781,6 +900,13 @@ const PayrollRunManagementPage = () => {
     useEffect(() => {
         if (formData.company) {
             fetchEmployees(formData.company);
+            // Clear location selection when company changes (but not on initial load)
+            if (formData.location && formData.location.length > 0) {
+                setFormData(prev => ({
+                    ...prev,
+                    location: []
+                }));
+            }
         }
     }, [formData.company]);
 
@@ -1449,6 +1575,75 @@ const PayrollRunManagementPage = () => {
                                             </Form.Select>
                                         </Form.Group>
                                     </Col>
+
+                                    <Col md={3}>
+                                        <Form.Group>
+                                            <Form.Label>Locations</Form.Label>
+
+                                            {/* Location Dropdown for Filter */}
+                                            <Form.Select
+                                                value=""
+                                                onChange={(e) => {
+                                                    const selectedId = e.target.value;
+                                                    if (selectedId && !filters.locationIds.includes(selectedId)) {
+                                                        setFilters(prev => ({
+                                                            ...prev,
+                                                            locationIds: [...prev.locationIds, selectedId]
+                                                        }));
+                                                    }
+                                                }}
+                                            >
+                                                <option value="">Select Location to Filter</option>
+                                                {locations
+                                                    .filter(location =>
+                                                        !filters.companyId || location.company.toString() === filters.companyId
+                                                    )
+                                                    .filter(location =>
+                                                        !filters.locationIds.includes(location.id.toString())
+                                                    )
+                                                    .map(location => (
+                                                        <option key={location.id} value={location.id}>
+                                                            {/* FIXED: Use correct field names */}
+                                                            {location.name || location.location_name} - {location.location_type}
+                                                        </option>
+                                                    ))}
+                                            </Form.Select>
+
+                                            {/* Selected Location Filters as Badges */}
+                                            {filters.locationIds.length > 0 && (
+                                                <div className="mt-2">
+                                                    <div className="d-flex flex-wrap gap-1">
+                                                        {filters.locationIds.map(locationId => {
+                                                            const location = locations.find(loc => loc.id.toString() === locationId.toString());
+                                                            return location ? (
+                                                                <Badge
+                                                                    key={locationId}
+                                                                    bg="info"
+                                                                    className="d-flex align-items-center gap-1 px-2 py-1"
+                                                                    style={{ fontSize: '0.75rem' }}
+                                                                >
+                                                                    <span>{location.name || location.location_name}</span>
+                                                                    <button
+                                                                        type="button"
+                                                                        className="btn-close btn-close-white"
+                                                                        style={{ fontSize: '0.6rem' }}
+                                                                        onClick={() => {
+                                                                            setFilters(prev => ({
+                                                                                ...prev,
+                                                                                locationIds: prev.locationIds.filter(id => id !== locationId)
+                                                                            }));
+                                                                        }}
+                                                                        aria-label="Remove location filter"
+                                                                    />
+                                                                </Badge>
+                                                            ) : null;
+                                                        })}
+                                                    </div>
+                                                </div>
+                                            )}
+                                        </Form.Group>
+                                    </Col>
+
                                     <Col md={3}>
                                         <Form.Group>
                                             <Form.Label>Status</Form.Label>
@@ -1466,6 +1661,28 @@ const PayrollRunManagementPage = () => {
                                                 <option value="PAID">Paid</option>
                                                 <option value="CANCELLED">Cancelled</option>
                                             </Form.Select>
+                                        </Form.Group>
+                                    </Col>
+
+                                    <Col md={3}>
+                                        <Form.Group>
+                                            <Form.Label>&nbsp;</Form.Label>
+                                            <div className="d-grid">
+                                                <Button
+                                                    variant="outline-secondary"
+                                                    onClick={() => setFilters({
+                                                        companyId: '',
+                                                        locationIds: [],
+                                                        status: '',
+                                                        startDate: '',
+                                                        endDate: ''
+                                                    })}
+                                                    disabled={!filters.companyId && !filters.locationIds.length && !filters.status}
+                                                >
+                                                    <IconifyIcon icon="solar:refresh-broken" className="me-1" />
+                                                    Clear Filters
+                                                </Button>
+                                            </div>
                                         </Form.Group>
                                     </Col>
                                 </Row>
@@ -1496,6 +1713,7 @@ const PayrollRunManagementPage = () => {
                                                         <th>Run Name</th>
                                                         <th>Company</th>
                                                         <th>Pay Period</th>
+                                                        <th>Locations</th>
                                                         <th>Status</th>
                                                         <th>Employees</th>
                                                         <th>Total Net Pay</th>
@@ -1514,6 +1732,16 @@ const PayrollRunManagementPage = () => {
                                                             </td>
                                                             <td>{run.company_name}</td>
                                                             <td>{run.pay_period_name}</td>
+                                                            <td>
+                                                                <div className="small">
+                                                                    {run.location_names || getLocationDisplayText(run.location) || 'No locations'}
+                                                                </div>
+                                                                {run.location && run.location.length > 1 && (
+                                                                    <Badge bg="info" className="mt-1">
+                                                                        {run.location.length} locations
+                                                                    </Badge>
+                                                                )}
+                                                            </td>
                                                             <td>
                                                                 <Badge bg={getStatusColor(run.status)}>
                                                                     {run.status}
@@ -1615,7 +1843,8 @@ const PayrollRunManagementPage = () => {
                                                                                     company: run.company,
                                                                                     pay_period: run.pay_period,
                                                                                     run_name: run.run_name,
-                                                                                    notes: run.notes || ''
+                                                                                    notes: run.notes || '',
+                                                                                    location: Array.isArray(run.location) ? run.location.map(loc => loc.toString()) : []
                                                                                 });
                                                                                 setShowCreateModal(true);
                                                                             }}
@@ -1740,6 +1969,81 @@ const PayrollRunManagementPage = () => {
                                 </Col>
                                 <Col md={12}>
                                     <Form.Group>
+                                        <Form.Label>Locations <span className="text-danger">*</span></Form.Label>
+
+                                        <Form.Select
+                                            value=""
+                                            onChange={(e) => {
+                                                const selectedId = e.target.value;
+                                                if (selectedId && !formData.location.includes(selectedId)) {
+                                                    setFormData(prev => ({
+                                                        ...prev,
+                                                        location: [...prev.location, selectedId]
+                                                    }));
+                                                }
+                                            }}
+                                            disabled={!formData.company}
+                                        >
+                                            <option value="">Select Location to Add</option>
+                                            {locations
+                                                .filter(location =>
+                                                    formData.company &&
+                                                    location.company.toString() === formData.company.toString() &&
+                                                    !formData.location.includes(location.id.toString())
+                                                )
+                                                .map(location => (
+                                                    <option key={location.id} value={location.id}>
+                                                        {/* FIXED: Use correct field names */}
+                                                        {location.name || location.location_name} - {location.location_type}
+                                                    </option>
+                                                ))}
+                                        </Form.Select>
+
+                                        {/* Selected Locations as Badges */}
+                                        {formData.location && formData.location.length > 0 && (
+                                            <div className="mt-2">
+                                                <div className="d-flex flex-wrap gap-2">
+                                                    {formData.location.map(locationId => {
+                                                        const location = locations.find(loc => loc.id.toString() === locationId.toString());
+                                                        return location ? (
+                                                            <Badge
+                                                                key={locationId}
+                                                                bg="primary"
+                                                                className="d-flex align-items-center gap-1 px-2 py-1"
+                                                            >
+                                                                {/* FIXED: Use correct field names */}
+                                                                <span>{location.name || location.location_name}</span>
+                                                                <button
+                                                                    type="button"
+                                                                    className="btn-close btn-close-white"
+                                                                    style={{ fontSize: '0.7rem' }}
+                                                                    onClick={() => {
+                                                                        setFormData(prev => ({
+                                                                            ...prev,
+                                                                            location: prev.location.filter(id => id !== locationId)
+                                                                        }));
+                                                                    }}
+                                                                    aria-label="Remove location"
+                                                                />
+                                                            </Badge>
+                                                        ) : null;
+                                                    })}
+                                                </div>
+                                            </div>
+                                        )}
+
+                                        <Form.Text className="text-muted">
+                                            {!formData.company
+                                                ? "Please select a company first"
+                                                : formData.location.length === 0
+                                                    ? "Select locations from the dropdown above"
+                                                    : `${formData.location.length} location(s) selected`
+                                            }
+                                        </Form.Text>
+                                    </Form.Group>
+                                </Col>
+                                <Col md={12}>
+                                    <Form.Group>
                                         <Form.Label>Run Name <span className="text-danger">*</span></Form.Label>
                                         <Form.Control
                                             type="text"
@@ -1774,7 +2078,7 @@ const PayrollRunManagementPage = () => {
                         <Button
                             variant="primary"
                             onClick={createPayrollRun}
-                            disabled={submitting || !formData.company || !formData.pay_period || !formData.run_name}
+                            disabled={submitting || !formData.company || !formData.pay_period || !formData.run_name || !formData.location.length}
                         >
                             {submitting ? (
                                 <>
@@ -1976,6 +2280,30 @@ const PayrollRunManagementPage = () => {
                         </Button>
                     </Modal.Footer>
                 </Modal>
+                <style jsx>{`
+                .location-badge {
+                    max-width: 200px;
+                    word-wrap: break-word;
+                    white-space: normal;
+                }
+
+                .location-badge .btn-close {
+                    --bs-btn-close-bg: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='%23ffffff'%3e%3cpath d='m.235 1.027 1.027-.235 6.738 6.738 6.738-6.738 1.027.235-6.738 6.738 6.738 6.738-1.027.235L8 8.235l-6.738 6.738-.235-1.027L7.765 8 1.027 1.262z'/%3e%3c/svg%3e");
+                }
+
+                .location-dropdown {
+                    border: 1px solid #dee2e6;
+                    border-radius: 0.375rem;
+                    padding: 0.375rem 0.75rem;
+                    background-color: white;
+                    cursor: pointer;
+                }
+
+                .location-dropdown:disabled {
+                    background-color: #e9ecef;
+                    cursor: not-allowed;
+                }
+            `}</style>
             </>
         </PageAccessGuard>
     );
