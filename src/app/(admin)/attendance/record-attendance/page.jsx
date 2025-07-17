@@ -512,6 +512,13 @@ const AttendanceRecordPage = () => {
         }
     }, [selectedCompany, loadingStates.initial]);
 
+    useEffect(() => {
+        if (selectedLocation) {
+            // Reset department when location changes
+            setSelectedDepartment('');
+        }
+    }, [selectedLocation]);
+
     // ✅ PERMISSIONS: Attendance data fetching with permission check
     useEffect(() => {
         if (selectedCompany && selectedDate && employeeData.length > 0 && !loadingStates.initial && !loadingStates.employees && uiPermissions.canView) {
@@ -528,6 +535,11 @@ const AttendanceRecordPage = () => {
             });
         }
     }, [selectedCompany, selectedDate, employeeData.length, loadingStates.initial, loadingStates.employees, uiPermissions.canView, fetchAttendanceRecords]);
+
+    const safeCompare = (value, compareWith) => {
+        if (value === null || value === undefined) return false;
+        return value.toString() === compareWith.toString();
+    };
 
     // Utility functions
     const formatTime = useCallback((datetimeString) => {
@@ -554,7 +566,7 @@ const AttendanceRecordPage = () => {
 
         // Filter by company
         if (selectedCompany && companies.length > 0) {
-            const selectedCompanyObj = companies.find(c => c?.id?.toString() === selectedCompany);
+            const selectedCompanyObj = companies.find(c => c?.id && safeCompare(c.id, selectedCompany));
             if (selectedCompanyObj?.name) {
                 filtered = filtered.filter(record =>
                     record.employee_info?.employee_company_name === selectedCompanyObj.name
@@ -564,7 +576,7 @@ const AttendanceRecordPage = () => {
 
         // Filter by department - Updated to use department ID matching
         if (selectedDepartment && departments.length > 0) {
-            const selectedDepartmentObj = departments.find(d => d?.id?.toString() === selectedDepartment);
+            const selectedDepartmentObj = departments.find(d => d?.id && safeCompare(d.id, selectedDepartment));
             if (selectedDepartmentObj) {
                 filtered = filtered.filter(record => {
                     // Match by department ID from employee data
@@ -575,7 +587,7 @@ const AttendanceRecordPage = () => {
 
         // Filter by location - Updated to use location ID matching  
         if (selectedLocation && locations.length > 0) {
-            const selectedLocationObj = locations.find(l => l?.id?.toString() === selectedLocation);
+            const selectedLocationObj = locations.find(l => l?.id && safeCompare(l.id, selectedLocation));
             if (selectedLocationObj) {
                 filtered = filtered.filter(record => {
                     // Match by location ID from employee data
@@ -1875,7 +1887,11 @@ const AttendanceRecordPage = () => {
                                             </Form.Label>
                                             <Form.Select
                                                 value={selectedCompany}
-                                                onChange={(e) => setSelectedCompany(e.target.value)}
+                                                onChange={(e) => {
+                                                    setSelectedCompany(e.target.value);
+                                                    setSelectedLocation('');
+                                                    setSelectedDepartment('');
+                                                }}
                                                 disabled={loadingStates.companies}
                                             >
                                                 <option value="">Select Company</option>
@@ -1889,17 +1905,18 @@ const AttendanceRecordPage = () => {
                                     </Col>
                                     <Col md={2}>
                                         <Form.Group>
-                                            <Form.Label className="small">
-                                                Location
-                                            </Form.Label>
+                                            <Form.Label className="small">Location</Form.Label>
                                             <Form.Select
                                                 value={selectedLocation}
-                                                onChange={(e) => setSelectedLocation(e.target.value)}
+                                                onChange={(e) => {
+                                                    setSelectedLocation(e.target.value);
+                                                    setSelectedDepartment('');
+                                                }}
                                                 disabled={!selectedCompany}
                                             >
                                                 <option value="">All Locations</option>
                                                 {locations
-                                                    .filter(location => !selectedCompany || location.company.toString() === selectedCompany)
+                                                    .filter(location => !selectedCompany || safeCompare(location.company, selectedCompany))
                                                     .map(location => (
                                                         <option key={location.id} value={location.id}>
                                                             {location.name}
@@ -1910,9 +1927,7 @@ const AttendanceRecordPage = () => {
                                     </Col>
                                     <Col md={2}>
                                         <Form.Group>
-                                            <Form.Label className="small">
-                                                Department
-                                            </Form.Label>
+                                            <Form.Label className="small">Department</Form.Label>
                                             <Form.Select
                                                 value={selectedDepartment}
                                                 onChange={(e) => setSelectedDepartment(e.target.value)}
@@ -1920,7 +1935,21 @@ const AttendanceRecordPage = () => {
                                             >
                                                 <option value="">All Departments</option>
                                                 {departments
-                                                    .filter(dept => !selectedCompany || dept.company.toString() === selectedCompany)
+                                                    .filter(dept => {
+                                                        if (!selectedCompany) return false;
+
+                                                        // Check if department belongs to selected company
+                                                        const belongsToCompany = safeCompare(dept.company, selectedCompany);
+
+                                                        if (selectedLocation) {
+                                                            // If location is selected, check both company and location
+                                                            const belongsToLocation = safeCompare(dept.location, selectedLocation);
+                                                            return belongsToCompany && belongsToLocation;
+                                                        }
+
+                                                        // If no location selected, just check company
+                                                        return belongsToCompany;
+                                                    })
                                                     .map(dept => (
                                                         <option key={dept.id} value={dept.id}>
                                                             {dept.name}
@@ -1971,7 +2000,7 @@ const AttendanceRecordPage = () => {
                                                 try {
                                                     const company = companies.find(c => {
                                                         try {
-                                                            return c && c.id !== undefined && c.id !== null && String(c.id) === String(selectedCompany);
+                                                            return c && c.id !== undefined && c.id !== null && safeCompare(c.id, selectedCompany);
                                                         } catch (e) {
                                                             return false;
                                                         }
@@ -1985,7 +2014,7 @@ const AttendanceRecordPage = () => {
                                                 try {
                                                     const location = locations.find(l => {
                                                         try {
-                                                            return l && l.id !== undefined && l.id !== null && String(l.id) === String(selectedLocation);
+                                                            return l && l.id !== undefined && l.id !== null && safeCompare(l.id, selectedLocation);
                                                         } catch (e) {
                                                             return false;
                                                         }
@@ -1999,7 +2028,7 @@ const AttendanceRecordPage = () => {
                                                 try {
                                                     const department = departments.find(d => {
                                                         try {
-                                                            return d && d.id !== undefined && d.id !== null && String(d.id) === String(selectedDepartment);
+                                                            return d && d.id !== undefined && d.id !== null && safeCompare(d.id, selectedDepartment);
                                                         } catch (e) {
                                                             return false;
                                                         }

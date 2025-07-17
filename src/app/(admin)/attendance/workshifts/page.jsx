@@ -61,6 +61,7 @@ const WorkShiftsManagementPage = () => {
     const [tabValidationState, setTabValidationState] = useState({
         basic: false,
         assignment: false,
+        location: false,
         departments: false
     });
 
@@ -100,6 +101,7 @@ const WorkShiftsManagementPage = () => {
     const [selectedWorkshift, setSelectedWorkshift] = useState(null);
     const [formData, setFormData] = useState({
         company: [],
+        selected_location: [], // Add this for proper hierarchy
         department: [],
         location: [],
         name: '',
@@ -109,7 +111,7 @@ const WorkShiftsManagementPage = () => {
         flexible_hours: false,
         grace_period_minutes: 15,
         is_night_shift: false,
-        repeat_late_schedule: 0 // New field
+        repeat_late_schedule: 0
     });
 
     // Employee assignment form data
@@ -375,52 +377,98 @@ const WorkShiftsManagementPage = () => {
     // Hierarchical filtering for filter dropdowns
     useEffect(() => {
         if (companyFilter) {
-            const companyId = companies.find(c => c.name === companyFilter)?.id;
-            if (companyId) {
-                const filtered_departments = departments.filter(dept => dept.company === companyId);
-                const filtered_locations = locations.filter(loc => loc.company === companyId);
+            const selectedCompanyObj = companies.find(c => c.name === companyFilter);
+            if (selectedCompanyObj) {
+                // Filter departments that belong to the selected company
+                const filtered_departments = departments.filter(dept => dept.company === selectedCompanyObj.id);
+                // Filter locations that belong to the selected company
+                const filtered_locations = locations.filter(loc => loc.company === selectedCompanyObj.id);
+
                 setFilteredFilterDepartments(filtered_departments);
                 setFilteredFilterLocations(filtered_locations);
             }
         } else {
+            // Show all departments and locations when no company is selected
             setFilteredFilterDepartments(departments);
             setFilteredFilterLocations(locations);
         }
-        setDepartmentFilter('');
-        setLocationFilter('');
-    }, [companyFilter, departments, locations]);
+
+        // Reset department and location filters when company changes
+        if (companyFilter !== '') {
+            setDepartmentFilter('');
+            setLocationFilter('');
+        }
+    }, [companyFilter, departments, locations, companies]);
 
     // Form filtering logic for modal
     useEffect(() => {
         if (formData.company && formData.company.length > 0) {
-            const filtered_departments = departments.filter(dept =>
-                formData.company.includes(dept.company)
-            );
+            // Filter locations based on selected companies
             const filtered_locations = locations.filter(loc =>
                 formData.company.includes(loc.company)
             );
-            setFilteredDepartments(filtered_departments);
             setFilteredLocations(filtered_locations);
 
-            setFormData(prev => ({
-                ...prev,
-                department: prev.department.filter(deptId =>
-                    filtered_departments.some(dept => dept.id === deptId)
-                ),
-                location: prev.location.filter(locId =>
-                    filtered_locations.some(loc => loc.id === locId)
-                )
-            }));
+            // Filter departments based on selected companies AND selected locations
+            let filtered_departments = [];
+            if (formData.selected_location && formData.selected_location.length > 0) {
+                filtered_departments = departments.filter(dept =>
+                    formData.company.includes(dept.company) &&
+                    formData.selected_location.includes(dept.location)
+                );
+            } else {
+                // If no location selected, show all departments for selected companies
+                filtered_departments = departments.filter(dept =>
+                    formData.company.includes(dept.company)
+                );
+            }
+            setFilteredDepartments(filtered_departments);
+
+            // REMOVED the formData update from here to prevent infinite loop
         } else {
             setFilteredDepartments([]);
             setFilteredLocations([]);
-            setFormData(prev => ({
-                ...prev,
-                department: [],
-                location: []
-            }));
         }
-    }, [formData.company, departments, locations]);
+    }, [formData.company, formData.selected_location, departments, locations]); // Keep only these dependencies
+
+    // Clean up invalid selections when filtered data changes - SEPARATE to prevent loops
+    useEffect(() => {
+        if (filteredDepartments.length > 0 || filteredLocations.length > 0) {
+            setFormData(prev => {
+                const newFormData = { ...prev };
+                let changed = false;
+
+                // Clean up departments that are no longer valid
+                const validDepartments = newFormData.department.filter(deptId =>
+                    filteredDepartments.some(dept => dept.id === deptId)
+                );
+                if (validDepartments.length !== newFormData.department.length) {
+                    newFormData.department = validDepartments;
+                    changed = true;
+                }
+
+                // Clean up locations that are no longer valid
+                const validLocations = newFormData.location.filter(locId =>
+                    filteredLocations.some(loc => loc.id === locId)
+                );
+                if (validLocations.length !== newFormData.location.length) {
+                    newFormData.location = validLocations;
+                    changed = true;
+                }
+
+                // Clean up selected_location that are no longer valid
+                const validSelectedLocations = newFormData.selected_location.filter(locId =>
+                    filteredLocations.some(loc => loc.id === locId)
+                );
+                if (validSelectedLocations.length !== newFormData.selected_location.length) {
+                    newFormData.selected_location = validSelectedLocations;
+                    changed = true;
+                }
+
+                return changed ? newFormData : prev;
+            });
+        }
+    }, [filteredDepartments, filteredLocations]);
 
     // Fetch employees when employee assignment filters change
     useEffect(() => {
@@ -448,23 +496,23 @@ const WorkShiftsManagementPage = () => {
                 );
             case 'assignment':
                 return !!(currentFormData.company && currentFormData.company.length > 0);
+            case 'location':
+                return !!(currentFormData.selected_location && currentFormData.selected_location.length > 0);
             case 'departments':
-                return !!(
-                    currentFormData.department && currentFormData.department.length > 0 &&
-                    currentFormData.location && currentFormData.location.length > 0
-                );
+                return !!(currentFormData.department && currentFormData.department.length > 0);
             default:
                 return false;
         }
     };
 
-    const updateTabValidationState = (currentFormData = formData) => {
+    const updateTabValidationState = useCallback((currentFormData = formData) => {
         setTabValidationState({
             basic: validateTab('basic', currentFormData),
             assignment: validateTab('assignment', currentFormData),
+            location: validateTab('location', currentFormData),
             departments: validateTab('departments', currentFormData)
         });
-    };
+    }, [formData]); // Add formData as dependency
 
     // API Functions
     const createWorkshift = async (workshiftData) => {
@@ -567,6 +615,7 @@ const WorkShiftsManagementPage = () => {
     const resetForm = () => {
         setFormData({
             company: [],
+            selected_location: [],
             department: [],
             location: [],
             name: '',
@@ -585,6 +634,7 @@ const WorkShiftsManagementPage = () => {
         setTabValidationState({
             basic: false,
             assignment: false,
+            location: false,
             departments: false
         });
     };
@@ -656,12 +706,12 @@ const WorkShiftsManagementPage = () => {
             errors.company = 'At least one company must be selected';
         }
 
-        if (!formData.department || formData.department.length === 0) {
-            errors.department = 'At least one department must be selected';
+        if (!formData.selected_location || formData.selected_location.length === 0) {
+            errors.selected_location = 'At least one location must be selected';
         }
 
-        if (!formData.location || formData.location.length === 0) {
-            errors.location = 'At least one location must be selected';
+        if (!formData.department || formData.department.length === 0) {
+            errors.department = 'At least one department must be selected';
         }
 
         setFormErrors(errors);
@@ -686,6 +736,7 @@ const WorkShiftsManagementPage = () => {
         setSelectedWorkshift(workshift);
         const newFormData = {
             company: workshift.company || [],
+            selected_location: workshift.location || [], // Initialize with location data
             department: workshift.department || [],
             location: workshift.location || [],
             name: workshift.name || '',
@@ -831,7 +882,10 @@ const WorkShiftsManagementPage = () => {
             }));
         }
 
-        updateTabValidationState(newFormData);
+        // Use setTimeout to prevent infinite loops
+        setTimeout(() => {
+            updateTabValidationState(newFormData);
+        }, 0);
     };
 
     const handleTimeSettingsChange = (e) => {
@@ -859,7 +913,10 @@ const WorkShiftsManagementPage = () => {
         };
         setFormData(newFormData);
 
-        updateTabValidationState(newFormData);
+        // Use setTimeout to prevent infinite loops
+        setTimeout(() => {
+            updateTabValidationState(newFormData);
+        }, 0);
     };
 
     const handleEmployeeSelect = (employeeId) => {
@@ -1073,42 +1130,103 @@ const WorkShiftsManagementPage = () => {
 
     // Enhanced filtered workshifts with proper ID-based filtering
     const filteredWorkshifts = useMemo(() => {
+        console.log('Filtering workshifts:', {
+            total: workshifts.length,
+            searchTerm,
+            companyFilter,
+            departmentFilter,
+            locationFilter
+        });
+
         return workshifts.filter(workshift => {
+            // Search filter
             const matchesSearch = searchTerm === '' || (() => {
                 const searchLower = searchTerm.toLowerCase();
 
+                // Check workshift name
                 if (workshift.name?.toLowerCase().includes(searchLower)) return true;
 
-                const companyNames = getCompanyNames(workshift.company);
-                if (companyNames.some(name => name.toLowerCase().includes(searchLower))) return true;
+                // Check company names
+                if (workshift.company && Array.isArray(workshift.company)) {
+                    const companyNames = workshift.company.map(companyId => {
+                        const company = companies.find(c => c.id === companyId);
+                        return company?.name || '';
+                    }).filter(Boolean);
 
-                const departmentNames = getDepartmentNames(workshift.department);
-                if (departmentNames.some(name => name.toLowerCase().includes(searchLower))) return true;
+                    if (companyNames.some(name => name.toLowerCase().includes(searchLower))) return true;
+                }
 
-                const locationNames = getLocationNames(workshift.location);
-                if (locationNames.some(name => name.toLowerCase().includes(searchLower))) return true;
+                // Check department names
+                if (workshift.department && Array.isArray(workshift.department)) {
+                    const departmentNames = workshift.department.map(deptId => {
+                        const dept = departments.find(d => d.id === deptId);
+                        return dept?.name || '';
+                    }).filter(Boolean);
+
+                    if (departmentNames.some(name => name.toLowerCase().includes(searchLower))) return true;
+                }
+
+                // Check location names
+                if (workshift.location && Array.isArray(workshift.location)) {
+                    const locationNames = workshift.location.map(locId => {
+                        const loc = locations.find(l => l.id === locId);
+                        return loc?.name || '';
+                    }).filter(Boolean);
+
+                    if (locationNames.some(name => name.toLowerCase().includes(searchLower))) return true;
+                }
 
                 return false;
             })();
 
+            // Company filter
             const matchesCompany = companyFilter === '' || (() => {
+                if (!workshift.company || !Array.isArray(workshift.company)) return false;
+
                 const selectedCompanyObj = companies.find(c => c.name === companyFilter);
-                return selectedCompanyObj && workshift.company?.includes(selectedCompanyObj.id);
+                if (!selectedCompanyObj) return false;
+
+                return workshift.company.includes(selectedCompanyObj.id);
             })();
 
+            // Department filter
             const matchesDepartment = departmentFilter === '' || (() => {
+                if (!workshift.department || !Array.isArray(workshift.department)) return false;
+
                 const selectedDepartmentObj = departments.find(d => d.name === departmentFilter);
-                return selectedDepartmentObj && workshift.department?.includes(selectedDepartmentObj.id);
+                if (!selectedDepartmentObj) return false;
+
+                return workshift.department.includes(selectedDepartmentObj.id);
             })();
 
+            // Location filter
             const matchesLocation = locationFilter === '' || (() => {
+                if (!workshift.location || !Array.isArray(workshift.location)) return false;
+
                 const selectedLocationObj = locations.find(l => l.name === locationFilter);
-                return selectedLocationObj && workshift.location?.includes(selectedLocationObj.id);
+                if (!selectedLocationObj) return false;
+
+                return workshift.location.includes(selectedLocationObj.id);
             })();
 
-            return matchesSearch && matchesCompany && matchesDepartment && matchesLocation;
+            const result = matchesSearch && matchesCompany && matchesDepartment && matchesLocation;
+
+            if (companyFilter || departmentFilter || locationFilter) {
+                console.log('Filter check for workshift:', workshift.name, {
+                    matchesSearch,
+                    matchesCompany,
+                    matchesDepartment,
+                    matchesLocation,
+                    result,
+                    workshiftCompanies: workshift.company,
+                    workshiftDepartments: workshift.department,
+                    workshiftLocations: workshift.location
+                });
+            }
+
+            return result;
         });
-    }, [workshifts, searchTerm, companyFilter, departmentFilter, locationFilter, companies, departments, locations, getCompanyNames, getDepartmentNames, getLocationNames]);
+    }, [workshifts, searchTerm, companyFilter, departmentFilter, locationFilter, companies, departments, locations]);
 
     // Pagination
     const totalPages = Math.ceil(filteredWorkshifts.length / itemsPerPage);
@@ -1140,7 +1258,7 @@ const WorkShiftsManagementPage = () => {
                     return company?.name;
                 }).filter(Boolean);
             })
-        )];
+        )].sort();
 
         const departmentNames = [...new Set(
             workshifts.flatMap(ws => {
@@ -1150,7 +1268,7 @@ const WorkShiftsManagementPage = () => {
                     return dept?.name;
                 }).filter(Boolean);
             })
-        )];
+        )].sort();
 
         const locationNames = [...new Set(
             workshifts.flatMap(ws => {
@@ -1160,7 +1278,7 @@ const WorkShiftsManagementPage = () => {
                     return loc?.name;
                 }).filter(Boolean);
             })
-        )];
+        )].sort();
 
         return { companyNames, departmentNames, locationNames };
     }, [workshifts, companies, departments, locations]);
@@ -1195,7 +1313,8 @@ const WorkShiftsManagementPage = () => {
                         <ul className="list-unstyled mb-0 mt-1">
                             {!tabValidationState.basic && <li className="text-danger fs-12">• Basic Information incomplete</li>}
                             {!tabValidationState.assignment && <li className="text-danger fs-12">• Company Assignment required</li>}
-                            {!tabValidationState.departments && <li className="text-danger fs-12">• Departments & Locations required</li>}
+                            {!tabValidationState.location && <li className="text-danger fs-12">• Location Assignment required</li>}
+                            {!tabValidationState.departments && <li className="text-danger fs-12">• Department Assignment required</li>}
                         </ul>
                     </div>
                 )}
@@ -1329,9 +1448,17 @@ const WorkShiftsManagementPage = () => {
                                             disabled={!companyFilter}
                                         >
                                             <option value="">All Departments</option>
-                                            {filteredFilterDepartments.map(dept => (
-                                                <option key={dept.id} value={dept.name}>{dept.name}</option>
-                                            ))}
+                                            {companyFilter ? (
+                                                filteredFilterDepartments.map(dept => (
+                                                    <option key={`dept-filter-${dept.id}`} value={dept.name}>
+                                                        {dept.name}
+                                                    </option>
+                                                ))
+                                            ) : (
+                                                filterOptions.departmentNames.map(dept => (
+                                                    <option key={dept} value={dept}>{dept}</option>
+                                                ))
+                                            )}
                                         </Form.Select>
                                     </Col>
                                     <Col md={2}>
@@ -1341,9 +1468,17 @@ const WorkShiftsManagementPage = () => {
                                             disabled={!companyFilter}
                                         >
                                             <option value="">All Locations</option>
-                                            {filteredFilterLocations.map(loc => (
-                                                <option key={loc.id} value={loc.name}>{loc.name}</option>
-                                            ))}
+                                            {companyFilter ? (
+                                                filteredFilterLocations.map(loc => (
+                                                    <option key={`loc-filter-${loc.id}`} value={loc.name}>
+                                                        {loc.name}
+                                                    </option>
+                                                ))
+                                            ) : (
+                                                filterOptions.locationNames.map(loc => (
+                                                    <option key={loc} value={loc}>{loc}</option>
+                                                ))
+                                            )}
                                         </Form.Select>
                                     </Col>
                                     <Col md={2}>
@@ -1417,7 +1552,7 @@ const WorkShiftsManagementPage = () => {
                                             </thead>
                                             <tbody>
                                                 {currentWorkshifts.map((workshift, idx) => (
-                                                    <tr key={workshift.id}>
+                                                    <tr key={`workshift-${workshift.id}-${idx}`}>
                                                         <td>{startIndex + idx + 1}</td>
                                                         <td>
                                                             <div className="d-flex align-items-center gap-2">
@@ -1456,11 +1591,23 @@ const WorkShiftsManagementPage = () => {
                                                         </td>
                                                         <td>
                                                             <div className="d-flex flex-wrap gap-1">
-                                                                {getDepartmentNames(workshift.department)?.map((department, index) => (
-                                                                    <Badge key={index} bg="info" className="fs-11">
-                                                                        {department}
-                                                                    </Badge>
-                                                                ))}
+                                                                {workshift.department && workshift.department.map((deptId, index) => {
+                                                                    const dept = departments.find(d => d.id === deptId);
+                                                                    const company = companies.find(c => c.id === dept?.company);
+                                                                    const location = locations.find(l => l.id === dept?.location);
+
+                                                                    return dept ? (
+                                                                        <div key={index} className="mb-1">
+                                                                            <Badge bg="info" className="fs-11">
+                                                                                {dept.name}
+                                                                            </Badge>
+                                                                            {/* <br />
+                                                                            <small className="text-muted">
+                                                                                {company?.name} - {location?.name}
+                                                                            </small> */}
+                                                                        </div>
+                                                                    ) : null;
+                                                                })}
                                                                 {(!workshift.department || workshift.department.length === 0) && (
                                                                     <span className="text-muted fs-13">No departments</span>
                                                                 )}
@@ -1468,11 +1615,22 @@ const WorkShiftsManagementPage = () => {
                                                         </td>
                                                         <td>
                                                             <div className="d-flex flex-wrap gap-1">
-                                                                {getLocationNames(workshift.location)?.map((location, index) => (
-                                                                    <Badge key={index} bg="success" className="fs-11">
-                                                                        {location}
-                                                                    </Badge>
-                                                                ))}
+                                                                {workshift.location && workshift.location.map((locId, index) => {
+                                                                    const location = locations.find(l => l.id === locId);
+                                                                    const company = companies.find(c => c.id === location?.company);
+
+                                                                    return location ? (
+                                                                        <div key={index} className="mb-1">
+                                                                            <Badge bg="success" className="fs-11">
+                                                                                {location.name}
+                                                                            </Badge>
+                                                                            {/* <br />
+                                                                            <small className="text-muted">
+                                                                                {company?.name}
+                                                                            </small> */}
+                                                                        </div>
+                                                                    ) : null;
+                                                                })}
                                                                 {(!workshift.location || workshift.location.length === 0) && (
                                                                     <span className="text-muted fs-13">No locations</span>
                                                                 )}
@@ -1709,7 +1867,12 @@ const WorkShiftsManagementPage = () => {
                                                 >
                                                     <option value="">All Departments</option>
                                                     {departments
-                                                        .filter(dept => dept.company == employeeAssignmentData.company_id)
+                                                        .filter(dept => {
+                                                            const companyMatch = dept.company == employeeAssignmentData.company_id;
+                                                            const locationMatch = !employeeAssignmentData.location_id ||
+                                                                dept.location == employeeAssignmentData.location_id;
+                                                            return companyMatch && locationMatch;
+                                                        })
                                                         .map(department => (
                                                             <option key={department.id} value={department.id}>
                                                                 {department.name}
@@ -2059,7 +2222,6 @@ const WorkShiftsManagementPage = () => {
                                                     name="effective_from"
                                                     value={assignmentConfirmationData.effective_from}
                                                     onChange={handleAssignmentConfirmationChange}
-                                                    min={new Date().toISOString().split('T')[0]}
                                                 />
                                             </Form.Group>
                                         </Col>
@@ -2071,7 +2233,7 @@ const WorkShiftsManagementPage = () => {
                                                     name="effective_to"
                                                     value={assignmentConfirmationData.effective_to}
                                                     onChange={handleAssignmentConfirmationChange}
-                                                    min={assignmentConfirmationData.effective_from || new Date().toISOString().split('T')[0]}
+                                                    min={assignmentConfirmationData.effective_from}
                                                 />
                                             </Form.Group>
                                         </Col>
@@ -2392,7 +2554,7 @@ const WorkShiftsManagementPage = () => {
                             <Tab eventKey="assignment" title="Company Assignment">
                                 <div className="mb-3">
                                     <Form.Label>Select Companies <span className="text-danger">*</span></Form.Label>
-                                    <p className="text-muted mb-3">Choose companies, departments, and locations for this shift (all required)</p>
+                                    <p className="text-muted mb-3">Choose companies first</p>
                                 </div>
 
                                 <Row>
@@ -2429,25 +2591,106 @@ const WorkShiftsManagementPage = () => {
                                 )}
                             </Tab>
 
-                            <Tab eventKey="departments" title="Departments & Locations">
+                            <Tab eventKey="location" title="Location Assignment">
                                 <div className="mb-4">
                                     <div className="d-flex align-items-center mb-3">
                                         <IconifyIcon icon="solar:info-circle-broken" className="text-info me-2" />
-                                        <span className="text-muted">Departments and locations are filtered based on selected companies</span>
+                                        <span className="text-muted">Select locations based on chosen companies</span>
                                     </div>
 
                                     {formData.company && formData.company.length === 0 && (
                                         <Alert variant="warning" className="mb-3">
                                             <IconifyIcon icon="solar:danger-triangle-broken" className="me-2" />
-                                            Please select at least one company first to see available departments and locations.
-                                            All three fields (Company, Department, Location) are required.
+                                            Please select at least one company first to see available locations.
                                         </Alert>
                                     )}
                                 </div>
 
                                 {formData.company && formData.company.length > 0 && (
                                     <Form>
-                                        {/* Departments Section */}
+                                        <div className="mb-3">
+                                            <Form.Label className="fw-semibold mb-3">
+                                                <IconifyIcon icon="solar:map-point-broken" className="me-2" />
+                                                Locations <span className="text-danger">*</span>
+                                            </Form.Label>
+
+                                            {filteredLocations.length === 0 ? (
+                                                <div className="text-center py-4 border rounded bg-light">
+                                                    <IconifyIcon icon="solar:map-point-broken" className="fs-48 text-muted mb-2" />
+                                                    <p className="text-muted mb-2">No locations available for selected companies</p>
+                                                    <small className="text-danger">At least one location is required</small>
+                                                </div>
+                                            ) : (
+                                                <Row>
+                                                    {filteredLocations.map((loc) => (
+                                                        <Col md={6} key={loc.id} className="mb-3">
+                                                            <div
+                                                                className={`border rounded-3 p-3 cursor-pointer transition-all ${formData.selected_location?.includes(loc.id)
+                                                                    ? 'border-success bg-success bg-opacity-10 shadow-sm'
+                                                                    : 'border-light-subtle hover-border-success'
+                                                                    }`}
+                                                                onClick={() => handleMultiSelectChange('selected_location', loc.id)}
+                                                                style={{ cursor: 'pointer', transition: 'all 0.2s ease' }}
+                                                            >
+                                                                <div className="d-flex align-items-center">
+                                                                    <div className={`avatar-sm rounded-circle d-flex align-items-center justify-content-center me-3 ${formData.selected_location?.includes(loc.id)
+                                                                        ? 'bg-success text-white'
+                                                                        : 'bg-light-subtle text-success'
+                                                                        }`}>
+                                                                        <IconifyIcon icon="solar:map-point-broken" className="fs-18" />
+                                                                    </div>
+                                                                    <div className="flex-grow-1">
+                                                                        <h6 className="mb-1 fs-14">{loc.name}</h6>
+                                                                        <div className="d-flex align-items-center">
+                                                                            <Form.Check
+                                                                                type="checkbox"
+                                                                                checked={formData.selected_location?.includes(loc.id) || false}
+                                                                                onChange={() => { }}
+                                                                                className="me-2"
+                                                                            />
+                                                                            <small className="text-muted">
+                                                                                {companies.find(c => c.id === loc.company)?.name || 'Unknown Company'}
+                                                                            </small>
+                                                                        </div>
+                                                                    </div>
+                                                                    {formData.selected_location?.includes(loc.id) && (
+                                                                        <IconifyIcon icon="solar:check-circle-bold" className="text-success fs-20" />
+                                                                    )}
+                                                                </div>
+                                                            </div>
+                                                        </Col>
+                                                    ))}
+                                                </Row>
+                                            )}
+                                        </div>
+                                    </Form>
+                                )}
+                            </Tab>
+
+                            <Tab eventKey="departments" title="Department Assignment">
+                                <div className="mb-4">
+                                    <div className="d-flex align-items-center mb-3">
+                                        <IconifyIcon icon="solar:info-circle-broken" className="text-info me-2" />
+                                        <span className="text-muted">Departments are filtered based on selected companies and locations</span>
+                                    </div>
+
+                                    {(!formData.company || formData.company.length === 0) && (
+                                        <Alert variant="warning" className="mb-3">
+                                            <IconifyIcon icon="solar:danger-triangle-broken" className="me-2" />
+                                            Please select companies and locations first to see available departments.
+                                        </Alert>
+                                    )}
+
+                                    {formData.company && formData.company.length > 0 && (!formData.selected_location || formData.selected_location.length === 0) && (
+                                        <Alert variant="info" className="mb-3">
+                                            <IconifyIcon icon="solar:info-circle-broken" className="me-2" />
+                                            Select locations to see filtered departments.
+                                        </Alert>
+                                    )}
+                                </div>
+
+                                {formData.company && formData.company.length > 0 && formData.selected_location && formData.selected_location.length > 0 && (
+                                    <Form>
                                         <div className="mb-4">
                                             <Form.Label className="fw-semibold mb-3">
                                                 <IconifyIcon icon="solar:buildings-2-broken" className="me-2" />
@@ -2457,7 +2700,7 @@ const WorkShiftsManagementPage = () => {
                                             {filteredDepartments.length === 0 ? (
                                                 <div className="text-center py-4 border rounded bg-light">
                                                     <IconifyIcon icon="solar:buildings-2-broken" className="fs-48 text-muted mb-2" />
-                                                    <p className="text-muted mb-2">No departments available for selected companies</p>
+                                                    <p className="text-muted mb-2">No departments available for selected companies and locations</p>
                                                     <small className="text-danger">At least one department is required</small>
                                                 </div>
                                             ) : (
@@ -2469,7 +2712,13 @@ const WorkShiftsManagementPage = () => {
                                                                     ? 'border-primary bg-primary bg-opacity-10 shadow-sm'
                                                                     : 'border-light-subtle hover-border-primary'
                                                                     }`}
-                                                                onClick={() => handleMultiSelectChange('department', dept.id)}
+                                                                onClick={() => {
+                                                                    handleMultiSelectChange('department', dept.id);
+                                                                    // Also add to location array for final assignment
+                                                                    if (!formData.location?.includes(dept.location)) {
+                                                                        handleMultiSelectChange('location', dept.location);
+                                                                    }
+                                                                }}
                                                                 style={{ cursor: 'pointer', transition: 'all 0.2s ease' }}
                                                             >
                                                                 <div className="d-flex align-items-center">
@@ -2490,6 +2739,9 @@ const WorkShiftsManagementPage = () => {
                                                                             />
                                                                             <small className="text-muted">
                                                                                 {companies.find(c => c.id === dept.company)?.name || 'Unknown Company'}
+                                                                                {dept.location && locations.find(l => l.id === dept.location) &&
+                                                                                    ` - ${locations.find(l => l.id === dept.location).name}`
+                                                                                }
                                                                             </small>
                                                                         </div>
                                                                     </div>
@@ -2504,66 +2756,6 @@ const WorkShiftsManagementPage = () => {
                                             )}
                                             {formErrors.department && (
                                                 <div className="text-danger fs-13 mt-2">{formErrors.department}</div>
-                                            )}
-                                        </div>
-
-                                        {/* Locations Section */}
-                                        <div className="mb-3">
-                                            <Form.Label className="fw-semibold mb-3">
-                                                <IconifyIcon icon="solar:map-point-broken" className="me-2" />
-                                                Locations <span className="text-danger">*</span>
-                                            </Form.Label>
-
-                                            {filteredLocations.length === 0 ? (
-                                                <div className="text-center py-4 border rounded bg-light">
-                                                    <IconifyIcon icon="solar:map-point-broken" className="fs-48 text-muted mb-2" />
-                                                    <p className="text-muted mb-2">No locations available for selected companies</p>
-                                                    <small className="text-danger">At least one location is required</small>
-                                                </div>
-                                            ) : (
-                                                <Row>
-                                                    {filteredLocations.map((loc) => (
-                                                        <Col md={6} key={loc.id} className="mb-3">
-                                                            <div
-                                                                className={`border rounded-3 p-3 cursor-pointer transition-all ${formData.location?.includes(loc.id)
-                                                                    ? 'border-success bg-success bg-opacity-10 shadow-sm'
-                                                                    : 'border-light-subtle hover-border-success'
-                                                                    }`}
-                                                                onClick={() => handleMultiSelectChange('location', loc.id)}
-                                                                style={{ cursor: 'pointer', transition: 'all 0.2s ease' }}
-                                                            >
-                                                                <div className="d-flex align-items-center">
-                                                                    <div className={`avatar-sm rounded-circle d-flex align-items-center justify-content-center me-3 ${formData.location?.includes(loc.id)
-                                                                        ? 'bg-success text-white'
-                                                                        : 'bg-light-subtle text-success'
-                                                                        }`}>
-                                                                        <IconifyIcon icon="solar:map-point-broken" className="fs-18" />
-                                                                    </div>
-                                                                    <div className="flex-grow-1">
-                                                                        <h6 className="mb-1 fs-14">{loc.name}</h6>
-                                                                        <div className="d-flex align-items-center">
-                                                                            <Form.Check
-                                                                                type="checkbox"
-                                                                                checked={formData.location?.includes(loc.id) || false}
-                                                                                onChange={() => { }}
-                                                                                className="me-2"
-                                                                            />
-                                                                            <small className="text-muted">
-                                                                                {companies.find(c => c.id === loc.company)?.name || 'Unknown Company'}
-                                                                            </small>
-                                                                        </div>
-                                                                    </div>
-                                                                    {formData.location?.includes(loc.id) && (
-                                                                        <IconifyIcon icon="solar:check-circle-bold" className="text-success fs-20" />
-                                                                    )}
-                                                                </div>
-                                                            </div>
-                                                        </Col>
-                                                    ))}
-                                                </Row>
-                                            )}
-                                            {formErrors.location && (
-                                                <div className="text-danger fs-13 mt-2">{formErrors.location}</div>
                                             )}
                                         </div>
                                     </Form>
@@ -2757,7 +2949,6 @@ const WorkShiftsManagementPage = () => {
                                 </Form>
                             </Tab>
 
-                            {/* Same Company Assignment and Departments tabs as Add modal */}
                             <Tab eventKey="assignment" title={
                                 <TabHeader
                                     eventKey="assignment"
@@ -2767,10 +2958,9 @@ const WorkShiftsManagementPage = () => {
                                     Company Assignment
                                 </TabHeader>
                             }>
-                                {/* Same content as Add modal */}
                                 <div className="mb-3">
                                     <Form.Label>Select Companies <span className="text-danger">*</span></Form.Label>
-                                    <p className="text-muted mb-3">Choose companies, departments, and locations for this shift (all required)</p>
+                                    <p className="text-muted mb-3">Choose companies first</p>
                                 </div>
 
                                 <Row>
@@ -2807,34 +2997,122 @@ const WorkShiftsManagementPage = () => {
                                 )}
                             </Tab>
 
-                            <Tab eventKey="departments" title={
+                            <Tab eventKey="location" title={
                                 <TabHeader
-                                    eventKey="departments"
-                                    isValid={tabValidationState.departments}
-                                    hasError={!!(formErrors.department || formErrors.location)}
+                                    eventKey="location"
+                                    isValid={tabValidationState.location}
+                                    hasError={!!formErrors.selected_location}
                                 >
-                                    Departments & Locations
+                                    Location Assignment
                                 </TabHeader>
                             }>
-                                {/* Same content as Add modal - departments and locations section */}
                                 <div className="mb-4">
                                     <div className="d-flex align-items-center mb-3">
                                         <IconifyIcon icon="solar:info-circle-broken" className="text-info me-2" />
-                                        <span className="text-muted">Departments and locations are filtered based on selected companies</span>
+                                        <span className="text-muted">Select locations based on chosen companies</span>
                                     </div>
 
                                     {formData.company && formData.company.length === 0 && (
                                         <Alert variant="warning" className="mb-3">
                                             <IconifyIcon icon="solar:danger-triangle-broken" className="me-2" />
-                                            Please select at least one company first to see available departments and locations.
-                                            All three fields (Company, Department, Location) are required.
+                                            Please select at least one company first to see available locations.
                                         </Alert>
                                     )}
                                 </div>
 
                                 {formData.company && formData.company.length > 0 && (
                                     <Form>
-                                        {/* Same departments and locations content as Add modal */}
+                                        <div className="mb-3">
+                                            <Form.Label className="fw-semibold mb-3">
+                                                <IconifyIcon icon="solar:map-point-broken" className="me-2" />
+                                                Locations <span className="text-danger">*</span>
+                                            </Form.Label>
+
+                                            {filteredLocations.length === 0 ? (
+                                                <div className="text-center py-4 border rounded bg-light">
+                                                    <IconifyIcon icon="solar:map-point-broken" className="fs-48 text-muted mb-2" />
+                                                    <p className="text-muted mb-2">No locations available for selected companies</p>
+                                                    <small className="text-danger">At least one location is required</small>
+                                                </div>
+                                            ) : (
+                                                <Row>
+                                                    {filteredLocations.map((loc) => (
+                                                        <Col md={6} key={loc.id} className="mb-3">
+                                                            <div
+                                                                className={`border rounded-3 p-3 cursor-pointer transition-all ${formData.selected_location?.includes(loc.id)
+                                                                    ? 'border-success bg-success bg-opacity-10 shadow-sm'
+                                                                    : 'border-light-subtle hover-border-success'
+                                                                    }`}
+                                                                onClick={() => handleMultiSelectChange('selected_location', loc.id)}
+                                                                style={{ cursor: 'pointer', transition: 'all 0.2s ease' }}
+                                                            >
+                                                                <div className="d-flex align-items-center">
+                                                                    <div className={`avatar-sm rounded-circle d-flex align-items-center justify-content-center me-3 ${formData.selected_location?.includes(loc.id)
+                                                                        ? 'bg-success text-white'
+                                                                        : 'bg-light-subtle text-success'
+                                                                        }`}>
+                                                                        <IconifyIcon icon="solar:map-point-broken" className="fs-18" />
+                                                                    </div>
+                                                                    <div className="flex-grow-1">
+                                                                        <h6 className="mb-1 fs-14">{loc.name}</h6>
+                                                                        <div className="d-flex align-items-center">
+                                                                            <Form.Check
+                                                                                type="checkbox"
+                                                                                checked={formData.selected_location?.includes(loc.id) || false}
+                                                                                onChange={() => { }}
+                                                                                className="me-2"
+                                                                            />
+                                                                            <small className="text-muted">
+                                                                                {companies.find(c => c.id === loc.company)?.name || 'Unknown Company'}
+                                                                            </small>
+                                                                        </div>
+                                                                    </div>
+                                                                    {formData.selected_location?.includes(loc.id) && (
+                                                                        <IconifyIcon icon="solar:check-circle-bold" className="text-success fs-20" />
+                                                                    )}
+                                                                </div>
+                                                            </div>
+                                                        </Col>
+                                                    ))}
+                                                </Row>
+                                            )}
+                                        </div>
+                                    </Form>
+                                )}
+                            </Tab>
+
+                            <Tab eventKey="departments" title={
+                                <TabHeader
+                                    eventKey="departments"
+                                    isValid={tabValidationState.departments}
+                                    hasError={!!formErrors.department}
+                                >
+                                    Department Assignment
+                                </TabHeader>
+                            }>
+                                <div className="mb-4">
+                                    <div className="d-flex align-items-center mb-3">
+                                        <IconifyIcon icon="solar:info-circle-broken" className="text-info me-2" />
+                                        <span className="text-muted">Departments are filtered based on selected companies and locations</span>
+                                    </div>
+
+                                    {(!formData.company || formData.company.length === 0) && (
+                                        <Alert variant="warning" className="mb-3">
+                                            <IconifyIcon icon="solar:danger-triangle-broken" className="me-2" />
+                                            Please select companies and locations first to see available departments.
+                                        </Alert>
+                                    )}
+
+                                    {formData.company && formData.company.length > 0 && (!formData.selected_location || formData.selected_location.length === 0) && (
+                                        <Alert variant="info" className="mb-3">
+                                            <IconifyIcon icon="solar:info-circle-broken" className="me-2" />
+                                            Select locations to see filtered departments.
+                                        </Alert>
+                                    )}
+                                </div>
+
+                                {formData.company && formData.company.length > 0 && formData.selected_location && formData.selected_location.length > 0 && (
+                                    <Form>
                                         <div className="mb-4">
                                             <Form.Label className="fw-semibold mb-3">
                                                 <IconifyIcon icon="solar:buildings-2-broken" className="me-2" />
@@ -2844,7 +3122,7 @@ const WorkShiftsManagementPage = () => {
                                             {filteredDepartments.length === 0 ? (
                                                 <div className="text-center py-4 border rounded bg-light">
                                                     <IconifyIcon icon="solar:buildings-2-broken" className="fs-48 text-muted mb-2" />
-                                                    <p className="text-muted mb-2">No departments available for selected companies</p>
+                                                    <p className="text-muted mb-2">No departments available for selected companies and locations</p>
                                                     <small className="text-danger">At least one department is required</small>
                                                 </div>
                                             ) : (
@@ -2856,7 +3134,13 @@ const WorkShiftsManagementPage = () => {
                                                                     ? 'border-primary bg-primary bg-opacity-10 shadow-sm'
                                                                     : 'border-light-subtle hover-border-primary'
                                                                     }`}
-                                                                onClick={() => handleMultiSelectChange('department', dept.id)}
+                                                                onClick={() => {
+                                                                    handleMultiSelectChange('department', dept.id);
+                                                                    // Also add to location array for final assignment
+                                                                    if (!formData.location?.includes(dept.location)) {
+                                                                        handleMultiSelectChange('location', dept.location);
+                                                                    }
+                                                                }}
                                                                 style={{ cursor: 'pointer', transition: 'all 0.2s ease' }}
                                                             >
                                                                 <div className="d-flex align-items-center">
@@ -2877,6 +3161,9 @@ const WorkShiftsManagementPage = () => {
                                                                             />
                                                                             <small className="text-muted">
                                                                                 {companies.find(c => c.id === dept.company)?.name || 'Unknown Company'}
+                                                                                {dept.location && locations.find(l => l.id === dept.location) &&
+                                                                                    ` - ${locations.find(l => l.id === dept.location).name}`
+                                                                                }
                                                                             </small>
                                                                         </div>
                                                                     </div>
@@ -2891,65 +3178,6 @@ const WorkShiftsManagementPage = () => {
                                             )}
                                             {formErrors.department && (
                                                 <div className="text-danger fs-13 mt-2">{formErrors.department}</div>
-                                            )}
-                                        </div>
-
-                                        <div className="mb-3">
-                                            <Form.Label className="fw-semibold mb-3">
-                                                <IconifyIcon icon="solar:map-point-broken" className="me-2" />
-                                                Locations <span className="text-danger">*</span>
-                                            </Form.Label>
-
-                                            {filteredLocations.length === 0 ? (
-                                                <div className="text-center py-4 border rounded bg-light">
-                                                    <IconifyIcon icon="solar:map-point-broken" className="fs-48 text-muted mb-2" />
-                                                    <p className="text-muted mb-2">No locations available for selected companies</p>
-                                                    <small className="text-danger">At least one location is required</small>
-                                                </div>
-                                            ) : (
-                                                <Row>
-                                                    {filteredLocations.map((loc) => (
-                                                        <Col md={6} key={loc.id} className="mb-3">
-                                                            <div
-                                                                className={`border rounded-3 p-3 cursor-pointer transition-all ${formData.location?.includes(loc.id)
-                                                                    ? 'border-success bg-success bg-opacity-10 shadow-sm'
-                                                                    : 'border-light-subtle hover-border-success'
-                                                                    }`}
-                                                                onClick={() => handleMultiSelectChange('location', loc.id)}
-                                                                style={{ cursor: 'pointer', transition: 'all 0.2s ease' }}
-                                                            >
-                                                                <div className="d-flex align-items-center">
-                                                                    <div className={`avatar-sm rounded-circle d-flex align-items-center justify-content-center me-3 ${formData.location?.includes(loc.id)
-                                                                        ? 'bg-success text-white'
-                                                                        : 'bg-light-subtle text-success'
-                                                                        }`}>
-                                                                        <IconifyIcon icon="solar:map-point-broken" className="fs-18" />
-                                                                    </div>
-                                                                    <div className="flex-grow-1">
-                                                                        <h6 className="mb-1 fs-14">{loc.name}</h6>
-                                                                        <div className="d-flex align-items-center">
-                                                                            <Form.Check
-                                                                                type="checkbox"
-                                                                                checked={formData.location?.includes(loc.id) || false}
-                                                                                onChange={() => { }}
-                                                                                className="me-2"
-                                                                            />
-                                                                            <small className="text-muted">
-                                                                                {companies.find(c => c.id === loc.company)?.name || 'Unknown Company'}
-                                                                            </small>
-                                                                        </div>
-                                                                    </div>
-                                                                    {formData.location?.includes(loc.id) && (
-                                                                        <IconifyIcon icon="solar:check-circle-bold" className="text-success fs-20" />
-                                                                    )}
-                                                                </div>
-                                                            </div>
-                                                        </Col>
-                                                    ))}
-                                                </Row>
-                                            )}
-                                            {formErrors.location && (
-                                                <div className="text-danger fs-13 mt-2">{formErrors.location}</div>
                                             )}
                                         </div>
                                     </Form>
