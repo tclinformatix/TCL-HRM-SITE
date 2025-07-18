@@ -74,7 +74,7 @@ const AllowanceTypeManagementPage = () => {
         hasPermission,
         hasAnyPermission,
         isSuperUser
-    } = usePagePermissions('allowance-types', ['view', 'create', 'update', 'delete']);
+    } = usePagePermissions('salary-allowance-type', ['view', 'create', 'update', 'delete']);
 
     const uiPermissions = useMemo(() => ({
         canView: hasPermission('view'),
