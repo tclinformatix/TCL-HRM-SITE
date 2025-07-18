@@ -55,7 +55,7 @@ const SalaryStructureAllowanceDeductionPage = () => {
         hasPermission,
         hasAnyPermission,
         isSuperUser
-    } = usePagePermissions('salary-structures', ['view', 'create', 'update', 'delete']);
+    } = usePagePermissions('salary-allowance-deduction', ['view', 'create', 'update', 'delete']);
 
     const uiPermissions = useMemo(() => ({
         canView: hasPermission('view'),
@@ -653,7 +653,7 @@ const SalaryStructureAllowanceDeductionPage = () => {
     }
 
     return (
-        <PageAccessGuard featureName="salary-structures" requiredAction="view">
+        <PageAccessGuard featureName="salary-allowance-deduction" requiredAction="view">
             <>
                 <PageTitle subName="Payroll Management" title="Salary Structure - Allowances & Deductions" />
 
@@ -755,7 +755,7 @@ const SalaryStructureAllowanceDeductionPage = () => {
                                             <Col md={8}>
                                                 <div className="d-flex align-items-center gap-3">
                                                     <div className="avatar-md bg-primary bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center">
-                                                        <IconifyIcon icon="solar:hierarchy-square-broken" className="text-primary fs-24" />
+                                                        <IconifyIcon icon="solar:three-squares-broken" className="text-primary fs-24" />
                                                     </div>
                                                     <div>
                                                         <h6 className="mb-1">{selectedStructure.structure_name}</h6>
@@ -1225,7 +1225,7 @@ const SalaryStructureAllowanceDeductionPage = () => {
                         <Col xl={12}>
                             <Card>
                                 <CardBody className="text-center py-5">
-                                    <IconifyIcon icon="solar:hierarchy-square-broken" className="fs-48 text-muted mb-3" />
+                                    <IconifyIcon icon="solar:three-squares-broken" className="fs-48 text-muted mb-3" />
                                     <h5 className="text-muted">Select a Salary Structure</h5>
                                     <p className="text-muted mb-3">
                                         Choose a salary structure from the dropdown above to manage its allowances and deductions.
@@ -1259,7 +1259,7 @@ const SalaryStructureAllowanceDeductionPage = () => {
                             <div className="bg-light p-3 rounded">
                                 <div className="d-flex align-items-center gap-3">
                                     <div className="avatar-sm bg-primary bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center">
-                                        <IconifyIcon icon="solar:hierarchy-square-broken" className="text-primary fs-18" />
+                                        <IconifyIcon icon="solar:three-squares-broken" className="text-primary fs-18" />
                                     </div>
                                     <div>
                                         <h6 className="mb-1">{selectedStructure?.structure_name}</h6>
@@ -1368,7 +1368,7 @@ const SalaryStructureAllowanceDeductionPage = () => {
                             <div className="bg-light p-3 rounded">
                                 <div className="d-flex align-items-center gap-3">
                                     <div className="avatar-sm bg-primary bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center">
-                                        <IconifyIcon icon="solar:hierarchy-square-broken" className="text-primary fs-18" />
+                                        <IconifyIcon icon="solar:three-squares-broken" className="text-primary fs-18" />
                                     </div>
                                     <div>
                                         <h6 className="mb-1">{selectedStructure?.structure_name}</h6>
@@ -1479,7 +1479,7 @@ const SalaryStructureAllowanceDeductionPage = () => {
                             <div className="bg-light p-3 rounded">
                                 <div className="d-flex align-items-center gap-3">
                                     <div className="avatar-sm bg-primary bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center">
-                                        <IconifyIcon icon="solar:hierarchy-square-broken" className="text-primary fs-18" />
+                                        <IconifyIcon icon="solar:three-squares-broken" className="text-primary fs-18" />
                                     </div>
                                     <div>
                                         <h6 className="mb-1">{selectedStructure?.structure_name}</h6>
@@ -1614,7 +1614,7 @@ const SalaryStructureAllowanceDeductionPage = () => {
                             <div className="bg-light p-3 rounded">
                                 <div className="d-flex align-items-center gap-3">
                                     <div className="avatar-sm bg-primary bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center">
-                                        <IconifyIcon icon="solar:hierarchy-square-broken" className="text-primary fs-18" />
+                                        <IconifyIcon icon="solar:three-squares-broken" className="text-primary fs-18" />
                                     </div>
                                     <div>
                                         <h6 className="mb-1">{selectedStructure?.structure_name}</h6>

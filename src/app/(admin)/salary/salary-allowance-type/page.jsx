@@ -696,7 +696,7 @@ const AllowanceTypeManagementPage = () => {
     }
 
     return (
-        <PageAccessGuard featureName="allowance-types" requiredAction="view">
+        <PageAccessGuard featureName="salary-allowance-type" requiredAction="view">
             <>
                 <PageTitle subName="Payroll Management" title="Allowance Type Management" />
 
@@ -741,7 +741,7 @@ const AllowanceTypeManagementPage = () => {
 
                                 {/* Search and Filters */}
                                 <Row className="g-3">
-                                    <Col md={3}>
+                                    <Col md={4}>
                                         <InputGroup>
                                             <InputGroup.Text>
                                                 <IconifyIcon icon="solar:magnifer-broken" />
@@ -786,24 +786,15 @@ const AllowanceTypeManagementPage = () => {
                                             ))}
                                         </Form.Select>
                                     </Col>
-                                    <Col md={1}>
+                                    <Col md={2}>
                                         <Button
                                             variant="outline-secondary"
                                             className="w-100"
                                             onClick={clearFilters}
                                             disabled={!searchTerm && !companyFilter && !statusFilter && !calculationTypeFilter}
                                         >
-                                            <IconifyIcon icon="solar:refresh-broken" />
-                                        </Button>
-                                    </Col>
-                                    <Col md={2}>
-                                        <Button
-                                            variant="outline-dark"
-                                            className="w-100"
-                                            onClick={fetchAllowanceTypes}
-                                        >
-                                            <IconifyIcon icon="solar:refresh-circle-broken" className="me-1" />
-                                            Refresh
+                                            <IconifyIcon icon="solar:refresh-broken" className="me-1" />
+                                            Clear
                                         </Button>
                                     </Col>
                                 </Row>

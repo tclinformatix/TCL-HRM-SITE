@@ -299,7 +299,7 @@ const SalaryStructureManagementPage = () => {
 
         try {
             setSubmitLoading(true);
-            const response = await fetch(`${API_BASE_URL}/api/service_payroll/salary-structures-advanced/salary-structures/compare-structures/`, {
+            const response = await fetch(`${API_BASE_URL}/api/service_payroll/salary-structures-advanced/salary-structures/compare/`, {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
@@ -333,7 +333,7 @@ const SalaryStructureManagementPage = () => {
 
         try {
             setSubmitLoading(true);
-            const response = await fetch(`${API_BASE_URL}/api/service_payroll/salary-structures-advanced/salary-structures/get-company-structures-summary/?company_id=${companyId}`, {
+            const response = await fetch(`${API_BASE_URL}/api/service_payroll/salary-structures-advanced/salary-structures/company-summary/?company_id=${companyId}`, {
                 method: 'GET',
                 headers: {
                     'Content-Type': 'application/json',
@@ -363,7 +363,7 @@ const SalaryStructureManagementPage = () => {
         }
 
         try {
-            const response = await fetch(`${API_BASE_URL}/api/service_payroll/salary-structures-advanced/salary-structures/${structureId}/generate-payslip-preview/`, {
+            const response = await fetch(`${API_BASE_URL}/api/service_payroll/salary-structures-advanced/salary-structures/${structureId}/payslip-preview/`, {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
@@ -1035,7 +1035,7 @@ const SalaryStructureManagementPage = () => {
                             <CardBody className="p-0">
                                 {currentStructures.length === 0 ? (
                                     <div className="text-center py-5">
-                                        <IconifyIcon icon="solar:hierarchy-square-broken" className="fs-48 text-muted mb-3" />
+                                        <IconifyIcon icon="solar:three-squares-broken" className="fs-48 text-muted mb-3" />
                                         <h5 className="text-muted">No Salary Structures Found</h5>
                                         <p className="text-muted mb-3">
                                             {filteredStructures.length === 0 && salaryStructures.length > 0
@@ -1105,9 +1105,6 @@ const SalaryStructureManagementPage = () => {
                                                         <td>{startIndex + idx + 1}</td>
                                                         <td>
                                                             <div className="d-flex align-items-center gap-2">
-                                                                <div className="avatar-sm bg-primary bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center">
-                                                                    <IconifyIcon icon="solar:hierarchy-square-broken" className="text-primary fs-18" />
-                                                                </div>
                                                                 <div>
                                                                     <span className="text-dark fw-medium fs-15">
                                                                         {structure.structure_name}
@@ -1130,7 +1127,6 @@ const SalaryStructureManagementPage = () => {
                                                         <td>
                                                             <div>
                                                                 <div className="fw-medium text-dark">
-                                                                    <IconifyIcon icon="solar:dollar-minimalistic-broken" className="me-1" />
                                                                     {getSalaryDisplay(structure)}
                                                                 </div>
                                                                 <small className="text-muted">
@@ -1756,7 +1752,7 @@ const SalaryStructureManagementPage = () => {
                                 <div className="bg-light p-3 rounded">
                                     <div className="d-flex align-items-center gap-3">
                                         <div className="avatar-md bg-danger bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center">
-                                            <IconifyIcon icon="solar:hierarchy-square-broken" className="text-danger fs-24" />
+                                            <IconifyIcon icon="solar:trash-bin-trash-outline" className="text-danger fs-24" />
                                         </div>
                                         <div>
                                             <h6 className="mb-1">{selectedStructure.structure_name}</h6>
@@ -1816,7 +1812,7 @@ const SalaryStructureManagementPage = () => {
                                     <div className="bg-light p-3 rounded">
                                         <div className="d-flex align-items-center gap-3">
                                             <div className="avatar-sm bg-primary bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center">
-                                                <IconifyIcon icon="solar:hierarchy-square-broken" className="text-primary fs-18" />
+                                                <IconifyIcon icon="solar:three-squares-broken" className="text-primary fs-18" />
                                             </div>
                                             <div>
                                                 <h6 className="mb-1">{selectedStructure.structure_name}</h6>
@@ -2214,23 +2210,6 @@ const SalaryStructureManagementPage = () => {
                     <Modal.Body>
                         {comparisonResult ? (
                             <div>
-                                <div className="mb-3">
-                                    <Form.Group>
-                                        <Form.Label>Custom Base Salary (Optional)</Form.Label>
-                                        <Form.Control
-                                            type="number"
-                                            placeholder="Enter amount to compare with custom base salary"
-                                            value={compareData.base_salary}
-                                            onChange={(e) => setCompareData({ ...compareData, base_salary: e.target.value })}
-                                            step="0.01"
-                                            min="0"
-                                        />
-                                        <Form.Text className="text-muted">
-                                            Base salary used: {comparisonResult.base_salary_used}
-                                        </Form.Text>
-                                    </Form.Group>
-                                </div>
-
                                 {/* Comparison Summary */}
                                 <div className="mb-4">
                                     <h6 className="mb-3">
@@ -2296,9 +2275,6 @@ const SalaryStructureManagementPage = () => {
                                                 <tr key={item.structure_id}>
                                                     <td>
                                                         <div className="d-flex align-items-center gap-2">
-                                                            <div className="avatar-sm bg-primary bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center">
-                                                                <IconifyIcon icon="solar:hierarchy-square-broken" className="text-primary" />
-                                                            </div>
                                                             <span className="fw-medium">{item.structure_name}</span>
                                                         </div>
                                                     </td>
@@ -2621,7 +2597,7 @@ const SalaryStructureManagementPage = () => {
                                     <Col md={3}>
                                         <Card className="border-0 bg-primary bg-opacity-10">
                                             <Card.Body className="text-center">
-                                                <IconifyIcon icon="solar:hierarchy-square-broken" className="text-primary fs-24 mb-2" />
+                                                <IconifyIcon icon="solar:three-squares-broken" className="text-primary fs-24 mb-2" />
                                                 <h4 className="mb-1 text-primary">{companySummary.statistics.total_structures}</h4>
                                                 <p className="text-muted mb-0 fs-12">Total Structures</p>
                                             </Card.Body>
@@ -2677,7 +2653,7 @@ const SalaryStructureManagementPage = () => {
                                                     <td>
                                                         <div className="d-flex align-items-center gap-2">
                                                             <div className="avatar-sm bg-primary bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center">
-                                                                <IconifyIcon icon="solar:hierarchy-square-broken" className="text-primary" />
+                                                                <IconifyIcon icon="solar:three-squares-broken" className="text-primary" />
                                                             </div>
                                                             <span className="fw-medium">{structure.structure_name}</span>
                                                         </div>
@@ -2710,12 +2686,6 @@ const SalaryStructureManagementPage = () => {
                         <Button variant="secondary" onClick={() => setShowCompanySummaryModal(false)}>
                             Close
                         </Button>
-                        {uiPermissions.canExport && (
-                            <Button variant="primary">
-                                <IconifyIcon icon="solar:export-broken" className="me-1" />
-                                Export Summary
-                            </Button>
-                        )}
                     </Modal.Footer>
                 </Modal>
 
@@ -2839,12 +2809,6 @@ const SalaryStructureManagementPage = () => {
                         <Button variant="secondary" onClick={() => setShowPayslipPreviewModal(false)}>
                             Close
                         </Button>
-                        {uiPermissions.canExport && (
-                            <Button variant="primary">
-                                <IconifyIcon icon="solar:printer-broken" className="me-1" />
-                                Print Payslip
-                            </Button>
-                        )}
                     </Modal.Footer>
                 </Modal>
 
