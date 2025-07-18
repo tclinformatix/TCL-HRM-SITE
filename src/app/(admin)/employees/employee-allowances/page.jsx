@@ -137,7 +137,7 @@ const EmployeeAllowancePage = () => {
             }
 
             // Fetch employees
-            const employeesResponse = await fetch(`${API_BASE_URL}/api/business_employee/employee-basic-information/fetch-all/`, {
+            const employeesResponse = await fetch(`${API_BASE_URL}/api/employee/employees/fetch-all/`, {
                 headers: {
                     'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
