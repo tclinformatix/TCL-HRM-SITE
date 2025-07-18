@@ -974,76 +974,70 @@ const SalaryAdvanceManagementPage = () => {
                                                                 <div className="d-flex gap-1">
                                                                     <Button
                                                                         variant="light"
-                                                                        size="sm"
                                                                         title="View Details"
                                                                         onClick={async () => {
                                                                             await fetchAdvanceDetail(advance.id);
                                                                             setShowDetailModal(true);
                                                                         }}
                                                                     >
-                                                                        <IconifyIcon icon="solar:eye-broken" className="me-1" />
+                                                                        <IconifyIcon icon="solar:eye-broken" />
                                                                     </Button>
 
                                                                     {advance.status === 'PENDING' && uiPermissions.canUpdate && (
                                                                         <Button
                                                                             variant="soft-primary"
-                                                                            size="sm"
                                                                             title="Edit"
                                                                             onClick={() => handleEdit(advance)}>
-                                                                            <IconifyIcon icon="solar:pen-2-broken" className="me-1" />
+                                                                            <IconifyIcon icon="solar:pen-2-broken" />
                                                                         </Button>
                                                                     )}
 
                                                                     {advance.status === 'PENDING' && uiPermissions.canApprove && (
                                                                         <Button
                                                                             variant="soft-success"
-                                                                            size="sm"
                                                                             title="Approve"
                                                                             onClick={async () => {
                                                                                 await fetchAdvanceDetail(advance.id);
                                                                                 setShowApprovalModal(true);
                                                                             }}
                                                                         >
-                                                                            <IconifyIcon icon="solar:check-circle-broken" className="me-1" />
+                                                                            <IconifyIcon icon="solar:check-circle-broken" />
                                                                         </Button>
                                                                     )}
 
                                                                     {advance.status === 'PENDING' && uiPermissions.canReject && (
                                                                         <Button
                                                                             variant="soft-error"
-                                                                            size="sm"
                                                                             title="Reject"
                                                                             onClick={async () => {
                                                                                 await fetchAdvanceDetail(advance.id);
                                                                                 setShowRejectModal(true);
                                                                             }}
                                                                         >
-                                                                            <IconifyIcon icon="solar:close-circle-broken" className="me-1" />
+                                                                            <IconifyIcon icon="solar:close-circle-broken" />
                                                                         </Button>
                                                                     )}
 
                                                                     {advance.status === 'APPROVED' && uiPermissions.canUpdate && (
                                                                         <Button
                                                                             variant="soft-primary"
-                                                                            size="sm"
                                                                             title="Mark as Paid"
                                                                             onClick={() => markAsPaid(advance.id)}
                                                                         >
-                                                                            <IconifyIcon icon="solar:card-broken" className="me-1" />
+                                                                            <IconifyIcon icon="solar:card-broken" />
                                                                         </Button>
                                                                     )}
 
                                                                     {advance.status === 'PENDING' && uiPermissions.canDelete && (
                                                                         <Button
                                                                             variant="soft-danger"
-                                                                            size="sm"
                                                                             title="Delete"
                                                                             onClick={async () => {
                                                                                 await fetchAdvanceDetail(advance.id);
                                                                                 setShowDeleteModal(true);
                                                                             }}
                                                                         >
-                                                                            <IconifyIcon icon="solar:trash-bin-trash-broken" className="me-1" />
+                                                                            <IconifyIcon icon="solar:trash-bin-trash-broken" />
                                                                         </Button>
                                                                     )}
                                                                 </div>

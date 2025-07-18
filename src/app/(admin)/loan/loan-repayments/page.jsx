@@ -497,7 +497,7 @@ const LoanRepaymentPage = () => {
                     <Col md={3}>
                         <Card className="border-0 bg-info bg-opacity-10">
                             <CardBody className="text-center">
-                                <IconifyIcon icon="solar:percent-broken" className="text-info fs-24 mb-2" />
+                                <IconifyIcon icon="solar:graph-up-broken" className="text-info fs-24 mb-2" />
                                 <h4 className="mb-1 text-info">৳{formatCurrency(totalInterest)}</h4>
                                 <p className="text-muted mb-0 fs-12">Total Interest</p>
                             </CardBody>
@@ -512,12 +512,6 @@ const LoanRepaymentPage = () => {
                                 <div className="d-flex justify-content-between align-items-center mb-3">
                                     <CardTitle as={'h4'} className="mb-0">
                                         Loan Repayments
-                                        {uiPermissions.isReadOnly && (
-                                            <Badge bg="secondary" className="ms-2">
-                                                <IconifyIcon icon="solar:eye-broken" className="me-1" />
-                                                Read Only
-                                            </Badge>
-                                        )}
                                     </CardTitle>
                                     <div className="d-flex gap-2">
                                         {uiPermissions.canCreate && (
@@ -532,6 +526,7 @@ const LoanRepaymentPage = () => {
                                 {/* Search and Filters */}
                                 <Row className="g-3">
                                     <Col md={3}>
+                                        <Form.Label>&nbsp;</Form.Label>
                                         <InputGroup>
                                             <InputGroup.Text>
                                                 <IconifyIcon icon="solar:magnifer-broken" />
@@ -545,6 +540,7 @@ const LoanRepaymentPage = () => {
                                         </InputGroup>
                                     </Col>
                                     <Col md={2}>
+                                        <Form.Label>Loan</Form.Label>
                                         <Form.Select
                                             value={loanFilter}
                                             onChange={(e) => setLoanFilter(e.target.value)}
@@ -558,6 +554,7 @@ const LoanRepaymentPage = () => {
                                         </Form.Select>
                                     </Col>
                                     <Col md={2}>
+                                        <Form.Label>Date From</Form.Label>
                                         <Form.Control
                                             type="date"
                                             placeholder="Date From"
@@ -566,6 +563,7 @@ const LoanRepaymentPage = () => {
                                         />
                                     </Col>
                                     <Col md={2}>
+                                        <Form.Label>Date To</Form.Label>
                                         <Form.Control
                                             type="date"
                                             placeholder="Date To"
@@ -574,6 +572,7 @@ const LoanRepaymentPage = () => {
                                         />
                                     </Col>
                                     <Col md={3}>
+                                        <Form.Label>&nbsp;</Form.Label>
                                         <Button
                                             variant="outline-secondary"
                                             className="w-100"

@@ -830,7 +830,6 @@ const SalaryGradeManagementPage = () => {
                                                             <div className="d-flex gap-1">
                                                                 <Button
                                                                     variant="light"
-                                                                    size="sm"
                                                                     title="View Grade"
                                                                     onClick={() => handleViewClick(grade)}
                                                                 >
@@ -839,7 +838,6 @@ const SalaryGradeManagementPage = () => {
                                                                 {uiPermissions.canUpdate && (
                                                                     <Button
                                                                         variant="soft-primary"
-                                                                        size="sm"
                                                                         title="Edit Grade"
                                                                         onClick={() => handleEditClick(grade)}
                                                                     >
@@ -849,7 +847,6 @@ const SalaryGradeManagementPage = () => {
                                                                 {uiPermissions.canCreate && (
                                                                     <Button
                                                                         variant="soft-warning"
-                                                                        size="sm"
                                                                         title="Clone Grade"
                                                                         onClick={() => handleCloneClick(grade)}
                                                                     >
@@ -859,7 +856,6 @@ const SalaryGradeManagementPage = () => {
                                                                 {uiPermissions.canDelete && (
                                                                     <Button
                                                                         variant="soft-danger"
-                                                                        size="sm"
                                                                         title="Delete Grade"
                                                                         onClick={() => handleDeleteClick(grade)}
                                                                     >

@@ -719,31 +719,28 @@ const BonusTypePage = () => {
                                                             <div className="d-flex gap-1">
                                                                 <Button
                                                                     variant="light"
-                                                                    size="sm"
                                                                     onClick={() => handleViewClick(bonusType)}
                                                                     title="View bonus type details"
                                                                 >
-                                                                    <IconifyIcon icon="solar:eye-broken" className="me-1" />
+                                                                    <IconifyIcon icon="solar:eye-broken" />
                                                                 </Button>
 
                                                                 {uiPermissions.canUpdate && (
                                                                     <>
                                                                         <Button
                                                                             variant="soft-primary"
-                                                                            size="sm"
                                                                             onClick={() => handleEditClick(bonusType)}
                                                                             title="Edit Bonus Type"
                                                                         >
-                                                                            <IconifyIcon icon="solar:pen-2-broken" className="me-2" />
+                                                                            <IconifyIcon icon="solar:pen-2-broken" />
                                                                         </Button>
 
                                                                         <Button
                                                                             variant="soft-warning"
-                                                                            size="sm"
                                                                             onClick={() => handleToggleStatus(bonusType)}
                                                                             title={bonusType.is_active ? 'Deactivate' : 'Activate'}
                                                                         >
-                                                                            <IconifyIcon icon={bonusType.is_active ? "solar:pause-broken" : "solar:play-broken"} className="me-2" />
+                                                                            <IconifyIcon icon={bonusType.is_active ? "solar:pause-broken" : "solar:play-broken"} />
 
                                                                         </Button>
                                                                     </>
@@ -753,11 +750,10 @@ const BonusTypePage = () => {
 
                                                                     <Button
                                                                         variant="soft-danger"
-                                                                        size="sm"
                                                                         onClick={() => handleDeleteClick(bonusType)}
                                                                         title="Delete Bonus Type"
                                                                     >
-                                                                        <IconifyIcon icon="solar:trash-bin-minimalistic-2-broken" className="me-2" />
+                                                                        <IconifyIcon icon="solar:trash-bin-minimalistic-2-broken" />
                                                                     </Button>
                                                                 )}
                                                             </div>

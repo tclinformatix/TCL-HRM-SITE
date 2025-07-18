@@ -496,7 +496,7 @@ const LoanTypePage = () => {
                     <Col md={3}>
                         <Card className="border-0 bg-info bg-opacity-10">
                             <CardBody className="text-center">
-                                <IconifyIcon icon="solar:percent-broken" className="text-info fs-24 mb-2" />
+                                <IconifyIcon icon="solar:diagram-up-broken" className="text-info fs-24 mb-2" />
                                 <h4 className="mb-1 text-info">
                                     {loanTypes.length > 0 ?
                                         (loanTypes.reduce((sum, lt) => sum + parseFloat(lt.interest_rate || 0), 0) / loanTypes.length).toFixed(1)
@@ -516,12 +516,6 @@ const LoanTypePage = () => {
                                 <div className="d-flex justify-content-between align-items-center mb-3">
                                     <CardTitle as={'h4'} className="mb-0">
                                         Loan Types
-                                        {uiPermissions.isReadOnly && (
-                                            <Badge bg="secondary" className="ms-2">
-                                                <IconifyIcon icon="solar:eye-broken" className="me-1" />
-                                                Read Only
-                                            </Badge>
-                                        )}
                                     </CardTitle>
                                     <div className="d-flex gap-2">
                                         {uiPermissions.canCreate && (

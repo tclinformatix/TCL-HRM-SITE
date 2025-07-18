@@ -1021,7 +1021,6 @@ const SalaryStructureAllowanceDeductionPage = () => {
                                                                         <td>
                                                                             <Button
                                                                                 variant="soft-danger"
-                                                                                size="sm"
                                                                                 title="Remove Allowance"
                                                                                 onClick={() => handleRemoveItem('allowance', allowance.id, allowance.allowance_name)}
                                                                             >
@@ -1164,7 +1163,6 @@ const SalaryStructureAllowanceDeductionPage = () => {
                                                                         <td>
                                                                             <Button
                                                                                 variant="soft-danger"
-                                                                                size="sm"
                                                                                 title="Remove Deduction"
                                                                                 onClick={() => handleRemoveItem('deduction', deduction.id, deduction.deduction_name)}
                                                                             >

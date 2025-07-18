@@ -1165,7 +1165,6 @@ const DeductionTypeManagementPage = () => {
                                                             <div className="d-flex gap-1">
                                                                 <Button
                                                                     variant="light"
-                                                                    size="sm"
                                                                     title="View Type"
                                                                     onClick={() => handleViewClick(deduction)}
                                                                 >
@@ -1174,7 +1173,6 @@ const DeductionTypeManagementPage = () => {
                                                                 {uiPermissions.canUpdate && (
                                                                     <Button
                                                                         variant="soft-primary"
-                                                                        size="sm"
                                                                         title="Edit Type"
                                                                         onClick={() => handleEditClick(deduction)}
                                                                     >
@@ -1184,7 +1182,6 @@ const DeductionTypeManagementPage = () => {
                                                                 {uiPermissions.canDelete && (
                                                                     <Button
                                                                         variant="soft-danger"
-                                                                        size="sm"
                                                                         title="Delete Type"
                                                                         onClick={() => handleDeleteClick(deduction)}
                                                                     >
