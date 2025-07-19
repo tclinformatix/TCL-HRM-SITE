@@ -33,6 +33,8 @@ const EmployeeDeductionPage = () => {
     const [showDeleteModal, setShowDeleteModal] = useState(false);
     const [showViewModal, setShowViewModal] = useState(false);
     const [showBulkAddModal, setShowBulkAddModal] = useState(false);
+    const [bulkFormCompany, setBulkFormCompany] = useState('');
+
 
     const [showEmployeeDropdown, setShowEmployeeDropdown] = useState(false);
     const [showCreateEmployeeDropdown, setShowCreateEmployeeDropdown] = useState(false);
@@ -54,6 +56,7 @@ const EmployeeDeductionPage = () => {
     // Form states
     const [selectedDeduction, setSelectedDeduction] = useState(null);
     const [formData, setFormData] = useState({
+        company: '', // Add this line
         employee: '',
         deduction_type: '',
         amount: '',
@@ -100,12 +103,45 @@ const EmployeeDeductionPage = () => {
 
     useEffect(() => {
         if (!permissionsLoading && uiPermissions.canView) {
-            fetchDeductions();
-            fetchRelatedData();
+            const loadData = async () => {
+                await fetchRelatedData(); // Wait for related data to load first
+                await fetchDeductions(); // Then load deductions (for deduction page)
+            };
+            loadData();
         } else if (!permissionsLoading && !uiPermissions.canView) {
             setLoading(false);
         }
     }, [permissionsLoading, uiPermissions.canView]);
+
+    useEffect(() => {
+        if (companyFilter) {
+            fetchDeductionTypes(companyFilter);
+        }
+    }, [companyFilter]);
+
+    useEffect(() => {
+        if (bulkFormCompany) {
+            fetchDeductionTypes(bulkFormCompany);
+            // Clear all employee and deduction type selections when company changes
+            setBulkFormData(prev => prev.map(item => ({
+                ...item,
+                employee: '',
+                deduction_type: ''
+            })));
+        }
+    }, [bulkFormCompany]);
+
+    useEffect(() => {
+        if (formData.company) {
+            fetchDeductionTypes(formData.company);
+        }
+    }, [formData.company]);
+
+    useEffect(() => {
+        if (formData.company && showEditModal) {
+            fetchDeductionTypes(formData.company);
+        }
+    }, [formData.company, showEditModal]);
 
     // ==================== API FUNCTIONS ====================
 
@@ -286,8 +322,8 @@ const EmployeeDeductionPage = () => {
 
 
     const getEmployeeName = (employeeId) => {
-        const employee = employees.find(emp => emp.employee_id === employeeId);
-        return employee ? `${employee.employee_first_name} ${employee.employee_last_name} (${employee.employee_id})` : '';
+        const employee = employees.find(emp => emp.employee_id === employeeId || emp.employee_id.toString() === employeeId.toString());
+        return employee ? `${employee.employee_first_name} ${employee.employee_last_name} (${employee.employee_id})` : employeeId || '';
     };
 
     const handleEmployeeSelect = (employeeId, type) => {
@@ -322,6 +358,7 @@ const EmployeeDeductionPage = () => {
 
     const resetForm = () => {
         setFormData({
+            company: companyFilter || '', // Set default company
             employee: '',
             deduction_type: '',
             amount: '',
@@ -339,6 +376,9 @@ const EmployeeDeductionPage = () => {
     const validateForm = () => {
         const errors = {};
 
+        if (!formData.company) {
+            errors.company = 'Company is required';
+        }
         if (!formData.employee) {
             errors.employee = 'Employee is required';
         }
@@ -376,17 +416,32 @@ const EmployeeDeductionPage = () => {
             return;
         }
 
+        // Get the employee ID from the deduction (handle both possible field names)
+        const employeeId = deduction.employee_id || deduction.employee;
+        const deductionTypeId = deduction.deduction_type_id || deduction.deduction_type;
+
+        // Find employee to get company
+        const employee = employees.find(emp => emp.employee_id === employeeId);
+        const companyId = employee?.employee_company?.toString() || '';
+
         setSelectedDeduction(deduction);
         setFormData({
-            employee: deduction.employee_id,
-            deduction_type: deduction.deduction_type_id,
-            amount: deduction.amount || deduction.default_amount,
+            company: companyId,
+            employee: employeeId,
+            deduction_type: deductionTypeId?.toString() || '',
+            amount: deduction.amount || deduction.default_amount || '',
             effective_from: deduction.effective_from,
             effective_to: deduction.effective_to || '',
             is_active: deduction.is_active,
             remarks: deduction.remarks || ''
         });
         setFormErrors({});
+
+        // Fetch deduction types for the company if we have a company
+        if (companyId) {
+            fetchDeductionTypes(companyId);
+        }
+
         setShowEditModal(true);
     };
 
@@ -512,13 +567,6 @@ const EmployeeDeductionPage = () => {
         }
     };
 
-    // Handle company filter change
-    useEffect(() => {
-        if (companyFilter) {
-            fetchDeductionTypes(companyFilter);
-        }
-    }, [companyFilter]);
-
     // ==================== COMPUTED VALUES ====================
 
     const filteredDeductions = useMemo(() => {
@@ -529,19 +577,51 @@ const EmployeeDeductionPage = () => {
                 deduction.employee_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
                 deduction.deduction_type_name?.toLowerCase().includes(searchTerm.toLowerCase());
 
-            const matchesEmployee = employeeFilter === '' || deduction.employee_id.toString() === employeeFilter;
-            const matchesType = typeFilter === '' || deduction.deduction_type_id.toString() === typeFilter;
-            const matchesCategory = categoryFilter === '' || deduction.category === categoryFilter;
-            const matchesCompany = companyFilter === '' || deduction.company_id?.toString() === companyFilter;
+            // Fix field names - use the actual field names from the API response
+            const matchesEmployee = employeeFilter === '' ||
+                (deduction.employee_id && deduction.employee_id.toString() === employeeFilter) ||
+                (deduction.employee && deduction.employee.toString() === employeeFilter);
 
-            const matchesStatus = statusFilter === '' ||
-                (statusFilter === 'active' && deduction.is_active && (!deduction.effective_to || deduction.effective_to > today)) ||
-                (statusFilter === 'inactive' && (!deduction.is_active || (deduction.effective_to && deduction.effective_to <= today))) ||
-                (statusFilter === 'expired' && deduction.effective_to && deduction.effective_to <= today);
+            const matchesType = typeFilter === '' ||
+                (deduction.deduction_type_id && deduction.deduction_type_id.toString() === typeFilter) ||
+                (deduction.deduction_type && deduction.deduction_type.toString() === typeFilter);
 
-            return matchesSearch && matchesEmployee && matchesType && matchesCategory && matchesCompany && matchesStatus;
+            const matchesCategory = categoryFilter === '' || deduction.deduction_category === categoryFilter;
+
+            // Fix company filtering - check employee's company
+            let matchesCompany = true;
+            if (companyFilter) {
+                // Try to find employee by both possible field names
+                const employeeId = deduction.employee_id || deduction.employee;
+                const employee = employees.find(emp => emp.employee_id === employeeId);
+                matchesCompany = employee ? employee.employee_company?.toString() === companyFilter : false;
+            }
+
+            // const matchesStatus = statusFilter === '' ||
+            //     (statusFilter === 'active' && deduction.is_active && (!deduction.effective_to || deduction.effective_to > today)) ||
+            //     (statusFilter === 'inactive' && (!deduction.is_active || (deduction.effective_to && deduction.effective_to <= today))) ||
+            //     (statusFilter === 'expired' && deduction.effective_to && deduction.effective_to <= today);
+
+            return matchesSearch && matchesEmployee && matchesType && matchesCategory && matchesCompany;
         });
-    }, [deductions, searchTerm, employeeFilter, typeFilter, categoryFilter, companyFilter, statusFilter]);
+    }, [deductions, searchTerm, employeeFilter, typeFilter, categoryFilter, companyFilter, statusFilter, employees]);
+
+
+    const getFilteredEmployeesForPage = (searchTerm) => {
+        let filteredEmps = employees;
+
+        // Filter by company in main page - use employee_company field
+        if (companyFilter) {
+            filteredEmps = employees.filter(emp => emp.employee_company?.toString() === companyFilter);
+        }
+
+        if (!searchTerm.trim()) return filteredEmps;
+        const searchLower = searchTerm.toLowerCase();
+        return filteredEmps.filter(employee =>
+            `${employee.employee_first_name} ${employee.employee_last_name}`.toLowerCase().includes(searchLower) ||
+            employee.employee_id.toLowerCase().includes(searchLower)
+        );
+    };
 
     // Pagination
     const totalPages = Math.ceil(filteredDeductions.length / itemsPerPage);
@@ -744,6 +824,22 @@ const EmployeeDeductionPage = () => {
 
                                 {/* Search and Filters */}
                                 <Row className="g-3">
+                                    <Col md={2}>
+                                        <Form.Group>
+                                            <Form.Label>Company</Form.Label>
+                                            <Form.Select
+                                                value={companyFilter}
+                                                onChange={(e) => setCompanyFilter(e.target.value)}
+                                            >
+                                                <option value="">All Companies</option>
+                                                {companies.map(company => (
+                                                    <option key={company.id} value={company.id}>
+                                                        {company.name}
+                                                    </option>
+                                                ))}
+                                            </Form.Select>
+                                        </Form.Group>
+                                    </Col>
                                     <Col md={3}>
                                         <Form.Group>
                                             <Form.Label>Employee</Form.Label>
@@ -775,7 +871,7 @@ const EmployeeDeductionPage = () => {
                                                             >
                                                                 <em>All Employees</em>
                                                             </div>
-                                                            {getFilteredEmployees(employeeSearchTerm).map(employee => (
+                                                            {getFilteredEmployeesForPage(employeeSearchTerm).map(employee => (
                                                                 <div
                                                                     key={employee.employee_id}
                                                                     className="py-2 px-3 cursor-pointer hover-bg-light"
@@ -791,77 +887,77 @@ const EmployeeDeductionPage = () => {
                                         </Form.Group>
                                     </Col>
                                     <Col md={2}>
-                                        <InputGroup>
-                                            <InputGroup.Text>
-                                                <IconifyIcon icon="solar:magnifer-broken" />
-                                            </InputGroup.Text>
-                                            <Form.Control
-                                                type="text"
-                                                placeholder="Search..."
-                                                value={searchTerm}
-                                                onChange={(e) => setSearchTerm(e.target.value)}
-                                            />
-                                        </InputGroup>
+                                        <Form.Group>
+                                            <Form.Label>Search</Form.Label>
+                                            <InputGroup>
+                                                <InputGroup.Text>
+                                                    <IconifyIcon icon="solar:magnifer-broken" />
+                                                </InputGroup.Text>
+                                                <Form.Control
+                                                    type="text"
+                                                    placeholder="Search..."
+                                                    value={searchTerm}
+                                                    onChange={(e) => setSearchTerm(e.target.value)}
+                                                />
+                                            </InputGroup>
+                                        </Form.Group>
                                     </Col>
                                     <Col md={2}>
-                                        <Form.Select
-                                            value={categoryFilter}
-                                            onChange={(e) => setCategoryFilter(e.target.value)}
-                                        >
-                                            <option value="">All Categories</option>
-                                            {uniqueCategories.map(category => (
-                                                <option key={category} value={category}>
-                                                    {category}
-                                                </option>
-                                            ))}
-                                        </Form.Select>
+                                        <Form.Group>
+                                            <Form.Label>Category</Form.Label>
+                                            <Form.Select
+                                                value={categoryFilter}
+                                                onChange={(e) => setCategoryFilter(e.target.value)}
+                                            >
+                                                <option value="">All Categories</option>
+                                                {uniqueCategories.map(category => (
+                                                    <option key={category} value={category}>
+                                                        {category}
+                                                    </option>
+                                                ))}
+                                            </Form.Select>
+                                        </Form.Group>
                                     </Col>
                                     <Col md={2}>
-                                        <Form.Select
-                                            value={typeFilter}
-                                            onChange={(e) => setTypeFilter(e.target.value)}
-                                        >
-                                            <option value="">All Types</option>
-                                            {deductionTypes.map(type => (
-                                                <option key={type.id} value={type.id}>
-                                                    {type.deduction_name}
-                                                </option>
-                                            ))}
-                                        </Form.Select>
-                                    </Col>
-                                    <Col md={2}>
-                                        <Form.Select
-                                            value={statusFilter}
-                                            onChange={(e) => setStatusFilter(e.target.value)}
-                                        >
-                                            <option value="">All</option>
-                                            <option value="active">Active</option>
-                                            <option value="inactive">Inactive</option>
-                                            <option value="expired">Expired</option>
-                                        </Form.Select>
+                                        <Form.Group>
+                                            <Form.Label>Type</Form.Label>
+                                            <Form.Select
+                                                value={typeFilter}
+                                                onChange={(e) => setTypeFilter(e.target.value)}
+                                            >
+                                                <option value="">All Types</option>
+                                                {deductionTypes.map(type => (
+                                                    <option key={type.id} value={type.id}>
+                                                        {type.deduction_name}
+                                                    </option>
+                                                ))}
+                                            </Form.Select>
+                                        </Form.Group>
                                     </Col>
                                     <Col md={1}>
-                                        <Button
-                                            variant="outline-secondary"
-                                            className="w-100"
-                                            onClick={clearFilters}
-                                        >
-                                            <IconifyIcon icon="solar:refresh-broken" />
-                                        </Button>
+                                        <Form.Group>
+                                            <Form.Label>&nbsp;</Form.Label>
+                                            <Button
+                                                variant="outline-secondary"
+                                                className="w-100"
+                                                onClick={clearFilters}
+                                            >
+                                                <IconifyIcon icon="solar:refresh-broken" />
+                                            </Button>
+                                        </Form.Group>
                                     </Col>
                                 </Row>
 
                                 {/* Filter Summary */}
-                                {(searchTerm || employeeFilter || typeFilter || categoryFilter || companyFilter || statusFilter !== 'active') && (
+                                {(searchTerm || employeeFilter || typeFilter || categoryFilter || statusFilter !== 'active') && (
                                     <div className="mt-3">
                                         <small className="text-muted">
                                             Showing {filteredDeductions.length} of {deductions.length} deductions
                                             {searchTerm && <span className="ms-1">• Search: "{searchTerm}"</span>}
-                                            {companyFilter && <span className="ms-1">• Company: {companies.find(c => c.id.toString() === companyFilter)?.name}</span>}
-                                            {employeeFilter && <span className="ms-1">• Employee: {employees.find(e => e.employee_id.toString() === employeeFilter)?.full_name}</span>}
+                                            {employeeFilter && <span className="ms-1">• Employee: {employees.find(e => e.employee_id.toString() === employeeFilter)?.employee_first_name} {employees.find(e => e.employee_id.toString() === employeeFilter)?.employee_last_name}</span>}
                                             {categoryFilter && <span className="ms-1">• Category: {categoryFilter}</span>}
                                             {typeFilter && <span className="ms-1">• Type: {deductionTypes.find(t => t.id.toString() === typeFilter)?.deduction_name}</span>}
-                                            {statusFilter && <span className="ms-1">• Status: {statusFilter}</span>}
+                                            {statusFilter && statusFilter !== 'active' && <span className="ms-1">• Status: {statusFilter}</span>}
                                         </small>
                                     </div>
                                 )}
@@ -926,10 +1022,10 @@ const EmployeeDeductionPage = () => {
                                                                 </div>
                                                                 <div>
                                                                     <span className="text-dark fw-medium fs-15">
-                                                                        {deduction.employee_name}
+                                                                        {deduction.employee_full_name || getEmployeeName(deduction.employee_id || deduction.employee)}
                                                                     </span>
                                                                     <small className="text-muted d-block">
-                                                                        ID: {deduction.employee_id}
+                                                                        ID: {deduction.employee_id || deduction.employee}
                                                                     </small>
                                                                 </div>
                                                             </div>
@@ -937,7 +1033,7 @@ const EmployeeDeductionPage = () => {
                                                         <td>
                                                             <div>
                                                                 <span className="fw-medium text-dark">
-                                                                    {deduction.deduction_type_name}
+                                                                    {deduction.deduction_name}
                                                                 </span>
                                                                 <br />
                                                                 <small className="text-muted">
@@ -947,7 +1043,7 @@ const EmployeeDeductionPage = () => {
                                                             </div>
                                                         </td>
                                                         <td>
-                                                            {getCategoryBadge(deduction.category)}
+                                                            {getCategoryBadge(deduction.deduction_category)}
                                                         </td>
                                                         <td>
                                                             <div>
@@ -1096,163 +1192,209 @@ const EmployeeDeductionPage = () => {
                         <Row>
                             <Col md={12}>
                                 <Form.Group className="mb-3">
-                                    <Form.Label>Employee <span className="text-danger">*</span></Form.Label>
-                                    <div className="position-relative">
-                                        <InputGroup>
-                                            <Form.Control
-                                                type="text"
-                                                placeholder="Search and select employee..."
-                                                value={formData.employee ? getEmployeeName(formData.employee) : createEmployeeSearchTerm}
-                                                onChange={(e) => {
-                                                    setCreateEmployeeSearchTerm(e.target.value);
-                                                    if (formData.employee) {
-                                                        setFormData(prev => ({ ...prev, employee: '' }));
-                                                    }
-                                                }}
-                                                onFocus={() => setShowCreateEmployeeDropdown(true)}
-                                                onBlur={() => setTimeout(() => setShowCreateEmployeeDropdown(false), 200)}
-                                                isInvalid={!!formErrors.employee}
-                                            />
-                                            <InputGroup.Text>
-                                                <IconifyIcon icon="solar:magnifer-broken" />
-                                            </InputGroup.Text>
-                                        </InputGroup>
-                                        {showCreateEmployeeDropdown && (
-                                            <div className="position-absolute w-100 bg-white border rounded shadow-sm mt-1" style={{ zIndex: 1050, maxHeight: '200px', overflowY: 'auto' }}>
-                                                <div className="p-2">
-                                                    {getFilteredEmployees(createEmployeeSearchTerm).map(employee => (
-                                                        <div
-                                                            key={employee.employee_id}
-                                                            className="py-2 px-3 cursor-pointer hover-bg-light"
-                                                            onClick={() => handleEmployeeSelect(employee.employee_id, 'create')}
-                                                        >
-                                                            {employee.employee_first_name} {employee.employee_last_name} ({employee.employee_id})
-                                                        </div>
-                                                    ))}
-                                                    {getFilteredEmployees(createEmployeeSearchTerm).length === 0 && (
-                                                        <div className="py-2 px-3 text-muted">
-                                                            <em>No employees found</em>
-                                                        </div>
-                                                    )}
-                                                </div>
-                                            </div>
-                                        )}
-                                        <Form.Control.Feedback type="invalid">
-                                            {formErrors.employee}
-                                        </Form.Control.Feedback>
-                                    </div>
-                                </Form.Group>
-                            </Col>
-                            <Col md={6}>
-                                <Form.Group className="mb-3">
-                                    <Form.Label>Deduction Type <span className="text-danger">*</span></Form.Label>
+                                    <Form.Label>Company <span className="text-danger">*</span></Form.Label>
                                     <Form.Select
-                                        name="deduction_type"
-                                        value={formData.deduction_type}
+                                        name="company"
+                                        value={formData.company}
                                         onChange={handleInputChange}
-                                        isInvalid={!!formErrors.deduction_type}
+                                        isInvalid={!!formErrors.company}
                                     >
-                                        <option value="">Select Deduction Type</option>
-                                        {deductionTypes.map(type => (
-                                            <option key={type.id} value={type.id}>
-                                                {type.deduction_name} - {type.category} (৳{formatCurrency(type.default_amount)})
+                                        <option value="">Select Company First</option>
+                                        {companies.map(company => (
+                                            <option key={company.id} value={company.id}>
+                                                {company.name}
                                             </option>
                                         ))}
                                     </Form.Select>
                                     <Form.Control.Feedback type="invalid">
-                                        {formErrors.deduction_type}
+                                        {formErrors.company}
                                     </Form.Control.Feedback>
                                 </Form.Group>
                             </Col>
                         </Row>
 
-                        <Row>
-                            <Col md={6}>
-                                <Form.Group className="mb-3">
-                                    <Form.Label>Amount <span className="text-danger">*</span></Form.Label>
-                                    <Form.Control
-                                        type="number"
-                                        name="amount"
-                                        value={formData.amount}
-                                        onChange={handleInputChange}
-                                        placeholder="Enter custom amount or leave blank for default"
-                                        step="0.01"
-                                        min="0"
-                                        isInvalid={!!formErrors.amount}
-                                    />
-                                    <Form.Control.Feedback type="invalid">
-                                        {formErrors.amount}
-                                    </Form.Control.Feedback>
-                                    <Form.Text className="text-muted">
-                                        Leave blank to use default amount from deduction type
-                                    </Form.Text>
-                                </Form.Group>
-                            </Col>
-                            <Col md={6}>
-                                <Form.Group className="mb-3">
-                                    <Form.Label>Effective From <span className="text-danger">*</span></Form.Label>
-                                    <Form.Control
-                                        type="date"
-                                        name="effective_from"
-                                        value={formData.effective_from}
-                                        onChange={handleInputChange}
-                                        isInvalid={!!formErrors.effective_from}
-                                    />
-                                    <Form.Control.Feedback type="invalid">
-                                        {formErrors.effective_from}
-                                    </Form.Control.Feedback>
-                                </Form.Group>
-                            </Col>
-                        </Row>
+                        {formData.company && (
+                            <>
+                                <Row>
+                                    <Col md={12}>
+                                        <Form.Group className="mb-3">
+                                            <Form.Label>Employee <span className="text-danger">*</span></Form.Label>
+                                            <div className="position-relative">
+                                                <InputGroup>
+                                                    <Form.Control
+                                                        type="text"
+                                                        placeholder="Search and select employee..."
+                                                        value={formData.employee ? getEmployeeName(formData.employee) : createEmployeeSearchTerm}
+                                                        onChange={(e) => {
+                                                            setCreateEmployeeSearchTerm(e.target.value);
+                                                            if (formData.employee) {
+                                                                setFormData(prev => ({ ...prev, employee: '' }));
+                                                            }
+                                                        }}
+                                                        onFocus={() => setShowCreateEmployeeDropdown(true)}
+                                                        onBlur={() => setTimeout(() => setShowCreateEmployeeDropdown(false), 200)}
+                                                        isInvalid={!!formErrors.employee}
+                                                    />
+                                                    <InputGroup.Text>
+                                                        <IconifyIcon icon="solar:magnifer-broken" />
+                                                    </InputGroup.Text>
+                                                </InputGroup>
+                                                {showCreateEmployeeDropdown && (
+                                                    <div className="position-absolute w-100 bg-white border rounded shadow-sm mt-1" style={{ zIndex: 1050, maxHeight: '200px', overflowY: 'auto' }}>
+                                                        <div className="p-2">
+                                                            {employees
+                                                                .filter(emp => emp.employee_company?.toString() === formData.company)
+                                                                .filter(employee =>
+                                                                    !createEmployeeSearchTerm.trim() ||
+                                                                    `${employee.employee_first_name} ${employee.employee_last_name}`.toLowerCase().includes(createEmployeeSearchTerm.toLowerCase()) ||
+                                                                    employee.employee_id.toLowerCase().includes(createEmployeeSearchTerm.toLowerCase())
+                                                                )
+                                                                .map(employee => (
+                                                                    <div
+                                                                        key={employee.employee_id}
+                                                                        className="py-2 px-3 cursor-pointer hover-bg-light"
+                                                                        onClick={() => handleEmployeeSelect(employee.employee_id, 'create')}
+                                                                    >
+                                                                        {employee.employee_first_name} {employee.employee_last_name} ({employee.employee_id})
+                                                                    </div>
+                                                                ))}
+                                                            {employees
+                                                                .filter(emp => emp.employee_company?.toString() === formData.company)
+                                                                .filter(employee =>
+                                                                    !createEmployeeSearchTerm.trim() ||
+                                                                    `${employee.employee_first_name} ${employee.employee_last_name}`.toLowerCase().includes(createEmployeeSearchTerm.toLowerCase()) ||
+                                                                    employee.employee_id.toLowerCase().includes(createEmployeeSearchTerm.toLowerCase())
+                                                                ).length === 0 && (
+                                                                    <div className="py-2 px-3 text-muted">
+                                                                        <em>No employees found for this company</em>
+                                                                    </div>
+                                                                )}
+                                                        </div>
+                                                    </div>
+                                                )}
+                                                <Form.Control.Feedback type="invalid">
+                                                    {formErrors.employee}
+                                                </Form.Control.Feedback>
+                                            </div>
+                                        </Form.Group>
+                                    </Col>
+                                </Row>
 
-                        <Row>
-                            <Col md={6}>
-                                <Form.Group className="mb-3">
-                                    <Form.Label>Effective To</Form.Label>
-                                    <Form.Control
-                                        type="date"
-                                        name="effective_to"
-                                        value={formData.effective_to}
-                                        onChange={handleInputChange}
-                                        isInvalid={!!formErrors.effective_to}
-                                    />
-                                    <Form.Control.Feedback type="invalid">
-                                        {formErrors.effective_to}
-                                    </Form.Control.Feedback>
-                                    <Form.Text className="text-muted">
-                                        Leave blank for ongoing deduction
-                                    </Form.Text>
-                                </Form.Group>
-                            </Col>
-                            <Col md={6}>
-                                <Form.Group className="mb-3">
-                                    <Form.Label>Status</Form.Label>
-                                    <Form.Check
-                                        type="switch"
-                                        name="is_active"
-                                        checked={formData.is_active}
-                                        onChange={handleInputChange}
-                                        label="Active"
-                                    />
-                                </Form.Group>
-                            </Col>
-                        </Row>
+                                <Row>
+                                    <Col md={6}>
+                                        <Form.Group className="mb-3">
+                                            <Form.Label>Deduction Type <span className="text-danger">*</span></Form.Label>
+                                            <Form.Select
+                                                name="deduction_type"
+                                                value={formData.deduction_type}
+                                                onChange={handleInputChange}
+                                                isInvalid={!!formErrors.deduction_type}
+                                            >
+                                                <option value="">Select Deduction Type</option>
+                                                {deductionTypes.map(type => (
+                                                    <option key={type.id} value={type.id}>
+                                                        {type.deduction_name} - {type.category} (৳{formatCurrency(type.default_amount)})
+                                                    </option>
+                                                ))}
+                                            </Form.Select>
+                                            <Form.Control.Feedback type="invalid">
+                                                {formErrors.deduction_type}
+                                            </Form.Control.Feedback>
+                                        </Form.Group>
+                                    </Col>
+                                    <Col md={6}>
+                                        <Form.Group className="mb-3">
+                                            <Form.Label>Amount <span className="text-danger">*</span></Form.Label>
+                                            <Form.Control
+                                                type="number"
+                                                name="amount"
+                                                value={formData.amount}
+                                                onChange={handleInputChange}
+                                                placeholder="Enter custom amount or leave blank for default"
+                                                step="0.01"
+                                                min="0"
+                                                isInvalid={!!formErrors.amount}
+                                            />
+                                            <Form.Control.Feedback type="invalid">
+                                                {formErrors.amount}
+                                            </Form.Control.Feedback>
+                                            <Form.Text className="text-muted">
+                                                Leave blank to use default amount from deduction type
+                                            </Form.Text>
+                                        </Form.Group>
+                                    </Col>
+                                    <Col md={6}>
+                                        <Form.Group className="mb-3">
+                                            <Form.Label>Effective From <span className="text-danger">*</span></Form.Label>
+                                            <Form.Control
+                                                type="date"
+                                                name="effective_from"
+                                                value={formData.effective_from}
+                                                onChange={handleInputChange}
+                                                isInvalid={!!formErrors.effective_from}
+                                            />
+                                            <Form.Control.Feedback type="invalid">
+                                                {formErrors.effective_from}
+                                            </Form.Control.Feedback>
+                                        </Form.Group>
+                                    </Col>
+                                    <Col md={6}>
+                                        <Form.Group className="mb-3">
+                                            <Form.Label>Effective To</Form.Label>
+                                            <Form.Control
+                                                type="date"
+                                                name="effective_to"
+                                                value={formData.effective_to}
+                                                onChange={handleInputChange}
+                                                isInvalid={!!formErrors.effective_to}
+                                            />
+                                            <Form.Control.Feedback type="invalid">
+                                                {formErrors.effective_to}
+                                            </Form.Control.Feedback>
+                                            <Form.Text className="text-muted">
+                                                Leave blank for ongoing deduction
+                                            </Form.Text>
+                                        </Form.Group>
+                                    </Col>
+                                    <Col md={6}>
+                                        <Form.Group className="mb-3">
+                                            <Form.Label>Status</Form.Label>
+                                            <Form.Check
+                                                type="switch"
+                                                name="is_active"
+                                                checked={formData.is_active}
+                                                onChange={handleInputChange}
+                                                label="Active"
+                                            />
+                                        </Form.Group>
+                                    </Col>
+                                </Row>
 
-                        <Row>
-                            <Col md={12}>
-                                <Form.Group className="mb-3">
-                                    <Form.Label>Remarks</Form.Label>
-                                    <Form.Control
-                                        as="textarea"
-                                        rows={3}
-                                        name="remarks"
-                                        value={formData.remarks}
-                                        onChange={handleInputChange}
-                                        placeholder="Optional remarks..."
-                                    />
-                                </Form.Group>
-                            </Col>
-                        </Row>
+                                <Row>
+                                    <Col md={12}>
+                                        <Form.Group className="mb-3">
+                                            <Form.Label>Remarks</Form.Label>
+                                            <Form.Control
+                                                as="textarea"
+                                                rows={3}
+                                                name="remarks"
+                                                value={formData.remarks}
+                                                onChange={handleInputChange}
+                                                placeholder="Optional remarks..."
+                                            />
+                                        </Form.Group>
+                                    </Col>
+                                </Row>
+                            </>
+                        )}
+
+                        {!formData.company && (
+                            <div className="text-center py-4">
+                                <IconifyIcon icon="solar:buildings-2-broken" className="fs-48 text-muted mb-3" />
+                                <h6 className="text-muted">Please select a company first</h6>
+                                <p className="text-muted mb-0">Employee and deduction type options will appear after selecting a company.</p>
+                            </div>
+                        )}
                     </Modal.Body>
                     <Modal.Footer>
                         <Button variant="secondary" onClick={() => setShowAddModal(false)} disabled={submitLoading}>
@@ -1261,7 +1403,7 @@ const EmployeeDeductionPage = () => {
                         <Button
                             variant="primary"
                             onClick={handleAddSubmit}
-                            disabled={submitLoading}
+                            disabled={submitLoading || !formData.company}
                         >
                             {submitLoading ? (
                                 <>
@@ -1288,12 +1430,25 @@ const EmployeeDeductionPage = () => {
                     </Modal.Header>
                     <Modal.Body>
                         <Row>
-                            <Col md={12}>
+                            <Col md={6}>
+                                <Form.Group className="mb-3">
+                                    <Form.Label>Company</Form.Label>
+                                    <Form.Control
+                                        type="text"
+                                        value={companies.find(c => c.id.toString() === formData.company)?.name || 'N/A'}
+                                        disabled
+                                    />
+                                    <Form.Text className="text-muted">
+                                        Company cannot be changed
+                                    </Form.Text>
+                                </Form.Group>
+                            </Col>
+                            <Col md={6}>
                                 <Form.Group className="mb-3">
                                     <Form.Label>Employee</Form.Label>
                                     <Form.Control
                                         type="text"
-                                        value={selectedDeduction ? getEmployeeName(selectedDeduction.employee_id) : ''}
+                                        value={selectedDeduction ? getEmployeeName(selectedDeduction.employee_id || selectedDeduction.employee) : ''}
                                         disabled
                                     />
                                     <Form.Text className="text-muted">
@@ -1301,6 +1456,9 @@ const EmployeeDeductionPage = () => {
                                     </Form.Text>
                                 </Form.Group>
                             </Col>
+                        </Row>
+
+                        <Row>
                             <Col md={6}>
                                 <Form.Group className="mb-3">
                                     <Form.Label>Deduction Type <span className="text-danger">*</span></Form.Label>
@@ -1340,6 +1498,9 @@ const EmployeeDeductionPage = () => {
                                     </Form.Control.Feedback>
                                 </Form.Group>
                             </Col>
+                        </Row>
+
+                        <Row>
                             <Col md={6}>
                                 <Form.Group className="mb-3">
                                     <Form.Label>Effective From <span className="text-danger">*</span></Form.Label>
@@ -1370,7 +1531,10 @@ const EmployeeDeductionPage = () => {
                                     </Form.Control.Feedback>
                                 </Form.Group>
                             </Col>
-                            <Col md={12}>
+                        </Row>
+
+                        <Row>
+                            <Col md={6}>
                                 <Form.Group className="mb-3">
                                     <Form.Label>Status</Form.Label>
                                     <Form.Check
@@ -1382,12 +1546,12 @@ const EmployeeDeductionPage = () => {
                                     />
                                 </Form.Group>
                             </Col>
-                            <Col md={12}>
+                            <Col md={6}>
                                 <Form.Group className="mb-3">
                                     <Form.Label>Remarks</Form.Label>
                                     <Form.Control
                                         as="textarea"
-                                        rows={3}
+                                        rows={2}
                                         name="remarks"
                                         value={formData.remarks}
                                         onChange={handleInputChange}
@@ -1439,10 +1603,10 @@ const EmployeeDeductionPage = () => {
                                         </CardHeader>
                                         <CardBody>
                                             <div className="mb-2">
-                                                <strong>Employee:</strong> {selectedDeduction.employee_name}
+                                                <strong>Employee:</strong> {selectedDeduction.employee_full_name || getEmployeeName(selectedDeduction.employee_id || selectedDeduction.employee)}
                                             </div>
                                             <div className="mb-2">
-                                                <strong>Employee ID:</strong> {selectedDeduction.employee_id}
+                                                <strong>Employee ID:</strong> {selectedDeduction.employee_id || selectedDeduction.employee}
                                             </div>
                                         </CardBody>
                                     </Card>
@@ -1454,10 +1618,10 @@ const EmployeeDeductionPage = () => {
                                         </CardHeader>
                                         <CardBody>
                                             <div className="mb-2">
-                                                <strong>Type:</strong> {selectedDeduction.deduction_type_name}
+                                                <strong>Type:</strong> {selectedDeduction.deduction_name}
                                             </div>
                                             <div className="mb-2">
-                                                <strong>Category:</strong> {getCategoryBadge(selectedDeduction.category)}
+                                                <strong>Category:</strong> {getCategoryBadge(selectedDeduction.deduction_category)}
                                             </div>
                                             <div className="mb-2">
                                                 <strong>Amount:</strong> ৳{formatCurrency(selectedDeduction.amount || selectedDeduction.default_amount)}
@@ -1522,7 +1686,7 @@ const EmployeeDeductionPage = () => {
                                 </div>
                                 <div className="bg-light p-3 rounded mb-3">
                                     <h6>Deduction Details</h6>
-                                    <div>Employee: <strong>{selectedDeduction.employee_name}</strong></div>
+                                    <div>Employee: <strong>{selectedDeduction.employee_name || getEmployeeName(selectedDeduction.employee_id || selectedDeduction.employee)}</strong></div>
                                     <div>Type: <strong>{selectedDeduction.deduction_type_name}</strong></div>
                                     <div>Amount: <strong>৳{formatCurrency(selectedDeduction.amount || selectedDeduction.default_amount)}</strong></div>
                                 </div>
@@ -1567,126 +1731,158 @@ const EmployeeDeductionPage = () => {
                     </Modal.Header>
                     <Modal.Body style={{ maxHeight: '70vh', overflowY: 'auto' }}>
                         <div className="mb-3">
-                            <Alert variant="info">
-                                <IconifyIcon icon="solar:info-circle-broken" className="me-1" />
-                                Fill in the details for multiple employee deductions. Only rows with Employee, Deduction Type, and Amount will be processed.
-                            </Alert>
+                            <Row>
+                                <Col md={12}>
+                                    <Form.Group className="mb-3">
+                                        <Form.Label>Company <span className="text-danger">*</span></Form.Label>
+                                        <Form.Select
+                                            value={bulkFormCompany}
+                                            onChange={(e) => setBulkFormCompany(e.target.value)}
+                                        >
+                                            <option value="">Select Company First</option>
+                                            {companies.map(company => (
+                                                <option key={company.id} value={company.id}>
+                                                    {company.name}
+                                                </option>
+                                            ))}
+                                        </Form.Select>
+                                    </Form.Group>
+                                </Col>
+                                <Col md={12}>
+                                    <Alert variant="info" className="mb-0">
+                                        <IconifyIcon icon="solar:info-circle-broken" className="me-1" />
+                                        Select a company first, then fill employee deduction details below.
+                                    </Alert>
+                                </Col>
+                            </Row>
                         </div>
 
-                        <div className="table-responsive">
-                            <table className="table table-bordered">
-                                <thead>
-                                    <tr>
-                                        <th style={{ width: '200px' }}>Employee <span className="text-danger">*</span></th>
-                                        <th style={{ width: '180px' }}>Deduction Type <span className="text-danger">*</span></th>
-                                        <th style={{ width: '120px' }}>Amount <span className="text-danger">*</span></th>
-                                        <th style={{ width: '120px' }}>Effective From</th>
-                                        <th style={{ width: '120px' }}>Effective To</th>
-                                        <th style={{ width: '80px' }}>Active</th>
-                                        <th style={{ width: '150px' }}>Remarks</th>
-                                        <th style={{ width: '50px' }}>Actions</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    {bulkFormData.map((item, index) => (
-                                        <tr key={index}>
-                                            <td>
-                                                <Form.Select
-                                                    size="sm"
-                                                    value={item.employee}
-                                                    onChange={(e) => handleBulkInputChange(index, 'employee', e.target.value)}
-                                                >
-                                                    <option value="">Select Employee</option>
-                                                    {employees.map(employee => (
-                                                        <option key={employee.employee_id} value={employee.employee_id}>
-                                                            {employee.employee_first_name} {employee.employee_last_name} ({employee.employee_id})
-                                                        </option>
-                                                    ))}
-                                                </Form.Select>
-                                            </td>
-                                            <td>
-                                                <Form.Select
-                                                    size="sm"
-                                                    value={item.deduction_type}
-                                                    onChange={(e) => handleBulkInputChange(index, 'deduction_type', e.target.value)}
-                                                >
-                                                    <option value="">Select Type</option>
-                                                    {deductionTypes.map(type => (
-                                                        <option key={type.id} value={type.id}>
-                                                            {type.deduction_name} - {type.category}
-                                                        </option>
-                                                    ))}
-                                                </Form.Select>
-                                            </td>
-                                            <td>
-                                                <Form.Control
-                                                    type="number"
-                                                    size="sm"
-                                                    value={item.amount}
-                                                    onChange={(e) => handleBulkInputChange(index, 'amount', e.target.value)}
-                                                    placeholder="0.00"
-                                                    step="0.01"
-                                                    min="0"
-                                                />
-                                            </td>
-                                            <td>
-                                                <Form.Control
-                                                    type="date"
-                                                    size="sm"
-                                                    value={item.effective_from}
-                                                    onChange={(e) => handleBulkInputChange(index, 'effective_from', e.target.value)}
-                                                />
-                                            </td>
-                                            <td>
-                                                <Form.Control
-                                                    type="date"
-                                                    size="sm"
-                                                    value={item.effective_to}
-                                                    onChange={(e) => handleBulkInputChange(index, 'effective_to', e.target.value)}
-                                                />
-                                            </td>
-                                            <td>
-                                                <Form.Check
-                                                    type="checkbox"
-                                                    checked={item.is_active}
-                                                    onChange={(e) => handleBulkInputChange(index, 'is_active', e.target.checked)}
-                                                />
-                                            </td>
-                                            <td>
-                                                <Form.Control
-                                                    type="text"
-                                                    size="sm"
-                                                    value={item.remarks}
-                                                    onChange={(e) => handleBulkInputChange(index, 'remarks', e.target.value)}
-                                                    placeholder="Remarks"
-                                                />
-                                            </td>
-                                            <td>
-                                                <Button
-                                                    variant="danger"
-                                                    size="sm"
-                                                    onClick={() => removeBulkRow(index)}
-                                                    disabled={bulkFormData.length === 1}
-                                                    title="Remove row"
-                                                >
-                                                    <IconifyIcon icon="solar:trash-bin-minimalistic-2-broken" />
-                                                </Button>
-                                            </td>
-                                        </tr>
-                                    ))}
-                                </tbody>
-                            </table>
-                        </div>
+                        {bulkFormCompany ? (
+                            <>
+                                <div className="table-responsive">
+                                    <table className="table table-bordered">
+                                        <thead>
+                                            <tr>
+                                                <th style={{ width: '200px' }}>Employee <span className="text-danger">*</span></th>
+                                                <th style={{ width: '180px' }}>Deduction Type <span className="text-danger">*</span></th>
+                                                <th style={{ width: '120px' }}>Amount <span className="text-danger">*</span></th>
+                                                <th style={{ width: '120px' }}>Effective From</th>
+                                                <th style={{ width: '120px' }}>Effective To</th>
+                                                <th style={{ width: '80px' }}>Active</th>
+                                                <th style={{ width: '150px' }}>Remarks</th>
+                                                <th style={{ width: '50px' }}>Actions</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            {bulkFormData.map((item, index) => (
+                                                <tr key={index}>
+                                                    <td>
+                                                        <Form.Select
+                                                            size="sm"
+                                                            value={item.employee}
+                                                            onChange={(e) => handleBulkInputChange(index, 'employee', e.target.value)}
+                                                        >
+                                                            <option value="">Select Employee</option>
+                                                            {employees
+                                                                .filter(emp => emp.employee_company?.toString() === bulkFormCompany)
+                                                                .map(employee => (
+                                                                    <option key={employee.employee_id} value={employee.employee_id}>
+                                                                        {employee.employee_first_name} {employee.employee_last_name} ({employee.employee_id})
+                                                                    </option>
+                                                                ))}
+                                                        </Form.Select>
+                                                    </td>
+                                                    <td>
+                                                        <Form.Select
+                                                            size="sm"
+                                                            value={item.deduction_type}
+                                                            onChange={(e) => handleBulkInputChange(index, 'deduction_type', e.target.value)}
+                                                        >
+                                                            <option value="">Select Type</option>
+                                                            {deductionTypes.map(type => (
+                                                                <option key={type.id} value={type.id}>
+                                                                    {type.deduction_name} - {type.category}
+                                                                </option>
+                                                            ))}
+                                                        </Form.Select>
+                                                    </td>
+                                                    <td>
+                                                        <Form.Control
+                                                            type="number"
+                                                            size="sm"
+                                                            value={item.amount}
+                                                            onChange={(e) => handleBulkInputChange(index, 'amount', e.target.value)}
+                                                            placeholder="0.00"
+                                                            step="0.01"
+                                                            min="0"
+                                                        />
+                                                    </td>
+                                                    <td>
+                                                        <Form.Control
+                                                            type="date"
+                                                            size="sm"
+                                                            value={item.effective_from}
+                                                            onChange={(e) => handleBulkInputChange(index, 'effective_from', e.target.value)}
+                                                        />
+                                                    </td>
+                                                    <td>
+                                                        <Form.Control
+                                                            type="date"
+                                                            size="sm"
+                                                            value={item.effective_to}
+                                                            onChange={(e) => handleBulkInputChange(index, 'effective_to', e.target.value)}
+                                                        />
+                                                    </td>
+                                                    <td>
+                                                        <Form.Check
+                                                            type="checkbox"
+                                                            checked={item.is_active}
+                                                            onChange={(e) => handleBulkInputChange(index, 'is_active', e.target.checked)}
+                                                        />
+                                                    </td>
+                                                    <td>
+                                                        <Form.Control
+                                                            type="text"
+                                                            size="sm"
+                                                            value={item.remarks}
+                                                            onChange={(e) => handleBulkInputChange(index, 'remarks', e.target.value)}
+                                                            placeholder="Remarks"
+                                                        />
+                                                    </td>
+                                                    <td>
+                                                        <Button
+                                                            variant="danger"
+                                                            size="sm"
+                                                            onClick={() => removeBulkRow(index)}
+                                                            disabled={bulkFormData.length === 1}
+                                                            title="Remove row"
+                                                        >
+                                                            <IconifyIcon icon="solar:trash-bin-minimalistic-2-broken" />
+                                                        </Button>
+                                                    </td>
+                                                </tr>
+                                            ))}
+                                        </tbody>
+                                    </table>
+                                </div>
 
-                        <div className="d-flex justify-content-between align-items-center">
-                            <Button variant="outline-primary" onClick={addBulkRow}>
-                                <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
-                                Add Row
-                            </Button>
-                            <small className="text-muted">
-                                {bulkFormData.filter(item => item.employee && item.deduction_type && item.amount).length} of {bulkFormData.length} rows are complete
-                            </small>
-                        </div>
+                                <div className="d-flex justify-content-between align-items-center">
+                                    <Button variant="outline-primary" onClick={addBulkRow}>
+                                        <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
+                                        Add Row
+                                    </Button>
+                                    <small className="text-muted">
+                                        {bulkFormData.filter(item => item.employee && item.deduction_type && item.amount).length} of {bulkFormData.length} rows are complete
+                                    </small>
+                                </div>
+                            </>
+                        ) : (
+                            <div className="text-center py-5">
+                                <IconifyIcon icon="solar:buildings-2-broken" className="fs-48 text-muted mb-3" />
+                                <h5 className="text-muted">Select a Company First</h5>
+                                <p className="text-muted mb-0">Employee and deduction type options will appear after selecting a company.</p>
+                            </div>
+                        )}
                     </Modal.Body>
                     <Modal.Footer>
                         <Button variant="secondary" onClick={() => setShowBulkAddModal(false)}>
@@ -1738,7 +1934,7 @@ const EmployeeDeductionPage = () => {
                     .fs-48 { font-size: 3rem; }
                 `}</style>
             </>
-        </PageAccessGuard>
+        </PageAccessGuard >
     );
 };
 
