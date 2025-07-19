@@ -37,6 +37,13 @@ const EmployeeLoanPage = () => {
     const [showActivateModal, setShowActivateModal] = useState(false);
     const [showSummaryModal, setShowSummaryModal] = useState(false);
 
+    const [showEmployeeDropdown, setShowEmployeeDropdown] = useState(false);
+    const [showCreateEmployeeDropdown, setShowCreateEmployeeDropdown] = useState(false);
+    const [showEditEmployeeDropdown, setShowEditEmployeeDropdown] = useState(false);
+    const [employeeSearchTerm, setEmployeeSearchTerm] = useState('');
+    const [createEmployeeSearchTerm, setCreateEmployeeSearchTerm] = useState('');
+    const [editEmployeeSearchTerm, setEditEmployeeSearchTerm] = useState('');
+
     // Form states
     const [selectedLoan, setSelectedLoan] = useState(null);
     const [loanDetail, setLoanDetail] = useState(null);
@@ -137,7 +144,7 @@ const EmployeeLoanPage = () => {
             }
 
             // Fetch employees
-            const employeesResponse = await fetch(`${API_BASE_URL}/api/business_employee/employee-basic-information/fetch-all/`, {
+            const employeesResponse = await fetch(`${API_BASE_URL}/api/employee/employees/fetch-all/`, {
                 headers: {
                     'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
@@ -308,6 +315,36 @@ const EmployeeLoanPage = () => {
 
     // ==================== HELPER FUNCTIONS ====================
 
+    const getEmployeeName = (employeeId) => {
+        const employee = employees.find(emp => emp.employee_id === employeeId);
+        return employee ? `${employee.employee_first_name} ${employee.employee_last_name} (${employee.employee_id})` : '';
+    };
+
+    const handleEmployeeSelect = (employeeId, type) => {
+        if (type === 'filter') {
+            setEmployeeFilter(employeeId);
+            setEmployeeSearchTerm('');
+            setShowEmployeeDropdown(false);
+        } else if (type === 'create') {
+            setFormData(prev => ({ ...prev, employee: employeeId }));
+            setCreateEmployeeSearchTerm('');
+            setShowCreateEmployeeDropdown(false);
+        } else if (type === 'edit') {
+            setFormData(prev => ({ ...prev, employee: employeeId }));
+            setEditEmployeeSearchTerm('');
+            setShowEditEmployeeDropdown(false);
+        }
+    };
+
+    const getFilteredEmployees = (searchTerm) => {
+        if (!searchTerm.trim()) return employees;
+        const searchLower = searchTerm.toLowerCase();
+        return employees.filter(employee =>
+            `${employee.employee_first_name} ${employee.employee_last_name}`.toLowerCase().includes(searchLower) ||
+            employee.employee_id.toLowerCase().includes(searchLower)
+        );
+    };
+
     const showAlert = (message, type) => {
         setAlert({ show: true, message, type });
         setTimeout(() => setAlert({ show: false, message: '', type: '' }), 5000);
@@ -328,6 +365,8 @@ const EmployeeLoanPage = () => {
         });
         setFormErrors({});
         setSelectedLoan(null);
+        setCreateEmployeeSearchTerm('');
+        setEditEmployeeSearchTerm('');
     };
 
     const validateForm = () => {
@@ -773,6 +812,52 @@ const EmployeeLoanPage = () => {
                                 {/* Search and Filters */}
                                 <Row className="g-3">
                                     <Col md={3}>
+                                        <Form.Group>
+                                            <Form.Label>Employee</Form.Label>
+                                            <div className="position-relative">
+                                                <InputGroup>
+                                                    <Form.Control
+                                                        type="text"
+                                                        placeholder="Search and select employee..."
+                                                        value={employeeFilter ? getEmployeeName(employeeFilter) : employeeSearchTerm}
+                                                        onChange={(e) => {
+                                                            setEmployeeSearchTerm(e.target.value);
+                                                            if (employeeFilter) {
+                                                                setEmployeeFilter('');
+                                                            }
+                                                        }}
+                                                        onFocus={() => setShowEmployeeDropdown(true)}
+                                                        onBlur={() => setTimeout(() => setShowEmployeeDropdown(false), 200)}
+                                                    />
+                                                    <InputGroup.Text>
+                                                        <IconifyIcon icon="solar:magnifer-broken" />
+                                                    </InputGroup.Text>
+                                                </InputGroup>
+                                                {showEmployeeDropdown && (
+                                                    <div className="position-absolute w-100 bg-white border rounded shadow-sm mt-1" style={{ zIndex: 1050, maxHeight: '200px', overflowY: 'auto' }}>
+                                                        <div className="p-2">
+                                                            <div
+                                                                className="py-2 px-3 cursor-pointer hover-bg-light"
+                                                                onClick={() => handleEmployeeSelect('', 'filter')}
+                                                            >
+                                                                <em>All Employees</em>
+                                                            </div>
+                                                            {getFilteredEmployees(employeeSearchTerm).map(employee => (
+                                                                <div
+                                                                    key={employee.employee_id}
+                                                                    className="py-2 px-3 cursor-pointer hover-bg-light"
+                                                                    onClick={() => handleEmployeeSelect(employee.employee_id, 'filter')}
+                                                                >
+                                                                    {employee.employee_first_name} {employee.employee_last_name} ({employee.employee_id})
+                                                                </div>
+                                                            ))}
+                                                        </div>
+                                                    </div>
+                                                )}
+                                            </div>
+                                        </Form.Group>
+                                    </Col>
+                                    <Col md={3}>
                                         <InputGroup>
                                             <InputGroup.Text>
                                                 <IconifyIcon icon="solar:magnifer-broken" />
@@ -784,34 +869,6 @@ const EmployeeLoanPage = () => {
                                                 onChange={(e) => setSearchTerm(e.target.value)}
                                             />
                                         </InputGroup>
-                                    </Col>
-                                    <Col md={2}>
-                                        <Form.Select
-                                            value={companyFilter}
-                                            onChange={(e) => setCompanyFilter(e.target.value)}
-                                        >
-                                            <option value="">All Companies</option>
-                                            {companies.map(company => (
-                                                <option key={company.id} value={company.id}>
-                                                    {company.name}
-                                                </option>
-                                            ))}
-                                        </Form.Select>
-                                    </Col>
-                                    <Col md={3}>
-                                        <Form.Select
-                                            value={employeeFilter}
-                                            onChange={(e) => setEmployeeFilter(e.target.value)}
-                                        >
-                                            <option value="">All Employees</option>
-                                            {employees
-                                                .filter(emp => !companyFilter || emp.employee_company_id?.toString() === companyFilter)
-                                                .map(employee => (
-                                                    <option key={employee.employee_id} value={employee.employee_id}>
-                                                        {employee.full_name}
-                                                    </option>
-                                                ))}
-                                        </Form.Select>
                                     </Col>
                                     <Col md={2}>
                                         <Form.Select
@@ -832,7 +889,7 @@ const EmployeeLoanPage = () => {
                                             variant="outline-secondary"
                                             className="w-100"
                                             onClick={clearFilters}
-                                            disabled={!searchTerm && !employeeFilter && !statusFilter && !companyFilter}
+                                            disabled={!searchTerm && !employeeFilter && !statusFilter}
                                         >
                                             <IconifyIcon icon="solar:refresh-broken" className="me-1" />
                                             Clear
@@ -1132,27 +1189,53 @@ const EmployeeLoanPage = () => {
                     </Modal.Header>
                     <Modal.Body>
                         <Row>
-                            <Col md={6}>
+                            <Col md={12}>
                                 <Form.Group className="mb-3">
                                     <Form.Label>Employee <span className="text-danger">*</span></Form.Label>
-                                    <Form.Select
-                                        name="employee"
-                                        value={formData.employee}
-                                        onChange={handleInputChange}
-                                        isInvalid={!!formErrors.employee}
-                                    >
-                                        <option value="">Select Employee</option>
-                                        {employees
-                                            .filter(emp => !companyFilter || emp.employee_company_id?.toString() === companyFilter)
-                                            .map(employee => (
-                                                <option key={employee.employee_id} value={employee.employee_id}>
-                                                    {employee.full_name} (ID: {employee.employee_id})
-                                                </option>
-                                            ))}
-                                    </Form.Select>
-                                    <Form.Control.Feedback type="invalid">
-                                        {formErrors.employee}
-                                    </Form.Control.Feedback>
+                                    <div className="position-relative">
+                                        <InputGroup>
+                                            <Form.Control
+                                                type="text"
+                                                placeholder="Search and select employee..."
+                                                value={formData.employee ? getEmployeeName(formData.employee) : createEmployeeSearchTerm}
+                                                onChange={(e) => {
+                                                    setCreateEmployeeSearchTerm(e.target.value);
+                                                    if (formData.employee) {
+                                                        setFormData(prev => ({ ...prev, employee: '' }));
+                                                    }
+                                                }}
+                                                onFocus={() => setShowCreateEmployeeDropdown(true)}
+                                                onBlur={() => setTimeout(() => setShowCreateEmployeeDropdown(false), 200)}
+                                                isInvalid={!!formErrors.employee}
+                                            />
+                                            <InputGroup.Text>
+                                                <IconifyIcon icon="solar:magnifer-broken" />
+                                            </InputGroup.Text>
+                                        </InputGroup>
+                                        {showCreateEmployeeDropdown && (
+                                            <div className="position-absolute w-100 bg-white border rounded shadow-sm mt-1" style={{ zIndex: 1050, maxHeight: '200px', overflowY: 'auto' }}>
+                                                <div className="p-2">
+                                                    {getFilteredEmployees(createEmployeeSearchTerm).map(employee => (
+                                                        <div
+                                                            key={employee.employee_id}
+                                                            className="py-2 px-3 cursor-pointer hover-bg-light"
+                                                            onClick={() => handleEmployeeSelect(employee.employee_id, 'create')}
+                                                        >
+                                                            {employee.employee_first_name} {employee.employee_last_name} ({employee.employee_id})
+                                                        </div>
+                                                    ))}
+                                                    {getFilteredEmployees(createEmployeeSearchTerm).length === 0 && (
+                                                        <div className="py-2 px-3 text-muted">
+                                                            <em>No employees found</em>
+                                                        </div>
+                                                    )}
+                                                </div>
+                                            </div>
+                                        )}
+                                        <Form.Control.Feedback type="invalid">
+                                            {formErrors.employee}
+                                        </Form.Control.Feedback>
+                                    </div>
                                 </Form.Group>
                             </Col>
                             <Col md={6}>
@@ -1341,13 +1424,629 @@ const EmployeeLoanPage = () => {
                     </Modal.Footer>
                 </Modal>
 
-                {/* Additional modals for approve, reject, delete, etc. would follow similar patterns */}
+                {/* Edit Loan Modal */}
+                <Modal show={showEditModal} onHide={() => setShowEditModal(false)} size="lg" centered>
+                    <Modal.Header closeButton>
+                        <Modal.Title>
+                            <IconifyIcon icon="solar:pen-2-broken" className="me-2" />
+                            Edit Employee Loan
+                        </Modal.Title>
+                    </Modal.Header>
+                    <Modal.Body>
+                        <Row>
+                            <Col md={12}>
+                                <Form.Group className="mb-3">
+                                    <Form.Label>Employee</Form.Label>
+                                    <Form.Control
+                                        type="text"
+                                        value={selectedLoan ? getEmployeeName(selectedLoan.employee_id) : ''}
+                                        disabled
+                                    />
+                                    <Form.Text className="text-muted">
+                                        Employee cannot be changed after creation
+                                    </Form.Text>
+                                </Form.Group>
+                            </Col>
+                            <Col md={6}>
+                                <Form.Group className="mb-3">
+                                    <Form.Label>Loan Type <span className="text-danger">*</span></Form.Label>
+                                    <Form.Select
+                                        name="loan_type"
+                                        value={formData.loan_type}
+                                        onChange={handleInputChange}
+                                        isInvalid={!!formErrors.loan_type}
+                                    >
+                                        <option value="">Select Loan Type</option>
+                                        {loanTypes.map(type => (
+                                            <option key={type.id} value={type.id}>
+                                                {type.type_name}
+                                            </option>
+                                        ))}
+                                    </Form.Select>
+                                    <Form.Control.Feedback type="invalid">
+                                        {formErrors.loan_type}
+                                    </Form.Control.Feedback>
+                                </Form.Group>
+                            </Col>
+                            <Col md={6}>
+                                <Form.Group className="mb-3">
+                                    <Form.Label>Loan Amount <span className="text-danger">*</span></Form.Label>
+                                    <Form.Control
+                                        type="number"
+                                        name="loan_amount"
+                                        value={formData.loan_amount}
+                                        onChange={handleInputChange}
+                                        placeholder="0.00"
+                                        step="0.01"
+                                        min="0"
+                                        isInvalid={!!formErrors.loan_amount}
+                                    />
+                                    <Form.Control.Feedback type="invalid">
+                                        {formErrors.loan_amount}
+                                    </Form.Control.Feedback>
+                                </Form.Group>
+                            </Col>
+                            <Col md={6}>
+                                <Form.Group className="mb-3">
+                                    <Form.Label>Interest Rate (%) <span className="text-danger">*</span></Form.Label>
+                                    <Form.Control
+                                        type="number"
+                                        name="interest_rate"
+                                        value={formData.interest_rate}
+                                        onChange={handleInputChange}
+                                        placeholder="0.00"
+                                        step="0.01"
+                                        min="0"
+                                        isInvalid={!!formErrors.interest_rate}
+                                    />
+                                    <Form.Control.Feedback type="invalid">
+                                        {formErrors.interest_rate}
+                                    </Form.Control.Feedback>
+                                </Form.Group>
+                            </Col>
+                            <Col md={6}>
+                                <Form.Group className="mb-3">
+                                    <Form.Label>Installment Amount <span className="text-danger">*</span></Form.Label>
+                                    <Form.Control
+                                        type="number"
+                                        name="installment_amount"
+                                        value={formData.installment_amount}
+                                        onChange={handleInputChange}
+                                        placeholder="0.00"
+                                        step="0.01"
+                                        min="0"
+                                        isInvalid={!!formErrors.installment_amount}
+                                    />
+                                    <Form.Control.Feedback type="invalid">
+                                        {formErrors.installment_amount}
+                                    </Form.Control.Feedback>
+                                </Form.Group>
+                            </Col>
+                            <Col md={6}>
+                                <Form.Group className="mb-3">
+                                    <Form.Label>Number of Installments <span className="text-danger">*</span></Form.Label>
+                                    <Form.Control
+                                        type="number"
+                                        name="number_of_installments"
+                                        value={formData.number_of_installments}
+                                        onChange={handleInputChange}
+                                        placeholder="0"
+                                        min="1"
+                                        isInvalid={!!formErrors.number_of_installments}
+                                    />
+                                    <Form.Control.Feedback type="invalid">
+                                        {formErrors.number_of_installments}
+                                    </Form.Control.Feedback>
+                                </Form.Group>
+                            </Col>
+                            <Col md={6}>
+                                <Form.Group className="mb-3">
+                                    <Form.Label>Start Date <span className="text-danger">*</span></Form.Label>
+                                    <Form.Control
+                                        type="date"
+                                        name="start_date"
+                                        value={formData.start_date}
+                                        onChange={handleInputChange}
+                                        isInvalid={!!formErrors.start_date}
+                                    />
+                                    <Form.Control.Feedback type="invalid">
+                                        {formErrors.start_date}
+                                    </Form.Control.Feedback>
+                                </Form.Group>
+                            </Col>
+                            <Col md={12}>
+                                <Form.Group className="mb-3">
+                                    <Form.Label>Purpose</Form.Label>
+                                    <Form.Control
+                                        type="text"
+                                        name="purpose"
+                                        value={formData.purpose}
+                                        onChange={handleInputChange}
+                                        placeholder="Loan purpose..."
+                                    />
+                                </Form.Group>
+                            </Col>
+                            <Col md={12}>
+                                <Form.Group className="mb-3">
+                                    <Form.Label>Guarantor Details</Form.Label>
+                                    <Form.Control
+                                        as="textarea"
+                                        rows={2}
+                                        name="guarantor_details"
+                                        value={formData.guarantor_details}
+                                        onChange={handleInputChange}
+                                        placeholder="Guarantor information..."
+                                    />
+                                </Form.Group>
+                            </Col>
+                            <Col md={12}>
+                                <Form.Group className="mb-3">
+                                    <Form.Label>Remarks</Form.Label>
+                                    <Form.Control
+                                        as="textarea"
+                                        rows={3}
+                                        name="remarks"
+                                        value={formData.remarks}
+                                        onChange={handleInputChange}
+                                        placeholder="Additional remarks..."
+                                    />
+                                </Form.Group>
+                            </Col>
+                        </Row>
+                    </Modal.Body>
+                    <Modal.Footer>
+                        <Button variant="secondary" onClick={() => setShowEditModal(false)} disabled={submitLoading}>
+                            Cancel
+                        </Button>
+                        <Button
+                            variant="primary"
+                            onClick={handleEditSubmit}
+                            disabled={submitLoading}
+                        >
+                            {submitLoading ? (
+                                <>
+                                    <Spinner animation="border" size="sm" className="me-2" />
+                                    Updating...
+                                </>
+                            ) : (
+                                <>
+                                    <IconifyIcon icon="solar:check-circle-broken" className="me-1" />
+                                    Update Loan
+                                </>
+                            )}
+                        </Button>
+                    </Modal.Footer>
+                </Modal>
+
+                {/* View Loan Modal */}
+                <Modal show={showViewModal} onHide={() => setShowViewModal(false)} size="lg" centered>
+                    <Modal.Header closeButton>
+                        <Modal.Title>
+                            <IconifyIcon icon="solar:eye-broken" className="me-2" />
+                            Loan Details
+                        </Modal.Title>
+                    </Modal.Header>
+                    <Modal.Body>
+                        {selectedLoan && (
+                            <Row>
+                                <Col md={6}>
+                                    <Card className="border">
+                                        <CardHeader>
+                                            <h6 className="mb-0">Employee Information</h6>
+                                        </CardHeader>
+                                        <CardBody>
+                                            <div className="mb-2">
+                                                <strong>Employee:</strong> {selectedLoan.employee_name}
+                                            </div>
+                                            <div className="mb-2">
+                                                <strong>Employee ID:</strong> {selectedLoan.employee_id}
+                                            </div>
+                                        </CardBody>
+                                    </Card>
+                                </Col>
+                                <Col md={6}>
+                                    <Card className="border">
+                                        <CardHeader>
+                                            <h6 className="mb-0">Loan Information</h6>
+                                        </CardHeader>
+                                        <CardBody>
+                                            <div className="mb-2">
+                                                <strong>Type:</strong> {selectedLoan.loan_type_name}
+                                            </div>
+                                            <div className="mb-2">
+                                                <strong>Amount:</strong> ৳{formatCurrency(selectedLoan.loan_amount)}
+                                            </div>
+                                            <div className="mb-2">
+                                                <strong>Interest Rate:</strong> {selectedLoan.interest_rate}%
+                                            </div>
+                                            <div className="mb-2">
+                                                <strong>Status:</strong> {getStatusBadge(selectedLoan.status)}
+                                            </div>
+                                        </CardBody>
+                                    </Card>
+                                </Col>
+                                <Col md={6}>
+                                    <Card className="border mt-3">
+                                        <CardHeader>
+                                            <h6 className="mb-0">Repayment Details</h6>
+                                        </CardHeader>
+                                        <CardBody>
+                                            <div className="mb-2">
+                                                <strong>Installment Amount:</strong> ৳{formatCurrency(selectedLoan.installment_amount)}
+                                            </div>
+                                            <div className="mb-2">
+                                                <strong>Number of Installments:</strong> {selectedLoan.number_of_installments}
+                                            </div>
+                                            <div className="mb-2">
+                                                <strong>Start Date:</strong> {new Date(selectedLoan.start_date).toLocaleDateString()}
+                                            </div>
+                                        </CardBody>
+                                    </Card>
+                                </Col>
+                                <Col md={6}>
+                                    <Card className="border mt-3">
+                                        <CardHeader>
+                                            <h6 className="mb-0">Payment Progress</h6>
+                                        </CardHeader>
+                                        <CardBody>
+                                            <div className="mb-2">
+                                                <strong>Total Paid:</strong> ৳{formatCurrency(selectedLoan.total_paid || 0)}
+                                            </div>
+                                            <div className="mb-2">
+                                                <strong>Remaining Balance:</strong> ৳{formatCurrency(selectedLoan.remaining_balance || 0)}
+                                            </div>
+                                            <div className="mt-2">
+                                                <ProgressBar
+                                                    now={calculateProgress(selectedLoan)}
+                                                    style={{ height: '8px' }}
+                                                    variant={selectedLoan.status === 'COMPLETED' ? 'success' : 'primary'}
+                                                />
+                                                <small className="text-muted">
+                                                    {calculateProgress(selectedLoan).toFixed(1)}% completed
+                                                </small>
+                                            </div>
+                                        </CardBody>
+                                    </Card>
+                                </Col>
+                                {selectedLoan.purpose && (
+                                    <Col md={12}>
+                                        <Card className="border mt-3">
+                                            <CardHeader>
+                                                <h6 className="mb-0">Purpose</h6>
+                                            </CardHeader>
+                                            <CardBody>
+                                                <p className="mb-0">{selectedLoan.purpose}</p>
+                                            </CardBody>
+                                        </Card>
+                                    </Col>
+                                )}
+                                {selectedLoan.guarantor_details && (
+                                    <Col md={12}>
+                                        <Card className="border mt-3">
+                                            <CardHeader>
+                                                <h6 className="mb-0">Guarantor Details</h6>
+                                            </CardHeader>
+                                            <CardBody>
+                                                <p className="mb-0">{selectedLoan.guarantor_details}</p>
+                                            </CardBody>
+                                        </Card>
+                                    </Col>
+                                )}
+                                {selectedLoan.remarks && (
+                                    <Col md={12}>
+                                        <Card className="border mt-3">
+                                            <CardHeader>
+                                                <h6 className="mb-0">Remarks</h6>
+                                            </CardHeader>
+                                            <CardBody>
+                                                <p className="mb-0">{selectedLoan.remarks}</p>
+                                            </CardBody>
+                                        </Card>
+                                    </Col>
+                                )}
+                            </Row>
+                        )}
+                    </Modal.Body>
+                    <Modal.Footer>
+                        <Button variant="secondary" onClick={() => setShowViewModal(false)}>
+                            Close
+                        </Button>
+                    </Modal.Footer>
+                </Modal>
+
+                {/* Delete Loan Modal */}
+                <Modal show={showDeleteModal} onHide={() => setShowDeleteModal(false)} centered>
+                    <Modal.Header closeButton>
+                        <Modal.Title>
+                            <IconifyIcon icon="solar:trash-bin-minimalistic-2-broken" className="me-2" />
+                            Delete Loan
+                        </Modal.Title>
+                    </Modal.Header>
+                    <Modal.Body>
+                        {selectedLoan && (
+                            <div>
+                                <div className="text-center mb-3">
+                                    <IconifyIcon icon="solar:danger-triangle-broken" className="text-danger fs-48 mb-2" />
+                                    <h5 className="text-danger">Confirm Deletion</h5>
+                                </div>
+                                <div className="bg-light p-3 rounded mb-3">
+                                    <h6>Loan Details</h6>
+                                    <div>Employee: <strong>{selectedLoan.employee_name}</strong></div>
+                                    <div>Type: <strong>{selectedLoan.loan_type_name}</strong></div>
+                                    <div>Amount: <strong>৳{formatCurrency(selectedLoan.loan_amount)}</strong></div>
+                                    <div>Status: <Badge bg={getStatusBadge(selectedLoan.status).props.bg}>{selectedLoan.status}</Badge></div>
+                                </div>
+                                <Alert variant="danger">
+                                    <IconifyIcon icon="solar:info-circle-broken" className="me-1" />
+                                    <strong>Warning!</strong> This action cannot be undone. Only pending or rejected loans can be deleted.
+                                </Alert>
+                            </div>
+                        )}
+                    </Modal.Body>
+                    <Modal.Footer>
+                        <Button variant="secondary" onClick={() => setShowDeleteModal(false)}>
+                            Cancel
+                        </Button>
+                        <Button
+                            variant="danger"
+                            onClick={handleDeleteConfirm}
+                            disabled={submitLoading}
+                        >
+                            {submitLoading ? (
+                                <>
+                                    <Spinner animation="border" size="sm" className="me-2" />
+                                    Deleting...
+                                </>
+                            ) : (
+                                <>
+                                    <IconifyIcon icon="solar:trash-bin-minimalistic-2-broken" className="me-1" />
+                                    Delete
+                                </>
+                            )}
+                        </Button>
+                    </Modal.Footer>
+                </Modal>
+
+                {/* Approve Loan Modal */}
+                <Modal show={showApproveModal} onHide={() => setShowApproveModal(false)} centered>
+                    <Modal.Header closeButton>
+                        <Modal.Title>
+                            <IconifyIcon icon="solar:check-circle-broken" className="me-2" />
+                            Approve Loan
+                        </Modal.Title>
+                    </Modal.Header>
+                    <Modal.Body>
+                        {selectedLoan && (
+                            <div className="mb-3">
+                                <div className="bg-light p-3 rounded">
+                                    <h6>Loan Details</h6>
+                                    <div>Employee: <strong>{selectedLoan.employee_name}</strong></div>
+                                    <div>Amount: <strong>৳{formatCurrency(selectedLoan.loan_amount)}</strong></div>
+                                    <div>Installments: <strong>{selectedLoan.number_of_installments} × ৳{formatCurrency(selectedLoan.installment_amount)}</strong></div>
+                                </div>
+                            </div>
+                        )}
+                        <Form>
+                            <Row className="g-3">
+                                <Col md={12}>
+                                    <Form.Group>
+                                        <Form.Label>Approval Notes</Form.Label>
+                                        <Form.Control
+                                            as="textarea"
+                                            rows={3}
+                                            placeholder="Add approval notes or conditions..."
+                                        />
+                                    </Form.Group>
+                                </Col>
+                            </Row>
+                        </Form>
+                    </Modal.Body>
+                    <Modal.Footer>
+                        <Button variant="secondary" onClick={() => setShowApproveModal(false)}>
+                            Cancel
+                        </Button>
+                        <Button
+                            variant="success"
+                            onClick={handleApproveConfirm}
+                            disabled={submitLoading}
+                        >
+                            {submitLoading ? (
+                                <>
+                                    <Spinner animation="border" size="sm" className="me-1" />
+                                    Approving...
+                                </>
+                            ) : (
+                                <>
+                                    <IconifyIcon icon="solar:check-circle-broken" className="me-1" />
+                                    Approve Loan
+                                </>
+                            )}
+                        </Button>
+                    </Modal.Footer>
+                </Modal>
+
+                {/* Reject Loan Modal */}
+                <Modal show={showRejectModal} onHide={() => setShowRejectModal(false)} centered>
+                    <Modal.Header closeButton>
+                        <Modal.Title>
+                            <IconifyIcon icon="solar:close-circle-broken" className="me-2" />
+                            Reject Loan
+                        </Modal.Title>
+                    </Modal.Header>
+                    <Modal.Body>
+                        {selectedLoan && (
+                            <div className="mb-3">
+                                <div className="bg-light p-3 rounded">
+                                    <h6>Loan Details</h6>
+                                    <div>Employee: <strong>{selectedLoan.employee_name}</strong></div>
+                                    <div>Amount: <strong>৳{formatCurrency(selectedLoan.loan_amount)}</strong></div>
+                                    <div>Installments: <strong>{selectedLoan.number_of_installments} × ৳{formatCurrency(selectedLoan.installment_amount)}</strong></div>
+                                </div>
+                            </div>
+                        )}
+
+                        <Form>
+                            <Row className="g-3">
+                                <Col md={12}>
+                                    <Form.Group>
+                                        <Form.Label>Rejection Reason <span className="text-danger">*</span></Form.Label>
+                                        <Form.Control
+                                            as="textarea"
+                                            rows={3}
+                                            name="remarks"
+                                            value={rejectData.remarks}
+                                            onChange={(e) => setRejectData({ remarks: e.target.value })}
+                                            placeholder="Please specify the reason for rejection..."
+                                            required
+                                        />
+                                    </Form.Group>
+                                </Col>
+                            </Row>
+                        </Form>
+                    </Modal.Body>
+                    <Modal.Footer>
+                        <Button variant="secondary" onClick={() => setShowRejectModal(false)}>
+                            Cancel
+                        </Button>
+                        <Button
+                            variant="danger"
+                            onClick={handleRejectConfirm}
+                            disabled={submitLoading || !rejectData.remarks.trim()}
+                        >
+                            {submitLoading ? (
+                                <>
+                                    <Spinner animation="border" size="sm" className="me-1" />
+                                    Rejecting...
+                                </>
+                            ) : (
+                                <>
+                                    <IconifyIcon icon="solar:close-circle-broken" className="me-1" />
+                                    Reject Loan
+                                </>
+                            )}
+                        </Button>
+                    </Modal.Footer>
+                </Modal>
+
+                {/* Activate Loan Modal */}
+                <Modal show={showActivateModal} onHide={() => setShowActivateModal(false)} centered>
+                    <Modal.Header closeButton>
+                        <Modal.Title>
+                            <IconifyIcon icon="solar:play-circle-broken" className="me-2" />
+                            Activate Loan
+                        </Modal.Title>
+                    </Modal.Header>
+                    <Modal.Body>
+                        {selectedLoan && (
+                            <div>
+                                <div className="text-center mb-3">
+                                    <IconifyIcon icon="solar:check-circle-broken" className="text-success fs-48 mb-2" />
+                                    <h5 className="text-success">Activate Loan</h5>
+                                </div>
+                                <div className="bg-light p-3 rounded mb-3">
+                                    <h6>Loan Details</h6>
+                                    <div>Employee: <strong>{selectedLoan.employee_name}</strong></div>
+                                    <div>Amount: <strong>৳{formatCurrency(selectedLoan.loan_amount)}</strong></div>
+                                    <div>Installments: <strong>{selectedLoan.number_of_installments} × ৳{formatCurrency(selectedLoan.installment_amount)}</strong></div>
+                                </div>
+                                <Alert variant="info">
+                                    <IconifyIcon icon="solar:info-circle-broken" className="me-1" />
+                                    This will mark the loan as active and begin the repayment schedule.
+                                </Alert>
+                            </div>
+                        )}
+                    </Modal.Body>
+                    <Modal.Footer>
+                        <Button variant="secondary" onClick={() => setShowActivateModal(false)}>
+                            Cancel
+                        </Button>
+                        <Button
+                            variant="success"
+                            onClick={handleActivateConfirm}
+                            disabled={submitLoading}
+                        >
+                            {submitLoading ? (
+                                <>
+                                    <Spinner animation="border" size="sm" className="me-1" />
+                                    Activating...
+                                </>
+                            ) : (
+                                <>
+                                    <IconifyIcon icon="solar:play-circle-broken" className="me-1" />
+                                    Activate Loan
+                                </>
+                            )}
+                        </Button>
+                    </Modal.Footer>
+                </Modal>
+
+                {/* Summary Modal */}
+                <Modal show={showSummaryModal} onHide={() => setShowSummaryModal(false)} size="lg" centered>
+                    <Modal.Header closeButton>
+                        <Modal.Title>
+                            <IconifyIcon icon="solar:chart-square-broken" className="me-2" />
+                            Loan Summary
+                        </Modal.Title>
+                    </Modal.Header>
+                    <Modal.Body>
+                        {summary && (
+                            <Row>
+                                <Col md={6}>
+                                    <Card className="border">
+                                        <CardHeader>
+                                            <h6 className="mb-0">Overview</h6>
+                                        </CardHeader>
+                                        <CardBody>
+                                            <div className="mb-2">
+                                                <strong>Total Loans:</strong> {summary.total_loans}
+                                            </div>
+                                            <div className="mb-2">
+                                                <strong>Active Loans:</strong> {summary.active_loans}
+                                            </div>
+                                            <div className="mb-2">
+                                                <strong>Completed Loans:</strong> {summary.completed_loans}
+                                            </div>
+                                        </CardBody>
+                                    </Card>
+                                </Col>
+                                <Col md={6}>
+                                    <Card className="border">
+                                        <CardHeader>
+                                            <h6 className="mb-0">Financial Summary</h6>
+                                        </CardHeader>
+                                        <CardBody>
+                                            <div className="mb-2">
+                                                <strong>Total Loan Amount:</strong> ৳{formatCurrency(summary.total_loan_amount)}
+                                            </div>
+                                            <div className="mb-2">
+                                                <strong>Total Outstanding:</strong> ৳{formatCurrency(summary.total_outstanding)}
+                                            </div>
+                                            <div className="mb-2">
+                                                <strong>Total Paid:</strong> ৳{formatCurrency(summary.total_paid)}
+                                            </div>
+                                        </CardBody>
+                                    </Card>
+                                </Col>
+                            </Row>
+                        )}
+                    </Modal.Body>
+                    <Modal.Footer>
+                        <Button variant="secondary" onClick={() => setShowSummaryModal(false)}>
+                            Close
+                        </Button>
+                    </Modal.Footer>
+                </Modal>
 
                 <style jsx>{`
+                    .cursor-pointer {
+                        cursor: pointer;
+                    }
+                    .hover-bg-light:hover {
+                        background-color: #f8f9fa;
+                    }
                     .table-hover tbody tr:hover {
                         background-color: rgba(0, 0, 0, 0.02);
                     }
-
                     .avatar-sm {
                         width: 32px;
                         height: 32px;
@@ -1356,26 +2055,11 @@ const EmployeeLoanPage = () => {
                         align-items: center;
                         justify-content: center;
                     }
-
-                    .fs-12 {
-                        font-size: 0.75rem;
-                    }
-
-                    .fs-15 {
-                        font-size: 0.9375rem;
-                    }
-
-                    .fs-18 {
-                        font-size: 1.125rem;
-                    }
-
-                    .fs-24 {
-                        font-size: 1.5rem;
-                    }
-
-                    .fs-48 {
-                        font-size: 3rem;
-                    }
+                    .fs-12 { font-size: 0.75rem; }
+                    .fs-15 { font-size: 0.9375rem; }
+                    .fs-18 { font-size: 1.125rem; }
+                    .fs-24 { font-size: 1.5rem; }
+                    .fs-48 { font-size: 3rem; }
                 `}</style>
             </>
         </PageAccessGuard>

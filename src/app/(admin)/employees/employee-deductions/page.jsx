@@ -34,6 +34,23 @@ const EmployeeDeductionPage = () => {
     const [showViewModal, setShowViewModal] = useState(false);
     const [showBulkAddModal, setShowBulkAddModal] = useState(false);
 
+    const [showEmployeeDropdown, setShowEmployeeDropdown] = useState(false);
+    const [showCreateEmployeeDropdown, setShowCreateEmployeeDropdown] = useState(false);
+    const [showEditEmployeeDropdown, setShowEditEmployeeDropdown] = useState(false);
+    const [employeeSearchTerm, setEmployeeSearchTerm] = useState('');
+    const [createEmployeeSearchTerm, setCreateEmployeeSearchTerm] = useState('');
+    const [editEmployeeSearchTerm, setEditEmployeeSearchTerm] = useState('');
+
+    const [bulkFormData, setBulkFormData] = useState([{
+        employee: '',
+        deduction_type: '',
+        amount: '',
+        effective_from: new Date().toISOString().split('T')[0],
+        effective_to: '',
+        is_active: true,
+        remarks: ''
+    }]);
+
     // Form states
     const [selectedDeduction, setSelectedDeduction] = useState(null);
     const [formData, setFormData] = useState({
@@ -138,7 +155,7 @@ const EmployeeDeductionPage = () => {
             }
 
             // Fetch employees
-            const employeesResponse = await fetch(`${API_BASE_URL}/api/business_employee/employee-basic-information/fetch-all/`, {
+            const employeesResponse = await fetch(`${API_BASE_URL}/api/employee/employees/fetch-all/`, {
                 headers: {
                     'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
@@ -242,6 +259,62 @@ const EmployeeDeductionPage = () => {
 
     // ==================== HELPER FUNCTIONS ====================
 
+    const handleBulkInputChange = (index, field, value) => {
+        setBulkFormData(prev => prev.map((item, i) =>
+            i === index ? { ...item, [field]: value } : item
+        ));
+    };
+
+    const addBulkRow = () => {
+        setBulkFormData(prev => [...prev, {
+            employee: '',
+            deduction_type: '',
+            amount: '',
+            effective_from: new Date().toISOString().split('T')[0],
+            effective_to: '',
+            is_active: true,
+            remarks: ''
+        }]);
+    };
+
+    const removeBulkRow = (index) => {
+        if (bulkFormData.length > 1) {
+            setBulkFormData(prev => prev.filter((_, i) => i !== index));
+        }
+    };
+
+
+
+    const getEmployeeName = (employeeId) => {
+        const employee = employees.find(emp => emp.employee_id === employeeId);
+        return employee ? `${employee.employee_first_name} ${employee.employee_last_name} (${employee.employee_id})` : '';
+    };
+
+    const handleEmployeeSelect = (employeeId, type) => {
+        if (type === 'filter') {
+            setEmployeeFilter(employeeId);
+            setEmployeeSearchTerm('');
+            setShowEmployeeDropdown(false);
+        } else if (type === 'create') {
+            setFormData(prev => ({ ...prev, employee: employeeId }));
+            setCreateEmployeeSearchTerm('');
+            setShowCreateEmployeeDropdown(false);
+        } else if (type === 'edit') {
+            setFormData(prev => ({ ...prev, employee: employeeId }));
+            setEditEmployeeSearchTerm('');
+            setShowEditEmployeeDropdown(false);
+        }
+    };
+
+    const getFilteredEmployees = (searchTerm) => {
+        if (!searchTerm.trim()) return employees;
+        const searchLower = searchTerm.toLowerCase();
+        return employees.filter(employee =>
+            `${employee.employee_first_name} ${employee.employee_last_name}`.toLowerCase().includes(searchLower) ||
+            employee.employee_id.toLowerCase().includes(searchLower)
+        );
+    };
+
     const showAlert = (message, type) => {
         setAlert({ show: true, message, type });
         setTimeout(() => setAlert({ show: false, message: '', type: '' }), 5000);
@@ -259,6 +332,8 @@ const EmployeeDeductionPage = () => {
         });
         setFormErrors({});
         setSelectedDeduction(null);
+        setCreateEmployeeSearchTerm('');
+        setEditEmployeeSearchTerm('');
     };
 
     const validateForm = () => {
@@ -334,17 +409,19 @@ const EmployeeDeductionPage = () => {
             showAlert('You do not have permission to add deductions', 'warning');
             return;
         }
-        setBulkData({
-            employees: [],
+        setBulkFormData([{
+            employee: '',
             deduction_type: '',
             amount: '',
             effective_from: new Date().toISOString().split('T')[0],
             effective_to: '',
             is_active: true,
             remarks: ''
-        });
+        }]);
         setShowBulkAddModal(true);
     };
+
+
 
     // Form handlers
     const handleInputChange = (e) => {
@@ -412,27 +489,22 @@ const EmployeeDeductionPage = () => {
     };
 
     const handleBulkSubmit = async () => {
-        if (bulkData.employees.length === 0 || !bulkData.deduction_type) {
-            showAlert('Please select employees and deduction type', 'warning');
+        // Validate bulk data
+        const validData = bulkFormData.filter(item =>
+            item.employee && item.deduction_type && item.amount
+        );
+
+        if (validData.length === 0) {
+            showAlert('Please fill at least one complete row with employee, deduction type, and amount', 'warning');
             return;
         }
 
         setSubmitLoading(true);
         try {
-            const deductionsData = bulkData.employees.map(employeeId => ({
-                employee: employeeId,
-                deduction_type: bulkData.deduction_type,
-                amount: bulkData.amount,
-                effective_from: bulkData.effective_from,
-                effective_to: bulkData.effective_to,
-                is_active: bulkData.is_active,
-                remarks: bulkData.remarks
-            }));
-
-            await bulkCreateDeductions(deductionsData);
+            await bulkCreateDeductions(validData);
             setShowBulkAddModal(false);
             await fetchDeductions();
-            showAlert(`Successfully added deductions for ${bulkData.employees.length} employees`, 'success');
+            showAlert(`${validData.length} deductions created successfully!`, 'success');
         } catch (error) {
             showAlert(error.message, 'danger');
         } finally {
@@ -656,22 +728,68 @@ const EmployeeDeductionPage = () => {
                                     </CardTitle>
                                     <div className="d-flex gap-2">
                                         {uiPermissions.canCreate && (
-                                            <Button variant="outline-primary" size="sm" onClick={handleBulkAddClick}>
-                                                <IconifyIcon icon="solar:users-group-two-rounded-broken" className="me-1" />
-                                                Bulk Add
-                                            </Button>
-                                        )}
-                                        {uiPermissions.canCreate && (
-                                            <Button variant="primary" size="sm" onClick={handleAddClick}>
-                                                <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
-                                                Add Deduction
-                                            </Button>
+                                            <>
+                                                <Button variant="outline-primary" size="sm" onClick={handleBulkAddClick}>
+                                                    <IconifyIcon icon="solar:list-arrow-up-broken" className="me-1" />
+                                                    Bulk Add
+                                                </Button>
+                                                <Button variant="primary" size="sm" onClick={handleAddClick}>
+                                                    <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
+                                                    Add Deduction
+                                                </Button>
+                                            </>
                                         )}
                                     </div>
                                 </div>
 
                                 {/* Search and Filters */}
                                 <Row className="g-3">
+                                    <Col md={3}>
+                                        <Form.Group>
+                                            <Form.Label>Employee</Form.Label>
+                                            <div className="position-relative">
+                                                <InputGroup>
+                                                    <Form.Control
+                                                        type="text"
+                                                        placeholder="Search and select employee..."
+                                                        value={employeeFilter ? getEmployeeName(employeeFilter) : employeeSearchTerm}
+                                                        onChange={(e) => {
+                                                            setEmployeeSearchTerm(e.target.value);
+                                                            if (employeeFilter) {
+                                                                setEmployeeFilter('');
+                                                            }
+                                                        }}
+                                                        onFocus={() => setShowEmployeeDropdown(true)}
+                                                        onBlur={() => setTimeout(() => setShowEmployeeDropdown(false), 200)}
+                                                    />
+                                                    <InputGroup.Text>
+                                                        <IconifyIcon icon="solar:magnifer-broken" />
+                                                    </InputGroup.Text>
+                                                </InputGroup>
+                                                {showEmployeeDropdown && (
+                                                    <div className="position-absolute w-100 bg-white border rounded shadow-sm mt-1" style={{ zIndex: 1050, maxHeight: '200px', overflowY: 'auto' }}>
+                                                        <div className="p-2">
+                                                            <div
+                                                                className="py-2 px-3 cursor-pointer hover-bg-light"
+                                                                onClick={() => handleEmployeeSelect('', 'filter')}
+                                                            >
+                                                                <em>All Employees</em>
+                                                            </div>
+                                                            {getFilteredEmployees(employeeSearchTerm).map(employee => (
+                                                                <div
+                                                                    key={employee.employee_id}
+                                                                    className="py-2 px-3 cursor-pointer hover-bg-light"
+                                                                    onClick={() => handleEmployeeSelect(employee.employee_id, 'filter')}
+                                                                >
+                                                                    {employee.employee_first_name} {employee.employee_last_name} ({employee.employee_id})
+                                                                </div>
+                                                            ))}
+                                                        </div>
+                                                    </div>
+                                                )}
+                                            </div>
+                                        </Form.Group>
+                                    </Col>
                                     <Col md={2}>
                                         <InputGroup>
                                             <InputGroup.Text>
@@ -684,34 +802,6 @@ const EmployeeDeductionPage = () => {
                                                 onChange={(e) => setSearchTerm(e.target.value)}
                                             />
                                         </InputGroup>
-                                    </Col>
-                                    <Col md={2}>
-                                        <Form.Select
-                                            value={companyFilter}
-                                            onChange={(e) => setCompanyFilter(e.target.value)}
-                                        >
-                                            <option value="">All Companies</option>
-                                            {companies.map(company => (
-                                                <option key={company.id} value={company.id}>
-                                                    {company.name}
-                                                </option>
-                                            ))}
-                                        </Form.Select>
-                                    </Col>
-                                    <Col md={2}>
-                                        <Form.Select
-                                            value={employeeFilter}
-                                            onChange={(e) => setEmployeeFilter(e.target.value)}
-                                        >
-                                            <option value="">All Employees</option>
-                                            {employees
-                                                .filter(emp => !companyFilter || emp.employee_company_id?.toString() === companyFilter)
-                                                .map(employee => (
-                                                    <option key={employee.employee_id} value={employee.employee_id}>
-                                                        {employee.full_name}
-                                                    </option>
-                                                ))}
-                                        </Form.Select>
                                     </Col>
                                     <Col md={2}>
                                         <Form.Select
@@ -739,7 +829,7 @@ const EmployeeDeductionPage = () => {
                                             ))}
                                         </Form.Select>
                                     </Col>
-                                    <Col md={1}>
+                                    <Col md={2}>
                                         <Form.Select
                                             value={statusFilter}
                                             onChange={(e) => setStatusFilter(e.target.value)}
@@ -796,10 +886,16 @@ const EmployeeDeductionPage = () => {
                                         ) : (
                                             <>
                                                 {uiPermissions.canCreate && (
-                                                    <Button variant="primary" onClick={handleAddClick}>
-                                                        <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
-                                                        Add Deduction
-                                                    </Button>
+                                                    <div className="d-flex gap-2 justify-content-center">
+                                                        <Button variant="outline-primary" onClick={handleBulkAddClick}>
+                                                            <IconifyIcon icon="solar:list-arrow-up-broken" className="me-1" />
+                                                            Bulk Add
+                                                        </Button>
+                                                        <Button variant="primary" onClick={handleAddClick}>
+                                                            <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
+                                                            Add Deduction
+                                                        </Button>
+                                                    </div>
                                                 )}
                                             </>
                                         )}
@@ -998,27 +1094,53 @@ const EmployeeDeductionPage = () => {
                     </Modal.Header>
                     <Modal.Body>
                         <Row>
-                            <Col md={6}>
+                            <Col md={12}>
                                 <Form.Group className="mb-3">
                                     <Form.Label>Employee <span className="text-danger">*</span></Form.Label>
-                                    <Form.Select
-                                        name="employee"
-                                        value={formData.employee}
-                                        onChange={handleInputChange}
-                                        isInvalid={!!formErrors.employee}
-                                    >
-                                        <option value="">Select Employee</option>
-                                        {employees
-                                            .filter(emp => !companyFilter || emp.employee_company_id?.toString() === companyFilter)
-                                            .map(employee => (
-                                                <option key={employee.employee_id} value={employee.employee_id}>
-                                                    {employee.full_name} (ID: {employee.employee_id})
-                                                </option>
-                                            ))}
-                                    </Form.Select>
-                                    <Form.Control.Feedback type="invalid">
-                                        {formErrors.employee}
-                                    </Form.Control.Feedback>
+                                    <div className="position-relative">
+                                        <InputGroup>
+                                            <Form.Control
+                                                type="text"
+                                                placeholder="Search and select employee..."
+                                                value={formData.employee ? getEmployeeName(formData.employee) : createEmployeeSearchTerm}
+                                                onChange={(e) => {
+                                                    setCreateEmployeeSearchTerm(e.target.value);
+                                                    if (formData.employee) {
+                                                        setFormData(prev => ({ ...prev, employee: '' }));
+                                                    }
+                                                }}
+                                                onFocus={() => setShowCreateEmployeeDropdown(true)}
+                                                onBlur={() => setTimeout(() => setShowCreateEmployeeDropdown(false), 200)}
+                                                isInvalid={!!formErrors.employee}
+                                            />
+                                            <InputGroup.Text>
+                                                <IconifyIcon icon="solar:magnifer-broken" />
+                                            </InputGroup.Text>
+                                        </InputGroup>
+                                        {showCreateEmployeeDropdown && (
+                                            <div className="position-absolute w-100 bg-white border rounded shadow-sm mt-1" style={{ zIndex: 1050, maxHeight: '200px', overflowY: 'auto' }}>
+                                                <div className="p-2">
+                                                    {getFilteredEmployees(createEmployeeSearchTerm).map(employee => (
+                                                        <div
+                                                            key={employee.employee_id}
+                                                            className="py-2 px-3 cursor-pointer hover-bg-light"
+                                                            onClick={() => handleEmployeeSelect(employee.employee_id, 'create')}
+                                                        >
+                                                            {employee.employee_first_name} {employee.employee_last_name} ({employee.employee_id})
+                                                        </div>
+                                                    ))}
+                                                    {getFilteredEmployees(createEmployeeSearchTerm).length === 0 && (
+                                                        <div className="py-2 px-3 text-muted">
+                                                            <em>No employees found</em>
+                                                        </div>
+                                                    )}
+                                                </div>
+                                            </div>
+                                        )}
+                                        <Form.Control.Feedback type="invalid">
+                                            {formErrors.employee}
+                                        </Form.Control.Feedback>
+                                    </div>
                                 </Form.Group>
                             </Col>
                             <Col md={6}>
@@ -1156,13 +1278,450 @@ const EmployeeDeductionPage = () => {
                     </Modal.Footer>
                 </Modal>
 
-                {/* Other modals would follow similar pattern... */}
+                {/* Edit Deduction Modal */}
+                <Modal show={showEditModal} onHide={() => setShowEditModal(false)} size="lg" centered>
+                    <Modal.Header closeButton>
+                        <Modal.Title>
+                            <IconifyIcon icon="solar:pen-2-broken" className="me-2" />
+                            Edit Employee Deduction
+                        </Modal.Title>
+                    </Modal.Header>
+                    <Modal.Body>
+                        <Row>
+                            <Col md={12}>
+                                <Form.Group className="mb-3">
+                                    <Form.Label>Employee</Form.Label>
+                                    <Form.Control
+                                        type="text"
+                                        value={selectedDeduction ? getEmployeeName(selectedDeduction.employee_id) : ''}
+                                        disabled
+                                    />
+                                    <Form.Text className="text-muted">
+                                        Employee cannot be changed
+                                    </Form.Text>
+                                </Form.Group>
+                            </Col>
+                            <Col md={6}>
+                                <Form.Group className="mb-3">
+                                    <Form.Label>Deduction Type <span className="text-danger">*</span></Form.Label>
+                                    <Form.Select
+                                        name="deduction_type"
+                                        value={formData.deduction_type}
+                                        onChange={handleInputChange}
+                                        isInvalid={!!formErrors.deduction_type}
+                                    >
+                                        <option value="">Select Deduction Type</option>
+                                        {deductionTypes.map(type => (
+                                            <option key={type.id} value={type.id}>
+                                                {type.deduction_name} - {type.category} (৳{formatCurrency(type.default_amount)})
+                                            </option>
+                                        ))}
+                                    </Form.Select>
+                                    <Form.Control.Feedback type="invalid">
+                                        {formErrors.deduction_type}
+                                    </Form.Control.Feedback>
+                                </Form.Group>
+                            </Col>
+                            <Col md={6}>
+                                <Form.Group className="mb-3">
+                                    <Form.Label>Amount <span className="text-danger">*</span></Form.Label>
+                                    <Form.Control
+                                        type="number"
+                                        name="amount"
+                                        value={formData.amount}
+                                        onChange={handleInputChange}
+                                        placeholder="Enter custom amount"
+                                        step="0.01"
+                                        min="0"
+                                        isInvalid={!!formErrors.amount}
+                                    />
+                                    <Form.Control.Feedback type="invalid">
+                                        {formErrors.amount}
+                                    </Form.Control.Feedback>
+                                </Form.Group>
+                            </Col>
+                            <Col md={6}>
+                                <Form.Group className="mb-3">
+                                    <Form.Label>Effective From <span className="text-danger">*</span></Form.Label>
+                                    <Form.Control
+                                        type="date"
+                                        name="effective_from"
+                                        value={formData.effective_from}
+                                        onChange={handleInputChange}
+                                        isInvalid={!!formErrors.effective_from}
+                                    />
+                                    <Form.Control.Feedback type="invalid">
+                                        {formErrors.effective_from}
+                                    </Form.Control.Feedback>
+                                </Form.Group>
+                            </Col>
+                            <Col md={6}>
+                                <Form.Group className="mb-3">
+                                    <Form.Label>Effective To</Form.Label>
+                                    <Form.Control
+                                        type="date"
+                                        name="effective_to"
+                                        value={formData.effective_to}
+                                        onChange={handleInputChange}
+                                        isInvalid={!!formErrors.effective_to}
+                                    />
+                                    <Form.Control.Feedback type="invalid">
+                                        {formErrors.effective_to}
+                                    </Form.Control.Feedback>
+                                </Form.Group>
+                            </Col>
+                            <Col md={12}>
+                                <Form.Group className="mb-3">
+                                    <Form.Label>Status</Form.Label>
+                                    <Form.Check
+                                        type="switch"
+                                        name="is_active"
+                                        checked={formData.is_active}
+                                        onChange={handleInputChange}
+                                        label="Active"
+                                    />
+                                </Form.Group>
+                            </Col>
+                            <Col md={12}>
+                                <Form.Group className="mb-3">
+                                    <Form.Label>Remarks</Form.Label>
+                                    <Form.Control
+                                        as="textarea"
+                                        rows={3}
+                                        name="remarks"
+                                        value={formData.remarks}
+                                        onChange={handleInputChange}
+                                        placeholder="Optional remarks..."
+                                    />
+                                </Form.Group>
+                            </Col>
+                        </Row>
+                    </Modal.Body>
+                    <Modal.Footer>
+                        <Button variant="secondary" onClick={() => setShowEditModal(false)} disabled={submitLoading}>
+                            Cancel
+                        </Button>
+                        <Button
+                            variant="primary"
+                            onClick={handleEditSubmit}
+                            disabled={submitLoading}
+                        >
+                            {submitLoading ? (
+                                <>
+                                    <Spinner animation="border" size="sm" className="me-2" />
+                                    Updating...
+                                </>
+                            ) : (
+                                <>
+                                    <IconifyIcon icon="solar:check-circle-broken" className="me-1" />
+                                    Update Deduction
+                                </>
+                            )}
+                        </Button>
+                    </Modal.Footer>
+                </Modal>
+
+                {/* View Deduction Modal */}
+                <Modal show={showViewModal} onHide={() => setShowViewModal(false)} size="lg" centered>
+                    <Modal.Header closeButton>
+                        <Modal.Title>
+                            <IconifyIcon icon="solar:eye-broken" className="me-2" />
+                            Deduction Details
+                        </Modal.Title>
+                    </Modal.Header>
+                    <Modal.Body>
+                        {selectedDeduction && (
+                            <Row>
+                                <Col md={6}>
+                                    <Card className="border">
+                                        <CardHeader>
+                                            <h6 className="mb-0">Employee Information</h6>
+                                        </CardHeader>
+                                        <CardBody>
+                                            <div className="mb-2">
+                                                <strong>Employee:</strong> {selectedDeduction.employee_name}
+                                            </div>
+                                            <div className="mb-2">
+                                                <strong>Employee ID:</strong> {selectedDeduction.employee_id}
+                                            </div>
+                                        </CardBody>
+                                    </Card>
+                                </Col>
+                                <Col md={6}>
+                                    <Card className="border">
+                                        <CardHeader>
+                                            <h6 className="mb-0">Deduction Information</h6>
+                                        </CardHeader>
+                                        <CardBody>
+                                            <div className="mb-2">
+                                                <strong>Type:</strong> {selectedDeduction.deduction_type_name}
+                                            </div>
+                                            <div className="mb-2">
+                                                <strong>Category:</strong> {getCategoryBadge(selectedDeduction.category)}
+                                            </div>
+                                            <div className="mb-2">
+                                                <strong>Amount:</strong> ৳{formatCurrency(selectedDeduction.amount || selectedDeduction.default_amount)}
+                                            </div>
+                                            <div className="mb-2">
+                                                <strong>Status:</strong> {getStatusBadge(selectedDeduction)}
+                                            </div>
+                                        </CardBody>
+                                    </Card>
+                                </Col>
+                                <Col md={12}>
+                                    <Card className="border mt-3">
+                                        <CardHeader>
+                                            <h6 className="mb-0">Effective Period</h6>
+                                        </CardHeader>
+                                        <CardBody>
+                                            <div className="mb-2">
+                                                <strong>From:</strong> {new Date(selectedDeduction.effective_from).toLocaleDateString()}
+                                            </div>
+                                            <div className="mb-2">
+                                                <strong>To:</strong> {selectedDeduction.effective_to ? new Date(selectedDeduction.effective_to).toLocaleDateString() : 'Ongoing'}
+                                            </div>
+                                        </CardBody>
+                                    </Card>
+                                </Col>
+                                {selectedDeduction.remarks && (
+                                    <Col md={12}>
+                                        <Card className="border mt-3">
+                                            <CardHeader>
+                                                <h6 className="mb-0">Remarks</h6>
+                                            </CardHeader>
+                                            <CardBody>
+                                                <p className="mb-0">{selectedDeduction.remarks}</p>
+                                            </CardBody>
+                                        </Card>
+                                    </Col>
+                                )}
+                            </Row>
+                        )}
+                    </Modal.Body>
+                    <Modal.Footer>
+                        <Button variant="secondary" onClick={() => setShowViewModal(false)}>
+                            Close
+                        </Button>
+                    </Modal.Footer>
+                </Modal>
+
+                {/* Delete Deduction Modal */}
+                <Modal show={showDeleteModal} onHide={() => setShowDeleteModal(false)} centered>
+                    <Modal.Header closeButton>
+                        <Modal.Title>
+                            <IconifyIcon icon="solar:trash-bin-minimalistic-2-broken" className="me-2" />
+                            Delete Deduction
+                        </Modal.Title>
+                    </Modal.Header>
+                    <Modal.Body>
+                        {selectedDeduction && (
+                            <div>
+                                <div className="text-center mb-3">
+                                    <IconifyIcon icon="solar:danger-triangle-broken" className="text-danger fs-48 mb-2" />
+                                    <h5 className="text-danger">Confirm Deletion</h5>
+                                </div>
+                                <div className="bg-light p-3 rounded mb-3">
+                                    <h6>Deduction Details</h6>
+                                    <div>Employee: <strong>{selectedDeduction.employee_name}</strong></div>
+                                    <div>Type: <strong>{selectedDeduction.deduction_type_name}</strong></div>
+                                    <div>Amount: <strong>৳{formatCurrency(selectedDeduction.amount || selectedDeduction.default_amount)}</strong></div>
+                                </div>
+                                <Alert variant="danger">
+                                    <IconifyIcon icon="solar:info-circle-broken" className="me-1" />
+                                    <strong>Warning!</strong> This action cannot be undone.
+                                </Alert>
+                            </div>
+                        )}
+                    </Modal.Body>
+                    <Modal.Footer>
+                        <Button variant="secondary" onClick={() => setShowDeleteModal(false)}>
+                            Cancel
+                        </Button>
+                        <Button
+                            variant="danger"
+                            onClick={handleDeleteConfirm}
+                            disabled={submitLoading}
+                        >
+                            {submitLoading ? (
+                                <>
+                                    <Spinner animation="border" size="sm" className="me-2" />
+                                    Deleting...
+                                </>
+                            ) : (
+                                <>
+                                    <IconifyIcon icon="solar:trash-bin-minimalistic-2-broken" className="me-1" />
+                                    Delete
+                                </>
+                            )}
+                        </Button>
+                    </Modal.Footer>
+                </Modal>
+
+                {/* Bulk Add Deductions Modal */}
+                <Modal show={showBulkAddModal} onHide={() => setShowBulkAddModal(false)} size="xl" centered>
+                    <Modal.Header closeButton>
+                        <Modal.Title>
+                            <IconifyIcon icon="solar:list-arrow-up-broken" className="me-2" />
+                            Bulk Add Employee Deductions
+                        </Modal.Title>
+                    </Modal.Header>
+                    <Modal.Body style={{ maxHeight: '70vh', overflowY: 'auto' }}>
+                        <div className="mb-3">
+                            <Alert variant="info">
+                                <IconifyIcon icon="solar:info-circle-broken" className="me-1" />
+                                Fill in the details for multiple employee deductions. Only rows with Employee, Deduction Type, and Amount will be processed.
+                            </Alert>
+                        </div>
+
+                        <div className="table-responsive">
+                            <table className="table table-bordered">
+                                <thead>
+                                    <tr>
+                                        <th style={{ width: '200px' }}>Employee <span className="text-danger">*</span></th>
+                                        <th style={{ width: '180px' }}>Deduction Type <span className="text-danger">*</span></th>
+                                        <th style={{ width: '120px' }}>Amount <span className="text-danger">*</span></th>
+                                        <th style={{ width: '120px' }}>Effective From</th>
+                                        <th style={{ width: '120px' }}>Effective To</th>
+                                        <th style={{ width: '80px' }}>Active</th>
+                                        <th style={{ width: '150px' }}>Remarks</th>
+                                        <th style={{ width: '50px' }}>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {bulkFormData.map((item, index) => (
+                                        <tr key={index}>
+                                            <td>
+                                                <Form.Select
+                                                    size="sm"
+                                                    value={item.employee}
+                                                    onChange={(e) => handleBulkInputChange(index, 'employee', e.target.value)}
+                                                >
+                                                    <option value="">Select Employee</option>
+                                                    {employees.map(employee => (
+                                                        <option key={employee.employee_id} value={employee.employee_id}>
+                                                            {employee.employee_first_name} {employee.employee_last_name} ({employee.employee_id})
+                                                        </option>
+                                                    ))}
+                                                </Form.Select>
+                                            </td>
+                                            <td>
+                                                <Form.Select
+                                                    size="sm"
+                                                    value={item.deduction_type}
+                                                    onChange={(e) => handleBulkInputChange(index, 'deduction_type', e.target.value)}
+                                                >
+                                                    <option value="">Select Type</option>
+                                                    {deductionTypes.map(type => (
+                                                        <option key={type.id} value={type.id}>
+                                                            {type.deduction_name} - {type.category}
+                                                        </option>
+                                                    ))}
+                                                </Form.Select>
+                                            </td>
+                                            <td>
+                                                <Form.Control
+                                                    type="number"
+                                                    size="sm"
+                                                    value={item.amount}
+                                                    onChange={(e) => handleBulkInputChange(index, 'amount', e.target.value)}
+                                                    placeholder="0.00"
+                                                    step="0.01"
+                                                    min="0"
+                                                />
+                                            </td>
+                                            <td>
+                                                <Form.Control
+                                                    type="date"
+                                                    size="sm"
+                                                    value={item.effective_from}
+                                                    onChange={(e) => handleBulkInputChange(index, 'effective_from', e.target.value)}
+                                                />
+                                            </td>
+                                            <td>
+                                                <Form.Control
+                                                    type="date"
+                                                    size="sm"
+                                                    value={item.effective_to}
+                                                    onChange={(e) => handleBulkInputChange(index, 'effective_to', e.target.value)}
+                                                />
+                                            </td>
+                                            <td>
+                                                <Form.Check
+                                                    type="checkbox"
+                                                    checked={item.is_active}
+                                                    onChange={(e) => handleBulkInputChange(index, 'is_active', e.target.checked)}
+                                                />
+                                            </td>
+                                            <td>
+                                                <Form.Control
+                                                    type="text"
+                                                    size="sm"
+                                                    value={item.remarks}
+                                                    onChange={(e) => handleBulkInputChange(index, 'remarks', e.target.value)}
+                                                    placeholder="Remarks"
+                                                />
+                                            </td>
+                                            <td>
+                                                <Button
+                                                    variant="danger"
+                                                    size="sm"
+                                                    onClick={() => removeBulkRow(index)}
+                                                    disabled={bulkFormData.length === 1}
+                                                    title="Remove row"
+                                                >
+                                                    <IconifyIcon icon="solar:trash-bin-minimalistic-2-broken" />
+                                                </Button>
+                                            </td>
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <div className="d-flex justify-content-between align-items-center">
+                            <Button variant="outline-primary" onClick={addBulkRow}>
+                                <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
+                                Add Row
+                            </Button>
+                            <small className="text-muted">
+                                {bulkFormData.filter(item => item.employee && item.deduction_type && item.amount).length} of {bulkFormData.length} rows are complete
+                            </small>
+                        </div>
+                    </Modal.Body>
+                    <Modal.Footer>
+                        <Button variant="secondary" onClick={() => setShowBulkAddModal(false)}>
+                            Cancel
+                        </Button>
+                        <Button
+                            variant="primary"
+                            onClick={handleBulkSubmit}
+                            disabled={submitLoading || bulkFormData.filter(item => item.employee && item.deduction_type && item.amount).length === 0}
+                        >
+                            {submitLoading ? (
+                                <>
+                                    <Spinner animation="border" size="sm" className="me-2" />
+                                    Creating...
+                                </>
+                            ) : (
+                                <>
+                                    <IconifyIcon icon="solar:check-circle-broken" className="me-1" />
+                                    Create Deductions ({bulkFormData.filter(item => item.employee && item.deduction_type && item.amount).length})
+                                </>
+                            )}
+                        </Button>
+                    </Modal.Footer>
+                </Modal>
 
                 <style jsx>{`
+                    .cursor-pointer {
+                        cursor: pointer;
+                    }
+                    .hover-bg-light:hover {
+                        background-color: #f8f9fa;
+                    }
                     .table-hover tbody tr:hover {
                         background-color: rgba(0, 0, 0, 0.02);
                     }
-
                     .avatar-sm {
                         width: 32px;
                         height: 32px;
@@ -1171,30 +1730,12 @@ const EmployeeDeductionPage = () => {
                         align-items: center;
                         justify-content: center;
                     }
-
-                    .fs-11 {
-                        font-size: 0.6875rem;
-                    }
-
-                    .fs-12 {
-                        font-size: 0.75rem;
-                    }
-
-                    .fs-15 {
-                        font-size: 0.9375rem;
-                    }
-
-                    .fs-18 {
-                        font-size: 1.125rem;
-                    }
-
-                    .fs-24 {
-                        font-size: 1.5rem;
-                    }
-
-                    .fs-48 {
-                        font-size: 3rem;
-                    }
+                    .fs-11 { font-size: 0.6875rem; }
+                    .fs-12 { font-size: 0.75rem; }
+                    .fs-15 { font-size: 0.9375rem; }
+                    .fs-18 { font-size: 1.125rem; }
+                    .fs-24 { font-size: 1.5rem; }
+                    .fs-48 { font-size: 3rem; }
                 `}</style>
             </>
         </PageAccessGuard>
