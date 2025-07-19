@@ -23,7 +23,7 @@ const LogoutButton = ({
         try {
             await authUtils.logout();
         } catch (error) {
-            console.error('Logout error:', error);
+            // console.error('Logout error:', error);
             // Even if logout API fails, clear local data and redirect
             authUtils.clearAuthData();
             window.location.href = '/auth/sign-in';
@@ -71,7 +71,7 @@ export const LogoutDropdownItem = ({
         try {
             await authUtils.logout();
         } catch (error) {
-            console.error('Logout error:', error);
+            // console.error('Logout error:', error);
             authUtils.clearAuthData();
             window.location.href = '/auth/sign-in';
         } finally {

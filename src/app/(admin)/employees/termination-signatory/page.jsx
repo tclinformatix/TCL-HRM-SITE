@@ -142,7 +142,7 @@ const TerminationSignatoryPage = () => {
             }
             throw new Error('Failed to fetch employees');
         } catch (error) {
-            console.error('Error fetching employees:', error);
+            // console.error('Error fetching employees:', error);
             showAlert('Failed to load employees', 'danger');
             return [];
         }
@@ -165,7 +165,7 @@ const TerminationSignatoryPage = () => {
             }
             throw new Error('Failed to fetch departments');
         } catch (error) {
-            console.error('Error fetching departments:', error);
+            // console.error('Error fetching departments:', error);
             showAlert('Failed to load departments', 'danger');
             return [];
         }
@@ -188,7 +188,7 @@ const TerminationSignatoryPage = () => {
                 throw new Error('Failed to fetch signatory layers');
             }
         } catch (error) {
-            console.error('Error fetching signatory layers:', error);
+            // console.error('Error fetching signatory layers:', error);
             showAlert('Failed to fetch signatory layers', 'danger');
         }
     }, [API_BASE_URL, API_TOKEN, showAlert]);
@@ -198,7 +198,7 @@ const TerminationSignatoryPage = () => {
             setLoading(true);
             await Promise.all([fetchEmployees(), fetchDepartments(), fetchSignatoryLayers()]);
         } catch (error) {
-            console.error('Error fetching initial data:', error);
+            // console.error('Error fetching initial data:', error);
             showAlert('Failed to load data', 'danger');
         } finally {
             setLoading(false);
@@ -207,10 +207,10 @@ const TerminationSignatoryPage = () => {
 
     useEffect(() => {
         if (!permissionsLoading && uiPermissions.canView) {
-            console.log('✅ User has view permission, loading initial data...');
+            // console.log('✅ User has view permission, loading initial data...');
             fetchInitialData();
         } else if (!permissionsLoading && !uiPermissions.canView) {
-            console.log('❌ User does not have view permission, skipping data load');
+            // console.log('❌ User does not have view permission, skipping data load');
             setLoading(false);
         }
     }, [fetchInitialData, permissionsLoading, uiPermissions.canView]);

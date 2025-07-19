@@ -86,51 +86,51 @@ const EmployeeEditPage = () => {
             ]);
 
             // Set employee data
-            console.log('Fetched employee data:', employeeRes);
+            // console.log('Fetched employee data:', employeeRes);
             setOriginalEmployee(employeeRes);
 
             // Process companies
             if (companiesRes.ok) {
                 const companiesData = await companiesRes.json();
-                console.log('Fetched companies:', companiesData);
+                // console.log('Fetched companies:', companiesData);
                 setCompanies(Array.isArray(companiesData) ? companiesData : []);
             } else {
-                console.error('Failed to fetch companies:', companiesRes.status, companiesRes.statusText);
+                // console.error('Failed to fetch companies:', companiesRes.status, companiesRes.statusText);
                 throw new Error(`Failed to fetch companies: ${companiesRes.status}`);
             }
 
             // Process departments
             if (departmentsRes.ok) {
                 const departmentsData = await departmentsRes.json();
-                console.log('Fetched departments:', departmentsData);
+                // console.log('Fetched departments:', departmentsData);
                 setDepartments(Array.isArray(departmentsData) ? departmentsData : []);
             } else {
-                console.error('Failed to fetch departments:', departmentsRes.status, departmentsRes.statusText);
+                // console.error('Failed to fetch departments:', departmentsRes.status, departmentsRes.statusText);
                 throw new Error(`Failed to fetch departments: ${departmentsRes.status}`);
             }
 
             // Process designations
             if (designationsRes.ok) {
                 const designationsData = await designationsRes.json();
-                console.log('Fetched designations:', designationsData);
+                // console.log('Fetched designations:', designationsData);
                 setDesignations(Array.isArray(designationsData) ? designationsData : []);
             } else {
-                console.error('Failed to fetch designations:', designationsRes.status, designationsRes.statusText);
+                // console.error('Failed to fetch designations:', designationsRes.status, designationsRes.statusText);
                 throw new Error(`Failed to fetch designations: ${designationsRes.status}`);
             }
 
             // Process locations
             if (locationsRes.ok) {
                 const locationsData = await locationsRes.json();
-                console.log('Fetched locations:', locationsData);
+                // console.log('Fetched locations:', locationsData);
                 setLocations(Array.isArray(locationsData) ? locationsData : []);
             } else {
-                console.error('Failed to fetch locations:', locationsRes.status, locationsRes.statusText);
+                // console.error('Failed to fetch locations:', locationsRes.status, locationsRes.statusText);
                 throw new Error(`Failed to fetch locations: ${locationsRes.status}`);
             }
 
         } catch (error) {
-            console.error('Error fetching data:', error);
+            // console.error('Error fetching data:', error);
             setError(`Failed to load employee data: ${error.message}. Please check your connection and try refreshing the page.`);
         } finally {
             setLoading(false);

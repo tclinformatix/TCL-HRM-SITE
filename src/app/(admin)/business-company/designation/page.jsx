@@ -96,12 +96,12 @@ const DesignationManagementPage = () => {
 
     useEffect(() => {
         if (!permissionsLoading && uiPermissions.canView) {
-            console.log('✅ User has view permission, loading designations...');
+            // console.log('✅ User has view permission, loading designations...');
             fetchDesignations();
             fetchCompanies();
             fetchDepartments();
         } else if (!permissionsLoading && !uiPermissions.canView) {
-            console.log('❌ User does not have view permission, skipping data load');
+            // console.log('❌ User does not have view permission, skipping data load');
             setLoading(false);
         }
     }, [permissionsLoading, uiPermissions.canView]);
@@ -135,7 +135,7 @@ const DesignationManagementPage = () => {
                 throw new Error('Failed to fetch designations');
             }
         } catch (error) {
-            console.error('Error fetching designations:', error);
+            // console.error('Error fetching designations:', error);
             showAlert('Failed to fetch designations', 'danger');
         } finally {
             setLoading(false);
@@ -157,7 +157,7 @@ const DesignationManagementPage = () => {
                 setCompanies(data);
             }
         } catch (error) {
-            console.error('Error fetching companies:', error);
+            // console.error('Error fetching companies:', error);
         }
     };
 
@@ -176,7 +176,7 @@ const DesignationManagementPage = () => {
                 setDepartments(data);
             }
         } catch (error) {
-            console.error('Error fetching departments:', error);
+            // console.error('Error fetching departments:', error);
         }
     };
 
@@ -403,7 +403,7 @@ const DesignationManagementPage = () => {
                 setEmployees(data);
             }
         } catch (error) {
-            console.error('Error fetching employees for company:', error);
+            // console.error('Error fetching employees for company:', error);
             setEmployees([]);
         } finally {
             setEmployeesLoading(false);
@@ -426,7 +426,7 @@ const DesignationManagementPage = () => {
                 setBulkEmployeesData(data);
             }
         } catch (error) {
-            console.error('Error fetching employees for bulk assignment:', error);
+            // console.error('Error fetching employees for bulk assignment:', error);
             setBulkEmployeesData([]);
         } finally {
             setBulkAssignmentLoading(false);
@@ -452,7 +452,7 @@ const DesignationManagementPage = () => {
                 setSelectedEmployees(prev => [...new Set([...prev, ...assignedIds])]);
             }
         } catch (error) {
-            console.error('Error fetching designation employees:', error);
+            // console.error('Error fetching designation employees:', error);
             setAlreadyAssignedEmployees([]);
             setDesignationEmployees([]);
         } finally {

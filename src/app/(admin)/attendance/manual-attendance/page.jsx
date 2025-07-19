@@ -110,7 +110,7 @@ const ManualAttendancePage = () => {
                 fetchAllDepartments()
             ]);
         } catch (error) {
-            console.error('Error fetching initial data:', error);
+            // console.error('Error fetching initial data:', error);
             showAlert('Failed to load initial data', 'danger');
         } finally {
             setLoading(false);
@@ -138,7 +138,7 @@ const ManualAttendancePage = () => {
                 }
             }
         } catch (error) {
-            console.error('Error fetching companies:', error);
+            // console.error('Error fetching companies:', error);
         }
     };
 
@@ -155,7 +155,7 @@ const ManualAttendancePage = () => {
                 setDepartments(data);
             }
         } catch (error) {
-            console.error('Error fetching departments:', error);
+            // console.error('Error fetching departments:', error);
             setDepartments([]);
         }
     };
@@ -173,7 +173,7 @@ const ManualAttendancePage = () => {
                 setLocations(data);
             }
         } catch (error) {
-            console.error('Error fetching locations:', error);
+            // console.error('Error fetching locations:', error);
             setLocations([]);
         }
     };
@@ -288,7 +288,7 @@ const ManualAttendancePage = () => {
                 throw new Error('Failed to fetch employees and attendance data');
             }
         } catch (error) {
-            console.error('Error fetching employees with attendance:', error);
+            // console.error('Error fetching employees with attendance:', error);
             showAlert('Failed to fetch employees and attendance data', 'danger');
         } finally {
             setEmployeesLoading(false);
@@ -372,7 +372,7 @@ const ManualAttendancePage = () => {
                         errorCount += newRecords.length;
                     }
                 } catch (error) {
-                    console.error('Error creating new records:', error);
+                    // console.error('Error creating new records:', error);
                     allErrors.push({ error: `Bulk create failed: ${error.message}` });
                     errorCount += newRecords.length;
                 }
@@ -416,7 +416,7 @@ const ManualAttendancePage = () => {
                             errorCount++;
                         }
                     } catch (error) {
-                        console.error(`Error updating record for employee ${emp.employee_id}:`, error);
+                        // console.error(`Error updating record for employee ${emp.employee_id}:`, error);
                         allErrors.push({
                             employee_id: emp.employee_id,
                             error: error.message
@@ -444,17 +444,17 @@ const ManualAttendancePage = () => {
                 fetchEmployeesWithAttendance();
 
                 if (allErrors.length > 0) {
-                    console.warn('Some records had errors:', allErrors);
+                    // console.warn('Some records had errors:', allErrors);
                 }
             } else {
                 showAlert('No records were processed successfully. Check for errors.', 'danger');
                 if (allErrors.length > 0) {
-                    console.error('All operations failed:', allErrors);
+                    // console.error('All operations failed:', allErrors);
                 }
             }
 
         } catch (error) {
-            console.error('Error processing attendance:', error);
+            // console.error('Error processing attendance:', error);
             showAlert(`Failed to process attendance records: ${error.message}`, 'danger');
         } finally {
             setSubmitting(false);
@@ -574,10 +574,10 @@ const ManualAttendancePage = () => {
     // ✅ PERMISSIONS: Modified initial data loading with permission check
     useEffect(() => {
         if (!permissionsLoading && uiPermissions.canView) {
-            console.log('✅ User has view permission, loading initial data...');
+            // console.log('✅ User has view permission, loading initial data...');
             fetchInitialData();
         } else if (!permissionsLoading && !uiPermissions.canView) {
-            console.log('❌ User does not have view permission, skipping data load');
+            // console.log('❌ User does not have view permission, skipping data load');
             setLoading(false);
         }
     }, [permissionsLoading, uiPermissions.canView]);

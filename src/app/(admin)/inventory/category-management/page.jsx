@@ -95,7 +95,7 @@ const CategoryManagementPage = () => {
                 throw new Error('Failed to fetch categories');
             }
         } catch (error) {
-            console.error('Error fetching categories:', error);
+            // console.error('Error fetching categories:', error);
             showAlert('Failed to fetch categories', 'danger');
         }
     }, [API_BASE_URL, API_TOKEN, showAlert]);
@@ -105,7 +105,7 @@ const CategoryManagementPage = () => {
             setLoading(true);
             await fetchCategories();
         } catch (error) {
-            console.error('Error fetching initial data:', error);
+            // console.error('Error fetching initial data:', error);
             showAlert('Failed to load data', 'danger');
         } finally {
             setLoading(false);
@@ -114,10 +114,10 @@ const CategoryManagementPage = () => {
 
     useEffect(() => {
         if (!permissionsLoading && uiPermissions.canView) {
-            console.log('✅ User has view permission, loading initial data...');
+            // console.log('✅ User has view permission, loading initial data...');
             fetchInitialData();
         } else if (!permissionsLoading && !uiPermissions.canView) {
-            console.log('❌ User does not have view permission, skipping data load');
+            // console.log('❌ User does not have view permission, skipping data load');
             setLoading(false);
         }
     }, [fetchInitialData, permissionsLoading, uiPermissions.canView]);
@@ -223,7 +223,7 @@ const CategoryManagementPage = () => {
 
             if (response.ok) {
                 const data = await response.json();
-                console.log(data)
+                // console.log(data)
                 if (data) {
                     setShowEditModal(false);
                     resetForm();

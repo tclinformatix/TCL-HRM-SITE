@@ -16,14 +16,14 @@ const EmployeeResignationPage = () => {
             const userStr = localStorage.getItem('user');
             if (userStr) {
                 const user = JSON.parse(userStr);
-                console.log('✅ User object found:', user);
+                // console.log('✅ User object found:', user);
                 return user;
             }
             const username = localStorage.getItem('username');
-            console.log('⚠️ Fallback to username:', username);
+            // console.log('⚠️ Fallback to username:', username);
             return { username: username, employee_id: username };
         } catch (error) {
-            console.error('❌ Error parsing user data:', error);
+            // console.error('❌ Error parsing user data:', error);
             const username = localStorage.getItem('username');
             return { username: username, employee_id: username };
         }
@@ -174,7 +174,7 @@ const EmployeeResignationPage = () => {
                 throw new Error('Failed to fetch resignations');
             }
         } catch (error) {
-            console.error('Error fetching resignations:', error);
+            // console.error('Error fetching resignations:', error);
             showAlert(error.message || 'Failed to fetch resignations', 'danger');
         }
     }, [API_BASE_URL, API_TOKEN, showAlert]);
@@ -199,7 +199,7 @@ const EmployeeResignationPage = () => {
                 throw new Error('Failed to fetch resignation details');
             }
         } catch (error) {
-            console.error('Error fetching individual resignation:', error);
+            // console.error('Error fetching individual resignation:', error);
             showAlert(error.message || 'Failed to fetch resignation details', 'danger');
             return null;
         }
@@ -208,12 +208,12 @@ const EmployeeResignationPage = () => {
     useEffect(() => {
         const loadData = async () => {
             if (!permissionsLoading && uiPermissions.canView) {
-                console.log('✅ User has view permission, loading initial data...');
+                // console.log('✅ User has view permission, loading initial data...');
                 setLoading(true);
                 await fetchResignations();
                 setLoading(false);
             } else if (!permissionsLoading && !uiPermissions.canView) {
-                console.log('❌ User does not have view permission, skipping data load');
+                // console.log('❌ User does not have view permission, skipping data load');
                 setLoading(false);
             }
         };
@@ -225,10 +225,10 @@ const EmployeeResignationPage = () => {
         if (showCreateModal && (!formData.employee || formData.employee.trim() === '')) {
             const employeeId = CURRENT_USER?.employee_id || CURRENT_USER?.username;
             if (employeeId) {
-                console.log('🔧 Setting employee field on modal open:', employeeId);
+                // console.log('🔧 Setting employee field on modal open:', employeeId);
                 setFormData(prev => ({ ...prev, employee: employeeId }));
             } else {
-                console.error('❌ No employee ID available from user data');
+                // console.error('❌ No employee ID available from user data');
             }
         }
     }, [showCreateModal, CURRENT_USER]);
@@ -354,9 +354,9 @@ const EmployeeResignationPage = () => {
 
     // CRUD Operations
     const handleCreate = async () => {
-        console.log('🚀 Starting resignation creation...');
-        console.log('📋 Form Data:', formData);
-        console.log('👤 Current User:', CURRENT_USER);
+        // console.log('🚀 Starting resignation creation...');
+        // console.log('📋 Form Data:', formData);
+        // console.log('👤 Current User:', CURRENT_USER);
 
         if (!uiPermissions.canCreate) {
             showAlert('You do not have permission to create resignation requests', 'warning');
@@ -368,7 +368,7 @@ const EmployeeResignationPage = () => {
         if (!finalFormData.employee && (CURRENT_USER?.employee_id || CURRENT_USER?.username)) {
             finalFormData.employee = CURRENT_USER.employee_id || CURRENT_USER.username;
             setFormData(finalFormData); // Update the state as well
-            console.log('🔧 Auto-set employee field:', finalFormData.employee);
+            // console.log('🔧 Auto-set employee field:', finalFormData.employee);
         }
 
         // Validate with final form data
@@ -390,7 +390,7 @@ const EmployeeResignationPage = () => {
         }
 
         if (Object.keys(errors).length > 0) {
-            console.log('❌ Validation failed:', errors);
+            // console.log('❌ Validation failed:', errors);
             setFormErrors(errors);
             showAlert('Please fix the form errors before submitting', 'danger');
             return;
@@ -404,7 +404,7 @@ const EmployeeResignationPage = () => {
         setSubmitLoading(true);
         try {
             const preparedData = prepareFormData(finalFormData);
-            console.log('📤 Sending data:', preparedData);
+            // console.log('📤 Sending data:', preparedData);
 
             const response = await fetch(`${API_BASE_URL}/api/employee/employee-resignations/create/`, {
                 method: 'POST',
@@ -415,9 +415,9 @@ const EmployeeResignationPage = () => {
                 body: JSON.stringify(preparedData),
             });
 
-            console.log('📥 Response status:', response.status);
+            // console.log('📥 Response status:', response.status);
             const responseData = await response.json();
-            console.log('📥 Response data:', responseData);
+            // console.log('📥 Response data:', responseData);
 
             if (response.ok && responseData.success) {
                 setShowCreateModal(false);
@@ -426,7 +426,7 @@ const EmployeeResignationPage = () => {
                 showAlert(responseData.message || 'Resignation request created successfully!', 'success');
             } else {
                 if (responseData.errors) {
-                    console.log('🚫 API Validation errors:', responseData.errors);
+                    // console.log('🚫 API Validation errors:', responseData.errors);
                     setFormErrors(responseData.errors);
                     showAlert('Please check the form for validation errors', 'danger');
                 } else {
@@ -434,7 +434,7 @@ const EmployeeResignationPage = () => {
                 }
             }
         } catch (error) {
-            console.error('💥 Create error:', error);
+            // console.error('💥 Create error:', error);
             showAlert('Failed to create resignation. Please check your internet connection and try again.', 'danger');
         } finally {
             setSubmitLoading(false);
@@ -531,7 +531,7 @@ const EmployeeResignationPage = () => {
                 showAlert(responseData.message || 'Failed to cancel resignation', 'danger');
             }
         } catch (error) {
-            console.error('Delete error:', error);
+            // console.error('Delete error:', error);
             showAlert('Failed to cancel resignation. Please try again.', 'danger');
         } finally {
             setDeleteLoading(false);
@@ -582,7 +582,7 @@ const EmployeeResignationPage = () => {
     const canCreateResignation = () => {
         const activeStatuses = ['initiated', 'pending_approval'];
         const hasActiveResignation = resignations.some(r => activeStatuses.includes(r.status));
-        console.log('Can create resignation:', !hasActiveResignation, 'Active resignations:', hasActiveResignation); // Debug log
+        // console.log('Can create resignation:', !hasActiveResignation, 'Active resignations:', hasActiveResignation); // Debug log
         return !hasActiveResignation;
     };
 

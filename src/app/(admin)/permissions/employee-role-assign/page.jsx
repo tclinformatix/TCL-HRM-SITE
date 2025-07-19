@@ -332,7 +332,7 @@ const UserRoleAssignmentPage = () => {
             setShowRoleAssignmentModal(false);
 
         } catch (error) {
-            console.error('Error saving changes:', error);
+            // console.error('Error saving changes:', error);
             showAlert('Failed to save changes', 'danger');
         } finally {
             updateLoadingState('saving', false);
@@ -363,7 +363,7 @@ const UserRoleAssignmentPage = () => {
             }
             throw new Error('Failed to fetch companies');
         } catch (error) {
-            console.error('Error fetching companies:', error);
+            // console.error('Error fetching companies:', error);
             showAlert('Failed to load companies', 'danger');
             return [];
         } finally {
@@ -394,7 +394,7 @@ const UserRoleAssignmentPage = () => {
             }
             throw new Error('Failed to fetch departments');
         } catch (error) {
-            console.error('Error fetching departments:', error);
+            // console.error('Error fetching departments:', error);
             showAlert('Failed to load departments', 'danger');
             return [];
         } finally {
@@ -425,7 +425,7 @@ const UserRoleAssignmentPage = () => {
             }
             throw new Error('Failed to fetch locations');
         } catch (error) {
-            console.error('Error fetching locations:', error);
+            // console.error('Error fetching locations:', error);
             showAlert('Failed to load locations', 'danger');
             return [];
         } finally {
@@ -467,7 +467,7 @@ const UserRoleAssignmentPage = () => {
             }
             throw new Error('Failed to fetch employees');
         } catch (error) {
-            console.error('Error fetching employees:', error);
+            // console.error('Error fetching employees:', error);
             showAlert('Failed to load employees', 'danger');
             setEmployees([]);
             return [];
@@ -493,7 +493,7 @@ const UserRoleAssignmentPage = () => {
             }
             throw new Error('Failed to fetch roles');
         } catch (error) {
-            console.error('Error fetching roles:', error);
+            // console.error('Error fetching roles:', error);
             showAlert('Failed to load roles', 'danger');
             return [];
         } finally {
@@ -518,7 +518,7 @@ const UserRoleAssignmentPage = () => {
             }
             throw new Error('Failed to fetch user roles');
         } catch (error) {
-            console.error('Error fetching user roles:', error);
+            // console.error('Error fetching user roles:', error);
             showAlert('Failed to load user roles', 'danger');
             return [];
         } finally {
@@ -540,7 +540,7 @@ const UserRoleAssignmentPage = () => {
                 setUserRoleHistory(data);
             }
         } catch (error) {
-            console.error('Error fetching user role history:', error);
+            // console.error('Error fetching user role history:', error);
             setUserRoleHistory([]);
         }
     }, [API_BASE_URL, API_TOKEN]);
@@ -636,8 +636,8 @@ const UserRoleAssignmentPage = () => {
                 role_ids: [roleId]
             };
 
-            console.log('Assigning role payload:', payload);
-            console.log('Employee data:', employee);
+            // console.log('Assigning role payload:', payload);
+            // console.log('Employee data:', employee);
 
             const response = await fetch(`${API_BASE_URL}/api/service_permission/user-role/assign/`, {
                 method: 'POST',
@@ -650,7 +650,7 @@ const UserRoleAssignmentPage = () => {
 
             if (response.ok) {
                 const result = await response.json();
-                console.log('Assignment result:', result);
+                // console.log('Assignment result:', result);
                 showAlert(`Successfully assigned role to employee!`, 'success');
 
                 // Refresh data
@@ -664,11 +664,11 @@ const UserRoleAssignmentPage = () => {
                 }
             } else {
                 const errorData = await response.json();
-                console.error('Assignment error:', errorData);
+                // console.error('Assignment error:', errorData);
                 throw new Error(errorData.error || 'Failed to assign role');
             }
         } catch (error) {
-            console.error('Error assigning role:', error);
+            // console.error('Error assigning role:', error);
             showAlert(error.message || 'Failed to assign role', 'danger');
         } finally {
             updateLoadingState('saving', false);
@@ -708,7 +708,7 @@ const UserRoleAssignmentPage = () => {
                 throw new Error(errorData.error || 'Failed to remove role');
             }
         } catch (error) {
-            console.error('Error removing role:', error);
+            // console.error('Error removing role:', error);
             showAlert(error.message || 'Failed to remove role', 'danger');
         } finally {
             updateLoadingState('saving', false);
@@ -746,7 +746,7 @@ const UserRoleAssignmentPage = () => {
                 throw new Error(errorData.error || 'Failed to activate user role');
             }
         } catch (error) {
-            console.error('Error activating user role:', error);
+            // console.error('Error activating user role:', error);
             showAlert(error.message || 'Failed to activate user role', 'danger');
         } finally {
             updateLoadingState('activating', false);
@@ -784,7 +784,7 @@ const UserRoleAssignmentPage = () => {
                 throw new Error(errorData.error || 'Failed to deactivate user role');
             }
         } catch (error) {
-            console.error('Error deactivating user role:', error);
+            // console.error('Error deactivating user role:', error);
             showAlert(error.message || 'Failed to deactivate user role', 'danger');
         } finally {
             updateLoadingState('deactivating', false);
@@ -829,7 +829,7 @@ const UserRoleAssignmentPage = () => {
                 throw new Error(errorData.error || 'Failed to delete user role');
             }
         } catch (error) {
-            console.error('Error deleting user role:', error);
+            // console.error('Error deleting user role:', error);
             showAlert(error.message || 'Failed to delete user role', 'danger');
         } finally {
             updateLoadingState('deleting', false);
@@ -888,7 +888,7 @@ const UserRoleAssignmentPage = () => {
                 fetchUserRoles()
             ]);
         } catch (error) {
-            console.error('Error fetching initial data:', error);
+            // console.error('Error fetching initial data:', error);
             showAlert('Failed to load initial data', 'danger');
             initialDataFetched.current = false;
         } finally {
@@ -900,10 +900,10 @@ const UserRoleAssignmentPage = () => {
     // ✅ PERMISSIONS: Modified initial data loading with permission check
     useEffect(() => {
         if (!permissionsLoading && uiPermissions.canView) {
-            console.log('✅ User has view permission, loading initial data...');
+            // console.log('✅ User has view permission, loading initial data...');
             fetchInitialData();
         } else if (!permissionsLoading && !uiPermissions.canView) {
-            console.log('❌ User does not have view permission, skipping data load');
+            // console.log('❌ User does not have view permission, skipping data load');
             setLoading(false);
         }
     }, [permissionsLoading, uiPermissions.canView]);

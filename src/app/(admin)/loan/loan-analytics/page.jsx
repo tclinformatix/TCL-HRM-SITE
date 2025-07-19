@@ -140,7 +140,7 @@ const LoanAnalyticsPage = () => {
                 setEmployees(data || []);
             }
         } catch (error) {
-            console.error('Error fetching employees:', error);
+            // console.error('Error fetching employees:', error);
         }
     };
 
@@ -159,7 +159,7 @@ const LoanAnalyticsPage = () => {
                 setCompanies(data || []);
             }
         } catch (error) {
-            console.error('Error fetching companies:', error);
+            // console.error('Error fetching companies:', error);
         }
     };
 
@@ -175,7 +175,7 @@ const LoanAnalyticsPage = () => {
                 fetchMonthlyCollections()
             ]);
         } catch (error) {
-            console.error('Error fetching analytics:', error);
+            // console.error('Error fetching analytics:', error);
             showAlert('Failed to fetch analytics data', 'danger');
         } finally {
             setLoading(false);
@@ -204,7 +204,7 @@ const LoanAnalyticsPage = () => {
                 setAnalyticsData(prev => ({ ...prev, portfolioSummary: data }));
             }
         } catch (error) {
-            console.error('Error fetching portfolio summary:', error);
+            // console.error('Error fetching portfolio summary:', error);
         }
     };
 
@@ -231,7 +231,7 @@ const LoanAnalyticsPage = () => {
                 setAnalyticsData(prev => ({ ...prev, disbursementTrend: data.trend_data || [] }));
             }
         } catch (error) {
-            console.error('Error fetching disbursement trend:', error);
+            // console.error('Error fetching disbursement trend:', error);
         }
     };
 
@@ -257,7 +257,7 @@ const LoanAnalyticsPage = () => {
                 setAnalyticsData(prev => ({ ...prev, repaymentPerformance: data }));
             }
         } catch (error) {
-            console.error('Error fetching repayment performance:', error);
+            // console.error('Error fetching repayment performance:', error);
         }
     };
 
@@ -283,7 +283,7 @@ const LoanAnalyticsPage = () => {
                 setAnalyticsData(prev => ({ ...prev, loanTypeAnalysis: data }));
             }
         } catch (error) {
-            console.error('Error fetching loan type analysis:', error);
+            // console.error('Error fetching loan type analysis:', error);
         }
     };
 
@@ -309,7 +309,7 @@ const LoanAnalyticsPage = () => {
                 setAnalyticsData(prev => ({ ...prev, overduePayments: data.overdue_loans || [] }));
             }
         } catch (error) {
-            console.error('Error fetching overdue payments:', error);
+            // console.error('Error fetching overdue payments:', error);
         }
     };
 
@@ -336,7 +336,7 @@ const LoanAnalyticsPage = () => {
                 setAnalyticsData(prev => ({ ...prev, monthlyCollections: data.collections_data || [] }));
             }
         } catch (error) {
-            console.error('Error fetching monthly collections:', error);
+            // console.error('Error fetching monthly collections:', error);
         }
     };
 

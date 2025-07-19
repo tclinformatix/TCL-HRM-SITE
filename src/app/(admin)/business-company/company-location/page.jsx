@@ -132,18 +132,18 @@ const CompanyLocationManagementPage = () => {
 
             return `${year}-${month}-${day}`;
         } catch (error) {
-            console.error('Error formatting date:', error);
+            // console.error('Error formatting date:', error);
             return '';
         }
     };
 
     useEffect(() => {
         if (!permissionsLoading && uiPermissions.canView) {
-            console.log('✅ User has view permission, loading company locations...');
+            // console.log('✅ User has view permission, loading company locations...');
             fetchLocations();
             fetchCompanies();
         } else if (!permissionsLoading && !uiPermissions.canView) {
-            console.log('❌ User does not have view permission, skipping data load');
+            // console.log('❌ User does not have view permission, skipping data load');
             setLoading(false);
         }
     }, [permissionsLoading, uiPermissions.canView]);
@@ -167,7 +167,7 @@ const CompanyLocationManagementPage = () => {
                 throw new Error('Failed to fetch locations');
             }
         } catch (error) {
-            console.error('Error fetching locations:', error);
+            // console.error('Error fetching locations:', error);
             showAlert('Failed to fetch locations', 'danger');
         } finally {
             setLoading(false);
@@ -189,7 +189,7 @@ const CompanyLocationManagementPage = () => {
                 setCompanies(data);
             }
         } catch (error) {
-            console.error('Error fetching companies:', error);
+            // console.error('Error fetching companies:', error);
         }
     };
 

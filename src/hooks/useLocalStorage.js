@@ -12,7 +12,7 @@ export default function useLocalStorage(key, initialValue, override = false) {
       if (!item) localStorage.setItem(key, JSON.stringify(initialValue));
       return item ? JSON.parse(item) : initialValue;
     } catch (error) {
-      console.error(error);
+      // console.error(error);
       return initialValue;
     }
   });
@@ -36,7 +36,7 @@ export default function useLocalStorage(key, initialValue, override = false) {
         window.localStorage.setItem(key, JSON.stringify(valueToStore));
       }
     } catch (error) {
-      console.error(error);
+      // console.error(error);
     }
   };
   return [storedValue, setValue];

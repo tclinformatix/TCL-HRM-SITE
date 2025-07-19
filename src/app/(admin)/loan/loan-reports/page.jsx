@@ -123,7 +123,7 @@ const LoanReportingPage = () => {
                 setCompanies(data || []);
             }
         } catch (error) {
-            console.error('Error fetching companies:', error);
+            // console.error('Error fetching companies:', error);
         }
     };
 
@@ -142,7 +142,7 @@ const LoanReportingPage = () => {
                 setLoanTypes(data || []);
             }
         } catch (error) {
-            console.error('Error fetching loan types:', error);
+            // console.error('Error fetching loan types:', error);
         }
     };
 
@@ -174,7 +174,7 @@ const LoanReportingPage = () => {
                 throw new Error('Failed to fetch detailed report');
             }
         } catch (error) {
-            console.error('Error fetching detailed report:', error);
+            // console.error('Error fetching detailed report:', error);
             showAlert('Failed to fetch detailed report', 'danger');
         } finally {
             setLoading(false);
@@ -208,7 +208,7 @@ const LoanReportingPage = () => {
                 throw new Error('Failed to fetch schedule report');
             }
         } catch (error) {
-            console.error('Error fetching schedule report:', error);
+            // console.error('Error fetching schedule report:', error);
             showAlert('Failed to fetch schedule report', 'danger');
         } finally {
             setLoading(false);

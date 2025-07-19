@@ -61,7 +61,7 @@ export const useMenuPermissions = () => {
                 return localStorage.getItem('employee_id');
             }
         } catch (error) {
-            console.error('Error getting user ID:', error);
+            // console.error('Error getting user ID:', error);
             return null;
         }
     }, []);
@@ -99,7 +99,7 @@ export const useMenuPermissions = () => {
     const loadMenuPermissions = useCallback(async () => {
         // Prevent multiple concurrent loads
         if (loadingRef.current || initialized) {
-            console.log('🔄 Menu permissions already loaded/loading, skipping...');
+            // console.log('🔄 Menu permissions already loaded/loading, skipping...');
             return;
         }
 
@@ -108,14 +108,14 @@ export const useMenuPermissions = () => {
             setLoading(true);
             setError(null);
 
-            console.log('📋 INITIAL LOAD: Menu permissions using feature-permissions API...');
+            // console.log('📋 INITIAL LOAD: Menu permissions using feature-permissions API...');
 
             // ✅ IMMEDIATE SUPERUSER CHECK - No API calls needed
             const isSuperUser = localStorage.getItem('super_user') === 'true';
-            console.log(`👤 Menu permissions - User type: ${isSuperUser ? 'SUPERUSER' : 'REGULAR'}`);
+            // console.log(`👤 Menu permissions - User type: ${isSuperUser ? 'SUPERUSER' : 'REGULAR'}`);
 
             if (isSuperUser) {
-                console.log('👑 SUPERUSER: Auto-granting ALL menu permissions (NO API CALLS)');
+                // console.log('👑 SUPERUSER: Auto-granting ALL menu permissions (NO API CALLS)');
 
                 // Create permission map for all menu items
                 const allPermissions = {};
@@ -131,7 +131,7 @@ export const useMenuPermissions = () => {
                 };
 
                 extractAllKeys(MENU_ITEMS);
-                console.log('📊 SUPERUSER menu permissions:', Object.keys(allPermissions).length, 'features granted');
+                // console.log('📊 SUPERUSER menu permissions:', Object.keys(allPermissions).length, 'features granted');
 
                 setMenuPermissions(allPermissions);
                 setFilteredMenuItems(MENU_ITEMS); // Show all menu items for superuser
@@ -140,7 +140,7 @@ export const useMenuPermissions = () => {
             }
 
             // ✅ REGULAR USER - Call feature-permissions API
-            console.log('📡 REGULAR USER: Calling feature-permissions API...');
+            // console.log('📡 REGULAR USER: Calling feature-permissions API...');
 
             // Get user ID based on user type
             const userId = getUserId();
@@ -150,7 +150,7 @@ export const useMenuPermissions = () => {
                 throw new Error('Missing user credentials');
             }
 
-            console.log(`🌐 Calling feature-permissions API for regular user: ${userId}`);
+            // console.log(`🌐 Calling feature-permissions API for regular user: ${userId}`);
 
             const response = await fetch(`${API_BASE_URL}/api/service_permission/permission-check/feature-permissions/?user_id=${userId}`, {
                 method: 'GET',
@@ -167,33 +167,22 @@ export const useMenuPermissions = () => {
             const data = await response.json();
             const featurePermissions = data.feature_permissions || {};
 
-            console.log('📊 Feature permissions response:', featurePermissions);
+            // console.log('📊 Feature permissions response:', featurePermissions);
 
             // Parse the hierarchical response into a flat permission map
             const permissionMap = parseFeaturePermissions(featurePermissions);
 
-            console.log('📋 Parsed permission map:', permissionMap);
+            // console.log('📋 Parsed permission map:', permissionMap);
 
             // Filter menu items based on permissions
             const filtered = filterMenuItemsHierarchical(MENU_ITEMS, permissionMap);
-
-            // Log results
-            const allowedCount = Object.values(permissionMap).filter(Boolean).length;
-            const totalCount = Object.keys(permissionMap).length;
-
-            console.log('✅ Menu permissions loaded:', {
-                totalFeatures: totalCount,
-                allowedFeatures: allowedCount,
-                deniedFeatures: totalCount - allowedCount,
-                filteredMenuItems: filtered.length
-            });
 
             setMenuPermissions(permissionMap);
             setFilteredMenuItems(filtered);
             setInitialized(true);
 
         } catch (error) {
-            console.error('❌ Failed to load menu permissions:', error);
+            // console.error('❌ Failed to load menu permissions:', error);
             setError(error.message);
 
             // Fallback: show no menu items on error (safer approach)
@@ -219,7 +208,7 @@ export const useMenuPermissions = () => {
     }, [menuPermissions]);
 
     const refreshMenuPermissions = useCallback(() => {
-        console.log('🔄 Refreshing menu permissions...');
+        // console.log('🔄 Refreshing menu permissions...');
         setInitialized(false);
         loadMenuPermissions();
     }, [loadMenuPermissions]);

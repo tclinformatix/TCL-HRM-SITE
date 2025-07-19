@@ -97,7 +97,7 @@ const LoanRepaymentPage = () => {
                 throw new Error('Failed to fetch loan repayments');
             }
         } catch (error) {
-            console.error('Error fetching loan repayments:', error);
+            // console.error('Error fetching loan repayments:', error);
             showAlert('Failed to fetch loan repayments', 'danger');
         } finally {
             setLoading(false);
@@ -119,7 +119,7 @@ const LoanRepaymentPage = () => {
                 setLoans(data.filter(loan => loan.status === 'ACTIVE'));
             }
         } catch (error) {
-            console.error('Error fetching loans:', error);
+            // console.error('Error fetching loans:', error);
         }
     };
 
@@ -138,7 +138,7 @@ const LoanRepaymentPage = () => {
                 setPayPeriods(data);
             }
         } catch (error) {
-            console.error('Error fetching pay periods:', error);
+            // console.error('Error fetching pay periods:', error);
         }
     };
 

@@ -163,7 +163,7 @@ const EmployeeDeductionPage = () => {
                 throw new Error('Failed to fetch employee deductions');
             }
         } catch (error) {
-            console.error('Error fetching deductions:', error);
+            // console.error('Error fetching deductions:', error);
             showAlert('Failed to fetch employee deductions', 'danger');
         } finally {
             setLoading(false);
@@ -202,7 +202,7 @@ const EmployeeDeductionPage = () => {
                 setEmployees(employeesData.filter(emp => emp.employee_status === 'Active'));
             }
         } catch (error) {
-            console.error('Error fetching related data:', error);
+            // console.error('Error fetching related data:', error);
         }
     };
 
@@ -221,7 +221,7 @@ const EmployeeDeductionPage = () => {
                 setDeductionTypes(data);
             }
         } catch (error) {
-            console.error('Error fetching deduction types:', error);
+            // console.error('Error fetching deduction types:', error);
         }
     };
 

@@ -115,7 +115,7 @@ const AllowanceTypeManagementPage = () => {
                 throw new Error('Failed to fetch allowance types');
             }
         } catch (error) {
-            console.error('Error fetching allowance types:', error);
+            // console.error('Error fetching allowance types:', error);
             showAlert('Failed to fetch allowance types', 'danger');
         } finally {
             setLoading(false);
@@ -138,7 +138,7 @@ const AllowanceTypeManagementPage = () => {
                 throw new Error('Failed to fetch allowance types by company');
             }
         } catch (error) {
-            console.error('Error fetching allowance types by company:', error);
+            // console.error('Error fetching allowance types by company:', error);
             throw error;
         }
     };
@@ -159,7 +159,7 @@ const AllowanceTypeManagementPage = () => {
                 throw new Error('Failed to fetch active allowance types');
             }
         } catch (error) {
-            console.error('Error fetching active allowance types:', error);
+            // console.error('Error fetching active allowance types:', error);
             throw error;
         }
     };
@@ -179,7 +179,7 @@ const AllowanceTypeManagementPage = () => {
                 setCompanies(data);
             }
         } catch (error) {
-            console.error('Error fetching companies:', error);
+            // console.error('Error fetching companies:', error);
         }
     };
 

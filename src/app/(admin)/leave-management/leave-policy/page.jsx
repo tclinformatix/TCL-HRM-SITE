@@ -85,7 +85,7 @@ const LeavePoliciesPage = () => {
                 setCompanies(data);
             }
         } catch (error) {
-            console.error('Error fetching companies:', error);
+            // console.error('Error fetching companies:', error);
             showAlert('Failed to load companies', 'danger');
         }
     };
@@ -104,7 +104,7 @@ const LeavePoliciesPage = () => {
                 setPolicies(data);
             }
         } catch (error) {
-            console.error('Error fetching policies:', error);
+            // console.error('Error fetching policies:', error);
             showAlert('Failed to load leave policies', 'danger');
         }
     };
@@ -135,7 +135,7 @@ const LeavePoliciesPage = () => {
                 showAlert(`Failed to create policy: ${error.detail || 'Unknown error'}`, 'danger');
             }
         } catch (error) {
-            console.error('Error creating policy:', error);
+            // console.error('Error creating policy:', error);
             showAlert('Failed to create leave policy', 'danger');
         } finally {
             setSubmitting(false);
@@ -168,7 +168,7 @@ const LeavePoliciesPage = () => {
                 showAlert(`Failed to update policy: ${error.detail || 'Unknown error'}`, 'danger');
             }
         } catch (error) {
-            console.error('Error updating policy:', error);
+            // console.error('Error updating policy:', error);
             showAlert('Failed to update leave policy', 'danger');
         } finally {
             setSubmitting(false);
@@ -202,7 +202,7 @@ const LeavePoliciesPage = () => {
                 showAlert(`Failed to delete policy: ${error.detail || 'Unknown error'}`, 'danger');
             }
         } catch (error) {
-            console.error('Error deleting policy:', error);
+            // console.error('Error deleting policy:', error);
             showAlert('Failed to delete leave policy', 'danger');
         } finally {
             setSubmitting(false);
@@ -305,7 +305,7 @@ const LeavePoliciesPage = () => {
     // ✅ PERMISSIONS: Modified initial data loading
     useEffect(() => {
         if (!permissionsLoading && uiPermissions.canView) {
-            console.log('✅ User has view permission, loading data...');
+            // console.log('✅ User has view permission, loading data...');
             const loadData = async () => {
                 setLoading(true);
                 await Promise.all([fetchCompanies(), fetchPolicies()]);
@@ -313,7 +313,7 @@ const LeavePoliciesPage = () => {
             };
             loadData();
         } else if (!permissionsLoading && !uiPermissions.canView) {
-            console.log('❌ User does not have view permission');
+            // console.log('❌ User does not have view permission');
             setLoading(false);
         }
     }, [permissionsLoading, uiPermissions.canView]);

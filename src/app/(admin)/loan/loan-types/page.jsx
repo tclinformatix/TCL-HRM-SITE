@@ -107,7 +107,7 @@ const LoanTypePage = () => {
                 throw new Error('Failed to fetch loan types');
             }
         } catch (error) {
-            console.error('Error fetching loan types:', error);
+            // console.error('Error fetching loan types:', error);
             showAlert('Failed to fetch loan types', 'danger');
         } finally {
             setLoading(false);
@@ -129,7 +129,7 @@ const LoanTypePage = () => {
                 setCompanies(data || []);
             }
         } catch (error) {
-            console.error('Error fetching companies:', error);
+            // console.error('Error fetching companies:', error);
         }
     };
 

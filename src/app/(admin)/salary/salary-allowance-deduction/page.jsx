@@ -107,7 +107,7 @@ const SalaryStructureAllowanceDeductionPage = () => {
                 }
             }
         } catch (error) {
-            console.error('Error fetching salary structures:', error);
+            // console.error('Error fetching salary structures:', error);
             showAlert('Failed to fetch salary structures', 'danger');
         } finally {
             setLoading(false);
@@ -129,7 +129,7 @@ const SalaryStructureAllowanceDeductionPage = () => {
                 setCompanies(data);
             }
         } catch (error) {
-            console.error('Error fetching companies:', error);
+            // console.error('Error fetching companies:', error);
         }
     };
 
@@ -150,7 +150,7 @@ const SalaryStructureAllowanceDeductionPage = () => {
                 setStructureDetails(data);
             }
         } catch (error) {
-            console.error('Error fetching structure details:', error);
+            // console.error('Error fetching structure details:', error);
         }
     };
 
@@ -171,7 +171,7 @@ const SalaryStructureAllowanceDeductionPage = () => {
                 setAllowances(data.allowances || []);
             }
         } catch (error) {
-            console.error('Error fetching structure allowances:', error);
+            // console.error('Error fetching structure allowances:', error);
         }
     };
 
@@ -192,7 +192,7 @@ const SalaryStructureAllowanceDeductionPage = () => {
                 setDeductions(data.deductions || []);
             }
         } catch (error) {
-            console.error('Error fetching structure deductions:', error);
+            // console.error('Error fetching structure deductions:', error);
         }
     };
 
@@ -213,7 +213,7 @@ const SalaryStructureAllowanceDeductionPage = () => {
                 setAvailableAllowances(data);
             }
         } catch (error) {
-            console.error('Error fetching available allowances:', error);
+            // console.error('Error fetching available allowances:', error);
         }
     };
 
@@ -234,7 +234,7 @@ const SalaryStructureAllowanceDeductionPage = () => {
                 setAvailableDeductions(data);
             }
         } catch (error) {
-            console.error('Error fetching available deductions:', error);
+            // console.error('Error fetching available deductions:', error);
         }
     };
 
@@ -256,7 +256,7 @@ const SalaryStructureAllowanceDeductionPage = () => {
                 setShowStructureSummaryModal(true);
             }
         } catch (error) {
-            console.error('Error fetching structure summary:', error);
+            // console.error('Error fetching structure summary:', error);
             showAlert('Failed to fetch structure summary', 'danger');
         }
     };
@@ -284,7 +284,7 @@ const SalaryStructureAllowanceDeductionPage = () => {
                 setShowBreakdownModal(true);
             }
         } catch (error) {
-            console.error('Error calculating salary breakdown:', error);
+            // console.error('Error calculating salary breakdown:', error);
             showAlert('Failed to calculate salary breakdown', 'danger');
         }
     };

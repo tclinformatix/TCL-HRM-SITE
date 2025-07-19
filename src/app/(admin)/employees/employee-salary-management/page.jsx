@@ -165,11 +165,11 @@ const EmployeeSalaryManagementPage = () => {
 
             if (response.ok) {
                 const data = await response.json();
-                console.log('Fetched companies:', data);
+                // console.log('Fetched companies:', data);
                 setCompanies(data);
             }
         } catch (error) {
-            console.error('Error fetching companies:', error);
+            // console.error('Error fetching companies:', error);
         }
     };
 
@@ -188,7 +188,7 @@ const EmployeeSalaryManagementPage = () => {
                 setLocations(data);
             }
         } catch (error) {
-            console.error('Error fetching locations:', error);
+            // console.error('Error fetching locations:', error);
         }
     };
 
@@ -207,7 +207,7 @@ const EmployeeSalaryManagementPage = () => {
                 setDepartments(data);
             }
         } catch (error) {
-            console.error('Error fetching departments:', error);
+            // console.error('Error fetching departments:', error);
         }
     };
 
@@ -229,7 +229,7 @@ const EmployeeSalaryManagementPage = () => {
                 throw new Error('Failed to fetch employees');
             }
         } catch (error) {
-            console.error('Error fetching employees:', error);
+            // console.error('Error fetching employees:', error);
             showAlert('Failed to fetch employees', 'danger');
         } finally {
             setLoading(false);
@@ -251,7 +251,7 @@ const EmployeeSalaryManagementPage = () => {
                 setSalaryStructures(data.filter(struct => struct.is_active));
             }
         } catch (error) {
-            console.error('Error fetching salary structures:', error);
+            // console.error('Error fetching salary structures:', error);
         }
     };
 
@@ -270,7 +270,7 @@ const EmployeeSalaryManagementPage = () => {
                 setEmployeesWithoutStructure(data.employees || []);
             }
         } catch (error) {
-            console.error('Error fetching employees without structure:', error);
+            // console.error('Error fetching employees without structure:', error);
         }
     };
 
@@ -297,7 +297,7 @@ const EmployeeSalaryManagementPage = () => {
                 throw new Error(errorData.error || 'Failed to fetch salary breakdown');
             }
         } catch (error) {
-            console.error('Error fetching salary breakdown:', error);
+            // console.error('Error fetching salary breakdown:', error);
             showAlert(error.message, 'danger');
         } finally {
             setSubmitLoading(false);

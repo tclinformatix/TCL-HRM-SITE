@@ -73,7 +73,7 @@ const EmployeeRecentActivities = ({ employeeId }) => {
                 setLoading(false);
             }, 1000);
         } catch (error) {
-            console.error('Error fetching recent activities:', error);
+            // console.error('Error fetching recent activities:', error);
             setLoading(false);
         }
     };

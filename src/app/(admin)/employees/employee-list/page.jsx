@@ -115,7 +115,7 @@ const EmployeeListPage = () => {
             }
 
         } catch (error) {
-            console.error('Error fetching dropdown data:', error);
+            // console.error('Error fetching dropdown data:', error);
         } finally {
             setDropdownLoading(false);
         }
@@ -128,7 +128,7 @@ const EmployeeListPage = () => {
             const data = await getAllEmployees();
             setEmployeeData(data);
         } catch (error) {
-            console.error('Error fetching employees:', error);
+            // console.error('Error fetching employees:', error);
         } finally {
             setLoading(false);
         }
@@ -288,9 +288,9 @@ const EmployeeListPage = () => {
             setShowDeleteModal(false);
             setEmployeeToDelete(null);
             setDeleteError('');
-            console.log('Employee deleted successfully');
+            // console.log('Employee deleted successfully');
         } catch (error) {
-            console.error('Error deleting employee:', error);
+            // console.error('Error deleting employee:', error);
             setDeleteError('Failed to delete employee. Please try again.');
         }
     };

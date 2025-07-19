@@ -86,11 +86,11 @@ const AttendanceSettingsPage = () => {
     useEffect(() => {
         // Wait for permissions to load completely
         if (!permissionsLoading && uiPermissions.canView) {
-            console.log('✅ User has view permission, loading data...');
+            // console.log('✅ User has view permission, loading data...');
             fetchSettings();
             fetchCompanies();
         } else if (!permissionsLoading && !uiPermissions.canView) {
-            console.log('❌ User does not have view permission, skipping data load');
+            // console.log('❌ User does not have view permission, skipping data load');
             setLoading(false);
         }
     }, [permissionsLoading, uiPermissions.canView]); // ✅ Only depend on loading state and view permission
@@ -104,7 +104,7 @@ const AttendanceSettingsPage = () => {
     const fetchSettings = async () => {
         try {
             setLoading(true);
-            console.log('📡 Fetching attendance settings...');
+            // console.log('📡 Fetching attendance settings...');
 
             const response = await fetch(`${API_BASE_URL}/api/service_attendance/attendance-settings/get-attendance-settings/`, {
                 method: 'GET',
@@ -117,12 +117,12 @@ const AttendanceSettingsPage = () => {
             if (response.ok) {
                 const data = await response.json();
                 setSettings(Array.isArray(data) ? data : []);
-                console.log('✅ Settings loaded:', data.length, 'items');
+                // console.log('✅ Settings loaded:', data.length, 'items');
             } else {
                 throw new Error('Failed to fetch attendance settings');
             }
         } catch (error) {
-            console.error('Error fetching settings:', error);
+            // console.error('Error fetching settings:', error);
             showAlert('Failed to fetch attendance settings', 'danger');
         } finally {
             setLoading(false);
@@ -131,7 +131,7 @@ const AttendanceSettingsPage = () => {
 
     const fetchCompanies = async () => {
         try {
-            console.log('📡 Fetching companies...');
+            // console.log('📡 Fetching companies...');
 
             const response = await fetch(`${API_BASE_URL}/api/business_company/company/fetch-all/`, {
                 method: 'GET',
@@ -144,10 +144,10 @@ const AttendanceSettingsPage = () => {
             if (response.ok) {
                 const data = await response.json();
                 setCompanies(data);
-                console.log('✅ Companies loaded:', data.length, 'items');
+                // console.log('✅ Companies loaded:', data.length, 'items');
             }
         } catch (error) {
-            console.error('Error fetching companies:', error);
+            // console.error('Error fetching companies:', error);
             // Fallback data for demo
             setCompanies([
                 { id: 1, name: 'TechCorp Ltd' },
@@ -262,7 +262,7 @@ const AttendanceSettingsPage = () => {
             showAlert('You do not have permission to create attendance settings', 'warning');
             return;
         }
-        console.log('🆕 Opening create modal...');
+        // console.log('🆕 Opening create modal...');
         resetForm();
         setShowAddModal(true);
     };
@@ -272,7 +272,7 @@ const AttendanceSettingsPage = () => {
             showAlert('You do not have permission to edit attendance settings', 'warning');
             return;
         }
-        console.log('✏️ Opening edit modal for setting:', setting.id);
+        // console.log('✏️ Opening edit modal for setting:', setting.id);
         setSelectedSettings(setting);
         setFormData({
             company: setting.company || '',
@@ -290,7 +290,7 @@ const AttendanceSettingsPage = () => {
     };
 
     const handleViewClick = (setting) => {
-        console.log('👁️ Opening view modal for setting:', setting.id);
+        // console.log('👁️ Opening view modal for setting:', setting.id);
         setSelectedSettings(setting);
         setShowViewModal(true);
     };
@@ -300,7 +300,7 @@ const AttendanceSettingsPage = () => {
             showAlert('You do not have permission to delete attendance settings', 'warning');
             return;
         }
-        console.log('🗑️ Opening delete confirmation for setting:', setting.id);
+        // console.log('🗑️ Opening delete confirmation for setting:', setting.id);
         setSelectedSettings(setting);
         setShowDeleteModal(true);
     };

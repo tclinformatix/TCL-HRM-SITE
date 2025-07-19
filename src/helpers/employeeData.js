@@ -31,7 +31,7 @@ export const getAllEmployees = async () => {
         const data = await response.json();
         return data;
     } catch (error) {
-        console.error('Error fetching employees:', error);
+        // console.error('Error fetching employees:', error);
         return [];
     }
 };
@@ -55,7 +55,7 @@ export const getEmployeeById = async (employeeId) => {
         const data = await response.json();
         return data;
     } catch (error) {
-        console.error('Error fetching employee:', error);
+        // console.error('Error fetching employee:', error);
         throw error;
     }
 };
@@ -79,7 +79,7 @@ export const getEmployeeDetailById = async (employeeId) => {
         const data = await response.json();
         return data;
     } catch (error) {
-        console.error('Error fetching employee details:', error);
+        // console.error('Error fetching employee details:', error);
         throw error;
     }
 };
@@ -105,7 +105,7 @@ export const getEmployeeWorkSchedule = async (employeeId) => {
 
         return await response.json();
     } catch (error) {
-        console.error('Error fetching work schedule:', error);
+        // console.error('Error fetching work schedule:', error);
         throw error;
     }
 };
@@ -149,7 +149,7 @@ export const createEmployee = async (employeeData, photoFile = null) => {
         const data = await response.json();
         return data;
     } catch (error) {
-        console.error('Error creating employee:', error);
+        // console.error('Error creating employee:', error);
         throw error;
     }
 };
@@ -175,13 +175,13 @@ export const updateEmployee = async (employeeId, employeeData, photoFile = null)
         // Append photo if provided
         if (photoFile) {
             formData.append('employee_photo', photoFile);
-            console.log('Photo file added to FormData:', photoFile.name, photoFile.size);
+            // console.log('Photo file added to FormData:', photoFile.name, photoFile.size);
         }
 
         // Debug FormData contents
-        console.log('FormData entries:');
+        // console.log('FormData entries:');
         for (let [key, value] of formData.entries()) {
-            console.log(key, value);
+            // console.log(key, value);
         }
 
         const token = localStorage.getItem('access_token');
@@ -202,7 +202,7 @@ export const updateEmployee = async (employeeId, employeeData, photoFile = null)
         const data = await response.json();
         return data;
     } catch (error) {
-        console.error('Error updating employee:', error);
+        // console.error('Error updating employee:', error);
         throw error;
     }
 };
@@ -225,7 +225,7 @@ export const deleteEmployee = async (employeeId) => {
 
         return true;
     } catch (error) {
-        console.error('Error deleting employee:', error);
+        // console.error('Error deleting employee:', error);
         throw error;
     }
 };
@@ -246,7 +246,7 @@ export const createEmployeePersonalInfo = async (personalData) => {
 
         return await response.json();
     } catch (error) {
-        console.error('Error creating personal info:', error);
+        // console.error('Error creating personal info:', error);
         throw error;
     }
 };
@@ -266,7 +266,7 @@ export const updateEmployeePersonalInfo = async (employeeId, personalData) => {
 
         return await response.json();
     } catch (error) {
-        console.error('Error updating personal info:', error);
+        // console.error('Error updating personal info:', error);
         throw error;
     }
 };
@@ -287,7 +287,7 @@ export const createEmployeeContactInfo = async (contactData) => {
 
         return await response.json();
     } catch (error) {
-        console.error('Error creating contact info:', error);
+        // console.error('Error creating contact info:', error);
         throw error;
     }
 };
@@ -307,7 +307,7 @@ export const updateEmployeeContactInfo = async (employeeId, contactData) => {
 
         return await response.json();
     } catch (error) {
-        console.error('Error updating contact info:', error);
+        // console.error('Error updating contact info:', error);
         throw error;
     }
 };
@@ -347,7 +347,7 @@ export const createEmployeeEducationalInfo = async (educationalData, certificate
 
         return await response.json();
     } catch (error) {
-        console.error('Error creating educational info:', error);
+        // console.error('Error creating educational info:', error);
         throw error;
     }
 };
@@ -386,7 +386,7 @@ export const updateEmployeeEducationalInfo = async (employeeId, educationalData,
 
         return await response.json();
     } catch (error) {
-        console.error('Error updating educational info:', error);
+        // console.error('Error updating educational info:', error);
         throw error;
     }
 };
@@ -424,7 +424,7 @@ export const createEmployeeWorkExperience = async (workExperienceData, certifica
 
         return await response.json();
     } catch (error) {
-        console.error('Error creating work experience:', error);
+        // console.error('Error creating work experience:', error);
         throw error;
     }
 };
@@ -461,7 +461,7 @@ export const updateEmployeeWorkExperience = async (employeeId, workExperienceDat
 
         return await response.json();
     } catch (error) {
-        console.error('Error updating work experience:', error);
+        // console.error('Error updating work experience:', error);
         throw error;
     }
 };
@@ -501,7 +501,7 @@ export const createEmployeeNationalityInfo = async (nationalityData, documentFil
 
         return await response.json();
     } catch (error) {
-        console.error('Error creating nationality info:', error);
+        // console.error('Error creating nationality info:', error);
         throw error;
     }
 };
@@ -540,7 +540,7 @@ export const updateEmployeeNationalityInfo = async (employeeId, nationalityData,
 
         return await response.json();
     } catch (error) {
-        console.error('Error updating nationality info:', error);
+        // console.error('Error updating nationality info:', error);
         throw error;
     }
 };
@@ -561,7 +561,7 @@ export const createEmployeeBankInfo = async (bankData) => {
 
         return await response.json();
     } catch (error) {
-        console.error('Error creating bank info:', error);
+        // console.error('Error creating bank info:', error);
         throw error;
     }
 };
@@ -581,7 +581,7 @@ export const updateEmployeeBankInfo = async (employeeId, bankData) => {
 
         return await response.json();
     } catch (error) {
-        console.error('Error updating bank info:', error);
+        // console.error('Error updating bank info:', error);
         throw error;
     }
 };
@@ -602,7 +602,7 @@ export const createEmployeeMedicalHistory = async (medicalData) => {
 
         return await response.json();
     } catch (error) {
-        console.error('Error creating medical history:', error);
+        // console.error('Error creating medical history:', error);
         throw error;
     }
 };
@@ -622,7 +622,7 @@ export const updateEmployeeMedicalHistory = async (employeeId, medicalData) => {
 
         return await response.json();
     } catch (error) {
-        console.error('Error updating medical history:', error);
+        // console.error('Error updating medical history:', error);
         throw error;
     }
 };
@@ -643,7 +643,7 @@ export const createEmployeePoliceCaseInfo = async (policeCaseData) => {
 
         return await response.json();
     } catch (error) {
-        console.error('Error creating police case info:', error);
+        // console.error('Error creating police case info:', error);
         throw error;
     }
 };
@@ -663,7 +663,7 @@ export const updateEmployeePoliceCaseInfo = async (employeeId, policeCaseData) =
 
         return await response.json();
     } catch (error) {
-        console.error('Error updating police case info:', error);
+        // console.error('Error updating police case info:', error);
         throw error;
     }
 };

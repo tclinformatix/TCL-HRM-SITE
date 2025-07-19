@@ -138,7 +138,7 @@ const EmployeeLoanPage = () => {
                 throw new Error('Failed to fetch employee loans');
             }
         } catch (error) {
-            console.error('Error fetching loans:', error);
+            // console.error('Error fetching loans:', error);
             showAlert('Failed to fetch employee loans', 'danger');
         } finally {
             setLoading(false);
@@ -178,7 +178,7 @@ const EmployeeLoanPage = () => {
                 setEmployees(employeesData.filter(emp => emp.employee_status === 'Active'));
             }
         } catch (error) {
-            console.error('Error fetching related data:', error);
+            // console.error('Error fetching related data:', error);
         }
     };
 
@@ -197,7 +197,7 @@ const EmployeeLoanPage = () => {
                 setLoanTypes(filteredTypes);
             }
         } catch (error) {
-            console.error('Error fetching loan types:', error);
+            // console.error('Error fetching loan types:', error);
         }
     };
 
@@ -241,7 +241,7 @@ const EmployeeLoanPage = () => {
                 setSummary(data);
             }
         } catch (error) {
-            console.error('Error fetching summary:', error);
+            // console.error('Error fetching summary:', error);
         }
     };
 
@@ -261,7 +261,7 @@ const EmployeeLoanPage = () => {
                 setShowDetailModal(true);
             }
         } catch (error) {
-            console.error('Error fetching loan detail:', error);
+            // console.error('Error fetching loan detail:', error);
             showAlert('Failed to fetch loan details', 'danger');
         }
     };

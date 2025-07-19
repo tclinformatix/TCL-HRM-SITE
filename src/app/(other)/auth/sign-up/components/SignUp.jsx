@@ -140,7 +140,7 @@ const SignUp = () => {
         }
       }
     } catch (error) {
-      console.error('Signup error:', error);
+      // console.error('Signup error:', error);
       setApiError({
         type: 'network',
         message: 'Network error. Please check your connection and try again.'

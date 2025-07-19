@@ -209,7 +209,7 @@ const CompanyDepartmentManagementPage = () => {
                 throw new Error('Failed to fetch departments');
             }
         } catch (error) {
-            console.error('Error fetching departments:', error);
+            // console.error('Error fetching departments:', error);
             showAlert('Failed to fetch departments', 'danger');
         } finally {
             setLoading(false);
@@ -231,7 +231,7 @@ const CompanyDepartmentManagementPage = () => {
                 setCompanies(data);
             }
         } catch (error) {
-            console.error('Error fetching companies:', error);
+            // console.error('Error fetching companies:', error);
         }
     };
 
@@ -250,7 +250,7 @@ const CompanyDepartmentManagementPage = () => {
                 setLocations(data);
             }
         } catch (error) {
-            console.error('Error fetching locations:', error);
+            // console.error('Error fetching locations:', error);
         }
     };
 
@@ -269,7 +269,7 @@ const CompanyDepartmentManagementPage = () => {
                 setDepartmentTypes(data);
             }
         } catch (error) {
-            console.error('Error fetching department types:', error);
+            // console.error('Error fetching department types:', error);
         }
     };
 
@@ -287,10 +287,10 @@ const CompanyDepartmentManagementPage = () => {
             if (response.ok) {
                 const data = await response.json();
                 setEmployees(data);
-                console.log('Employees loaded for company:', data.length);
+                // console.log('Employees loaded for company:', data.length);
             }
         } catch (error) {
-            console.error('Error fetching employees for company:', error);
+            // console.error('Error fetching employees for company:', error);
             setEmployees([]);
         } finally {
             setEmployeesLoading(false);
@@ -315,7 +315,7 @@ const CompanyDepartmentManagementPage = () => {
                 setSelectedEmployees(prev => [...new Set([...prev, ...assignedIds])]);
             }
         } catch (error) {
-            console.error('Error fetching department employees:', error);
+            // console.error('Error fetching department employees:', error);
             setAlreadyAssignedEmployees([]);
         } finally {
             setLoadingDepartmentEmployees(false);
@@ -337,7 +337,7 @@ const CompanyDepartmentManagementPage = () => {
                 setDepartmentEmployees(data.employees || []);
             }
         } catch (error) {
-            console.error('Error fetching detailed department employees:', error);
+            // console.error('Error fetching detailed department employees:', error);
             setDepartmentEmployees([]);
         }
     };
@@ -358,7 +358,7 @@ const CompanyDepartmentManagementPage = () => {
                 setDepartmentHierarchy(data);
             }
         } catch (error) {
-            console.error('Error fetching department hierarchy:', error);
+            // console.error('Error fetching department hierarchy:', error);
         } finally {
             setHierarchyLoading(false);
         }
@@ -387,7 +387,7 @@ const CompanyDepartmentManagementPage = () => {
                 }
             }
         } catch (error) {
-            console.error('Error checking manager designation:', error);
+            // console.error('Error checking manager designation:', error);
             setManagerDesignation(null);
             setCurrentManager(null);
         }
@@ -412,7 +412,7 @@ const CompanyDepartmentManagementPage = () => {
                 }
             }
         } catch (error) {
-            console.error('Error fetching manager employee:', error);
+            // console.error('Error fetching manager employee:', error);
             setCurrentManager(null);
         }
     };
@@ -476,7 +476,7 @@ const CompanyDepartmentManagementPage = () => {
                 setAvailableEmployeesForManager(activeEmployees);
             }
         } catch (error) {
-            console.error('Error fetching available employees for manager:', error);
+            // console.error('Error fetching available employees for manager:', error);
             setAvailableEmployeesForManager([]);
         }
     };
@@ -710,7 +710,7 @@ const CompanyDepartmentManagementPage = () => {
                 throw new Error(errorData.error || 'Failed to create departments');
             } else {
                 const text = await response.text();
-                console.error('Unexpected server response:', text);
+                // console.error('Unexpected server response:', text);
                 throw new Error('Server returned non-JSON response');
             }
         }
@@ -795,11 +795,11 @@ const CompanyDepartmentManagementPage = () => {
     const handleFileUpload = async (event) => {
         const file = event.target.files[0];
         if (!file) {
-            console.log('No file selected');
+            // console.log('No file selected');
             return;
         }
 
-        console.log('Starting file upload:', file.name);
+        // console.log('Starting file upload:', file.name);
         setUploadLoading(true);
         setParseErrors([]);
         setExcelData([]);
@@ -807,7 +807,7 @@ const CompanyDepartmentManagementPage = () => {
 
         try {
             const text = await file.text();
-            console.log('File content length:', text.length);
+            // console.log('File content length:', text.length);
 
             // Parse CSV
             const results = Papa.parse(text, {
@@ -816,14 +816,14 @@ const CompanyDepartmentManagementPage = () => {
                 transformHeader: (header) => header.trim()
             });
 
-            console.log('Parse results:', {
-                data: results.data.length,
-                errors: results.errors.length,
-                meta: results.meta
-            });
+            // console.log('Parse results:', {
+            //     data: results.data.length,
+            //     errors: results.errors.length,
+            //     meta: results.meta
+            // });
 
             if (results.errors.length > 0) {
-                console.error('Parse errors:', results.errors);
+                // console.error('Parse errors:', results.errors);
             }
 
             // Validate and process data
@@ -833,17 +833,17 @@ const CompanyDepartmentManagementPage = () => {
             setParseErrors(validatedData.errors);
             setExcelPreview(validatedData.valid.slice(0, 10));
 
-            console.log('Validation complete:', {
-                validRows: validatedData.valid.length,
-                errorCount: validatedData.errors.length
-            });
+            // console.log('Validation complete:', {
+            //     validRows: validatedData.valid.length,
+            //     errorCount: validatedData.errors.length
+            // });
 
         } catch (error) {
-            console.error('Error processing file:', error);
+            // console.error('Error processing file:', error);
             setParseErrors([`File processing error: ${error.message}`]);
         } finally {
             setUploadLoading(false);
-            console.log('Upload loading set to false');
+            // console.log('Upload loading set to false');
         }
     };
 
@@ -927,7 +927,7 @@ const CompanyDepartmentManagementPage = () => {
             return;
         }
 
-        console.log('Starting Excel upload:', file.name);
+        // console.log('Starting Excel upload:', file.name);
         setUploadLoading(true);
         setParseErrors([]);
         setExcelData([]);
@@ -946,7 +946,7 @@ const CompanyDepartmentManagementPage = () => {
                 sheetStubs: true
             });
 
-            console.log('Workbook parsed:', workbook.SheetNames);
+            // console.log('Workbook parsed:', workbook.SheetNames);
 
             // Get first sheet
             const sheetName = workbook.SheetNames[0];
@@ -959,7 +959,7 @@ const CompanyDepartmentManagementPage = () => {
                 blankrows: false
             });
 
-            console.log('Raw data:', jsonData);
+            // console.log('Raw data:', jsonData);
 
             if (jsonData.length < 2) {
                 setParseErrors(['Excel file must contain at least a header row and one data row']);
@@ -968,7 +968,7 @@ const CompanyDepartmentManagementPage = () => {
 
             // Get headers
             const headers = jsonData[0];
-            console.log('Headers:', headers);
+            // console.log('Headers:', headers);
 
             // Validate headers
             const requiredHeaders = ['Department Name'];
@@ -996,7 +996,7 @@ const CompanyDepartmentManagementPage = () => {
                 return obj;
             }).filter(row => row['Department Name']); // Filter out empty rows
 
-            console.log('Converted data:', dataRows);
+            // console.log('Converted data:', dataRows);
 
             // Validate and process data
             const validatedData = await validateExcelData(dataRows);
@@ -1005,17 +1005,17 @@ const CompanyDepartmentManagementPage = () => {
             setParseErrors(validatedData.errors);
             setExcelPreview(validatedData.valid.slice(0, 10));
 
-            console.log('Validation complete:', {
-                validRows: validatedData.valid.length,
-                errorCount: validatedData.errors.length
-            });
+            // console.log('Validation complete:', {
+            //     validRows: validatedData.valid.length,
+            //     errorCount: validatedData.errors.length
+            // });
 
         } catch (error) {
-            console.error('Error processing Excel file:', error);
+            // console.error('Error processing Excel file:', error);
             setParseErrors([`File processing error: ${error.message}`]);
         } finally {
             setUploadLoading(false);
-            console.log('Upload loading set to false');
+            // console.log('Upload loading set to false');
         }
     };
 
@@ -1492,7 +1492,7 @@ const CompanyDepartmentManagementPage = () => {
 
         setBulkSubmitLoading(true);
         try {
-            console.log('Departments to create:', departmentsToCreate);
+            // console.log('Departments to create:', departmentsToCreate);
             const result = await bulkCreateDepartment(departmentsToCreate, commonData.company, commonData.location);
 
             setShowBulkAddModal(false);
@@ -1505,7 +1505,7 @@ const CompanyDepartmentManagementPage = () => {
                 showAlert(`Successfully created ${departmentsToCreate.length} departments!`, 'success');
             }
         } catch (error) {
-            console.error('Bulk creation error:', error);
+            // console.error('Bulk creation error:', error);
             showAlert(error.message, 'danger');
         } finally {
             setBulkSubmitLoading(false);
@@ -2033,7 +2033,7 @@ const CompanyDepartmentManagementPage = () => {
                 setBulkEmployeesData(data);
             }
         } catch (error) {
-            console.error('Error fetching employees for bulk assignment:', error);
+            // console.error('Error fetching employees for bulk assignment:', error);
             setBulkEmployeesData([]);
         } finally {
             setBulkAssignmentLoading(false);

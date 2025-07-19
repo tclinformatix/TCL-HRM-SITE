@@ -74,7 +74,7 @@ const makeSecureApiCall = async (url, data) => {
         return { success: true, data: result };
 
     } catch (error) {
-        console.error('API call failed:', error);
+        // console.error('API call failed:', error);
         return { success: false, error: error.message };
     }
 };
@@ -90,7 +90,7 @@ export const postMenuDictionary = async () => {
             menuApiCache.lastInitTime &&
             (now - menuApiCache.lastInitTime) < CACHE_DURATION) {
 
-            console.log('🔄 Using cached menu API result');
+            // console.log('🔄 Using cached menu API result');
             return menuApiCache.result;
         }
 
@@ -98,7 +98,7 @@ export const postMenuDictionary = async () => {
 
         // Only log in development
         if (process.env.NODE_ENV === 'development') {
-            console.log('📤 Posting menu dictionary to API');
+            // console.log('📤 Posting menu dictionary to API');
         }
 
         const result = await makeSecureApiCall(
@@ -118,14 +118,14 @@ export const postMenuDictionary = async () => {
                 }
             };
 
-            console.log('✅ Menu dictionary posted successfully');
+            // console.log('✅ Menu dictionary posted successfully');
             return menuApiCache.result;
         } else {
             throw new Error(result.error || 'Failed to post menu dictionary');
         }
 
     } catch (error) {
-        console.error('❌ Error posting menu dictionary:', error);
+        // console.error('❌ Error posting menu dictionary:', error);
 
         const errorResult = {
             success: false,
@@ -145,24 +145,24 @@ export const initializeMenuAPI = async () => {
     try {
         // Check if already initialized recently
         if (menuApiCache.isInitialized && menuApiCache.result?.success) {
-            console.log('🔄 Menu API already initialized');
+            // console.log('🔄 Menu API already initialized');
             return menuApiCache.result;
         }
 
-        console.log('🚀 Initializing Menu API...');
+        // console.log('🚀 Initializing Menu API...');
 
         const result = await postMenuDictionary();
 
         if (result.success) {
-            console.log('✅ Menu API initialized successfully');
+            // console.log('✅ Menu API initialized successfully');
         } else {
-            console.warn('⚠️ Menu API initialization failed, but continuing...');
+            // console.warn('⚠️ Menu API initialization failed, but continuing...');
         }
 
         return result;
 
     } catch (error) {
-        console.error('❌ Menu API initialization failed:', error);
+        // console.error('❌ Menu API initialization failed:', error);
 
         return {
             success: false,
@@ -181,7 +181,7 @@ export const resetMenuApiCache = () => {
         lastInitTime: null,
         result: null
     };
-    console.log('🔄 Menu API cache reset');
+    // console.log('🔄 Menu API cache reset');
 };
 
 /**
@@ -348,13 +348,13 @@ export const debugMenuStructure = () => {
     const allKeys = getAllMenuKeys();
     const leafKeys = getLeafMenuKeys();
     const parentKeys = getParentMenuKeys();
-    console.log('📊 Menu Structure Analysis:');
-    console.log('  All keys:', allKeys);
-    console.log('  Leaf keys (features):', leafKeys);
-    console.log('  Parent keys:', parentKeys);
-    console.log('  Total items:', allKeys.length);
-    console.log('  Features to check:', leafKeys.length);
-    console.log('  Container items:', parentKeys.length);
+    // console.log('📊 Menu Structure Analysis:');
+    // console.log('  All keys:', allKeys);
+    // console.log('  Leaf keys (features):', leafKeys);
+    // console.log('  Parent keys:', parentKeys);
+    // console.log('  Total items:', allKeys.length);
+    // console.log('  Features to check:', leafKeys.length);
+    // console.log('  Container items:', parentKeys.length);
     return {
         allKeys,
         leafKeys,

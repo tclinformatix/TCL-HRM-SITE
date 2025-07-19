@@ -136,7 +136,7 @@ const PayrollRunManagementPage = () => {
                 fetchLocations()
             ]);
         } catch (error) {
-            console.error('Error fetching initial data:', error);
+            // console.error('Error fetching initial data:', error);
             showAlert('Failed to load initial data', 'danger');
         } finally {
             setLoading(false);
@@ -159,7 +159,7 @@ const PayrollRunManagementPage = () => {
             }
             return null;
         } catch (error) {
-            console.error('Error fetching payroll run details:', error);
+            // console.error('Error fetching payroll run details:', error);
             return null;
         }
     };
@@ -179,7 +179,7 @@ const PayrollRunManagementPage = () => {
                 setPayrollRuns(data || []);
             }
         } catch (error) {
-            console.error('Error fetching payroll runs:', error);
+            // console.error('Error fetching payroll runs:', error);
         }
     };
 
@@ -198,7 +198,7 @@ const PayrollRunManagementPage = () => {
                 setCompanies(data || []);
             }
         } catch (error) {
-            console.error('Error fetching companies:', error);
+            // console.error('Error fetching companies:', error);
         }
     };
 
@@ -217,7 +217,7 @@ const PayrollRunManagementPage = () => {
                 setLocations(data || []);
             }
         } catch (error) {
-            console.error('Error fetching locations:', error);
+            // console.error('Error fetching locations:', error);
         }
     };
 
@@ -236,7 +236,7 @@ const PayrollRunManagementPage = () => {
                 setPayPeriods(data || []);
             }
         } catch (error) {
-            console.error('Error fetching pay periods:', error);
+            // console.error('Error fetching pay periods:', error);
         }
     };
 
@@ -255,7 +255,7 @@ const PayrollRunManagementPage = () => {
                 setEmployees(data || []);
             }
         } catch (error) {
-            console.error('Error fetching employees:', error);
+            // console.error('Error fetching employees:', error);
         }
     };
 
@@ -298,7 +298,7 @@ const PayrollRunManagementPage = () => {
                 showAlert(error.error || `Failed to ${selectedPayrollRun ? 'update' : 'create'} payroll run`, 'danger');
             }
         } catch (error) {
-            console.error(`Error ${selectedPayrollRun ? 'updating' : 'creating'} payroll run:`, error);
+            // console.error(`Error ${selectedPayrollRun ? 'updating' : 'creating'} payroll run:`, error);
             showAlert(`Failed to ${selectedPayrollRun ? 'update' : 'create'} payroll run`, 'danger');
         } finally {
             setSubmitting(false);
@@ -349,7 +349,7 @@ const PayrollRunManagementPage = () => {
                 showAlert(error.error || 'Export failed', 'danger');
             }
         } catch (error) {
-            console.error('Error exporting:', error);
+            // console.error('Error exporting:', error);
             showAlert('Export failed', 'danger');
         } finally {
             setExporting(false);
@@ -460,7 +460,7 @@ const PayrollRunManagementPage = () => {
                 showAlert(error.error || 'Failed to calculate payroll', 'danger');
             }
         } catch (error) {
-            console.error('Error calculating payroll:', error);
+            // console.error('Error calculating payroll:', error);
             showAlert('Failed to calculate payroll', 'danger');
         } finally {
             setCalculating(false);
@@ -486,7 +486,7 @@ const PayrollRunManagementPage = () => {
                 setHasExcelChanges(false);
             }
         } catch (error) {
-            console.error('Error loading calculation results:', error);
+            // console.error('Error loading calculation results:', error);
         }
     };
 
@@ -515,7 +515,7 @@ const PayrollRunManagementPage = () => {
                 showAlert(error.error || 'Failed to update payroll run', 'danger');
             }
         } catch (error) {
-            console.error('Error updating payroll run:', error);
+            // console.error('Error updating payroll run:', error);
             showAlert('Failed to update payroll run', 'danger');
         } finally {
             setSubmitting(false);
@@ -546,7 +546,7 @@ const PayrollRunManagementPage = () => {
                 showAlert(error.error || 'Failed to delete payroll run', 'danger');
             }
         } catch (error) {
-            console.error('Error deleting payroll run:', error);
+            // console.error('Error deleting payroll run:', error);
             showAlert('Failed to delete payroll run', 'danger');
         } finally {
             setSubmitting(false);
@@ -592,7 +592,7 @@ const PayrollRunManagementPage = () => {
                 showAlert(error.error || 'Failed to approve payroll', 'danger');
             }
         } catch (error) {
-            console.error('Error approving payroll:', error);
+            // console.error('Error approving payroll:', error);
             showAlert('Failed to approve payroll', 'danger');
         } finally {
             setSubmitting(false);
@@ -629,7 +629,7 @@ const PayrollRunManagementPage = () => {
                 showAlert(error.error || 'Failed to finalize payroll', 'danger');
             }
         } catch (error) {
-            console.error('Error finalizing payroll:', error);
+            // console.error('Error finalizing payroll:', error);
             showAlert('Failed to finalize payroll', 'danger');
         } finally {
             setSubmitting(false);
@@ -669,7 +669,7 @@ const PayrollRunManagementPage = () => {
                 showAlert(error.error || 'Failed to mark payroll as paid', 'danger');
             }
         } catch (error) {
-            console.error('Error marking payroll as paid:', error);
+            // console.error('Error marking payroll as paid:', error);
             showAlert('Failed to mark payroll as paid', 'danger');
         } finally {
             setSubmitting(false);
@@ -696,7 +696,7 @@ const PayrollRunManagementPage = () => {
                 showAlert(error.error || 'Failed to fetch payroll summary', 'danger');
             }
         } catch (error) {
-            console.error('Error fetching payroll summary:', error);
+            // console.error('Error fetching payroll summary:', error);
             showAlert('Failed to fetch payroll summary', 'danger');
         }
     };
@@ -819,12 +819,12 @@ const PayrollRunManagementPage = () => {
 
                         // Log the calculation for debugging (remove in production)
                         if (field === 'tax_deductions') {
-                            console.log(`Tax changed for employee ${updatedRecord.employee_name}:`);
-                            console.log(`- Gross Salary: ${updatedRecord.gross_salary}`);
-                            console.log(`- Total Deductions: ${deductions}`);
-                            console.log(`- Tax Deductions: ${taxDeductions}`);
-                            console.log(`- Net Salary: ${updatedRecord.net_salary}`);
-                            console.log(`- Calculation: ${updatedRecord.gross_salary} - ${deductions} - ${taxDeductions} = ${updatedRecord.net_salary}`);
+                            // console.log(`Tax changed for employee ${updatedRecord.employee_name}:`);
+                            // console.log(`- Gross Salary: ${updatedRecord.gross_salary}`);
+                            // console.log(`- Total Deductions: ${deductions}`);
+                            // console.log(`- Tax Deductions: ${taxDeductions}`);
+                            // console.log(`- Net Salary: ${updatedRecord.net_salary}`);
+                            // console.log(`- Calculation: ${updatedRecord.gross_salary} - ${deductions} - ${taxDeductions} = ${updatedRecord.net_salary}`);
                         }
                     }
 
@@ -892,7 +892,7 @@ const PayrollRunManagementPage = () => {
             setValidationErrors({}); // Clear validation errors
 
         } catch (error) {
-            console.error('Error saving Excel changes:', error);
+            // console.error('Error saving Excel changes:', error);
             showAlert(error.message || 'Failed to save changes', 'danger');
         } finally {
             setSubmitting(false);
@@ -1058,10 +1058,10 @@ const PayrollRunManagementPage = () => {
 
     // Filter data
     const filteredPayrollRuns = useMemo(() => {
-        console.log('Filtering payroll runs client-side...', {
-            totalRuns: payrollRuns.length,
-            filters: filters
-        });
+        // console.log('Filtering payroll runs client-side...', {
+        //     totalRuns: payrollRuns.length,
+        //     filters: filters
+        // });
 
         let filtered = payrollRuns;
 
@@ -1099,11 +1099,11 @@ const PayrollRunManagementPage = () => {
             filtered = filtered.filter(run => run.status === filters.status);
         }
 
-        console.log('Filtered results:', {
-            originalCount: payrollRuns.length,
-            filteredCount: filtered.length,
-            filters: filters
-        });
+        // console.log('Filtered results:', {
+        //     originalCount: payrollRuns.length,
+        //         filteredCount: filtered.length,
+        //             filters: filters
+        // });
 
         return filtered;
     }, [payrollRuns, filters, companies]); // Removed locations from dependencies as we only need it for display
@@ -1141,7 +1141,7 @@ const PayrollRunManagementPage = () => {
 
     useEffect(() => {
         if (selectedPayrollRun && showCreateModal) {
-            console.log('Setting form data for edit:', selectedPayrollRun);
+            // console.log('Setting form data for edit:', selectedPayrollRun);
             setFormData({
                 company: selectedPayrollRun.company.toString(),
                 pay_period: selectedPayrollRun.pay_period.toString(),

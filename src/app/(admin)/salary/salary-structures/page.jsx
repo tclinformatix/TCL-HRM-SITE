@@ -150,7 +150,7 @@ const SalaryStructureManagementPage = () => {
                 throw new Error('Failed to fetch salary structures');
             }
         } catch (error) {
-            console.error('Error fetching salary structures:', error);
+            // console.error('Error fetching salary structures:', error);
             showAlert('Failed to fetch salary structures', 'danger');
         } finally {
             setLoading(false);
@@ -173,7 +173,7 @@ const SalaryStructureManagementPage = () => {
                 setSalaryGrades(data.salary_grades || []);
             }
         } catch (error) {
-            console.error('Error fetching related data:', error);
+            // console.error('Error fetching related data:', error);
         }
     };
 
@@ -192,7 +192,7 @@ const SalaryStructureManagementPage = () => {
                 setAllowanceTypes(data);
             }
         } catch (error) {
-            console.error('Error fetching allowance types:', error);
+            // console.error('Error fetching allowance types:', error);
         }
     };
 
@@ -211,7 +211,7 @@ const SalaryStructureManagementPage = () => {
                 setDeductionTypes(data);
             }
         } catch (error) {
-            console.error('Error fetching deduction types:', error);
+            // console.error('Error fetching deduction types:', error);
         }
     };
 
@@ -229,7 +229,7 @@ const SalaryStructureManagementPage = () => {
                 return await response.json();
             }
         } catch (error) {
-            console.error('Error fetching structure details:', error);
+            // console.error('Error fetching structure details:', error);
         }
         return null;
     };
@@ -255,7 +255,7 @@ const SalaryStructureManagementPage = () => {
                 setShowValidationModal(true);
             }
         } catch (error) {
-            console.error('Error validating structure:', error);
+            // console.error('Error validating structure:', error);
             showAlert('Failed to validate structure', 'danger');
         }
     };
@@ -286,7 +286,7 @@ const SalaryStructureManagementPage = () => {
                 setShowBreakdownModal(true);
             }
         } catch (error) {
-            console.error('Error calculating breakdown:', error);
+            // console.error('Error calculating breakdown:', error);
             showAlert('Failed to calculate salary breakdown', 'danger');
         }
     };
@@ -318,7 +318,7 @@ const SalaryStructureManagementPage = () => {
                 throw new Error('Failed to compare structures');
             }
         } catch (error) {
-            console.error('Error comparing structures:', error);
+            // console.error('Error comparing structures:', error);
             showAlert('Failed to compare structures', 'danger');
         } finally {
             setSubmitLoading(false);
@@ -349,7 +349,7 @@ const SalaryStructureManagementPage = () => {
                 throw new Error('Failed to fetch company summary');
             }
         } catch (error) {
-            console.error('Error fetching company summary:', error);
+            // console.error('Error fetching company summary:', error);
             showAlert('Failed to fetch company summary', 'danger');
         } finally {
             setSubmitLoading(false);
@@ -381,7 +381,7 @@ const SalaryStructureManagementPage = () => {
                 setShowPayslipPreviewModal(true);
             }
         } catch (error) {
-            console.error('Error generating payslip preview:', error);
+            // console.error('Error generating payslip preview:', error);
             showAlert('Failed to generate payslip preview', 'danger');
         }
     };
@@ -411,7 +411,7 @@ const SalaryStructureManagementPage = () => {
                 throw new Error('Failed to update allowances');
             }
         } catch (error) {
-            console.error('Error updating allowances:', error);
+            // console.error('Error updating allowances:', error);
             showAlert('Failed to update allowances', 'danger');
         }
     };
@@ -441,7 +441,7 @@ const SalaryStructureManagementPage = () => {
                 throw new Error('Failed to update deductions');
             }
         } catch (error) {
-            console.error('Error updating deductions:', error);
+            // console.error('Error updating deductions:', error);
             showAlert('Failed to update deductions', 'danger');
         }
     };

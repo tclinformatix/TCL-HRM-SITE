@@ -104,7 +104,7 @@ const PayrollRecordManagementPage = () => {
                 fetchEmployees()
             ]);
         } catch (error) {
-            console.error('Error fetching initial data:', error);
+            // console.error('Error fetching initial data:', error);
             showAlert('Failed to load initial data', 'danger');
         } finally {
             setLoading(false);
@@ -130,7 +130,7 @@ const PayrollRecordManagementPage = () => {
                 setPayrollRecords(data || []);
             }
         } catch (error) {
-            console.error('Error fetching payroll records:', error);
+            // console.error('Error fetching payroll records:', error);
         }
     };
 
@@ -149,7 +149,7 @@ const PayrollRecordManagementPage = () => {
                 setCompanies(data || []);
             }
         } catch (error) {
-            console.error('Error fetching companies:', error);
+            // console.error('Error fetching companies:', error);
         }
     };
 
@@ -168,7 +168,7 @@ const PayrollRecordManagementPage = () => {
                 setPayrollRuns(data || []);
             }
         } catch (error) {
-            console.error('Error fetching payroll runs:', error);
+            // console.error('Error fetching payroll runs:', error);
         }
     };
 
@@ -187,7 +187,7 @@ const PayrollRecordManagementPage = () => {
                 setEmployees(data || []);
             }
         } catch (error) {
-            console.error('Error fetching employees:', error);
+            // console.error('Error fetching employees:', error);
         }
     };
 
@@ -222,7 +222,7 @@ const PayrollRecordManagementPage = () => {
                 });
             }
         } catch (error) {
-            console.error('Error fetching record detail:', error);
+            // console.error('Error fetching record detail:', error);
             showAlert('Failed to fetch record details', 'danger');
         }
     };
@@ -268,7 +268,7 @@ const PayrollRecordManagementPage = () => {
                 showAlert(error.error || 'Failed to update payroll record', 'danger');
             }
         } catch (error) {
-            console.error('Error updating payroll record:', error);
+            // console.error('Error updating payroll record:', error);
             showAlert('Failed to update payroll record', 'danger');
         } finally {
             setSubmitting(false);

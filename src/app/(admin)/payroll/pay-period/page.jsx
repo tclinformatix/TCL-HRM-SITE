@@ -111,7 +111,7 @@ const PayPeriodManagementPage = () => {
                 throw new Error('Failed to fetch pay periods');
             }
         } catch (error) {
-            console.error('Error fetching pay periods:', error);
+            // console.error('Error fetching pay periods:', error);
             showAlert('Failed to fetch pay periods', 'danger');
         } finally {
             setLoading(false);
@@ -134,7 +134,7 @@ const PayPeriodManagementPage = () => {
                 throw new Error('Failed to fetch pay period');
             }
         } catch (error) {
-            console.error('Error fetching pay period by ID:', error);
+            // console.error('Error fetching pay period by ID:', error);
             throw error;
         }
     };
@@ -163,7 +163,7 @@ const PayPeriodManagementPage = () => {
                 throw new Error('Failed to fetch active periods');
             }
         } catch (error) {
-            console.error('Error fetching active periods:', error);
+            // console.error('Error fetching active periods:', error);
             throw error;
         }
     };
@@ -186,7 +186,7 @@ const PayPeriodManagementPage = () => {
                 throw new Error('Failed to fetch current period');
             }
         } catch (error) {
-            console.error('Error fetching current period:', error);
+            // console.error('Error fetching current period:', error);
             throw error;
         }
     };
@@ -206,7 +206,7 @@ const PayPeriodManagementPage = () => {
                 setCompanies(data);
             }
         } catch (error) {
-            console.error('Error fetching companies:', error);
+            // console.error('Error fetching companies:', error);
         }
     };
 
@@ -225,7 +225,7 @@ const PayPeriodManagementPage = () => {
                 setStatusChoices(data.choices);
             }
         } catch (error) {
-            console.error('Error fetching status choices:', error);
+            // console.error('Error fetching status choices:', error);
         }
     };
 

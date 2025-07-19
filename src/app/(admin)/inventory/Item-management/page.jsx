@@ -122,7 +122,7 @@ const ItemManagementPage = () => {
             }
             throw new Error('Failed to fetch stores');
         } catch (error) {
-            console.error('Error fetching stores:', error);
+            // console.error('Error fetching stores:', error);
             showAlert('Failed to load stores', 'danger');
             return [];
         }
@@ -145,7 +145,7 @@ const ItemManagementPage = () => {
             }
             throw new Error('Failed to fetch categories');
         } catch (error) {
-            console.error('Error fetching categories:', error);
+            // console.error('Error fetching categories:', error);
             showAlert('Failed to load categories', 'danger');
             return [];
         }
@@ -171,7 +171,7 @@ const ItemManagementPage = () => {
                 throw new Error('Failed to fetch items');
             }
         } catch (error) {
-            console.error('Error fetching items:', error);
+            // console.error('Error fetching items:', error);
             showAlert('Failed to fetch items', 'danger');
         }
     }, [API_BASE_URL, API_TOKEN, storeFilter, categoryFilter, searchTerm, showAlert]);
@@ -181,7 +181,7 @@ const ItemManagementPage = () => {
             setLoading(true);
             await Promise.all([fetchStores(), fetchCategories()]);
         } catch (error) {
-            console.error('Error fetching initial data:', error);
+            // console.error('Error fetching initial data:', error);
             showAlert('Failed to load data', 'danger');
         } finally {
             setLoading(false);
@@ -190,10 +190,10 @@ const ItemManagementPage = () => {
 
     useEffect(() => {
         if (!permissionsLoading && uiPermissions.canView) {
-            console.log('✅ User has view permission, loading initial data...');
+            // console.log('✅ User has view permission, loading initial data...');
             fetchInitialData();
         } else if (!permissionsLoading && !uiPermissions.canView) {
-            console.log('❌ User does not have view permission, skipping data load');
+            // console.log('❌ User does not have view permission, skipping data load');
             setLoading(false);
         }
     }, [fetchInitialData, permissionsLoading, uiPermissions.canView]);
@@ -259,7 +259,7 @@ const ItemManagementPage = () => {
             errors.quantity_available = 'Available quantity cannot exceed total quantity';
         }
 
-        console.log('Form validation errors:', errors); // Debug log
+        // console.log('Form validation errors:', errors); // Debug log
         setFormErrors(errors);
         return Object.keys(errors).length === 0;
     };
@@ -326,14 +326,14 @@ const ItemManagementPage = () => {
                 showAlert('Item created successfully!', 'success');
             } else {
                 const errorData = await response.json();
-                console.error('Create item validation errors:', errorData);
+                // console.error('Create item validation errors:', errorData);
                 if (errorData.errors) {
                     setFormErrors(errorData.errors);
                 }
                 showAlert(errorData.error || 'Failed to create item', 'danger');
             }
         } catch (error) {
-            console.error('Create item error:', error);
+            // console.error('Create item error:', error);
             showAlert('Failed to create item', 'danger');
         } finally {
             setSubmitLoading(false);
@@ -381,14 +381,14 @@ const ItemManagementPage = () => {
 
             } else {
                 const errorData = await response.json();
-                console.error('Update item validation errors:', errorData);
+                // console.error('Update item validation errors:', errorData);
                 if (errorData.errors) {
                     setFormErrors(errorData.errors);
                 }
                 showAlert(errorData.error || 'Failed to update item', 'danger');
             }
         } catch (error) {
-            console.error('Update item error:', error);
+            // console.error('Update item error:', error);
             showAlert('Failed to update item', 'danger');
         } finally {
             setSubmitLoading(false);

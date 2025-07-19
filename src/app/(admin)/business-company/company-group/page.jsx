@@ -103,7 +103,7 @@ const CompanyGroupManagementPage = () => {
             const data = await response.json();
             setSelectedCompany(data.filter(company => company.company_group === id));
         } catch (error) {
-            console.error(error);
+            // console.error(error);
             showAlert('Failed to fetch companies', 'danger');
         }
     }
@@ -130,7 +130,7 @@ const CompanyGroupManagementPage = () => {
                 throw new Error('Failed to fetch company groups');
             }
         } catch (error) {
-            console.error('Error fetching company groups:', error);
+            // console.error('Error fetching company groups:', error);
             showAlert('Failed to fetch company groups', 'danger');
         } finally {
             setLoading(false);

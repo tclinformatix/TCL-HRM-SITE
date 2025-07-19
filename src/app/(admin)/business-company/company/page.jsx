@@ -175,7 +175,7 @@ const CompanyManagementPage = () => {
                 throw new Error('Failed to fetch companies');
             }
         } catch (error) {
-            console.error('Error fetching companies:', error);
+            // console.error('Error fetching companies:', error);
             showAlert('Failed to fetch companies', 'danger');
         } finally {
             setLoading(false);
@@ -197,7 +197,7 @@ const CompanyManagementPage = () => {
                 setIndustries(data);
             }
         } catch (error) {
-            console.error('Error fetching industries:', error);
+            // console.error('Error fetching industries:', error);
         }
     };
 
@@ -216,7 +216,7 @@ const CompanyManagementPage = () => {
                 setCompanyGroups(data);
             }
         } catch (error) {
-            console.error('Error fetching company groups:', error);
+            // console.error('Error fetching company groups:', error);
         }
     };
 

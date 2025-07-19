@@ -107,7 +107,7 @@ const BonusTypePage = () => {
                 throw new Error('Failed to fetch bonus types');
             }
         } catch (error) {
-            console.error('Error fetching bonus types:', error);
+            // console.error('Error fetching bonus types:', error);
             showAlert('Failed to fetch bonus types', 'danger');
         } finally {
             setLoading(false);
@@ -129,7 +129,7 @@ const BonusTypePage = () => {
                 setCompanies(data || []);
             }
         } catch (error) {
-            console.error('Error fetching companies:', error);
+            // console.error('Error fetching companies:', error);
         }
     };
 

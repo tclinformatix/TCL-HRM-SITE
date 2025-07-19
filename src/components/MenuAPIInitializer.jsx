@@ -25,7 +25,7 @@ const MenuAPIInitializer = ({ children, onError = null }) => {
 
         // Check if menu API initialization is enabled
         if (process.env.NEXT_PUBLIC_ENABLE_MENU_API_INIT === 'false') {
-            console.log('🔧 Menu API initialization is disabled');
+            // console.log('🔧 Menu API initialization is disabled');
             setInitialized(true);
             hasInitialized.current = true;
             return true;
@@ -34,14 +34,14 @@ const MenuAPIInitializer = ({ children, onError = null }) => {
         isInitializing = true;
 
         try {
-            console.log('🚀 Initializing secure menu API...');
+            // console.log('🚀 Initializing secure menu API...');
 
             // Create promise for this initialization
             initializationPromise = initializeMenuAPI();
             const result = await initializationPromise;
 
             if (result && result.success) {
-                console.log('✅ Secure Menu API Status: Ready');
+                // console.log('✅ Secure Menu API Status: Ready');
                 setInitialized(true);
                 setError(null);
                 hasInitialized.current = true;
@@ -50,7 +50,7 @@ const MenuAPIInitializer = ({ children, onError = null }) => {
                 throw new Error(result?.message || 'Secure Menu API initialization failed');
             }
         } catch (error) {
-            console.error('❌ Secure Menu API initialization failed:', error);
+            // console.error('❌ Secure Menu API initialization failed:', error);
             setError(error.message);
             hasInitialized.current = false;
 
@@ -75,7 +75,7 @@ const MenuAPIInitializer = ({ children, onError = null }) => {
 
     // Don't block the app - always render children
     if (error) {
-        console.warn('⚠️ Secure Menu API initialization failed, proceeding anyway...', error);
+        // console.warn('⚠️ Secure Menu API initialization failed, proceeding anyway...', error);
     }
 
     return children;

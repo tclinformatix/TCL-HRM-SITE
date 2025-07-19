@@ -157,7 +157,7 @@ const PasswordResetConfirm = () => {
                 }
             }
         } catch (error) {
-            console.error('Password reset confirm error:', error);
+            // console.error('Password reset confirm error:', error);
             setApiError({
                 type: 'network',
                 message: 'Network error. Please check your connection and try again.'

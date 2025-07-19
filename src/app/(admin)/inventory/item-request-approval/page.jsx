@@ -137,7 +137,7 @@ const ItemRequestApprovalPage = () => {
                 return [];
             }
         } catch (error) {
-            console.error('Error fetching employees:', error);
+            // console.error('Error fetching employees:', error);
             setEmployees([]);
             return [];
         }
@@ -162,7 +162,7 @@ const ItemRequestApprovalPage = () => {
             }
             return [];
         } catch (error) {
-            console.error('Error fetching companies:', error);
+            // console.error('Error fetching companies:', error);
             return [];
         }
     }, [API_BASE_URL, apiToken]);
@@ -183,7 +183,7 @@ const ItemRequestApprovalPage = () => {
             }
             throw new Error('Failed to fetch stores');
         } catch (error) {
-            console.error('Error fetching stores:', error);
+            // console.error('Error fetching stores:', error);
             return [];
         }
     }, [API_BASE_URL, apiToken]);
@@ -214,7 +214,7 @@ const ItemRequestApprovalPage = () => {
                         allItems = [...allItems, ...storeItems];
                     }
                 } catch (error) {
-                    console.error(`Error fetching items for store ${store.id}:`, error);
+                    // console.error(`Error fetching items for store ${store.id}:`, error);
                 }
             }
 
@@ -222,7 +222,7 @@ const ItemRequestApprovalPage = () => {
             setItems(availableItems);
             return availableItems;
         } catch (error) {
-            console.error('Error fetching items:', error);
+            // console.error('Error fetching items:', error);
             setItems([]);
             return [];
         }
@@ -265,7 +265,7 @@ const ItemRequestApprovalPage = () => {
                 return [];
             }
         } catch (error) {
-            console.error('Error fetching locations:', error);
+            // console.error('Error fetching locations:', error);
             setLocations([]);
             return [];
         }
@@ -290,7 +290,7 @@ const ItemRequestApprovalPage = () => {
                 throw new Error('Failed to fetch requests');
             }
         } catch (error) {
-            console.error('Error fetching requests:', error);
+            // console.error('Error fetching requests:', error);
             showAlert('Failed to fetch requests', 'danger');
         }
     }, [API_BASE_URL, apiToken, showAlert]);
@@ -304,7 +304,7 @@ const ItemRequestApprovalPage = () => {
             await fetchItems();
             await fetchRequests();
         } catch (error) {
-            console.error('Error fetching initial data:', error);
+            // console.error('Error fetching initial data:', error);
             showAlert('Failed to load data', 'danger');
         } finally {
             setLoading(false);
@@ -313,10 +313,10 @@ const ItemRequestApprovalPage = () => {
 
     useEffect(() => {
         if (!permissionsLoading && uiPermissions.canView) {
-            console.log('✅ User has view permission, loading initial data...');
+            // console.log('✅ User has view permission, loading initial data...');
             fetchInitialData();
         } else if (!permissionsLoading && !uiPermissions.canView) {
-            console.log('❌ User does not have view permission, skipping data load');
+            // console.log('❌ User does not have view permission, skipping data load');
             setLoading(false);
         }
     }, [fetchInitialData, permissionsLoading, uiPermissions.canView]);
@@ -385,7 +385,7 @@ const ItemRequestApprovalPage = () => {
                 showAlert(data.error || 'Failed to approve request', 'danger');
             }
         } catch (error) {
-            console.error('Approve request error:', error);
+            // console.error('Approve request error:', error);
             showAlert('Failed to approve request', 'danger');
         } finally {
             setActionLoading(false);
@@ -419,7 +419,7 @@ const ItemRequestApprovalPage = () => {
                 showAlert(data.error || 'Failed to reject request', 'danger');
             }
         } catch (error) {
-            console.error('Reject request error:', error);
+            // console.error('Reject request error:', error);
             showAlert('Failed to reject request', 'danger');
         } finally {
             setActionLoading(false);
@@ -451,7 +451,7 @@ const ItemRequestApprovalPage = () => {
                 showAlert(data.error || 'Failed to reverse approval', 'danger');
             }
         } catch (error) {
-            console.error('Reverse approval error:', error);
+            // console.error('Reverse approval error:', error);
             showAlert('Failed to reverse approval', 'danger');
         } finally {
             setActionLoading(false);

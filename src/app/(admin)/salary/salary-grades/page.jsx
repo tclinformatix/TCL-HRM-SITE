@@ -108,7 +108,7 @@ const SalaryGradeManagementPage = () => {
                 throw new Error('Failed to fetch salary grades');
             }
         } catch (error) {
-            console.error('Error fetching salary grades:', error);
+            // console.error('Error fetching salary grades:', error);
             showAlert('Failed to fetch salary grades', 'danger');
         } finally {
             setLoading(false);
@@ -130,7 +130,7 @@ const SalaryGradeManagementPage = () => {
                 setCompanies(data);
             }
         } catch (error) {
-            console.error('Error fetching companies:', error);
+            // console.error('Error fetching companies:', error);
         }
     };
 
@@ -149,7 +149,7 @@ const SalaryGradeManagementPage = () => {
                 setStatistics(data);
             }
         } catch (error) {
-            console.error('Error fetching statistics:', error);
+            // console.error('Error fetching statistics:', error);
         }
     };
 

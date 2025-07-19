@@ -161,7 +161,7 @@ const WorkShiftsManagementPage = () => {
 
         try {
             updateLoadingState('companies', true);
-            console.log('Fetching companies...');
+            // console.log('Fetching companies...');
 
             const response = await fetch(`${API_BASE_URL}/api/business_company/company/fetch-all/`, {
                 headers: {
@@ -174,12 +174,12 @@ const WorkShiftsManagementPage = () => {
                 const data = await response.json();
                 companiesCache.current = data;
                 setCompanies(data);
-                console.log('Companies fetched:', data.length, 'companies');
+                // console.log('Companies fetched:', data.length, 'companies');
                 return data;
             }
             throw new Error('Failed to fetch companies');
         } catch (error) {
-            console.error('Error fetching companies:', error);
+            // console.error('Error fetching companies:', error);
             showAlert('Failed to load companies', 'danger');
             const fallbackData = [
                 { id: 1, name: 'TechCorp Ltd' },
@@ -201,7 +201,7 @@ const WorkShiftsManagementPage = () => {
 
         try {
             updateLoadingState('departments', true);
-            console.log('Fetching departments...');
+            // console.log('Fetching departments...');
 
             const response = await fetch(`${API_BASE_URL}/api/business_company/company-department/fetch-all/`, {
                 headers: {
@@ -214,12 +214,12 @@ const WorkShiftsManagementPage = () => {
                 const data = await response.json();
                 departmentsCache.current = data;
                 setDepartments(data);
-                console.log('Departments fetched:', data.length, 'departments');
+                // console.log('Departments fetched:', data.length, 'departments');
                 return data;
             }
             throw new Error('Failed to fetch departments');
         } catch (error) {
-            console.error('Error fetching departments:', error);
+            // console.error('Error fetching departments:', error);
             showAlert('Failed to load departments', 'danger');
             const fallbackData = [
                 { id: 1, name: 'IT Department', company: 1 },
@@ -241,7 +241,7 @@ const WorkShiftsManagementPage = () => {
 
         try {
             updateLoadingState('locations', true);
-            console.log('Fetching locations...');
+            // console.log('Fetching locations...');
 
             const response = await fetch(`${API_BASE_URL}/api/business_company/company-location/fetch-all/`, {
                 headers: {
@@ -254,12 +254,12 @@ const WorkShiftsManagementPage = () => {
                 const data = await response.json();
                 locationsCache.current = data;
                 setLocations(data);
-                console.log('Locations fetched:', data.length, 'locations');
+                // console.log('Locations fetched:', data.length, 'locations');
                 return data;
             }
             throw new Error('Failed to fetch locations');
         } catch (error) {
-            console.error('Error fetching locations:', error);
+            // console.error('Error fetching locations:', error);
             showAlert('Failed to load locations', 'danger');
             const fallbackData = [
                 { id: 1, name: 'Head Office', company: 1 },
@@ -292,12 +292,12 @@ const WorkShiftsManagementPage = () => {
             if (response.ok) {
                 const data = await response.json();
                 setEmployees(data.data || []);
-                console.log('Employees fetched:', data.data?.length || 0, 'employees');
+                // console.log('Employees fetched:', data.data?.length || 0, 'employees');
             } else {
                 throw new Error('Failed to fetch employees');
             }
         } catch (error) {
-            console.error('Error fetching employees:', error);
+            // console.error('Error fetching employees:', error);
             showAlert('Failed to load employees', 'danger');
             setEmployees([]);
         } finally {
@@ -309,7 +309,7 @@ const WorkShiftsManagementPage = () => {
     const fetchWorkshifts = useCallback(async () => {
         try {
             updateLoadingState('workshifts', true);
-            console.log('Fetching workshifts...');
+            // console.log('Fetching workshifts...');
 
             const response = await fetch(`${API_BASE_URL}/api/service_attendance/workshifts/get-workshifts/`, {
                 method: 'GET',
@@ -322,12 +322,12 @@ const WorkShiftsManagementPage = () => {
             if (response.ok) {
                 const data = await response.json();
                 setWorkshifts(Array.isArray(data) ? data : []);
-                console.log('Workshifts fetched:', Array.isArray(data) ? data.length : 0, 'workshifts');
+                // console.log('Workshifts fetched:', Array.isArray(data) ? data.length : 0, 'workshifts');
             } else {
                 throw new Error('Failed to fetch work shifts');
             }
         } catch (error) {
-            console.error('Error fetching workshifts:', error);
+            // console.error('Error fetching workshifts:', error);
             showAlert('Failed to fetch work shifts', 'danger');
         } finally {
             updateLoadingState('workshifts', false);
@@ -337,12 +337,12 @@ const WorkShiftsManagementPage = () => {
     // Unified initial data fetching - ONLY ONCE
     const fetchInitialData = useCallback(async () => {
         if (initialDataFetched.current) {
-            console.log('Initial data already fetched, skipping...');
+            // console.log('Initial data already fetched, skipping...');
             return;
         }
 
         try {
-            console.log('Starting initial data fetch...');
+            // console.log('Starting initial data fetch...');
             updateLoadingState('initial', true);
             initialDataFetched.current = true;
 
@@ -352,11 +352,11 @@ const WorkShiftsManagementPage = () => {
                 fetchLocations()
             ]);
 
-            console.log('Initial data fetch completed successfully');
+            // console.log('Initial data fetch completed successfully');
             await fetchWorkshifts();
 
         } catch (error) {
-            console.error('Error fetching initial data:', error);
+            // console.error('Error fetching initial data:', error);
             showAlert('Failed to load initial data', 'danger');
             initialDataFetched.current = false;
         } finally {
@@ -366,11 +366,11 @@ const WorkShiftsManagementPage = () => {
 
     // Initial data loading - ONLY ONCE
     useEffect(() => {
-        console.log('Component mounted, fetching initial data...');
+        // console.log('Component mounted, fetching initial data...');
         fetchInitialData();
 
         return () => {
-            console.log('Component unmounting, cleaning up...');
+            // console.log('Component unmounting, cleaning up...');
         };
     }, []);
 
@@ -999,8 +999,8 @@ const WorkShiftsManagementPage = () => {
 
         setSubmitLoading(true);
         try {
-            console.log('Updating workshift with data:', formData);
-            console.log('Selected workshift ID:', selectedWorkshift.id);
+            // console.log('Updating workshift with data:', formData);
+            // console.log('Selected workshift ID:', selectedWorkshift.id);
             await updateWorkshift(selectedWorkshift.id, formData);
             setShowEditModal(false);
             resetForm();
@@ -1130,13 +1130,13 @@ const WorkShiftsManagementPage = () => {
 
     // Enhanced filtered workshifts with proper ID-based filtering
     const filteredWorkshifts = useMemo(() => {
-        console.log('Filtering workshifts:', {
-            total: workshifts.length,
-            searchTerm,
-            companyFilter,
-            departmentFilter,
-            locationFilter
-        });
+        // console.log('Filtering workshifts:', {
+        //     total: workshifts.length,
+        //     searchTerm,
+        //     companyFilter,
+        //     departmentFilter,
+        //     locationFilter
+        // });
 
         return workshifts.filter(workshift => {
             // Search filter
@@ -1210,19 +1210,6 @@ const WorkShiftsManagementPage = () => {
             })();
 
             const result = matchesSearch && matchesCompany && matchesDepartment && matchesLocation;
-
-            if (companyFilter || departmentFilter || locationFilter) {
-                console.log('Filter check for workshift:', workshift.name, {
-                    matchesSearch,
-                    matchesCompany,
-                    matchesDepartment,
-                    matchesLocation,
-                    result,
-                    workshiftCompanies: workshift.company,
-                    workshiftDepartments: workshift.department,
-                    workshiftLocations: workshift.location
-                });
-            }
 
             return result;
         });

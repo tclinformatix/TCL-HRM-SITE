@@ -106,10 +106,10 @@ const AttendanceRegularizationPage = () => {
     // ✅ PERMISSIONS: Modified initial data loading with permission check
     useEffect(() => {
         if (!permissionsLoading && uiPermissions.canView) {
-            console.log('✅ User has view permission, loading initial data...');
+            // console.log('✅ User has view permission, loading initial data...');
             fetchInitialData();
         } else if (!permissionsLoading && !uiPermissions.canView) {
-            console.log('❌ User does not have view permission, skipping data load');
+            // console.log('❌ User does not have view permission, skipping data load');
             setLoading(false);
         }
     }, [permissionsLoading, uiPermissions.canView]);
@@ -137,7 +137,7 @@ const AttendanceRegularizationPage = () => {
                 // Remove fetchEmployees()
             ]);
         } catch (error) {
-            console.error('Error fetching initial data:', error);
+            // console.error('Error fetching initial data:', error);
             showAlert('Failed to load initial data', 'danger');
         } finally {
             setLoading(false);
@@ -158,7 +158,7 @@ const AttendanceRegularizationPage = () => {
                 hour12: true
             });
         } catch (error) {
-            console.error('Error formatting datetime:', error);
+            // console.error('Error formatting datetime:', error);
             return '--';
         }
     };
@@ -199,7 +199,7 @@ const AttendanceRegularizationPage = () => {
                 }
             }
         } catch (error) {
-            console.error('Error fetching companies:', error);
+            // console.error('Error fetching companies:', error);
         }
     };
 
@@ -216,7 +216,7 @@ const AttendanceRegularizationPage = () => {
                 setLocations(data);
             }
         } catch (error) {
-            console.error('Error fetching locations:', error);
+            // console.error('Error fetching locations:', error);
         }
     };
 
@@ -233,7 +233,7 @@ const AttendanceRegularizationPage = () => {
                 setDepartments(data);
             }
         } catch (error) {
-            console.error('Error fetching departments:', error);
+            // console.error('Error fetching departments:', error);
         }
     };
 
@@ -268,7 +268,7 @@ const AttendanceRegularizationPage = () => {
                 }));
             }
         } catch (error) {
-            console.error('Error fetching pending requests:', error);
+            // console.error('Error fetching pending requests:', error);
             showAlert('Failed to fetch pending requests', 'danger');
         }
     };
@@ -306,7 +306,7 @@ const AttendanceRegularizationPage = () => {
                 }));
             }
         } catch (error) {
-            console.error('Error fetching request history:', error);
+            // console.error('Error fetching request history:', error);
             showAlert('Failed to fetch request history', 'danger');
         }
     };
@@ -340,7 +340,7 @@ const AttendanceRegularizationPage = () => {
                 setAttendanceRecords(regularizableRecords);
             }
         } catch (error) {
-            console.error('Error fetching attendance records:', error);
+            // console.error('Error fetching attendance records:', error);
             showAlert('Failed to fetch attendance records', 'danger');
         }
     };
@@ -356,7 +356,7 @@ const AttendanceRegularizationPage = () => {
                 hour12: true
             });
         } catch (error) {
-            console.error('Error formatting time:', error);
+            // console.error('Error formatting time:', error);
             return '--:--';
         }
     };
@@ -394,7 +394,7 @@ const AttendanceRegularizationPage = () => {
                 throw new Error(errorData.detail || 'Failed to create request');
             }
         } catch (error) {
-            console.error('Error creating request:', error);
+            // console.error('Error creating request:', error);
             showAlert(error.message, 'danger');
         } finally {
             setActionLoading(false);
@@ -433,7 +433,7 @@ const AttendanceRegularizationPage = () => {
                 throw new Error(errorData.detail || 'Failed to update request');
             }
         } catch (error) {
-            console.error('Error updating request:', error);
+            // console.error('Error updating request:', error);
             showAlert(error.message, 'danger');
         } finally {
             setActionLoading(false);
@@ -480,7 +480,7 @@ const AttendanceRegularizationPage = () => {
                 throw new Error(errorData.detail || 'Failed to process request');
             }
         } catch (error) {
-            console.error('Error processing request:', error);
+            // console.error('Error processing request:', error);
             showAlert(error.message, 'danger');
         } finally {
             setActionLoading(false);
@@ -533,7 +533,7 @@ const AttendanceRegularizationPage = () => {
                 hour12: true
             });
         } catch (error) {
-            console.error('Error formatting datetime:', error);
+            // console.error('Error formatting datetime:', error);
             return '--';
         }
     };

@@ -185,7 +185,7 @@ const AttendanceRecordPage = () => {
                     setChartReady(true);
                     setHasError(false);
                 } catch (error) {
-                    console.error('Chart validation error:', error);
+                    // console.error('Chart validation error:', error);
                     setHasError(true);
                     setChartReady(false);
                 }
@@ -233,7 +233,7 @@ const AttendanceRecordPage = () => {
                 </div>
             );
         } catch (error) {
-            console.error('Chart rendering error:', error);
+            // console.error('Chart rendering error:', error);
             return (
                 <div className="d-flex align-items-center justify-content-center flex-column" style={{ height: `${height}px` }}>
                     <IconifyIcon icon="solar:chart-broken" className="fs-48 text-muted mb-2" />
@@ -254,14 +254,14 @@ const AttendanceRecordPage = () => {
 
         try {
             updateLoadingState('employees', true);
-            console.log('Fetching employee data...');
+            // console.log('Fetching employee data...');
             const employees = await getAllEmployees();
             employeeDataCache.current = employees;
             setEmployeeData(employees);
-            console.log('Employee data fetched:', employees.length, 'employees');
+            // console.log('Employee data fetched:', employees.length, 'employees');
             return employees;
         } catch (error) {
-            console.error('Error fetching employee data:', error);
+            // console.error('Error fetching employee data:', error);
             showAlert('Failed to load employee data', 'danger');
             return [];
         } finally {
@@ -279,7 +279,7 @@ const AttendanceRecordPage = () => {
 
         try {
             updateLoadingState('companies', true);
-            console.log('Fetching companies...');
+            // console.log('Fetching companies...');
 
             const response = await fetch(`${API_BASE_URL}/api/business_company/company/fetch-all/`, {
                 headers: {
@@ -292,7 +292,7 @@ const AttendanceRecordPage = () => {
                 const data = await response.json();
                 companiesCache.current = data;
                 setCompanies(data);
-                console.log('Companies fetched:', data.length, 'companies');
+                // console.log('Companies fetched:', data.length, 'companies');
 
                 // Auto-select first company if none selected - SAFE
                 try {
@@ -300,19 +300,19 @@ const AttendanceRecordPage = () => {
                         const firstCompany = data[0];
                         if (firstCompany && firstCompany.id !== undefined && firstCompany.id !== null) {
                             const companyId = String(firstCompany.id);
-                            console.log('Auto-selecting first company:', companyId);
+                            // console.log('Auto-selecting first company:', companyId);
                             setSelectedCompany(companyId);
                         }
                     }
                 } catch (e) {
-                    console.warn('Error auto-selecting company:', e);
+                    // console.warn('Error auto-selecting company:', e);
                 }
 
                 return data;
             }
             throw new Error('Failed to fetch companies');
         } catch (error) {
-            console.error('Error fetching companies:', error);
+            // console.error('Error fetching companies:', error);
             showAlert('Failed to load companies', 'danger');
             return [];
         } finally {
@@ -323,7 +323,7 @@ const AttendanceRecordPage = () => {
     // Fetch all locations (not filtered by company for dropdown)
     const fetchAllLocations = useCallback(async () => {
         try {
-            console.log('Fetching all locations...');
+            // console.log('Fetching all locations...');
             const response = await fetch(`${API_BASE_URL}/api/business_company/company-location/fetch-all/`, {
                 headers: {
                     'Authorization': `Bearer ${API_TOKEN}`,
@@ -333,12 +333,12 @@ const AttendanceRecordPage = () => {
 
             if (response.ok) {
                 const data = await response.json();
-                console.log('Locations fetched:', data.length, 'locations');
+                // console.log('Locations fetched:', data.length, 'locations');
                 return data;
             }
             return [];
         } catch (error) {
-            console.error('Error fetching all locations:', error);
+            // console.error('Error fetching all locations:', error);
             return [];
         }
     }, [API_BASE_URL, API_TOKEN]);
@@ -346,7 +346,7 @@ const AttendanceRecordPage = () => {
     // Fetch all departments (not filtered by company for dropdown)
     const fetchAllDepartments = useCallback(async () => {
         try {
-            console.log('Fetching all departments...');
+            // console.log('Fetching all departments...');
             const response = await fetch(`${API_BASE_URL}/api/business_company/company-department/fetch-all/`, {
                 headers: {
                     'Authorization': `Bearer ${API_TOKEN}`,
@@ -356,12 +356,12 @@ const AttendanceRecordPage = () => {
 
             if (response.ok) {
                 const data = await response.json();
-                console.log('Departments fetched:', data.length, 'departments');
+                // console.log('Departments fetched:', data.length, 'departments');
                 return data;
             }
             return [];
         } catch (error) {
-            console.error('Error fetching all departments:', error);
+            // console.error('Error fetching all departments:', error);
             return [];
         }
     }, [API_BASE_URL, API_TOKEN]);
@@ -369,12 +369,12 @@ const AttendanceRecordPage = () => {
     const fetchInitialData = useCallback(async () => {
         // Prevent duplicate calls
         if (initialDataFetched.current) {
-            console.log('Initial data already fetched, skipping...');
+            // console.log('Initial data already fetched, skipping...');
             return;
         }
 
         try {
-            console.log('Starting initial data fetch...');
+            // console.log('Starting initial data fetch...');
             updateLoadingState('initial', true);
             initialDataFetched.current = true;
 
@@ -390,9 +390,9 @@ const AttendanceRecordPage = () => {
             setLocations(allLocations);
             setDepartments(allDepartments);
 
-            console.log('Initial data fetch completed successfully');
+            // console.log('Initial data fetch completed successfully');
         } catch (error) {
-            console.error('Error fetching initial data:', error);
+            // console.error('Error fetching initial data:', error);
             showAlert('Failed to load initial data', 'danger');
             initialDataFetched.current = false; // Reset on error to allow retry
         } finally {
@@ -403,12 +403,12 @@ const AttendanceRecordPage = () => {
     // Optimized attendance records fetching with selective abort controller
     const fetchAttendanceRecords = useCallback(async (companyId, date, employees) => {
         if (!companyId || !date || !employees?.length) {
-            console.log('Skipping attendance fetch - missing requirements:', { companyId, date, employeeCount: employees?.length });
+            // console.log('Skipping attendance fetch - missing requirements:', { companyId, date, employeeCount: employees?.length });
             return;
         }
 
         try {
-            console.log('Fetching attendance records for company:', companyId, 'date:', date);
+            // console.log('Fetching attendance records for company:', companyId, 'date:', date);
             updateLoadingState('attendance', true);
             const controller = abortAttendanceRequest();
 
@@ -430,7 +430,7 @@ const AttendanceRecordPage = () => {
 
             if (response.ok) {
                 const data = await response.json();
-                console.log('Attendance records fetched:', data.attendance_records?.length || 0, 'records');
+                // console.log('Attendance records fetched:', data.attendance_records?.length || 0, 'records');
 
                 // Optimized employee data mapping
                 const employeeMap = new Map(employees.map(emp => [emp.employee_id, emp]));
@@ -481,10 +481,10 @@ const AttendanceRecordPage = () => {
             }
         } catch (error) {
             if (error.name !== 'AbortError') {
-                console.error('Error fetching attendance records:', error);
+                // console.error('Error fetching attendance records:', error);
                 showAlert('Failed to fetch attendance records', 'danger');
             } else {
-                console.log('Attendance fetch aborted (new request started)');
+                // console.log('Attendance fetch aborted (new request started)');
             }
         } finally {
             updateLoadingState('attendance', false);
@@ -494,10 +494,10 @@ const AttendanceRecordPage = () => {
     // ✅ PERMISSIONS: Initial data loading with permission check
     useEffect(() => {
         if (!permissionsLoading && uiPermissions.canView) {
-            console.log('✅ User has view permission, loading initial data...');
+            // console.log('✅ User has view permission, loading initial data...');
             fetchInitialData();
         } else if (!permissionsLoading && !uiPermissions.canView) {
-            console.log('❌ User does not have view permission, skipping data load');
+            // console.log('❌ User does not have view permission, skipping data load');
             updateLoadingState('initial', false);
         }
     }, [permissionsLoading, uiPermissions.canView, fetchInitialData, updateLoadingState]);
@@ -505,7 +505,7 @@ const AttendanceRecordPage = () => {
     // Company change handler - simplified
     useEffect(() => {
         if (selectedCompany && !loadingStates.initial) {
-            console.log('Company changed to:', selectedCompany);
+            // console.log('Company changed to:', selectedCompany);
             // Reset dependent filters
             setSelectedLocation('');
             setSelectedDepartment('');
@@ -522,17 +522,17 @@ const AttendanceRecordPage = () => {
     // ✅ PERMISSIONS: Attendance data fetching with permission check
     useEffect(() => {
         if (selectedCompany && selectedDate && employeeData.length > 0 && !loadingStates.initial && !loadingStates.employees && uiPermissions.canView) {
-            console.log('All requirements met and has view permission, fetching attendance records...');
+            // console.log('All requirements met and has view permission, fetching attendance records...');
             fetchAttendanceRecords(selectedCompany, selectedDate, employeeData);
         } else {
-            console.log('Waiting for requirements:', {
-                selectedCompany: !!selectedCompany,
-                selectedDate: !!selectedDate,
-                employeeCount: employeeData.length,
-                initialLoading: loadingStates.initial,
-                employeesLoading: loadingStates.employees,
-                hasViewPermission: uiPermissions.canView
-            });
+            // console.log('Waiting for requirements:', {
+            //     selectedCompany: !!selectedCompany,
+            //         selectedDate: !!selectedDate,
+            //             employeeCount: employeeData.length,
+            //                 initialLoading: loadingStates.initial,
+            //                     employeesLoading: loadingStates.employees,
+            //                         hasViewPermission: uiPermissions.canView
+            // });
         }
     }, [selectedCompany, selectedDate, employeeData.length, loadingStates.initial, loadingStates.employees, uiPermissions.canView, fetchAttendanceRecords]);
 
@@ -683,7 +683,7 @@ const AttendanceRecordPage = () => {
                 throw new Error('Sync request failed');
             }
         } catch (error) {
-            console.error('Error syncing from biotime:', error);
+            // console.error('Error syncing from biotime:', error);
             showAlert('Failed to sync from biotime', 'danger');
         } finally {
             updateLoadingState('sync', false);
@@ -713,7 +713,7 @@ const AttendanceRecordPage = () => {
 
         try {
             updateLoadingState('report', true);
-            console.log('Fetching employee MONTHLY report for:', employeeId, 'month:', month);
+            // console.log('Fetching employee MONTHLY report for:', employeeId, 'month:', month);
 
             const params = new URLSearchParams({
                 employee_id: employeeId,
@@ -736,7 +736,7 @@ const AttendanceRecordPage = () => {
             }
 
             const data = await response.json();
-            console.log('Employee monthly report data received:', data);
+            // console.log('Employee monthly report data received:', data);
 
             setReportData({
                 ...data,
@@ -744,7 +744,7 @@ const AttendanceRecordPage = () => {
             });
 
         } catch (error) {
-            console.error('Error fetching employee monthly report:', error);
+            // console.error('Error fetching employee monthly report:', error);
             showAlert('Failed to fetch employee monthly report: ' + error.message, 'danger');
         } finally {
             updateLoadingState('report', false);
@@ -764,7 +764,7 @@ const AttendanceRecordPage = () => {
 
         try {
             updateLoadingState('report', true);
-            console.log('Fetching employee DAILY report for:', employeeId, 'date:', date);
+            // console.log('Fetching employee DAILY report for:', employeeId, 'date:', date);
 
             const params = new URLSearchParams({
                 employee_id: employeeId,
@@ -787,7 +787,7 @@ const AttendanceRecordPage = () => {
             }
 
             const data = await response.json();
-            console.log('Employee daily report data received:', data);
+            // console.log('Employee daily report data received:', data);
 
             setReportData({
                 ...data,
@@ -795,7 +795,7 @@ const AttendanceRecordPage = () => {
             });
 
         } catch (error) {
-            console.error('Error fetching employee daily report:', error);
+            // console.error('Error fetching employee daily report:', error);
             showAlert('Failed to fetch employee daily report: ' + error.message, 'danger');
         } finally {
             updateLoadingState('report', false);
@@ -815,7 +815,7 @@ const AttendanceRecordPage = () => {
 
         try {
             updateLoadingState('report', true);
-            console.log('Fetching employee WEEKLY report for:', employeeId, 'date:', date);
+            // console.log('Fetching employee WEEKLY report for:', employeeId, 'date:', date);
 
             const params = new URLSearchParams({
                 employee_id: employeeId,
@@ -838,7 +838,7 @@ const AttendanceRecordPage = () => {
             }
 
             const data = await response.json();
-            console.log('Employee weekly report data received:', data);
+            // console.log('Employee weekly report data received:', data);
 
             setReportData({
                 ...data,
@@ -846,7 +846,7 @@ const AttendanceRecordPage = () => {
             });
 
         } catch (error) {
-            console.error('Error fetching employee weekly report:', error);
+            // console.error('Error fetching employee weekly report:', error);
             showAlert('Failed to fetch employee weekly report: ' + error.message, 'danger');
         } finally {
             updateLoadingState('report', false);
@@ -861,14 +861,14 @@ const AttendanceRecordPage = () => {
         }
 
         try {
-            console.log('=== Company Report Generation (With Filters) ===');
+            // console.log('=== Company Report Generation (With Filters) ===');
             updateLoadingState('report', true);
 
             // Use FILTERED records instead of all records
             const recordsForReport = filteredAndSearchedRecords;
 
             if (!recordsForReport || !Array.isArray(recordsForReport) || recordsForReport.length === 0) {
-                console.log('No filtered records available for report');
+                // console.log('No filtered records available for report');
 
                 // Get filter names for display
                 let companyName = 'Unknown Company';
@@ -890,7 +890,7 @@ const AttendanceRecordPage = () => {
                         if (department?.name) departmentName = department.name;
                     }
                 } catch (e) {
-                    console.warn('Error getting filter names:', e);
+                    // console.warn('Error getting filter names:', e);
                 }
 
                 // Create a report showing current filters even with no data
@@ -948,14 +948,14 @@ const AttendanceRecordPage = () => {
                     if (department?.name) departmentName = department.name;
                 }
             } catch (e) {
-                console.warn('Error getting filter names:', e);
+                // console.warn('Error getting filter names:', e);
             }
 
             // Calculate statistics from FILTERED records
             let presentCount = 0, absentCount = 0, lateCount = 0, onLeaveCount = 0, halfDayCount = 0;
             let totalHours = 0, totalOvertime = 0;
 
-            console.log('Processing', recordsForReport.length, 'FILTERED records...');
+            // console.log('Processing', recordsForReport.length, 'FILTERED records...');
             recordsForReport.forEach((record, index) => {
                 try {
                     if (!record) return;
@@ -979,7 +979,7 @@ const AttendanceRecordPage = () => {
                         if (!isNaN(overtime)) totalOvertime += overtime;
                     }
                 } catch (e) {
-                    console.warn(`Error processing record ${index}:`, e);
+                    // console.warn(`Error processing record ${index}:`, e);
                 }
             });
 
@@ -1023,10 +1023,10 @@ const AttendanceRecordPage = () => {
                 }
             };
 
-            console.log('Filtered Company Report Generated:', companyStats);
+            // console.log('Filtered Company Report Generated:', companyStats);
             setCompanyReportData(companyStats);
         } catch (error) {
-            console.error('ERROR in filtered company report generation:', error);
+            // console.error('ERROR in filtered company report generation:', error);
             showAlert('Failed to fetch company report: ' + error.message, 'danger');
         } finally {
             updateLoadingState('report', false);
@@ -1087,7 +1087,7 @@ const AttendanceRecordPage = () => {
                 throw new Error('Export failed');
             }
         } catch (error) {
-            console.error('Error exporting filtered company report:', error);
+            // console.error('Error exporting filtered company report:', error);
             showAlert('Failed to export company report', 'danger');
         } finally {
             updateLoadingState('export', false);
@@ -1119,7 +1119,7 @@ const AttendanceRecordPage = () => {
 
         const currentReportType = reportTypeOverride || 'daily'; // Default to daily
 
-        console.log('Opening employee report for:', employeeId, 'type:', currentReportType, 'date:', selectedDate);
+        // console.log('Opening employee report for:', employeeId, 'type:', currentReportType, 'date:', selectedDate);
 
         if (currentReportType === 'monthly') {
             // For monthly report, extract YYYY-MM from selectedDate
@@ -1143,16 +1143,16 @@ const AttendanceRecordPage = () => {
         }
 
         try {
-            console.log('=== Company Report Debug ===');
-            console.log('Selected Company:', selectedCompany);
-            console.log('Selected Date:', selectedDate);
-            console.log('Employee Data Length:', employeeData?.length || 0);
-            console.log('Raw Attendance Records:', rawAttendanceRecords?.length || 0);
-            console.log('Filtered Records Length:', filteredAndSearchedRecords?.length || 0);
-            console.log('Companies Array:', companies?.length || 0);
-            console.log('Locations Array:', locations?.length || 0);
-            console.log('Departments Array:', departments?.length || 0);
-            console.log('============================');
+            // console.log('=== Company Report Debug ===');
+            // console.log('Selected Company:', selectedCompany);
+            // console.log('Selected Date:', selectedDate);
+            // console.log('Employee Data Length:', employeeData?.length || 0);
+            // console.log('Raw Attendance Records:', rawAttendanceRecords?.length || 0);
+            // console.log('Filtered Records Length:', filteredAndSearchedRecords?.length || 0);
+            // console.log('Companies Array:', companies?.length || 0);
+            // console.log('Locations Array:', locations?.length || 0);
+            // console.log('Departments Array:', departments?.length || 0);
+            // console.log('============================');
 
             // More permissive validation - allow report even with no records
             if (!selectedCompany || selectedCompany === '' || !selectedDate || selectedDate === '') {
@@ -1166,11 +1166,11 @@ const AttendanceRecordPage = () => {
             }
 
             // Generate report even if no attendance records (will show zeros)
-            console.log('Generating company report...');
+            // console.log('Generating company report...');
             fetchCompanyMonthlyReport();
             setShowCompanyReportModal(true);
         } catch (error) {
-            console.error('Error in handleCompanyReport:', error);
+            // console.error('Error in handleCompanyReport:', error);
             showAlert('Error opening company report: ' + (error.message || 'Unknown error'), 'danger');
         }
     }, [uiPermissions.canReport, selectedCompany, selectedDate, employeeData, filteredAndSearchedRecords, rawAttendanceRecords, companies, locations, departments, fetchCompanyMonthlyReport, showAlert]);
@@ -1353,7 +1353,7 @@ const AttendanceRecordPage = () => {
                 }
             };
         } catch (error) {
-            console.error('Attendance distribution chart error:', error);
+            // console.error('Attendance distribution chart error:', error);
             return {
                 data: {
                     labels: ['Error'],
@@ -1374,14 +1374,14 @@ const AttendanceRecordPage = () => {
             showAlert('You do not have permission to generate reports', 'warning');
             return;
         }
-        console.log('Opening report selection for employee:', employeeId);
+        // console.log('Opening report selection for employee:', employeeId);
         setSelectedEmployeeForReport(employeeId);
         setShowReportSelectionModal(true);
     }, [uiPermissions.canReport, showAlert]);
 
     // Handler to fetch selected report type
     const handleReportTypeSelection = useCallback((reportType) => {
-        console.log('Selected report type:', reportType, 'for employee:', selectedEmployeeForReport);
+        // console.log('Selected report type:', reportType, 'for employee:', selectedEmployeeForReport);
 
         if (!selectedEmployeeForReport) {
             showAlert('No employee selected', 'warning');
@@ -1407,7 +1407,7 @@ const AttendanceRecordPage = () => {
 
     const getEmployeeAttendanceChart = useCallback((data) => {
         try {
-            console.log('Generating employee attendance chart with data:', data);
+            // console.log('Generating employee attendance chart with data:', data);
 
             if (!data || !data.summary) {
                 return {
@@ -1431,7 +1431,7 @@ const AttendanceRecordPage = () => {
             const lateDays = sanitizeChartValue(summary.late_days);
             const absentDays = sanitizeChartValue(summary.absent_days);
 
-            console.log('Chart values:', { presentDays, lateDays, absentDays });
+            // console.log('Chart values:', { presentDays, lateDays, absentDays });
 
             return {
                 data: {
@@ -1492,7 +1492,7 @@ const AttendanceRecordPage = () => {
                 }
             };
         } catch (error) {
-            console.error('Employee bar chart error:', error);
+            // console.error('Employee bar chart error:', error);
             return {
                 data: {
                     labels: ['Present', 'Late', 'Absent'],
@@ -1513,7 +1513,7 @@ const AttendanceRecordPage = () => {
     // Enhanced Productivity Chart
     const getProductivityChart = useCallback((data) => {
         try {
-            console.log('Generating productivity chart with data:', data);
+            // console.log('Generating productivity chart with data:', data);
 
             const hourlyData = (data && typeof data === 'object' && data.hourly_summary) ? data.hourly_summary : {};
             const summaryData = (data && typeof data === 'object' && data.summary) ? data.summary : {};
@@ -1538,11 +1538,11 @@ const AttendanceRecordPage = () => {
             const efficiencyPercentage = presentEmployees > 0 ?
                 sanitizePercentage((totalHours / (presentEmployees * 8)) * 100) : 0;
 
-            console.log('Productivity metrics calculated:', {
-                attendancePercentage: `${attendancePercentage}% (${presentCount + lateCount}/${totalEmployees} employees present)`,
-                productivityPercentage: `${productivityPercentage}% (${averageHours}h average vs 8h standard)`,
-                efficiencyPercentage: `${efficiencyPercentage}% (${totalHours}h total / ${presentEmployees * 8}h expected)`
-            });
+            // console.log('Productivity metrics calculated:', {
+            //     attendancePercentage: `${attendancePercentage}% (${presentCount + lateCount}/${totalEmployees} employees present)`,
+            //         productivityPercentage: `${productivityPercentage}% (${averageHours}h average vs 8h standard)`,
+            //             efficiencyPercentage: `${efficiencyPercentage}% (${totalHours}h total / ${presentEmployees * 8}h expected)`
+            // });
 
             return {
                 data: {
@@ -1633,7 +1633,7 @@ const AttendanceRecordPage = () => {
                 }
             };
         } catch (error) {
-            console.error('Productivity polar chart error:', error);
+            // console.error('Productivity polar chart error:', error);
             return {
                 data: {
                     labels: ['Attendance', 'Productivity', 'Efficiency'],

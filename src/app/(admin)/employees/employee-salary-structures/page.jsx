@@ -217,7 +217,7 @@ const EmployeeSalaryStructurePage = () => {
                 throw new Error('Failed to fetch salary structure assignments');
             }
         } catch (error) {
-            console.error('Error fetching assignments:', error);
+            // console.error('Error fetching assignments:', error);
             showAlert('Failed to fetch salary structure assignments', 'danger');
         } finally {
             setLoading(false);
@@ -240,7 +240,7 @@ const EmployeeSalaryStructurePage = () => {
                 setSalaryStructures(data.salary_structures || []);
             }
         } catch (error) {
-            console.error('Error fetching related data:', error);
+            // console.error('Error fetching related data:', error);
         }
     };
 
@@ -259,7 +259,7 @@ const EmployeeSalaryStructurePage = () => {
                 setEmployeesWithoutStructure(data.employees || []);
             }
         } catch (error) {
-            console.error('Error fetching employees without structure:', error);
+            // console.error('Error fetching employees without structure:', error);
         }
     };
 
@@ -279,7 +279,7 @@ const EmployeeSalaryStructurePage = () => {
                 setShowHistoryModal(true);
             }
         } catch (error) {
-            console.error('Error fetching assignment history:', error);
+            // console.error('Error fetching assignment history:', error);
             showAlert('Failed to fetch assignment history', 'danger');
         }
     };

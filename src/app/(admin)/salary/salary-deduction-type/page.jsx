@@ -133,7 +133,7 @@ const DeductionTypeManagementPage = () => {
                 throw new Error('Failed to fetch deduction types');
             }
         } catch (error) {
-            console.error('Error fetching deduction types:', error);
+            // console.error('Error fetching deduction types:', error);
             showAlert('Failed to fetch deduction types', 'danger');
         } finally {
             setLoading(false);
@@ -156,7 +156,7 @@ const DeductionTypeManagementPage = () => {
                 throw new Error('Failed to fetch deduction types by company');
             }
         } catch (error) {
-            console.error('Error fetching deduction types by company:', error);
+            // console.error('Error fetching deduction types by company:', error);
             throw error;
         }
     };
@@ -177,7 +177,7 @@ const DeductionTypeManagementPage = () => {
                 throw new Error('Failed to fetch active deduction types');
             }
         } catch (error) {
-            console.error('Error fetching active deduction types:', error);
+            // console.error('Error fetching active deduction types:', error);
             throw error;
         }
     };
@@ -198,7 +198,7 @@ const DeductionTypeManagementPage = () => {
                 throw new Error('Failed to fetch deduction types by category');
             }
         } catch (error) {
-            console.error('Error fetching deduction types by category:', error);
+            // console.error('Error fetching deduction types by category:', error);
             throw error;
         }
     };
@@ -219,7 +219,7 @@ const DeductionTypeManagementPage = () => {
                 throw new Error('Failed to fetch mandatory deduction types');
             }
         } catch (error) {
-            console.error('Error fetching mandatory deduction types:', error);
+            // console.error('Error fetching mandatory deduction types:', error);
             throw error;
         }
     };
@@ -239,7 +239,7 @@ const DeductionTypeManagementPage = () => {
                 setCompanies(data);
             }
         } catch (error) {
-            console.error('Error fetching companies:', error);
+            // console.error('Error fetching companies:', error);
         }
     };
 

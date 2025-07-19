@@ -131,7 +131,7 @@ const EmployeeAllowancePage = () => {
                 throw new Error('Failed to fetch employee allowances');
             }
         } catch (error) {
-            console.error('Error fetching allowances:', error);
+            // console.error('Error fetching allowances:', error);
             showAlert('Failed to fetch employee allowances', 'danger');
         } finally {
             setLoading(false);
@@ -171,7 +171,7 @@ const EmployeeAllowancePage = () => {
                 setEmployees(employeesData.filter(emp => emp.employee_status === 'Active'));
             }
         } catch (error) {
-            console.error('Error fetching related data:', error);
+            // console.error('Error fetching related data:', error);
         }
     };
 
@@ -190,7 +190,7 @@ const EmployeeAllowancePage = () => {
                 setAllowanceTypes(data);
             }
         } catch (error) {
-            console.error('Error fetching allowance types:', error);
+            // console.error('Error fetching allowance types:', error);
         }
     };
 
@@ -227,7 +227,7 @@ const EmployeeAllowancePage = () => {
                 return await response.json();
             }
         } catch (error) {
-            console.error('Error fetching employee allowances:', error);
+            // console.error('Error fetching employee allowances:', error);
         }
         return [];
     };

@@ -140,24 +140,24 @@ const ItemRequestManagementPage = () => {
                 },
             });
 
-            console.log(`Employee API response status: ${response.status}`);
+            // console.log(`Employee API response status: ${response.status}`);
 
             if (response.ok) {
                 const data = await response.json();
-                console.log('Employee API response data:', data);
+                // console.log('Employee API response data:', data);
                 const employees = Array.isArray(data) ? data : (data.employees || data.results || data.data || []);
                 const activeEmployees = employees.filter(emp => emp.is_active !== false);
                 setEmployees(activeEmployees);
-                console.log(`Loaded ${activeEmployees.length} active employees`);
+                // console.log(`Loaded ${activeEmployees.length} active employees`);
                 return employees;
             } else {
-                console.error(`Employee API failed with status: ${response.status}`);
+                // console.error(`Employee API failed with status: ${response.status}`);
                 setEmployees([]);
                 showAlert('Failed to load employees', 'warning');
                 return [];
             }
         } catch (error) {
-            console.error('Error fetching employees:', error);
+            // console.error('Error fetching employees:', error);
             setEmployees([]);
             showAlert('Failed to load employees', 'warning');
             return [];
@@ -182,7 +182,7 @@ const ItemRequestManagementPage = () => {
             }
             throw new Error('Failed to fetch stores');
         } catch (error) {
-            console.error('Error fetching stores:', error);
+            // console.error('Error fetching stores:', error);
             return [];
         }
     }, [API_BASE_URL, apiToken]);
@@ -194,7 +194,7 @@ const ItemRequestManagementPage = () => {
             const stores = await fetchStores();
 
             if (stores.length === 0) {
-                console.log('No stores found, cannot fetch items');
+                // console.log('No stores found, cannot fetch items');
                 setItems([]);
                 return [];
             }
@@ -215,19 +215,19 @@ const ItemRequestManagementPage = () => {
                         const storeItems = Array.isArray(data) ? data : (data.items || data.results || data.data || []);
                         allItems = [...allItems, ...storeItems];
                     } else {
-                        console.error(`Failed to fetch items for store ${store.id}: ${response.status}`);
+                        // console.error(`Failed to fetch items for store ${store.id}: ${response.status}`);
                     }
                 } catch (error) {
-                    console.error(`Error fetching items for store ${store.id}:`, error);
+                    // console.error(`Error fetching items for store ${store.id}:`, error);
                 }
             }
 
             const availableItems = allItems.filter(item => item.is_active && item.quantity_available > 0);
             setItems(availableItems);
-            console.log(`Loaded ${availableItems.length} available items from ${stores.length} stores`);
+            // console.log(`Loaded ${availableItems.length} available items from ${stores.length} stores`);
             return availableItems;
         } catch (error) {
-            console.error('Error fetching items:', error);
+            // console.error('Error fetching items:', error);
             setItems([]);
             showAlert('Failed to load items', 'warning');
             return [];
@@ -251,13 +251,13 @@ const ItemRequestManagementPage = () => {
                 setLocations(locations.filter(loc => loc.is_active !== false));
                 return locations;
             } else {
-                console.error(`Location API responded with status: ${response.status}`);
+                // console.error(`Location API responded with status: ${response.status}`);
                 setLocations([]);
                 showAlert('Failed to load locations - please check the location API endpoint', 'warning');
                 return [];
             }
         } catch (error) {
-            console.error('Error fetching locations:', error);
+            // console.error('Error fetching locations:', error);
             setLocations([]);
             showAlert('Failed to load locations', 'warning');
             return [];
@@ -285,7 +285,7 @@ const ItemRequestManagementPage = () => {
                 throw new Error('Failed to fetch requests');
             }
         } catch (error) {
-            console.error('Error fetching requests:', error);
+            // console.error('Error fetching requests:', error);
             showAlert('Failed to fetch requests', 'danger');
         }
     }, [API_BASE_URL, apiToken, showAlert]);
@@ -309,7 +309,7 @@ const ItemRequestManagementPage = () => {
             }
             return [];
         } catch (error) {
-            console.error('Error fetching companies:', error);
+            // console.error('Error fetching companies:', error);
             return [];
         }
     }, [API_BASE_URL, apiToken]);
@@ -328,7 +328,7 @@ const ItemRequestManagementPage = () => {
             await fetchItems();
             await fetchRequests();
         } catch (error) {
-            console.error('Error fetching initial data:', error);
+            // console.error('Error fetching initial data:', error);
             showAlert('Failed to load data', 'danger');
         } finally {
             setLoading(false);
@@ -337,10 +337,10 @@ const ItemRequestManagementPage = () => {
 
     useEffect(() => {
         if (!permissionsLoading && uiPermissions.canView && apiToken) {
-            console.log('✅ User has view permission, loading initial data...');
+            // console.log('✅ User has view permission, loading initial data...');
             fetchInitialData();
         } else if (!permissionsLoading && !uiPermissions.canView) {
-            console.log('❌ User does not have view permission, skipping data load');
+            // console.log('❌ User does not have view permission, skipping data load');
             setLoading(false);
         }
     }, [fetchInitialData, permissionsLoading, uiPermissions.canView, apiToken]);
@@ -412,21 +412,21 @@ const ItemRequestManagementPage = () => {
 
     // FIXED: Handle employee filter change (separate from form)
     const handleEmployeeFilterChange = (employeeId, employeeItem) => {
-        console.log('Employee filter changed:', employeeId);
+        // console.log('Employee filter changed:', employeeId);
         setEmployeeFilter(employeeId || '');
         setCurrentPage(1);
     };
 
     // FIXED: Handle location filter change (separate from form)
     const handleLocationFilterChange = (locationId, locationItem) => {
-        console.log('Location filter changed:', locationId);
+        // console.log('Location filter changed:', locationId);
         setLocationFilter(locationId || '');
         setCurrentPage(1);
     };
 
     // FIXED: Handle company filter change (separate from form)
     const handleCompanyFilterChange = (companyId, companyItem) => {
-        console.log('Company filter changed:', companyId);
+        // console.log('Company filter changed:', companyId);
         setCompanyFilter(companyId || '');
         setLocationFilter(''); // Reset location when company changes
         setLocationFilterSearch(''); // Reset location search
@@ -473,7 +473,7 @@ const ItemRequestManagementPage = () => {
 
     // Handle company selection in form
     const handleFormCompanyChange = (companyId, companyItem) => {
-        console.log('Form company changed:', companyId);
+        // console.log('Form company changed:', companyId);
         setFormData(prev => ({
             ...prev,
             company: companyId,
@@ -511,7 +511,7 @@ const ItemRequestManagementPage = () => {
                 priority: formData.priority
             };
 
-            console.log('Create request submit data:', submitData);
+            // console.log('Create request submit data:', submitData);
 
             const response = await fetch(`${API_BASE_URL}/api/service_inventory/item-request/create-request/`, {
                 method: 'POST',
@@ -536,7 +536,7 @@ const ItemRequestManagementPage = () => {
                 }
             }
         } catch (error) {
-            console.error('Create request error:', error);
+            // console.error('Create request error:', error);
             showAlert('Failed to create request', 'danger');
         } finally {
             setSubmitLoading(false);
@@ -562,7 +562,7 @@ const ItemRequestManagementPage = () => {
                 priority: formData.priority
             };
 
-            console.log('Update request submit data:', submitData);
+            // console.log('Update request submit data:', submitData);
 
             const response = await fetch(`${API_BASE_URL}/api/service_inventory/item-request/${selectedRequest.id}/update-request/`, {
                 method: 'PATCH',
@@ -587,7 +587,7 @@ const ItemRequestManagementPage = () => {
                 }
             }
         } catch (error) {
-            console.error('Update request error:', error);
+            // console.error('Update request error:', error);
             showAlert('Failed to update request', 'danger');
         } finally {
             setSubmitLoading(false);
@@ -620,7 +620,7 @@ const ItemRequestManagementPage = () => {
                 showAlert(data.error || 'Failed to delete request', 'danger');
             }
         } catch (error) {
-            console.error('Delete request error:', error);
+            // console.error('Delete request error:', error);
             showAlert('Failed to delete request', 'danger');
         } finally {
             setDeleteLoading(false);
@@ -916,7 +916,7 @@ const ItemRequestManagementPage = () => {
                                         <Form.Select
                                             value={statusFilter}
                                             onChange={(e) => {
-                                                console.log('Status filter changed:', e.target.value);
+                                                // console.log('Status filter changed:', e.target.value);
                                                 setStatusFilter(e.target.value);
                                                 setCurrentPage(1);
                                             }}

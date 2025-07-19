@@ -123,7 +123,7 @@ const SalaryAdvanceManagementPage = () => {
                 fetchStatistics()
             ]);
         } catch (error) {
-            console.error('Error fetching initial data:', error);
+            // console.error('Error fetching initial data:', error);
             showAlert('Failed to load initial data', 'danger');
         } finally {
             setLoading(false);
@@ -145,7 +145,7 @@ const SalaryAdvanceManagementPage = () => {
                 setSalaryAdvances(data || []);
             }
         } catch (error) {
-            console.error('Error fetching salary advances:', error);
+            // console.error('Error fetching salary advances:', error);
         }
     };
 
@@ -164,7 +164,7 @@ const SalaryAdvanceManagementPage = () => {
                 setEmployees(data || []);
             }
         } catch (error) {
-            console.error('Error fetching employees:', error);
+            // console.error('Error fetching employees:', error);
         }
     };
 
@@ -183,7 +183,7 @@ const SalaryAdvanceManagementPage = () => {
                 setCompanies(data || []);
             }
         } catch (error) {
-            console.error('Error fetching companies:', error);
+            // console.error('Error fetching companies:', error);
         }
     };
 
@@ -202,7 +202,7 @@ const SalaryAdvanceManagementPage = () => {
                 setPayPeriods(data || []);
             }
         } catch (error) {
-            console.error('Error fetching pay periods:', error);
+            // console.error('Error fetching pay periods:', error);
         }
     };
 
@@ -221,7 +221,7 @@ const SalaryAdvanceManagementPage = () => {
                 setStatistics(data || {});
             }
         } catch (error) {
-            console.error('Error fetching statistics:', error);
+            // console.error('Error fetching statistics:', error);
         }
     };
 
@@ -241,7 +241,7 @@ const SalaryAdvanceManagementPage = () => {
                 return data;
             }
         } catch (error) {
-            console.error('Error fetching advance detail:', error);
+            // console.error('Error fetching advance detail:', error);
             showAlert('Failed to fetch advance details', 'danger');
         }
     };
@@ -280,7 +280,7 @@ const SalaryAdvanceManagementPage = () => {
                 }
             }
         } catch (error) {
-            console.error('Error creating salary advance:', error);
+            // console.error('Error creating salary advance:', error);
             showAlert('Failed to create salary advance', 'danger');
         } finally {
             setSubmitting(false);
@@ -321,7 +321,7 @@ const SalaryAdvanceManagementPage = () => {
                 }
             }
         } catch (error) {
-            console.error('Error updating salary advance:', error);
+            // console.error('Error updating salary advance:', error);
             showAlert('Failed to update salary advance', 'danger');
         } finally {
             setSubmitting(false);
@@ -363,7 +363,7 @@ const SalaryAdvanceManagementPage = () => {
                 showAlert(error.error || 'Failed to approve salary advance', 'danger');
             }
         } catch (error) {
-            console.error('Error approving salary advance:', error);
+            // console.error('Error approving salary advance:', error);
             showAlert('Failed to approve salary advance', 'danger');
         } finally {
             setSubmitting(false);
@@ -398,7 +398,7 @@ const SalaryAdvanceManagementPage = () => {
                 showAlert(error.error || 'Failed to reject salary advance', 'danger');
             }
         } catch (error) {
-            console.error('Error rejecting salary advance:', error);
+            // console.error('Error rejecting salary advance:', error);
             showAlert('Failed to reject salary advance', 'danger');
         } finally {
             setSubmitting(false);
@@ -429,7 +429,7 @@ const SalaryAdvanceManagementPage = () => {
                 showAlert(error.error || 'Failed to mark advance as paid', 'danger');
             }
         } catch (error) {
-            console.error('Error marking advance as paid:', error);
+            // console.error('Error marking advance as paid:', error);
             showAlert('Failed to mark advance as paid', 'danger');
         }
     };
@@ -460,7 +460,7 @@ const SalaryAdvanceManagementPage = () => {
                 showAlert(error.error || 'Failed to delete salary advance', 'danger');
             }
         } catch (error) {
-            console.error('Error deleting salary advance:', error);
+            // console.error('Error deleting salary advance:', error);
             showAlert('Failed to delete salary advance', 'danger');
         } finally {
             setSubmitting(false);

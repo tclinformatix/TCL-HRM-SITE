@@ -99,17 +99,6 @@ export const useMenuAPI = (options = {}) => {
         }
     }, [enableAutoInit]);
 
-    // Log menu data in development mode
-    useEffect(() => {
-        if (enableDevMode && state.menuData) {
-            console.group('🍔 Menu API Data');
-            console.log('Menu Dictionary:', state.menuData);
-            console.log('Parent Menu Items:', Object.keys(state.menuData));
-            console.log('Total Parent Items:', Object.keys(state.menuData).length);
-            console.groupEnd();
-        }
-    }, [state.menuData, enableDevMode]);
-
     return {
         // State
         ...state,

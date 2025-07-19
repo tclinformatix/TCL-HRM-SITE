@@ -118,13 +118,13 @@ const EmployeeIDSettingsManagementPage = () => {
 
     useEffect(() => {
         if (!permissionsLoading && uiPermissions.canView) {
-            console.log('✅ User has view permission, loading employee ID settings...');
+            // console.log('✅ User has view permission, loading employee ID settings...');
             fetchSettings();
             fetchCompanies();
             fetchLocations();
             fetchDepartments();
         } else if (!permissionsLoading && !uiPermissions.canView) {
-            console.log('❌ User does not have view permission, skipping data load');
+            // console.log('❌ User does not have view permission, skipping data load');
             setLoading(false);
         }
     }, [permissionsLoading, uiPermissions.canView]);
@@ -148,7 +148,7 @@ const EmployeeIDSettingsManagementPage = () => {
                 throw new Error('Failed to fetch employee ID settings');
             }
         } catch (error) {
-            console.error('Error fetching settings:', error);
+            // console.error('Error fetching settings:', error);
             showAlert('Failed to fetch employee ID settings', 'danger');
         } finally {
             setLoading(false);
@@ -170,7 +170,7 @@ const EmployeeIDSettingsManagementPage = () => {
                 setCompanies(data);
             }
         } catch (error) {
-            console.error('Error fetching companies:', error);
+            // console.error('Error fetching companies:', error);
         }
     };
 
@@ -189,7 +189,7 @@ const EmployeeIDSettingsManagementPage = () => {
                 setLocations(data);
             }
         } catch (error) {
-            console.error('Error fetching locations:', error);
+            // console.error('Error fetching locations:', error);
         }
     };
 
@@ -208,7 +208,7 @@ const EmployeeIDSettingsManagementPage = () => {
                 setDepartments(data);
             }
         } catch (error) {
-            console.error('Error fetching departments:', error);
+            // console.error('Error fetching departments:', error);
         }
     };
 

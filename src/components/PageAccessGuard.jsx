@@ -26,41 +26,41 @@ const PageAccessGuard = ({
     const checkAccess = useCallback(async () => {
         // Prevent concurrent checks
         if (checkingRef.current) {
-            console.log('🔄 Access check already in progress, skipping...');
+            // console.log('🔄 Access check already in progress, skipping...');
             return;
         }
 
         // Skip if already initialized with same feature
         if (initialized && accessState !== 'checking') {
-            console.log('🔄 Access already checked for this feature, skipping...');
+            // console.log('🔄 Access already checked for this feature, skipping...');
             return;
         }
 
         try {
             checkingRef.current = true;
-            console.log(`🔍 Checking page access for ${featureName} with action ${requiredAction}`);
+            // console.log(`🔍 Checking page access for ${featureName} with action ${requiredAction}`);
             setAccessState('checking');
 
             // ✅ IMMEDIATE SUPERUSER CHECK - No API call needed
             const isSuper = isSuperUser();
-            console.log(`👤 User type: ${isSuper ? 'SUPERUSER' : 'REGULAR'}`);
+            // console.log(`👤 User type: ${isSuper ? 'SUPERUSER' : 'REGULAR'}`);
 
             if (isSuper) {
-                console.log(`👑 SUPERUSER: Auto-granting page access to ${featureName}:${requiredAction} (NO API CALL)`);
+                // console.log(`👑 SUPERUSER: Auto-granting page access to ${featureName}:${requiredAction} (NO API CALL)`);
                 setAccessState('granted');
                 setInitialized(true);
                 return;
             }
 
             // ✅ REGULAR USER - Check permission via API
-            console.log(`📡 REGULAR USER: Checking API permission for ${featureName}:${requiredAction}`);
+            // console.log(`📡 REGULAR USER: Checking API permission for ${featureName}:${requiredAction}`);
             const hasAccess = await checkPermission(featureName, requiredAction, companyId);
-            console.log(`🔐 Page access result: ${hasAccess ? 'GRANTED' : 'DENIED'} for ${featureName}:${requiredAction}`);
+            // console.log(`🔐 Page access result: ${hasAccess ? 'GRANTED' : 'DENIED'} for ${featureName}:${requiredAction}`);
 
             setAccessState(hasAccess ? 'granted' : 'denied');
             setInitialized(true);
         } catch (error) {
-            console.error('❌ Page access check failed:', error);
+            // console.error('❌ Page access check failed:', error);
             setAccessState('error');
             setInitialized(true);
         } finally {
@@ -69,7 +69,7 @@ const PageAccessGuard = ({
     }, [featureName, requiredAction, companyId, checkPermission, isSuperUser, initialized, accessState]);
 
     const handleRetry = useCallback(() => {
-        console.log('🔄 Retrying page access check...');
+        // console.log('🔄 Retrying page access check...');
         setRetryCount(prev => prev + 1);
         setAccessState('checking');
         setInitialized(false);
@@ -86,7 +86,7 @@ const PageAccessGuard = ({
             if (featureName) {
                 await checkAccess();
             } else {
-                console.warn('⚠️ PageAccessGuard: No featureName provided');
+                // console.warn('⚠️ PageAccessGuard: No featureName provided');
                 if (mounted) {
                     setAccessState('denied');
                     setInitialized(true);
@@ -225,7 +225,7 @@ const PageAccessGuard = ({
     }
 
     // ✅ ACCESS GRANTED: Render children
-    console.log(`✅ Rendering page content for ${featureName} (${requiredAction} permission granted)`);
+    // console.log(`✅ Rendering page content for ${featureName} (${requiredAction} permission granted)`);
     return children;
 };
 
@@ -350,7 +350,7 @@ export const useBulkPageAccess = (pageChecks = []) => {
                         );
                         results[key] = hasAccess;
                     } catch (error) {
-                        console.error(`Failed to check access for ${key}:`, error);
+                        // console.error(`Failed to check access for ${key}:`, error);
                         results[key] = false;
                     }
                 }
@@ -360,7 +360,7 @@ export const useBulkPageAccess = (pageChecks = []) => {
                     setLoading(false);
                 }
             } catch (error) {
-                console.error('Bulk access check failed:', error);
+                // console.error('Bulk access check failed:', error);
                 if (mounted) {
                     setAccessResults({});
                     setLoading(false);

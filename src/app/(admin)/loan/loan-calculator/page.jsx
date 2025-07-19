@@ -148,7 +148,7 @@ const LoanCalculatorPage = () => {
                 setLoans(data.filter(loan => loan.status === 'ACTIVE'));
             }
         } catch (error) {
-            console.error('Error fetching loans:', error);
+            // console.error('Error fetching loans:', error);
         }
     };
 
@@ -167,7 +167,7 @@ const LoanCalculatorPage = () => {
                 setEmployees(data || []);
             }
         } catch (error) {
-            console.error('Error fetching employees:', error);
+            // console.error('Error fetching employees:', error);
         }
     };
 
@@ -186,7 +186,7 @@ const LoanCalculatorPage = () => {
                 setLoanTypes(data.filter(type => type.is_active));
             }
         } catch (error) {
-            console.error('Error fetching loan types:', error);
+            // console.error('Error fetching loan types:', error);
         }
     };
 
@@ -222,7 +222,7 @@ const LoanCalculatorPage = () => {
                 throw new Error(errorData.error || 'Failed to calculate installment');
             }
         } catch (error) {
-            console.error('Error calculating installment:', error);
+            // console.error('Error calculating installment:', error);
             showAlert(error.message, 'danger');
         } finally {
             setLoading(false);
@@ -261,7 +261,7 @@ const LoanCalculatorPage = () => {
                 throw new Error(errorData.error || 'Failed to generate schedule');
             }
         } catch (error) {
-            console.error('Error generating schedule:', error);
+            // console.error('Error generating schedule:', error);
             showAlert(error.message, 'danger');
         } finally {
             setLoading(false);
@@ -300,7 +300,7 @@ const LoanCalculatorPage = () => {
                 throw new Error(errorData.error || 'Failed to check eligibility');
             }
         } catch (error) {
-            console.error('Error checking eligibility:', error);
+            // console.error('Error checking eligibility:', error);
             showAlert(error.message, 'danger');
         } finally {
             setLoading(false);
@@ -342,7 +342,7 @@ const LoanCalculatorPage = () => {
                 throw new Error(errorData.error || 'Failed to calculate early settlement');
             }
         } catch (error) {
-            console.error('Error calculating early settlement:', error);
+            // console.error('Error calculating early settlement:', error);
             showAlert(error.message, 'danger');
         } finally {
             setLoading(false);

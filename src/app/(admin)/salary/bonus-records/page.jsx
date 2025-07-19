@@ -134,7 +134,7 @@ const BonusRecordPage = () => {
                 throw new Error('Failed to fetch bonus records');
             }
         } catch (error) {
-            console.error('Error fetching bonus records:', error);
+            // console.error('Error fetching bonus records:', error);
             showAlert('Failed to fetch bonus records', 'danger');
         } finally {
             setLoading(false);
@@ -182,7 +182,7 @@ const BonusRecordPage = () => {
                 setPayPeriods(payPeriodsData || []);
             }
         } catch (error) {
-            console.error('Error fetching related data:', error);
+            // console.error('Error fetching related data:', error);
         }
     };
 
