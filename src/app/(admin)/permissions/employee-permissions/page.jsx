@@ -130,7 +130,7 @@ const EmployeePermissionPage = () => {
             }
             throw new Error('Failed to fetch companies');
         } catch (error) {
-            console.error('Error fetching companies:', error);
+            // console.error('Error fetching companies:', error);
             showAlert('Failed to load companies', 'danger');
             return [];
         } finally {
@@ -161,7 +161,7 @@ const EmployeePermissionPage = () => {
             }
             throw new Error('Failed to fetch departments');
         } catch (error) {
-            console.error('Error fetching departments:', error);
+            // console.error('Error fetching departments:', error);
             showAlert('Failed to load departments', 'danger');
             return [];
         } finally {
@@ -192,7 +192,7 @@ const EmployeePermissionPage = () => {
             }
             throw new Error('Failed to fetch locations');
         } catch (error) {
-            console.error('Error fetching locations:', error);
+            // console.error('Error fetching locations:', error);
             showAlert('Failed to load locations', 'danger');
             return [];
         } finally {
@@ -241,7 +241,7 @@ const EmployeePermissionPage = () => {
             }
             throw new Error('Failed to fetch employees');
         } catch (error) {
-            console.error('Error fetching employees:', error);
+            // console.error('Error fetching employees:', error);
             showAlert('Failed to load employees', 'danger');
             // Remove or update mock fallback data to match new structure
             const mockEmployees = [];
@@ -275,7 +275,7 @@ const EmployeePermissionPage = () => {
             }
             throw new Error('Failed to fetch features');
         } catch (error) {
-            console.error('Error fetching features:', error);
+            // console.error('Error fetching features:', error);
             showAlert('Failed to load features', 'danger');
             return [];
         } finally {
@@ -306,7 +306,7 @@ const EmployeePermissionPage = () => {
             }
             throw new Error('Failed to fetch actions');
         } catch (error) {
-            console.error('Error fetching actions:', error);
+            // console.error('Error fetching actions:', error);
             showAlert('Failed to load actions', 'danger');
             return [];
         } finally {
@@ -337,7 +337,7 @@ const EmployeePermissionPage = () => {
             }
             throw new Error('Failed to fetch permissions');
         } catch (error) {
-            console.error('Error fetching permissions:', error);
+            // console.error('Error fetching permissions:', error);
             showAlert('Failed to load permissions', 'danger');
             return [];
         } finally {
@@ -364,7 +364,7 @@ const EmployeePermissionPage = () => {
                 throw new Error('Failed to fetch user permissions');
             }
         } catch (error) {
-            console.error('Error fetching user permissions:', error);
+            // console.error('Error fetching user permissions:', error);
             showAlert('Failed to load user permissions', 'danger');
             setUserPermissions([]);
         } finally {
@@ -390,7 +390,7 @@ const EmployeePermissionPage = () => {
                 fetchPermissions()
             ]);
         } catch (error) {
-            console.error('Error fetching initial data:', error);
+            // console.error('Error fetching initial data:', error);
             showAlert('Failed to load initial data', 'danger');
             initialDataFetched.current = false;
         } finally {
@@ -401,10 +401,10 @@ const EmployeePermissionPage = () => {
     // Effect for initial data loading
     useEffect(() => {
         if (!permissionsLoading && uiPermissions.canView) {
-            console.log('✅ User has view permission, loading initial data...');
+            // console.log('✅ User has view permission, loading initial data...');
             fetchInitialData();
         } else if (!permissionsLoading && !uiPermissions.canView) {
-            console.log('❌ User does not have view permission, skipping data load');
+            // console.log('❌ User does not have view permission, skipping data load');
             updateLoadingState('initial', false);
         }
     }, [fetchInitialData, permissionsLoading, uiPermissions.canView]);
@@ -676,7 +676,7 @@ const EmployeePermissionPage = () => {
                 throw new Error(errorData.error || 'Failed to assign permissions');
             }
         } catch (error) {
-            console.error('Error assigning permissions:', error);
+            // console.error('Error assigning permissions:', error);
             showAlert(error.message || 'Failed to assign permissions', 'danger');
         } finally {
             updateLoadingState('saving', false);
@@ -718,7 +718,7 @@ const EmployeePermissionPage = () => {
                 throw new Error(errorData.error || 'Failed to remove permissions');
             }
         } catch (error) {
-            console.error('Error removing permissions:', error);
+            // console.error('Error removing permissions:', error);
             showAlert(error.message || 'Failed to remove permissions', 'danger');
         } finally {
             updateLoadingState('saving', false);
@@ -759,7 +759,7 @@ const EmployeePermissionPage = () => {
                 throw new Error('Failed to bulk assign permissions');
             }
         } catch (error) {
-            console.error('Error bulk assigning permissions:', error);
+            // console.error('Error bulk assigning permissions:', error);
             showAlert('Failed to bulk assign permissions', 'danger');
         } finally {
             updateLoadingState('saving', false);

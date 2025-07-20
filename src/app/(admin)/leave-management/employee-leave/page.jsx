@@ -104,7 +104,7 @@ const EmployeeLeavePage = () => {
                 setLeaveRequests(data);
             }
         } catch (error) {
-            console.error('Error fetching leave requests:', error);
+            // console.error('Error fetching leave requests:', error);
             showAlert('Failed to load leave requests', 'danger');
         }
     };
@@ -125,7 +125,7 @@ const EmployeeLeavePage = () => {
                 setLeaveBalances(data);
             }
         } catch (error) {
-            console.error('Error fetching leave balance:', error);
+            // console.error('Error fetching leave balance:', error);
             showAlert('Failed to load leave balance', 'danger');
         }
     };
@@ -143,7 +143,7 @@ const EmployeeLeavePage = () => {
                 setLeavePolicies(data);
             }
         } catch (error) {
-            console.error('Error fetching leave types:', error);
+            // console.error('Error fetching leave types:', error);
             showAlert('Failed to load available leave types', 'danger');
         }
     };
@@ -175,7 +175,7 @@ const EmployeeLeavePage = () => {
                 showAlert(`Failed to submit request: ${error.detail || error.error || 'Unknown error'}`, 'danger');
             }
         } catch (error) {
-            console.error('Error creating request:', error);
+            // console.error('Error creating request:', error);
             showAlert('Failed to submit leave request', 'danger');
         } finally {
             setSubmitting(false);
@@ -208,7 +208,7 @@ const EmployeeLeavePage = () => {
                 showAlert(`Failed to update request: ${error.detail || error.error || 'Unknown error'}`, 'danger');
             }
         } catch (error) {
-            console.error('Error updating request:', error);
+            // console.error('Error updating request:', error);
             showAlert('Failed to update leave request', 'danger');
         } finally {
             setSubmitting(false);
@@ -244,7 +244,7 @@ const EmployeeLeavePage = () => {
                 showAlert(`Failed to cancel request: ${error.detail || error.error || 'Unknown error'}`, 'danger');
             }
         } catch (error) {
-            console.error('Error cancelling request:', error);
+            // console.error('Error cancelling request:', error);
             showAlert('Failed to cancel leave request', 'danger');
         } finally {
             setSubmitting(false);
@@ -298,7 +298,7 @@ const EmployeeLeavePage = () => {
                 setShowDetailsModal(true);
             }
         } catch (error) {
-            console.error('Error fetching request details:', error);
+            // console.error('Error fetching request details:', error);
             showAlert('Failed to load request details', 'danger');
         }
     };
@@ -368,7 +368,7 @@ const EmployeeLeavePage = () => {
     // ✅ PERMISSIONS: Modified initial data loading
     useEffect(() => {
         if (!permissionsLoading && uiPermissions.canView) {
-            console.log('✅ User has view permission, loading data...');
+            // console.log('✅ User has view permission, loading data...');
             const loadData = async () => {
                 setLoading(true);
                 await Promise.all([
@@ -380,7 +380,7 @@ const EmployeeLeavePage = () => {
             };
             loadData();
         } else if (!permissionsLoading && !uiPermissions.canView) {
-            console.log('❌ User does not have view permission');
+            // console.log('❌ User does not have view permission');
             setLoading(false);
         }
     }, [permissionsLoading, uiPermissions.canView]);

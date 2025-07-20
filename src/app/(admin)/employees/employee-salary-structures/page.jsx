@@ -2,11 +2,113 @@
 
 import PageTitle from '@/components/PageTitle';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import { Button, Card, CardBody, CardFooter, CardHeader, CardTitle, Col, Row, Form, Modal, InputGroup, Alert, Badge, Spinner, Dropdown } from 'react-bootstrap';
+import { Button, Card, CardBody, CardFooter, CardHeader, CardTitle, Col, Row, Form, Modal, InputGroup, Alert, Badge, Spinner, Dropdown, Table } from 'react-bootstrap';
 import { useState, useEffect, useMemo } from 'react';
 import BaseURL from '@/components/BaseURL';
 import { usePagePermissions } from '@/hooks/usePermissions';
 import PageAccessGuard from '@/components/PageAccessGuard';
+
+// Searchable Employee Dropdown Component
+const SearchableEmployeeDropdown = ({ employees, value, onChange, placeholder = "Select Employee", isInvalid = false, name = "employee" }) => {
+    const [isOpen, setIsOpen] = useState(false);
+    const [searchTerm, setSearchTerm] = useState('');
+    const [selectedEmployee, setSelectedEmployee] = useState(null);
+
+    useEffect(() => {
+        if (value) {
+            const employee = employees.find(emp => emp.employee_id.toString() === value.toString());
+            setSelectedEmployee(employee);
+        } else {
+            setSelectedEmployee(null);
+        }
+    }, [value, employees]);
+
+    const filteredEmployees = useMemo(() => {
+        if (!searchTerm) return employees;
+        return employees.filter(employee =>
+            employee.full_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+            employee.employee_id?.toString().includes(searchTerm)
+        );
+    }, [employees, searchTerm]);
+
+    const handleSelect = (employee) => {
+        setSelectedEmployee(employee);
+        onChange({
+            target: {
+                name: name,
+                value: employee.employee_id
+            }
+        });
+        setIsOpen(false);
+        setSearchTerm('');
+    };
+
+    return (
+        <div className="position-relative">
+            <div
+                className={`form-control d-flex align-items-center justify-content-between ${isInvalid ? 'is-invalid' : ''}`}
+                style={{ cursor: 'pointer' }}
+                onClick={() => setIsOpen(!isOpen)}
+            >
+                <span className={selectedEmployee ? 'text-dark' : 'text-muted'}>
+                    {selectedEmployee ? `${selectedEmployee.full_name} (ID: ${selectedEmployee.employee_id})` : placeholder}
+                </span>
+                <IconifyIcon icon={isOpen ? "solar:alt-arrow-up-broken" : "solar:alt-arrow-down-broken"} />
+            </div>
+
+            {isOpen && (
+                <div
+                    className="dropdown-menu show w-100 shadow-lg"
+                    style={{
+                        position: 'absolute',
+                        top: '100%',
+                        left: 0,
+                        right: 0,
+                        zIndex: 1050,
+                        maxHeight: '300px',
+                        overflow: 'auto'
+                    }}
+                >
+                    <div className="p-2">
+                        <input
+                            type="text"
+                            className="form-control form-control-sm"
+                            placeholder="Search employees..."
+                            value={searchTerm}
+                            onChange={(e) => setSearchTerm(e.target.value)}
+                            autoFocus
+                        />
+                    </div>
+
+                    {filteredEmployees.length === 0 ? (
+                        <div className="dropdown-item-text text-muted text-center py-3">
+                            No employees found
+                        </div>
+                    ) : (
+                        filteredEmployees.map(employee => (
+                            <button
+                                key={employee.employee_id}
+                                type="button"
+                                className="dropdown-item d-flex align-items-center"
+                                onClick={() => handleSelect(employee)}
+                            >
+                                <div className="me-2">
+                                    <div className="avatar-xs bg-primary bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center">
+                                        <IconifyIcon icon="solar:user-broken" className="text-primary fs-12" />
+                                    </div>
+                                </div>
+                                <div>
+                                    <div className="fw-medium">{employee.full_name}</div>
+                                    <small className="text-muted">ID: {employee.employee_id}</small>
+                                </div>
+                            </button>
+                        ))
+                    )}
+                </div>
+            )}
+        </div>
+    );
+};
 
 const EmployeeSalaryStructurePage = () => {
     const API_BASE_URL = BaseURL;
@@ -43,6 +145,7 @@ const EmployeeSalaryStructurePage = () => {
         effective_from: new Date().toISOString().split('T')[0],
         effective_to: '',
         custom_base_salary: '',
+        custom_hourly_rate: '',
         is_active: true
     });
 
@@ -114,7 +217,7 @@ const EmployeeSalaryStructurePage = () => {
                 throw new Error('Failed to fetch salary structure assignments');
             }
         } catch (error) {
-            console.error('Error fetching assignments:', error);
+            // console.error('Error fetching assignments:', error);
             showAlert('Failed to fetch salary structure assignments', 'danger');
         } finally {
             setLoading(false);
@@ -137,7 +240,7 @@ const EmployeeSalaryStructurePage = () => {
                 setSalaryStructures(data.salary_structures || []);
             }
         } catch (error) {
-            console.error('Error fetching related data:', error);
+            // console.error('Error fetching related data:', error);
         }
     };
 
@@ -156,7 +259,7 @@ const EmployeeSalaryStructurePage = () => {
                 setEmployeesWithoutStructure(data.employees || []);
             }
         } catch (error) {
-            console.error('Error fetching employees without structure:', error);
+            // console.error('Error fetching employees without structure:', error);
         }
     };
 
@@ -176,7 +279,7 @@ const EmployeeSalaryStructurePage = () => {
                 setShowHistoryModal(true);
             }
         } catch (error) {
-            console.error('Error fetching assignment history:', error);
+            // console.error('Error fetching assignment history:', error);
             showAlert('Failed to fetch assignment history', 'danger');
         }
     };
@@ -281,6 +384,7 @@ const EmployeeSalaryStructurePage = () => {
             effective_from: new Date().toISOString().split('T')[0],
             effective_to: '',
             custom_base_salary: '',
+            custom_hourly_rate: '',
             is_active: true
         });
         setFormErrors({});
@@ -304,6 +408,13 @@ const EmployeeSalaryStructurePage = () => {
         }
         if (formData.custom_base_salary && formData.custom_base_salary <= 0) {
             errors.custom_base_salary = 'Custom base salary must be greater than zero';
+        }
+        if (formData.custom_hourly_rate && formData.custom_hourly_rate <= 0) {
+            errors.custom_hourly_rate = 'Custom hourly rate must be greater than zero';
+        }
+        if (formData.custom_base_salary && formData.custom_hourly_rate) {
+            errors.custom_base_salary = 'Cannot provide both custom base salary and custom hourly rate';
+            errors.custom_hourly_rate = 'Cannot provide both custom base salary and custom hourly rate';
         }
 
         setFormErrors(errors);
@@ -329,11 +440,12 @@ const EmployeeSalaryStructurePage = () => {
 
         setSelectedAssignment(assignment);
         setFormData({
-            employee: assignment.employee_id,
-            salary_structure: assignment.salary_structure_id,
+            employee: assignment.employee,
+            salary_structure: assignment.salary_structure,
             effective_from: assignment.effective_from,
             effective_to: assignment.effective_to || '',
             custom_base_salary: assignment.custom_base_salary || '',
+            custom_hourly_rate: assignment.custom_hourly_rate || '',
             is_active: assignment.is_active
         });
         setFormErrors({});
@@ -478,7 +590,7 @@ const EmployeeSalaryStructurePage = () => {
             setShowBulkAssignModal(false);
             await fetchAssignments();
             await fetchEmployeesWithoutStructure();
-            showAlert(`Successfully assigned structure to ${result.assignments.length} employees`, 'success');
+            showAlert(`Successfully assigned structure to ${result.assignments?.length || bulkAssignData.employee_ids.length} employees`, 'success');
         } catch (error) {
             showAlert(error.message, 'danger');
         } finally {
@@ -491,10 +603,10 @@ const EmployeeSalaryStructurePage = () => {
     const filteredAssignments = useMemo(() => {
         return assignments.filter(assignment => {
             const matchesSearch = searchTerm === '' ||
-                assignment.employee_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                assignment.salary_structure_name?.toLowerCase().includes(searchTerm.toLowerCase());
+                assignment.employee_full_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                assignment.structure_name?.toLowerCase().includes(searchTerm.toLowerCase());
 
-            const matchesEmployee = employeeFilter === '' || assignment.employee_id.toString() === employeeFilter;
+            const matchesEmployee = employeeFilter === '' || assignment.employee.toString() === employeeFilter;
             const matchesStatus = statusFilter === '' ||
                 (statusFilter === 'active' && assignment.is_active) ||
                 (statusFilter === 'inactive' && !assignment.is_active);
@@ -648,18 +760,12 @@ const EmployeeSalaryStructurePage = () => {
                                 <div className="d-flex justify-content-between align-items-center mb-3">
                                     <CardTitle as={'h4'} className="mb-0">
                                         Salary Structure Assignments
-                                        {uiPermissions.isReadOnly && (
-                                            <Badge bg="secondary" className="ms-2">
-                                                <IconifyIcon icon="solar:eye-broken" className="me-1" />
-                                                Read Only
-                                            </Badge>
-                                        )}
                                     </CardTitle>
                                     <div className="d-flex gap-2">
-                                        {employeesWithoutStructure.length > 0 && uiPermissions.canCreate && (
-                                            <Button variant="outline-warning" size="sm" onClick={handleBulkAssignClick}>
+                                        {uiPermissions.canCreate && employeesWithoutStructure.length > 0 && (
+                                            <Button variant="success" size="sm" onClick={handleBulkAssignClick}>
                                                 <IconifyIcon icon="solar:users-group-two-rounded-broken" className="me-1" />
-                                                Bulk Assign ({employeesWithoutStructure.length})
+                                                Bulk Assign
                                             </Button>
                                         )}
                                         {uiPermissions.canCreate && (
@@ -673,7 +779,7 @@ const EmployeeSalaryStructurePage = () => {
 
                                 {/* Search and Filters */}
                                 <Row className="g-3">
-                                    <Col md={4}>
+                                    <Col md={7}>
                                         <InputGroup>
                                             <InputGroup.Text>
                                                 <IconifyIcon icon="solar:magnifer-broken" />
@@ -686,7 +792,7 @@ const EmployeeSalaryStructurePage = () => {
                                             />
                                         </InputGroup>
                                     </Col>
-                                    <Col md={3}>
+                                    {/* <Col md={3}>
                                         <Form.Select
                                             value={employeeFilter}
                                             onChange={(e) => setEmployeeFilter(e.target.value)}
@@ -698,7 +804,7 @@ const EmployeeSalaryStructurePage = () => {
                                                 </option>
                                             ))}
                                         </Form.Select>
-                                    </Col>
+                                    </Col> */}
                                     <Col md={3}>
                                         <Form.Select
                                             value={statusFilter}
@@ -787,10 +893,10 @@ const EmployeeSalaryStructurePage = () => {
                                                                 </div>
                                                                 <div>
                                                                     <span className="text-dark fw-medium fs-15">
-                                                                        {assignment.employee_name}
+                                                                        {assignment.employee_full_name}
                                                                     </span>
                                                                     <small className="text-muted d-block">
-                                                                        ID: {assignment.employee_id}
+                                                                        ID: {assignment.employee}
                                                                     </small>
                                                                 </div>
                                                             </div>
@@ -798,7 +904,7 @@ const EmployeeSalaryStructurePage = () => {
                                                         <td>
                                                             <div>
                                                                 <span className="fw-medium text-dark">
-                                                                    {assignment.salary_structure_name}
+                                                                    {assignment.structure_name}
                                                                 </span>
                                                                 <br />
                                                                 <small className="text-muted">
@@ -819,7 +925,7 @@ const EmployeeSalaryStructurePage = () => {
                                                         <td>
                                                             <div>
                                                                 <div className="fw-medium text-dark">
-                                                                    ৳{formatCurrency(assignment.actual_base_salary)}
+                                                                    ৳{formatCurrency(assignment.base_salary)}
                                                                 </div>
                                                                 {assignment.custom_base_salary && (
                                                                     <small className="text-info">
@@ -847,7 +953,7 @@ const EmployeeSalaryStructurePage = () => {
                                                                 <Button
                                                                     variant="outline-info"
                                                                     size="sm"
-                                                                    onClick={() => handleHistoryClick(assignment.employee_id)}
+                                                                    onClick={() => handleHistoryClick(assignment.employee)}
                                                                     className="d-flex align-items-center"
                                                                     title="View assignment history"
                                                                 >
@@ -964,6 +1070,8 @@ const EmployeeSalaryStructurePage = () => {
                     </Col>
                 </Row>
 
+                {/* ==================== MODALS ==================== */}
+
                 {/* Assign Structure Modal */}
                 <Modal show={showAssignModal} onHide={() => setShowAssignModal(false)} size="lg" centered>
                     <Modal.Header closeButton>
@@ -977,22 +1085,19 @@ const EmployeeSalaryStructurePage = () => {
                             <Col md={6}>
                                 <Form.Group className="mb-3">
                                     <Form.Label>Employee <span className="text-danger">*</span></Form.Label>
-                                    <Form.Select
-                                        name="employee"
+                                    <SearchableEmployeeDropdown
+                                        employees={employees}
                                         value={formData.employee}
                                         onChange={handleInputChange}
+                                        placeholder="Select Employee"
                                         isInvalid={!!formErrors.employee}
-                                    >
-                                        <option value="">Select Employee</option>
-                                        {employees.map(employee => (
-                                            <option key={employee.employee_id} value={employee.employee_id}>
-                                                {employee.full_name} (ID: {employee.employee_id})
-                                            </option>
-                                        ))}
-                                    </Form.Select>
-                                    <Form.Control.Feedback type="invalid">
-                                        {formErrors.employee}
-                                    </Form.Control.Feedback>
+                                        name="employee"
+                                    />
+                                    {formErrors.employee && (
+                                        <div className="invalid-feedback d-block">
+                                            {formErrors.employee}
+                                        </div>
+                                    )}
                                 </Form.Group>
                             </Col>
                             <Col md={6}>
@@ -1075,7 +1180,30 @@ const EmployeeSalaryStructurePage = () => {
                             </Col>
                             <Col md={6}>
                                 <Form.Group className="mb-3">
-                                    <Form.Label>Status</Form.Label>
+                                    <Form.Label>Custom Hourly Rate</Form.Label>
+                                    <Form.Control
+                                        type="number"
+                                        name="custom_hourly_rate"
+                                        value={formData.custom_hourly_rate}
+                                        onChange={handleInputChange}
+                                        placeholder="Override default hourly rate"
+                                        step="0.01"
+                                        min="0"
+                                        isInvalid={!!formErrors.custom_hourly_rate}
+                                    />
+                                    <Form.Control.Feedback type="invalid">
+                                        {formErrors.custom_hourly_rate}
+                                    </Form.Control.Feedback>
+                                    <Form.Text className="text-muted">
+                                        Leave blank to use structure's default hourly rate
+                                    </Form.Text>
+                                </Form.Group>
+                            </Col>
+                        </Row>
+
+                        <Row>
+                            <Col md={12}>
+                                <Form.Group className="mb-3">
                                     <Form.Check
                                         type="switch"
                                         name="is_active"
@@ -1111,8 +1239,593 @@ const EmployeeSalaryStructurePage = () => {
                     </Modal.Footer>
                 </Modal>
 
-                {/* Additional Modals: Edit, Delete, View, Deactivate, History, Bulk Assign */}
-                {/* Similar structure to Assign Modal with appropriate content */}
+                {/* Edit Assignment Modal */}
+                <Modal show={showEditModal} onHide={() => setShowEditModal(false)} size="lg" centered>
+                    <Modal.Header closeButton>
+                        <Modal.Title>
+                            <IconifyIcon icon="solar:pen-2-broken" className="me-2" />
+                            Edit Salary Structure Assignment
+                        </Modal.Title>
+                    </Modal.Header>
+                    <Modal.Body>
+                        <Row>
+                            <Col md={6}>
+                                <Form.Group className="mb-3">
+                                    <Form.Label>Employee <span className="text-danger">*</span></Form.Label>
+                                    <SearchableEmployeeDropdown
+                                        employees={employees}
+                                        value={formData.employee}
+                                        onChange={handleInputChange}
+                                        placeholder="Select Employee"
+                                        isInvalid={!!formErrors.employee}
+                                        name="employee"
+                                    />
+                                    {formErrors.employee && (
+                                        <div className="invalid-feedback d-block">
+                                            {formErrors.employee}
+                                        </div>
+                                    )}
+                                </Form.Group>
+                            </Col>
+                            <Col md={6}>
+                                <Form.Group className="mb-3">
+                                    <Form.Label>Salary Structure <span className="text-danger">*</span></Form.Label>
+                                    <Form.Select
+                                        name="salary_structure"
+                                        value={formData.salary_structure}
+                                        onChange={handleInputChange}
+                                        isInvalid={!!formErrors.salary_structure}
+                                    >
+                                        <option value="">Select Structure</option>
+                                        {salaryStructures.map(structure => (
+                                            <option key={structure.id} value={structure.id}>
+                                                {structure.structure_name} - {structure.company_name}
+                                            </option>
+                                        ))}
+                                    </Form.Select>
+                                    <Form.Control.Feedback type="invalid">
+                                        {formErrors.salary_structure}
+                                    </Form.Control.Feedback>
+                                </Form.Group>
+                            </Col>
+                        </Row>
+
+                        <Row>
+                            <Col md={6}>
+                                <Form.Group className="mb-3">
+                                    <Form.Label>Effective From <span className="text-danger">*</span></Form.Label>
+                                    <Form.Control
+                                        type="date"
+                                        name="effective_from"
+                                        value={formData.effective_from}
+                                        onChange={handleInputChange}
+                                        isInvalid={!!formErrors.effective_from}
+                                    />
+                                    <Form.Control.Feedback type="invalid">
+                                        {formErrors.effective_from}
+                                    </Form.Control.Feedback>
+                                </Form.Group>
+                            </Col>
+                            <Col md={6}>
+                                <Form.Group className="mb-3">
+                                    <Form.Label>Effective To</Form.Label>
+                                    <Form.Control
+                                        type="date"
+                                        name="effective_to"
+                                        value={formData.effective_to}
+                                        onChange={handleInputChange}
+                                        isInvalid={!!formErrors.effective_to}
+                                    />
+                                    <Form.Control.Feedback type="invalid">
+                                        {formErrors.effective_to}
+                                    </Form.Control.Feedback>
+                                </Form.Group>
+                            </Col>
+                        </Row>
+
+                        <Row>
+                            <Col md={6}>
+                                <Form.Group className="mb-3">
+                                    <Form.Label>Custom Base Salary</Form.Label>
+                                    <Form.Control
+                                        type="number"
+                                        name="custom_base_salary"
+                                        value={formData.custom_base_salary}
+                                        onChange={handleInputChange}
+                                        placeholder="Override default base salary"
+                                        step="0.01"
+                                        min="0"
+                                        isInvalid={!!formErrors.custom_base_salary}
+                                    />
+                                    <Form.Control.Feedback type="invalid">
+                                        {formErrors.custom_base_salary}
+                                    </Form.Control.Feedback>
+                                </Form.Group>
+                            </Col>
+                            <Col md={6}>
+                                <Form.Group className="mb-3">
+                                    <Form.Label>Custom Hourly Rate</Form.Label>
+                                    <Form.Control
+                                        type="number"
+                                        name="custom_hourly_rate"
+                                        value={formData.custom_hourly_rate}
+                                        onChange={handleInputChange}
+                                        placeholder="Override default hourly rate"
+                                        step="0.01"
+                                        min="0"
+                                        isInvalid={!!formErrors.custom_hourly_rate}
+                                    />
+                                    <Form.Control.Feedback type="invalid">
+                                        {formErrors.custom_hourly_rate}
+                                    </Form.Control.Feedback>
+                                </Form.Group>
+                            </Col>
+                        </Row>
+
+                        <Row>
+                            <Col md={12}>
+                                <Form.Group className="mb-3">
+                                    <Form.Check
+                                        type="switch"
+                                        name="is_active"
+                                        checked={formData.is_active}
+                                        onChange={handleInputChange}
+                                        label="Active"
+                                    />
+                                </Form.Group>
+                            </Col>
+                        </Row>
+                    </Modal.Body>
+                    <Modal.Footer>
+                        <Button variant="secondary" onClick={() => setShowEditModal(false)} disabled={submitLoading}>
+                            Cancel
+                        </Button>
+                        <Button
+                            variant="primary"
+                            onClick={handleEditSubmit}
+                            disabled={submitLoading}
+                        >
+                            {submitLoading ? (
+                                <>
+                                    <Spinner animation="border" size="sm" className="me-2" />
+                                    Updating...
+                                </>
+                            ) : (
+                                <>
+                                    <IconifyIcon icon="solar:check-circle-broken" className="me-1" />
+                                    Update Assignment
+                                </>
+                            )}
+                        </Button>
+                    </Modal.Footer>
+                </Modal>
+
+                {/* View Assignment Modal */}
+                <Modal show={showViewModal} onHide={() => setShowViewModal(false)} size="lg" centered>
+                    <Modal.Header closeButton>
+                        <Modal.Title>
+                            <IconifyIcon icon="solar:eye-broken" className="me-2" />
+                            Assignment Details
+                        </Modal.Title>
+                    </Modal.Header>
+                    <Modal.Body>
+                        {selectedAssignment && (
+                            <Row>
+                                <Col md={6}>
+                                    <div className="mb-4">
+                                        <h6 className="text-muted mb-2">Employee Information</h6>
+                                        <div className="d-flex align-items-center mb-2">
+                                            <div className="avatar-sm bg-primary bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center me-3">
+                                                <IconifyIcon icon="solar:user-broken" className="text-primary fs-18" />
+                                            </div>
+                                            <div>
+                                                <div className="fw-medium">{selectedAssignment.employee_full_name}</div>
+                                                <small className="text-muted">ID: {selectedAssignment.employee}</small>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <div className="mb-4">
+                                        <h6 className="text-muted mb-2">Salary Structure</h6>
+                                        <div className="fw-medium">{selectedAssignment.structure_name}</div>
+                                        <small className="text-muted">{selectedAssignment.company_name}</small>
+                                    </div>
+
+                                    <div className="mb-4">
+                                        <h6 className="text-muted mb-2">Effective Period</h6>
+                                        <div>From: <span className="fw-medium">{new Date(selectedAssignment.effective_from).toLocaleDateString()}</span></div>
+                                        <div>To: <span className="fw-medium">{selectedAssignment.effective_to ? new Date(selectedAssignment.effective_to).toLocaleDateString() : 'Ongoing'}</span></div>
+                                    </div>
+                                </Col>
+
+                                <Col md={6}>
+                                    <div className="mb-4">
+                                        <h6 className="text-muted mb-2">Salary Information</h6>
+                                        <div className="mb-2">
+                                            <span className="text-muted">Base Salary:</span>
+                                            <span className="fw-medium ms-2">৳{formatCurrency(selectedAssignment.base_salary)}</span>
+                                        </div>
+                                        {selectedAssignment.custom_base_salary && (
+                                            <div className="mb-2">
+                                                <span className="text-muted">Custom Base Salary:</span>
+                                                <span className="fw-medium ms-2 text-info">৳{formatCurrency(selectedAssignment.custom_base_salary)}</span>
+                                            </div>
+                                        )}
+                                        {selectedAssignment.custom_hourly_rate && (
+                                            <div className="mb-2">
+                                                <span className="text-muted">Custom Hourly Rate:</span>
+                                                <span className="fw-medium ms-2 text-info">৳{formatCurrency(selectedAssignment.custom_hourly_rate)}</span>
+                                            </div>
+                                        )}
+                                        <div className="mb-2">
+                                            <span className="text-muted">Status:</span>
+                                            <span className="ms-2">{getStatusBadge(selectedAssignment.is_active, selectedAssignment.effective_to)}</span>
+                                        </div>
+                                    </div>
+
+                                    <div className="mb-4">
+                                        <h6 className="text-muted mb-2">Assignment Info</h6>
+                                        <div className="mb-2">
+                                            <span className="text-muted">Created:</span>
+                                            <span className="fw-medium ms-2">{new Date(selectedAssignment.created_at).toLocaleDateString()}</span>
+                                        </div>
+                                        <div className="mb-2">
+                                            <span className="text-muted">Last Updated:</span>
+                                            <span className="fw-medium ms-2">{new Date(selectedAssignment.updated_at).toLocaleDateString()}</span>
+                                        </div>
+                                    </div>
+                                </Col>
+                            </Row>
+                        )}
+                    </Modal.Body>
+                    <Modal.Footer>
+                        <Button variant="secondary" onClick={() => setShowViewModal(false)}>
+                            Close
+                        </Button>
+                        {uiPermissions.canUpdate && selectedAssignment?.is_active && (
+                            <Button variant="primary" onClick={() => {
+                                setShowViewModal(false);
+                                handleEditClick(selectedAssignment);
+                            }}>
+                                <IconifyIcon icon="solar:pen-2-broken" className="me-1" />
+                                Edit Assignment
+                            </Button>
+                        )}
+                    </Modal.Footer>
+                </Modal>
+
+                {/* Delete Confirmation Modal */}
+                <Modal show={showDeleteModal} onHide={() => setShowDeleteModal(false)} centered>
+                    <Modal.Header closeButton>
+                        <Modal.Title className="text-danger">
+                            <IconifyIcon icon="solar:trash-bin-minimalistic-2-broken" className="me-2" />
+                            Delete Assignment
+                        </Modal.Title>
+                    </Modal.Header>
+                    <Modal.Body>
+                        {selectedAssignment && (
+                            <div>
+                                <div className="text-center mb-4">
+                                    <IconifyIcon icon="solar:danger-triangle-broken" className="text-danger fs-48 mb-3" />
+                                    <h5>Are you sure?</h5>
+                                    <p className="text-muted">
+                                        This action will permanently delete the salary structure assignment for:
+                                    </p>
+                                </div>
+
+                                <div className="bg-light p-3 rounded">
+                                    <div className="d-flex align-items-center mb-2">
+                                        <IconifyIcon icon="solar:user-broken" className="text-muted me-2" />
+                                        <span className="fw-medium">{selectedAssignment.employee_full_name}</span>
+                                    </div>
+                                    <div className="d-flex align-items-center mb-2">
+                                        <IconifyIcon icon="solar:hierarchy-square-broken" className="text-muted me-2" />
+                                        <span>{selectedAssignment.structure_name}</span>
+                                    </div>
+                                    <div className="d-flex align-items-center">
+                                        <IconifyIcon icon="solar:calendar-broken" className="text-muted me-2" />
+                                        <span>{new Date(selectedAssignment.effective_from).toLocaleDateString()} - {selectedAssignment.effective_to ? new Date(selectedAssignment.effective_to).toLocaleDateString() : 'Ongoing'}</span>
+                                    </div>
+                                </div>
+
+                                <div className="alert alert-danger mt-3 mb-0">
+                                    <small>
+                                        <strong>Warning:</strong> This action cannot be undone. All related data will be permanently removed.
+                                    </small>
+                                </div>
+                            </div>
+                        )}
+                    </Modal.Body>
+                    <Modal.Footer>
+                        <Button variant="secondary" onClick={() => setShowDeleteModal(false)} disabled={submitLoading}>
+                            Cancel
+                        </Button>
+                        <Button
+                            variant="danger"
+                            onClick={handleDeleteConfirm}
+                            disabled={submitLoading}
+                        >
+                            {submitLoading ? (
+                                <>
+                                    <Spinner animation="border" size="sm" className="me-2" />
+                                    Deleting...
+                                </>
+                            ) : (
+                                <>
+                                    <IconifyIcon icon="solar:trash-bin-minimalistic-2-broken" className="me-1" />
+                                    Delete Assignment
+                                </>
+                            )}
+                        </Button>
+                    </Modal.Footer>
+                </Modal>
+
+                {/* Deactivate Assignment Modal */}
+                <Modal show={showDeactivateModal} onHide={() => setShowDeactivateModal(false)} centered>
+                    <Modal.Header closeButton>
+                        <Modal.Title className="text-warning">
+                            <IconifyIcon icon="solar:pause-broken" className="me-2" />
+                            Deactivate Assignment
+                        </Modal.Title>
+                    </Modal.Header>
+                    <Modal.Body>
+                        {selectedAssignment && (
+                            <div>
+                                <div className="text-center mb-4">
+                                    <IconifyIcon icon="solar:clock-circle-broken" className="text-warning fs-48 mb-3" />
+                                    <h5>Deactivate Salary Structure Assignment</h5>
+                                    <p className="text-muted">
+                                        Set an end date for the assignment:
+                                    </p>
+                                </div>
+
+                                <div className="bg-light p-3 rounded mb-3">
+                                    <div className="d-flex align-items-center mb-2">
+                                        <IconifyIcon icon="solar:user-broken" className="text-muted me-2" />
+                                        <span className="fw-medium">{selectedAssignment.employee_full_name}</span>
+                                    </div>
+                                    <div className="d-flex align-items-center">
+                                        <IconifyIcon icon="solar:hierarchy-square-broken" className="text-muted me-2" />
+                                        <span>{selectedAssignment.structure_name}</span>
+                                    </div>
+                                </div>
+
+                                <Form.Group>
+                                    <Form.Label>Effective To Date <span className="text-danger">*</span></Form.Label>
+                                    <Form.Control
+                                        type="date"
+                                        value={deactivateData.effective_to}
+                                        onChange={(e) => setDeactivateData({ effective_to: e.target.value })}
+                                        min={selectedAssignment.effective_from}
+                                    />
+                                    <Form.Text className="text-muted">
+                                        The assignment will be deactivated from this date
+                                    </Form.Text>
+                                </Form.Group>
+                            </div>
+                        )}
+                    </Modal.Body>
+                    <Modal.Footer>
+                        <Button variant="secondary" onClick={() => setShowDeactivateModal(false)} disabled={submitLoading}>
+                            Cancel
+                        </Button>
+                        <Button
+                            variant="warning"
+                            onClick={handleDeactivateSubmit}
+                            disabled={submitLoading || !deactivateData.effective_to}
+                        >
+                            {submitLoading ? (
+                                <>
+                                    <Spinner animation="border" size="sm" className="me-2" />
+                                    Deactivating...
+                                </>
+                            ) : (
+                                <>
+                                    <IconifyIcon icon="solar:pause-broken" className="me-1" />
+                                    Deactivate Assignment
+                                </>
+                            )}
+                        </Button>
+                    </Modal.Footer>
+                </Modal>
+
+                {/* Assignment History Modal */}
+                <Modal show={showHistoryModal} onHide={() => setShowHistoryModal(false)} size="lg" centered>
+                    <Modal.Header closeButton>
+                        <Modal.Title>
+                            <IconifyIcon icon="solar:history-broken" className="me-2" />
+                            Assignment History
+                        </Modal.Title>
+                    </Modal.Header>
+                    <Modal.Body>
+                        {assignmentHistory.length === 0 ? (
+                            <div className="text-center py-4">
+                                <IconifyIcon icon="solar:history-broken" className="fs-48 text-muted mb-3" />
+                                <h5 className="text-muted">No History Found</h5>
+                                <p className="text-muted">No assignment history available for this employee.</p>
+                            </div>
+                        ) : (
+                            <div className="table-responsive">
+                                <Table hover className="mb-0">
+                                    <thead className="bg-light-subtle">
+                                        <tr>
+                                            <th>Structure</th>
+                                            <th>Effective Period</th>
+                                            <th>Base Salary</th>
+                                            <th>Status</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {assignmentHistory.map((assignment, index) => (
+                                            <tr key={assignment.id}>
+                                                <td>
+                                                    <div className="fw-medium">{assignment.structure_name}</div>
+                                                    <small className="text-muted">{assignment.company_name}</small>
+                                                </td>
+                                                <td>
+                                                    <div>
+                                                        <small className="text-muted d-block">From: {new Date(assignment.effective_from).toLocaleDateString()}</small>
+                                                        <small className="text-muted">To: {assignment.effective_to ? new Date(assignment.effective_to).toLocaleDateString() : 'Ongoing'}</small>
+                                                    </div>
+                                                </td>
+                                                <td>
+                                                    <div className="fw-medium">৳{formatCurrency(assignment.base_salary)}</div>
+                                                    {assignment.custom_base_salary && (
+                                                        <small className="text-info">Custom Override</small>
+                                                    )}
+                                                </td>
+                                                <td>
+                                                    {getStatusBadge(assignment.is_active, assignment.effective_to)}
+                                                </td>
+                                            </tr>
+                                        ))}
+                                    </tbody>
+                                </Table>
+                            </div>
+                        )}
+                    </Modal.Body>
+                    <Modal.Footer>
+                        <Button variant="secondary" onClick={() => setShowHistoryModal(false)}>
+                            Close
+                        </Button>
+                    </Modal.Footer>
+                </Modal>
+
+                {/* Bulk Assign Modal */}
+                <Modal show={showBulkAssignModal} onHide={() => setShowBulkAssignModal(false)} size="lg" centered>
+                    <Modal.Header closeButton>
+                        <Modal.Title>
+                            <IconifyIcon icon="solar:users-group-two-rounded-broken" className="me-2" />
+                            Bulk Assign Salary Structure
+                        </Modal.Title>
+                    </Modal.Header>
+                    <Modal.Body>
+                        <div className="mb-4">
+                            <p className="text-muted">
+                                Assign salary structure to multiple employees at once. Select employees who don't have an active salary structure assignment.
+                            </p>
+                        </div>
+
+                        <Row>
+                            <Col md={12}>
+                                <Form.Group className="mb-3">
+                                    <Form.Label>Employees <span className="text-danger">*</span></Form.Label>
+                                    <div className="border rounded p-3" style={{ maxHeight: '200px', overflowY: 'auto' }}>
+                                        {employeesWithoutStructure.length === 0 ? (
+                                            <div className="text-center text-muted py-3">
+                                                <IconifyIcon icon="solar:user-check-broken" className="fs-24 mb-2" />
+                                                <div>All employees have salary structures assigned</div>
+                                            </div>
+                                        ) : (
+                                            employeesWithoutStructure.map(employee => (
+                                                <Form.Check
+                                                    key={employee.employee_id}
+                                                    type="checkbox"
+                                                    id={`employee-${employee.employee_id}`}
+                                                    label={
+                                                        <div className="d-flex align-items-center">
+                                                            <div className="avatar-xs bg-primary bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center me-2">
+                                                                <IconifyIcon icon="solar:user-broken" className="text-primary fs-12" />
+                                                            </div>
+                                                            <div>
+                                                                <div className="fw-medium">{employee.full_name}</div>
+                                                                <small className="text-muted">ID: {employee.employee_id}</small>
+                                                            </div>
+                                                        </div>
+                                                    }
+                                                    checked={bulkAssignData.employee_ids.includes(employee.employee_id)}
+                                                    onChange={(e) => {
+                                                        const employeeId = employee.employee_id;
+                                                        setBulkAssignData(prev => ({
+                                                            ...prev,
+                                                            employee_ids: e.target.checked
+                                                                ? [...prev.employee_ids, employeeId]
+                                                                : prev.employee_ids.filter(id => id !== employeeId)
+                                                        }));
+                                                    }}
+                                                    className="mb-2"
+                                                />
+                                            ))
+                                        )}
+                                    </div>
+                                    <Form.Text className="text-muted">
+                                        Selected: {bulkAssignData.employee_ids.length} employees
+                                    </Form.Text>
+                                </Form.Group>
+                            </Col>
+                        </Row>
+
+                        <Row>
+                            <Col md={6}>
+                                <Form.Group className="mb-3">
+                                    <Form.Label>Salary Structure <span className="text-danger">*</span></Form.Label>
+                                    <Form.Select
+                                        value={bulkAssignData.salary_structure_id}
+                                        onChange={(e) => setBulkAssignData(prev => ({ ...prev, salary_structure_id: e.target.value }))}
+                                    >
+                                        <option value="">Select Structure</option>
+                                        {salaryStructures.map(structure => (
+                                            <option key={structure.id} value={structure.id}>
+                                                {structure.structure_name} - {structure.company_name}
+                                            </option>
+                                        ))}
+                                    </Form.Select>
+                                </Form.Group>
+                            </Col>
+                            <Col md={6}>
+                                <Form.Group className="mb-3">
+                                    <Form.Label>Effective From <span className="text-danger">*</span></Form.Label>
+                                    <Form.Control
+                                        type="date"
+                                        value={bulkAssignData.effective_from}
+                                        onChange={(e) => setBulkAssignData(prev => ({ ...prev, effective_from: e.target.value }))}
+                                    />
+                                </Form.Group>
+                            </Col>
+                        </Row>
+
+                        <Row>
+                            <Col md={12}>
+                                <Form.Group className="mb-3">
+                                    <Form.Label>Custom Base Salary (Optional)</Form.Label>
+                                    <Form.Control
+                                        type="number"
+                                        value={bulkAssignData.custom_base_salary}
+                                        onChange={(e) => setBulkAssignData(prev => ({ ...prev, custom_base_salary: e.target.value }))}
+                                        placeholder="Override default base salary for all selected employees"
+                                        step="0.01"
+                                        min="0"
+                                    />
+                                    <Form.Text className="text-muted">
+                                        Leave blank to use each structure's default base salary
+                                    </Form.Text>
+                                </Form.Group>
+                            </Col>
+                        </Row>
+                    </Modal.Body>
+                    <Modal.Footer>
+                        <Button variant="secondary" onClick={() => setShowBulkAssignModal(false)} disabled={submitLoading}>
+                            Cancel
+                        </Button>
+                        <Button
+                            variant="success"
+                            onClick={handleBulkAssignSubmit}
+                            disabled={submitLoading || bulkAssignData.employee_ids.length === 0 || !bulkAssignData.salary_structure_id}
+                        >
+                            {submitLoading ? (
+                                <>
+                                    <Spinner animation="border" size="sm" className="me-2" />
+                                    Assigning...
+                                </>
+                            ) : (
+                                <>
+                                    <IconifyIcon icon="solar:users-group-two-rounded-broken" className="me-1" />
+                                    Assign to {bulkAssignData.employee_ids.length} Employees
+                                </>
+                            )}
+                        </Button>
+                    </Modal.Footer>
+                </Modal>
 
                 <style jsx>{`
                     .hover-shadow:hover {
@@ -1129,6 +1842,15 @@ const EmployeeSalaryStructurePage = () => {
                         width: 32px;
                         height: 32px;
                         font-size: 0.875rem;
+                        display: flex !important;
+                        align-items: center;
+                        justify-content: center;
+                    }
+
+                    .avatar-xs {
+                        width: 24px;
+                        height: 24px;
+                        font-size: 0.75rem;
                         display: flex !important;
                         align-items: center;
                         justify-content: center;
@@ -1152,6 +1874,19 @@ const EmployeeSalaryStructurePage = () => {
 
                     .fs-48 {
                         font-size: 3rem;
+                    }
+
+                    .dropdown-menu.show {
+                        border: 1px solid #dee2e6;
+                        border-radius: 0.375rem;
+                    }
+
+                    .dropdown-item:hover {
+                        background-color: #f8f9fa;
+                    }
+
+                    .dropdown-item:active {
+                        background-color: #e9ecef;
                     }
                 `}</style>
             </>

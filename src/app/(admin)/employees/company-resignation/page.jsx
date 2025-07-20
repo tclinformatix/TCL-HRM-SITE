@@ -175,7 +175,7 @@ const CompanyTerminationPage = () => {
             }
             throw new Error('Failed to fetch employees');
         } catch (error) {
-            console.error('Error fetching employees:', error);
+            // console.error('Error fetching employees:', error);
             showAlert('Failed to load employees', 'danger');
             return [];
         }
@@ -198,7 +198,7 @@ const CompanyTerminationPage = () => {
                 throw new Error('Failed to fetch terminations');
             }
         } catch (error) {
-            console.error('Error fetching terminations:', error);
+            // console.error('Error fetching terminations:', error);
             showAlert('Failed to fetch terminations', 'danger');
         }
     }, [API_BASE_URL, API_TOKEN, showAlert]);
@@ -208,7 +208,7 @@ const CompanyTerminationPage = () => {
             setLoading(true);
             await Promise.all([fetchEmployees(), fetchTerminations()]);
         } catch (error) {
-            console.error('Error fetching initial data:', error);
+            // console.error('Error fetching initial data:', error);
             showAlert('Failed to load data', 'danger');
         } finally {
             setLoading(false);
@@ -217,10 +217,10 @@ const CompanyTerminationPage = () => {
 
     useEffect(() => {
         if (!permissionsLoading && uiPermissions.canView) {
-            console.log('✅ User has view permission, loading initial data...');
+            // console.log('✅ User has view permission, loading initial data...');
             fetchInitialData();
         } else if (!permissionsLoading && !uiPermissions.canView) {
-            console.log('❌ User does not have view permission, skipping data load');
+            // console.log('❌ User does not have view permission, skipping data load');
             setLoading(false);
         }
     }, [fetchInitialData, permissionsLoading, uiPermissions.canView]);

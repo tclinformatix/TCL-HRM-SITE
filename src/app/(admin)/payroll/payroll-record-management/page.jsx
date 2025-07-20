@@ -104,7 +104,7 @@ const PayrollRecordManagementPage = () => {
                 fetchEmployees()
             ]);
         } catch (error) {
-            console.error('Error fetching initial data:', error);
+            // console.error('Error fetching initial data:', error);
             showAlert('Failed to load initial data', 'danger');
         } finally {
             setLoading(false);
@@ -130,7 +130,7 @@ const PayrollRecordManagementPage = () => {
                 setPayrollRecords(data || []);
             }
         } catch (error) {
-            console.error('Error fetching payroll records:', error);
+            // console.error('Error fetching payroll records:', error);
         }
     };
 
@@ -149,7 +149,7 @@ const PayrollRecordManagementPage = () => {
                 setCompanies(data || []);
             }
         } catch (error) {
-            console.error('Error fetching companies:', error);
+            // console.error('Error fetching companies:', error);
         }
     };
 
@@ -168,13 +168,13 @@ const PayrollRecordManagementPage = () => {
                 setPayrollRuns(data || []);
             }
         } catch (error) {
-            console.error('Error fetching payroll runs:', error);
+            // console.error('Error fetching payroll runs:', error);
         }
     };
 
     const fetchEmployees = async () => {
         try {
-            const response = await fetch(`${API_BASE_URL}/api/employee/employee-basic-information/fetch-all/`, {
+            const response = await fetch(`${API_BASE_URL}/api/employee/employees/fetch-all/`, {
                 method: 'GET',
                 headers: {
                     'Content-Type': 'application/json',
@@ -187,7 +187,7 @@ const PayrollRecordManagementPage = () => {
                 setEmployees(data || []);
             }
         } catch (error) {
-            console.error('Error fetching employees:', error);
+            // console.error('Error fetching employees:', error);
         }
     };
 
@@ -222,7 +222,7 @@ const PayrollRecordManagementPage = () => {
                 });
             }
         } catch (error) {
-            console.error('Error fetching record detail:', error);
+            // console.error('Error fetching record detail:', error);
             showAlert('Failed to fetch record details', 'danger');
         }
     };
@@ -250,7 +250,7 @@ const PayrollRecordManagementPage = () => {
                 net_salary: netSalary
             };
 
-            const response = await fetch(`${API_BASE_URL}/api/service_payroll/payroll-records/${selectedRecord.id}/update/`, {
+            const response = await fetch(`${API_BASE_URL}/api/service_payroll/payroll-records/${selectedRecord.id}/update/individual/`, {
                 method: 'PUT',
                 headers: {
                     'Content-Type': 'application/json',
@@ -268,7 +268,7 @@ const PayrollRecordManagementPage = () => {
                 showAlert(error.error || 'Failed to update payroll record', 'danger');
             }
         } catch (error) {
-            console.error('Error updating payroll record:', error);
+            // console.error('Error updating payroll record:', error);
             showAlert('Failed to update payroll record', 'danger');
         } finally {
             setSubmitting(false);
@@ -586,6 +586,7 @@ const PayrollRecordManagementPage = () => {
                                                 <thead>
                                                     <tr>
                                                         <th>Employee</th>
+                                                        <th>Location</th>
                                                         <th>Payroll Run</th>
                                                         <th>Base Salary</th>
                                                         <th>Gross Salary</th>
@@ -603,6 +604,12 @@ const PayrollRecordManagementPage = () => {
                                                             <td>
                                                                 <div>
                                                                     <div className="fw-medium">{record.employee_name}</div>
+                                                                    <small className="text-muted">ID: {record.employee_id_display}</small>
+                                                                </div>
+                                                            </td>
+                                                            <td>
+                                                                <div>
+                                                                    <div className="fw-medium">{record.employee_working_location}</div>
                                                                     <small className="text-muted">ID: {record.employee_id_display}</small>
                                                                 </div>
                                                             </td>
@@ -764,14 +771,14 @@ const PayrollRecordManagementPage = () => {
                                         <CardBody>
                                             <div className="mb-2 d-flex justify-content-between">
                                                 <span>Base Salary:</span>
-                                                <span className="fw-medium">{formatCurrency(selectedRecord.base_salary)}</span>
+                                                <span className="fw-medium" disabled={true}>{formatCurrency(selectedRecord.base_salary)}</span>
                                             </div>
                                             <div className="mb-2 d-flex justify-content-between">
                                                 <span>Allowances:</span>
                                                 <span className="fw-medium text-success">{formatCurrency(selectedRecord.total_allowances)}</span>
                                             </div>
                                             <div className="mb-2 d-flex justify-content-between">
-                                                <span>Overtime:</span>
+                                                <span>Overtime Amount:</span>
                                                 <span className="fw-medium text-info">{formatCurrency(selectedRecord.total_overtime)}</span>
                                             </div>
                                             <div className="mb-2 d-flex justify-content-between">

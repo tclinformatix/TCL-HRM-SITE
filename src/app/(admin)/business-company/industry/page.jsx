@@ -81,10 +81,10 @@ const IndustryManagementPage = () => {
 
     useEffect(() => {
         if (!permissionsLoading && uiPermissions.canView) {
-            console.log('✅ User has view permission, loading industries...');
+            // console.log('✅ User has view permission, loading industries...');
             fetchIndustries();
         } else if (!permissionsLoading && !uiPermissions.canView) {
-            console.log('❌ User does not have view permission, skipping data load');
+            // console.log('❌ User does not have view permission, skipping data load');
             setLoading(false);
         }
     }, [permissionsLoading, uiPermissions.canView]);
@@ -108,7 +108,7 @@ const IndustryManagementPage = () => {
                 throw new Error('Failed to fetch industries');
             }
         } catch (error) {
-            console.error('Error fetching industries:', error);
+            // console.error('Error fetching industries:', error);
             showAlert('Failed to fetch industries', 'danger');
         } finally {
             setLoading(false);

@@ -46,14 +46,21 @@ const SalaryAdvanceManagementPage = () => {
     const [payPeriods, setPayPeriods] = useState([]);
     const [statistics, setStatistics] = useState({});
 
+
     // Filter states
     const [filters, setFilters] = useState({
         status: '',
         employeeId: '',
-        startDate: '',
-        endDate: '',
+        advanceDate: '',
         companyId: ''
     });
+
+    const [showEmployeeDropdown, setShowEmployeeDropdown] = useState(false);
+    const [showCreateEmployeeDropdown, setShowCreateEmployeeDropdown] = useState(false);
+    const [showEditEmployeeDropdown, setShowEditEmployeeDropdown] = useState(false);
+    const [employeeSearchTerm, setEmployeeSearchTerm] = useState('');
+    const [createEmployeeSearchTerm, setCreateEmployeeSearchTerm] = useState('');
+    const [editEmployeeSearchTerm, setEditEmployeeSearchTerm] = useState('');
 
     // Modal states
     const [showCreateModal, setShowCreateModal] = useState(false);
@@ -61,6 +68,8 @@ const SalaryAdvanceManagementPage = () => {
     const [showDetailModal, setShowDetailModal] = useState(false);
     const [showApprovalModal, setShowApprovalModal] = useState(false);
     const [selectedAdvance, setSelectedAdvance] = useState(null);
+    const [showDeleteModal, setShowDeleteModal] = useState(false);
+    const [showRejectModal, setShowRejectModal] = useState(false);
 
     // Form states
     const [formData, setFormData] = useState({
@@ -78,6 +87,12 @@ const SalaryAdvanceManagementPage = () => {
         approved_by: '',
         remarks: ''
     });
+
+    const [rejectionData, setRejectionData] = useState({
+        remarks: ''
+    });
+
+    const today = new Date().toISOString().split('T')[0];
 
     // Processing states
     const [submitting, setSubmitting] = useState(false);
@@ -108,7 +123,7 @@ const SalaryAdvanceManagementPage = () => {
                 fetchStatistics()
             ]);
         } catch (error) {
-            console.error('Error fetching initial data:', error);
+            // console.error('Error fetching initial data:', error);
             showAlert('Failed to load initial data', 'danger');
         } finally {
             setLoading(false);
@@ -117,13 +132,7 @@ const SalaryAdvanceManagementPage = () => {
 
     const fetchSalaryAdvances = async () => {
         try {
-            const params = new URLSearchParams();
-            if (filters.status) params.append('status', filters.status);
-            if (filters.employeeId) params.append('employee_id', filters.employeeId);
-            if (filters.startDate) params.append('start_date', filters.startDate);
-            if (filters.endDate) params.append('end_date', filters.endDate);
-
-            const response = await fetch(`${API_BASE_URL}/api/service_payroll/salary-advances/fetch-all/?${params}`, {
+            const response = await fetch(`${API_BASE_URL}/api/service_payroll/salary-advances/fetch-all/`, {
                 method: 'GET',
                 headers: {
                     'Content-Type': 'application/json',
@@ -136,13 +145,13 @@ const SalaryAdvanceManagementPage = () => {
                 setSalaryAdvances(data || []);
             }
         } catch (error) {
-            console.error('Error fetching salary advances:', error);
+            // console.error('Error fetching salary advances:', error);
         }
     };
 
     const fetchEmployees = async () => {
         try {
-            const response = await fetch(`${API_BASE_URL}/api/employee/employee-basic-information/fetch-all/`, {
+            const response = await fetch(`${API_BASE_URL}/api/employee/employees/fetch-all/`, {
                 method: 'GET',
                 headers: {
                     'Content-Type': 'application/json',
@@ -155,7 +164,7 @@ const SalaryAdvanceManagementPage = () => {
                 setEmployees(data || []);
             }
         } catch (error) {
-            console.error('Error fetching employees:', error);
+            // console.error('Error fetching employees:', error);
         }
     };
 
@@ -174,7 +183,7 @@ const SalaryAdvanceManagementPage = () => {
                 setCompanies(data || []);
             }
         } catch (error) {
-            console.error('Error fetching companies:', error);
+            // console.error('Error fetching companies:', error);
         }
     };
 
@@ -193,18 +202,13 @@ const SalaryAdvanceManagementPage = () => {
                 setPayPeriods(data || []);
             }
         } catch (error) {
-            console.error('Error fetching pay periods:', error);
+            // console.error('Error fetching pay periods:', error);
         }
     };
 
     const fetchStatistics = async () => {
         try {
-            const params = new URLSearchParams();
-            if (filters.employeeId) params.append('employee_id', filters.employeeId);
-            if (filters.startDate) params.append('start_date', filters.startDate);
-            if (filters.endDate) params.append('end_date', filters.endDate);
-
-            const response = await fetch(`${API_BASE_URL}/api/service_payroll/salary-advances/statistics/?${params}`, {
+            const response = await fetch(`${API_BASE_URL}/api/service_payroll/salary-advances/statistics/`, {
                 method: 'GET',
                 headers: {
                     'Content-Type': 'application/json',
@@ -217,7 +221,7 @@ const SalaryAdvanceManagementPage = () => {
                 setStatistics(data || {});
             }
         } catch (error) {
-            console.error('Error fetching statistics:', error);
+            // console.error('Error fetching statistics:', error);
         }
     };
 
@@ -237,7 +241,7 @@ const SalaryAdvanceManagementPage = () => {
                 return data;
             }
         } catch (error) {
-            console.error('Error fetching advance detail:', error);
+            // console.error('Error fetching advance detail:', error);
             showAlert('Failed to fetch advance details', 'danger');
         }
     };
@@ -267,10 +271,16 @@ const SalaryAdvanceManagementPage = () => {
                 fetchStatistics();
             } else {
                 const error = await response.json();
-                showAlert(error.error || 'Failed to create salary advance', 'danger');
+                if (response.status === 400) {
+                    // Handle specific validation errors
+                    const errorMessage = error.detail || error.error || error.message || 'Validation error occurred';
+                    showAlert(errorMessage, 'danger');
+                } else {
+                    showAlert(error.error || 'Failed to create salary advance', 'danger');
+                }
             }
         } catch (error) {
-            console.error('Error creating salary advance:', error);
+            // console.error('Error creating salary advance:', error);
             showAlert('Failed to create salary advance', 'danger');
         } finally {
             setSubmitting(false);
@@ -302,10 +312,16 @@ const SalaryAdvanceManagementPage = () => {
                 fetchStatistics();
             } else {
                 const error = await response.json();
-                showAlert(error.error || 'Failed to update salary advance', 'danger');
+                if (response.status === 400) {
+                    // Handle specific validation errors
+                    const errorMessage = error.detail || error.error || error.message || 'Validation error occurred';
+                    showAlert(errorMessage, 'danger');
+                } else {
+                    showAlert(error.error || 'Failed to update salary advance', 'danger');
+                }
             }
         } catch (error) {
-            console.error('Error updating salary advance:', error);
+            // console.error('Error updating salary advance:', error);
             showAlert('Failed to update salary advance', 'danger');
         } finally {
             setSubmitting(false);
@@ -320,19 +336,26 @@ const SalaryAdvanceManagementPage = () => {
 
         try {
             setSubmitting(true);
+            const loggedInEmployeeId = localStorage.getItem('employee_id') || localStorage.getItem('user_employee_id');
+
+            const approvalPayload = {
+                approved_by: loggedInEmployeeId,
+                remarks: approvalData.remarks
+            };
+
             const response = await fetch(`${API_BASE_URL}/api/service_payroll/salary-advances/${selectedAdvance.id}/approve/`, {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
                     'Authorization': `Bearer ${API_TOKEN}`,
                 },
-                body: JSON.stringify(approvalData)
+                body: JSON.stringify(approvalPayload)
             });
 
             if (response.ok) {
                 showAlert('Salary advance approved successfully', 'success');
                 setShowApprovalModal(false);
-                setApprovalData({ approved_by: '', remarks: '' });
+                setApprovalData({ remarks: '' });
                 fetchSalaryAdvances();
                 fetchStatistics();
             } else {
@@ -340,31 +363,34 @@ const SalaryAdvanceManagementPage = () => {
                 showAlert(error.error || 'Failed to approve salary advance', 'danger');
             }
         } catch (error) {
-            console.error('Error approving salary advance:', error);
+            // console.error('Error approving salary advance:', error);
             showAlert('Failed to approve salary advance', 'danger');
         } finally {
             setSubmitting(false);
         }
     };
 
-    const rejectAdvance = async (advanceId, remarks) => {
+    const rejectAdvance = async () => {
         if (!uiPermissions.canReject) {
             showAlert('You do not have permission to reject salary advances', 'warning');
             return;
         }
 
         try {
-            const response = await fetch(`${API_BASE_URL}/api/service_payroll/salary-advances/${advanceId}/reject/`, {
+            setSubmitting(true);
+            const response = await fetch(`${API_BASE_URL}/api/service_payroll/salary-advances/${selectedAdvance.id}/reject/`, {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
                     'Authorization': `Bearer ${API_TOKEN}`,
                 },
-                body: JSON.stringify({ remarks })
+                body: JSON.stringify({ remarks: rejectionData.remarks })
             });
 
             if (response.ok) {
                 showAlert('Salary advance rejected successfully', 'success');
+                setShowRejectModal(false);
+                setRejectionData({ remarks: '' });
                 fetchSalaryAdvances();
                 fetchStatistics();
             } else {
@@ -372,8 +398,10 @@ const SalaryAdvanceManagementPage = () => {
                 showAlert(error.error || 'Failed to reject salary advance', 'danger');
             }
         } catch (error) {
-            console.error('Error rejecting salary advance:', error);
+            // console.error('Error rejecting salary advance:', error);
             showAlert('Failed to reject salary advance', 'danger');
+        } finally {
+            setSubmitting(false);
         }
     };
 
@@ -401,23 +429,20 @@ const SalaryAdvanceManagementPage = () => {
                 showAlert(error.error || 'Failed to mark advance as paid', 'danger');
             }
         } catch (error) {
-            console.error('Error marking advance as paid:', error);
+            // console.error('Error marking advance as paid:', error);
             showAlert('Failed to mark advance as paid', 'danger');
         }
     };
 
-    const deleteAdvance = async (advanceId) => {
+    const deleteAdvance = async () => {
         if (!uiPermissions.canDelete) {
             showAlert('You do not have permission to delete salary advances', 'warning');
             return;
         }
 
-        if (!confirm('Are you sure you want to delete this salary advance?')) {
-            return;
-        }
-
         try {
-            const response = await fetch(`${API_BASE_URL}/api/service_payroll/salary-advances/${advanceId}/delete/`, {
+            setSubmitting(true);
+            const response = await fetch(`${API_BASE_URL}/api/service_payroll/salary-advances/${selectedAdvance.id}/delete/`, {
                 method: 'DELETE',
                 headers: {
                     'Content-Type': 'application/json',
@@ -427,6 +452,7 @@ const SalaryAdvanceManagementPage = () => {
 
             if (response.ok) {
                 showAlert('Salary advance deleted successfully', 'success');
+                setShowDeleteModal(false);
                 fetchSalaryAdvances();
                 fetchStatistics();
             } else {
@@ -434,9 +460,69 @@ const SalaryAdvanceManagementPage = () => {
                 showAlert(error.error || 'Failed to delete salary advance', 'danger');
             }
         } catch (error) {
-            console.error('Error deleting salary advance:', error);
+            // console.error('Error deleting salary advance:', error);
             showAlert('Failed to delete salary advance', 'danger');
+        } finally {
+            setSubmitting(false);
         }
+    };
+
+    const handleRejectionChange = (e) => {
+        const { name, value } = e.target;
+        setRejectionData(prev => ({
+            ...prev,
+            [name]: value
+        }));
+    };
+
+    const filteredEmployeesForFilter = useMemo(() => {
+        if (!employeeSearchTerm.trim()) return employees;
+        const searchLower = employeeSearchTerm.toLowerCase();
+        return employees.filter(employee =>
+            `${employee.employee_first_name} ${employee.employee_last_name}`.toLowerCase().includes(searchLower) ||
+            employee.employee_id.toLowerCase().includes(searchLower)
+        );
+    }, [employees, employeeSearchTerm]);
+
+    const filteredEmployeesForCreate = useMemo(() => {
+        if (!createEmployeeSearchTerm.trim()) return employees;
+        const searchLower = createEmployeeSearchTerm.toLowerCase();
+        return employees.filter(employee =>
+            `${employee.employee_first_name} ${employee.employee_last_name}`.toLowerCase().includes(searchLower) ||
+            employee.employee_id.toLowerCase().includes(searchLower)
+        );
+    }, [employees, createEmployeeSearchTerm]);
+
+
+    const getEmployeeName = (employeeId) => {
+        const employee = employees.find(emp => emp.employee_id === employeeId);
+        return employee ? `${employee.employee_first_name} ${employee.employee_last_name} (${employee.employee_id})` : '';
+    };
+
+    const handleEmployeeSelect = (employeeId, type) => {
+        if (type === 'filter') {
+            setFilters(prev => ({ ...prev, employeeId }));
+            setEmployeeSearchTerm('');
+            setShowEmployeeDropdown(false);
+        } else if (type === 'create') {
+            setFormData(prev => ({ ...prev, employee: employeeId }));
+            setCreateEmployeeSearchTerm('');
+            setShowCreateEmployeeDropdown(false);
+        } else if (type === 'edit') {
+            setFormData(prev => ({ ...prev, employee: employeeId }));
+            setEditEmployeeSearchTerm('');
+            setShowEditEmployeeDropdown(false);
+        }
+    };
+
+    // 6. Add filtered employees functions
+    const getFilteredEmployees = (searchTerm) => {
+        if (!searchTerm.trim()) return employees;
+        const searchLower = searchTerm.toLowerCase();
+        return employees.filter(employee =>
+            `${employee.employee_first_name} ${employee.employee_last_name}`.toLowerCase().includes(searchLower) ||
+            employee.employee_id.toLowerCase().includes(searchLower)
+        );
     };
 
     // ==================== HELPER FUNCTIONS ====================
@@ -456,6 +542,20 @@ const SalaryAdvanceManagementPage = () => {
             reason: '',
             remarks: ''
         });
+        setCreateEmployeeSearchTerm('');
+        setEditEmployeeSearchTerm('');
+    };
+
+    const clearFilters = () => {
+        setFilters({
+            status: '',
+            employeeId: '',
+            advanceDate: '',
+            companyId: ''
+        });
+        setSearchTerm('');
+        setEmployeeSearchTerm('');
+        setCurrentPage(1);
     };
 
     const handleFilterChange = (e) => {
@@ -494,6 +594,7 @@ const SalaryAdvanceManagementPage = () => {
                 reason: advanceDetail.reason || '',
                 remarks: advanceDetail.remarks || ''
             });
+            setEditEmployeeSearchTerm('');
             setShowEditModal(true);
         }
     };
@@ -534,6 +635,13 @@ const SalaryAdvanceManagementPage = () => {
             filtered = filtered.filter(advance => advance.employee_id === filters.employeeId);
         }
 
+        if (filters.advanceDate) {
+            filtered = filtered.filter(advance => {
+                const advanceDate = new Date(advance.advance_date).toISOString().split('T')[0];
+                return advanceDate === filters.advanceDate;
+            });
+        }
+
         if (searchTerm.trim()) {
             const searchLower = searchTerm.toLowerCase().trim();
             filtered = filtered.filter(advance =>
@@ -561,13 +669,6 @@ const SalaryAdvanceManagementPage = () => {
             setLoading(false);
         }
     }, [permissionsLoading, uiPermissions.canView]);
-
-    useEffect(() => {
-        if (Object.values(filters).some(value => value !== '')) {
-            fetchSalaryAdvances();
-            fetchStatistics();
-        }
-    }, [filters]);
 
     // Loading states
     if (permissionsLoading) {
@@ -639,7 +740,7 @@ const SalaryAdvanceManagementPage = () => {
                         <Col md={3}>
                             <Card className="border-0 bg-warning bg-opacity-10">
                                 <CardBody className="text-center">
-                                    <IconifyIcon icon="solar:clock-broken" className="text-warning fs-24 mb-2" />
+                                    <IconifyIcon icon="solar:clock-circle-broken" className="text-warning fs-24 mb-2" />
                                     <h4 className="mb-1 text-warning">{statistics.status_breakdown?.pending || 0}</h4>
                                     <p className="text-muted mb-0 fs-12">Pending Approval</p>
                                 </CardBody>
@@ -712,38 +813,51 @@ const SalaryAdvanceManagementPage = () => {
                                     <Col md={3}>
                                         <Form.Group>
                                             <Form.Label>Employee</Form.Label>
-                                            <Form.Select
-                                                name="employeeId"
-                                                value={filters.employeeId}
-                                                onChange={handleFilterChange}
-                                            >
-                                                <option value="">All Employees</option>
-                                                {employees.map(employee => (
-                                                    <option key={employee.employee_id} value={employee.employee_id}>
-                                                        {employee.employee_first_name} {employee.employee_last_name} ({employee.employee_id})
-                                                    </option>
-                                                ))}
-                                            </Form.Select>
+                                            <div className="position-relative">
+                                                <InputGroup>
+                                                    <Form.Control
+                                                        type="text"
+                                                        placeholder="Search and select employee..."
+                                                        value={filters.employeeId ? getEmployeeName(filters.employeeId) : employeeSearchTerm}
+                                                        onChange={handleFilterChange}
+                                                        onFocus={() => setShowEmployeeDropdown(true)}
+                                                        onBlur={() => setTimeout(() => setShowEmployeeDropdown(false), 200)}
+                                                    />
+                                                    <InputGroup.Text>
+                                                        <IconifyIcon icon="solar:magnifer-broken" />
+                                                    </InputGroup.Text>
+                                                </InputGroup>
+                                                {showEmployeeDropdown && (
+                                                    <div className="position-absolute w-100 bg-white border rounded shadow-sm mt-1" style={{ zIndex: 1050, maxHeight: '200px', overflowY: 'auto' }}>
+                                                        <div className="p-2">
+                                                            <div
+                                                                className="py-2 px-3 cursor-pointer hover-bg-light"
+                                                                onClick={() => handleEmployeeSelect('', 'filter')}
+                                                            >
+                                                                <em>All Employees</em>
+                                                            </div>
+                                                            {getFilteredEmployees(employeeSearchTerm).map(employee => (
+                                                                <div
+                                                                    key={employee.employee_id}
+                                                                    className="py-2 px-3 cursor-pointer hover-bg-light"
+                                                                    onClick={() => handleEmployeeSelect(employee.employee_id, 'filter')}
+                                                                >
+                                                                    {employee.employee_first_name} {employee.employee_last_name} ({employee.employee_id})
+                                                                </div>
+                                                            ))}
+                                                        </div>
+                                                    </div>
+                                                )}
+                                            </div>
                                         </Form.Group>
                                     </Col>
                                     <Col md={2}>
                                         <Form.Group>
-                                            <Form.Label>Start Date</Form.Label>
+                                            <Form.Label>Advance Date</Form.Label>
                                             <Form.Control
                                                 type="date"
-                                                name="startDate"
-                                                value={filters.startDate}
-                                                onChange={handleFilterChange}
-                                            />
-                                        </Form.Group>
-                                    </Col>
-                                    <Col md={2}>
-                                        <Form.Group>
-                                            <Form.Label>End Date</Form.Label>
-                                            <Form.Control
-                                                type="date"
-                                                name="endDate"
-                                                value={filters.endDate}
+                                                name="advanceDate"
+                                                value={filters.advanceDate}
                                                 onChange={handleFilterChange}
                                             />
                                         </Form.Group>
@@ -762,6 +876,21 @@ const SalaryAdvanceManagementPage = () => {
                                                     onChange={(e) => setSearchTerm(e.target.value)}
                                                 />
                                             </InputGroup>
+                                        </Form.Group>
+                                    </Col>
+                                    <Col md={2}>
+                                        <Form.Group>
+                                            <Form.Label>&nbsp;</Form.Label>
+                                            <div className="d-grid">
+                                                <Button
+                                                    variant="outline-secondary"
+                                                    onClick={clearFilters}
+                                                    disabled={!filters.status && !filters.employeeId && !filters.advanceDate && !searchTerm.trim()}
+                                                >
+                                                    <IconifyIcon icon="solar:refresh-broken" className="me-1" />
+                                                    Clear Filters
+                                                </Button>
+                                            </div>
                                         </Form.Group>
                                     </Col>
                                 </Row>
@@ -842,80 +971,76 @@ const SalaryAdvanceManagementPage = () => {
                                                                 </Badge>
                                                             </td>
                                                             <td>
-                                                                <Dropdown>
-                                                                    <Dropdown.Toggle
-                                                                        variant="outline-primary"
-                                                                        size="sm"
-                                                                        id={`dropdown-${advance.id}`}
+                                                                <div className="d-flex gap-1">
+                                                                    <Button
+                                                                        variant="light"
+                                                                        title="View Details"
+                                                                        onClick={async () => {
+                                                                            await fetchAdvanceDetail(advance.id);
+                                                                            setShowDetailModal(true);
+                                                                        }}
                                                                     >
-                                                                        <IconifyIcon icon="solar:menu-dots-broken" />
-                                                                    </Dropdown.Toggle>
+                                                                        <IconifyIcon icon="solar:eye-broken" />
+                                                                    </Button>
 
-                                                                    <Dropdown.Menu>
-                                                                        <Dropdown.Item
+                                                                    {advance.status === 'PENDING' && uiPermissions.canUpdate && (
+                                                                        <Button
+                                                                            variant="soft-primary"
+                                                                            title="Edit"
+                                                                            onClick={() => handleEdit(advance)}>
+                                                                            <IconifyIcon icon="solar:pen-2-broken" />
+                                                                        </Button>
+                                                                    )}
+
+                                                                    {advance.status === 'PENDING' && uiPermissions.canApprove && (
+                                                                        <Button
+                                                                            variant="soft-success"
+                                                                            title="Approve"
                                                                             onClick={async () => {
                                                                                 await fetchAdvanceDetail(advance.id);
-                                                                                setShowDetailModal(true);
+                                                                                setShowApprovalModal(true);
                                                                             }}
                                                                         >
-                                                                            <IconifyIcon icon="solar:eye-broken" className="me-1" />
-                                                                            View Details
-                                                                        </Dropdown.Item>
+                                                                            <IconifyIcon icon="solar:check-circle-broken" />
+                                                                        </Button>
+                                                                    )}
 
-                                                                        {advance.status === 'PENDING' && uiPermissions.canUpdate && (
-                                                                            <Dropdown.Item onClick={() => handleEdit(advance)}>
-                                                                                <IconifyIcon icon="solar:pen-2-broken" className="me-1" />
-                                                                                Edit
-                                                                            </Dropdown.Item>
-                                                                        )}
+                                                                    {advance.status === 'PENDING' && uiPermissions.canReject && (
+                                                                        <Button
+                                                                            variant="soft-error"
+                                                                            title="Reject"
+                                                                            onClick={async () => {
+                                                                                await fetchAdvanceDetail(advance.id);
+                                                                                setShowRejectModal(true);
+                                                                            }}
+                                                                        >
+                                                                            <IconifyIcon icon="solar:close-circle-broken" />
+                                                                        </Button>
+                                                                    )}
 
-                                                                        {advance.status === 'PENDING' && uiPermissions.canApprove && (
-                                                                            <Dropdown.Item
-                                                                                onClick={async () => {
-                                                                                    await fetchAdvanceDetail(advance.id);
-                                                                                    setShowApprovalModal(true);
-                                                                                }}
-                                                                            >
-                                                                                <IconifyIcon icon="solar:check-circle-broken" className="me-1" />
-                                                                                Approve
-                                                                            </Dropdown.Item>
-                                                                        )}
+                                                                    {advance.status === 'APPROVED' && uiPermissions.canUpdate && (
+                                                                        <Button
+                                                                            variant="soft-primary"
+                                                                            title="Mark as Paid"
+                                                                            onClick={() => markAsPaid(advance.id)}
+                                                                        >
+                                                                            <IconifyIcon icon="solar:card-broken" />
+                                                                        </Button>
+                                                                    )}
 
-                                                                        {advance.status === 'PENDING' && uiPermissions.canReject && (
-                                                                            <Dropdown.Item
-                                                                                onClick={() => {
-                                                                                    const remarks = prompt('Enter rejection reason:');
-                                                                                    if (remarks) {
-                                                                                        rejectAdvance(advance.id, remarks);
-                                                                                    }
-                                                                                }}
-                                                                                className="text-danger"
-                                                                            >
-                                                                                <IconifyIcon icon="solar:close-circle-broken" className="me-1" />
-                                                                                Reject
-                                                                            </Dropdown.Item>
-                                                                        )}
-
-                                                                        {advance.status === 'APPROVED' && uiPermissions.canUpdate && (
-                                                                            <Dropdown.Item
-                                                                                onClick={() => markAsPaid(advance.id)}
-                                                                            >
-                                                                                <IconifyIcon icon="solar:card-broken" className="me-1" />
-                                                                                Mark as Paid
-                                                                            </Dropdown.Item>
-                                                                        )}
-
-                                                                        {advance.status === 'PENDING' && uiPermissions.canDelete && (
-                                                                            <Dropdown.Item
-                                                                                onClick={() => deleteAdvance(advance.id)}
-                                                                                className="text-danger"
-                                                                            >
-                                                                                <IconifyIcon icon="solar:trash-bin-trash-broken" className="me-1" />
-                                                                                Delete
-                                                                            </Dropdown.Item>
-                                                                        )}
-                                                                    </Dropdown.Menu>
-                                                                </Dropdown>
+                                                                    {advance.status === 'PENDING' && uiPermissions.canDelete && (
+                                                                        <Button
+                                                                            variant="soft-danger"
+                                                                            title="Delete"
+                                                                            onClick={async () => {
+                                                                                await fetchAdvanceDetail(advance.id);
+                                                                                setShowDeleteModal(true);
+                                                                            }}
+                                                                        >
+                                                                            <IconifyIcon icon="solar:trash-bin-trash-broken" />
+                                                                        </Button>
+                                                                    )}
+                                                                </div>
                                                             </td>
                                                         </tr>
                                                     ))}
@@ -981,19 +1106,47 @@ const SalaryAdvanceManagementPage = () => {
                                 <Col md={12}>
                                     <Form.Group>
                                         <Form.Label>Employee <span className="text-danger">*</span></Form.Label>
-                                        <Form.Select
-                                            name="employee"
-                                            value={formData.employee}
-                                            onChange={handleFormChange}
-                                            required
-                                        >
-                                            <option value="">Select Employee</option>
-                                            {employees.map(employee => (
-                                                <option key={employee.employee_id} value={employee.employee_id}>
-                                                    {employee.employee_first_name} {employee.employee_last_name} ({employee.employee_id})
-                                                </option>
-                                            ))}
-                                        </Form.Select>
+                                        <div className="position-relative">
+                                            <InputGroup>
+                                                <Form.Control
+                                                    type="text"
+                                                    placeholder="Search and select employee..."
+                                                    value={formData.employee ? getEmployeeName(formData.employee) : createEmployeeSearchTerm}
+                                                    onChange={(e) => {
+                                                        setCreateEmployeeSearchTerm(e.target.value);
+                                                        if (formData.employee) {
+                                                            setFormData(prev => ({ ...prev, employee: '' }));
+                                                        }
+                                                    }}
+                                                    onFocus={() => setShowCreateEmployeeDropdown(true)}
+                                                    onBlur={() => setTimeout(() => setShowCreateEmployeeDropdown(false), 200)}
+                                                    required
+                                                />
+                                                <InputGroup.Text>
+                                                    <IconifyIcon icon="solar:magnifer-broken" />
+                                                </InputGroup.Text>
+                                            </InputGroup>
+                                            {showCreateEmployeeDropdown && (
+                                                <div className="position-absolute w-100 bg-white border rounded shadow-sm mt-1" style={{ zIndex: 1050, maxHeight: '200px', overflowY: 'auto' }}>
+                                                    <div className="p-2">
+                                                        {getFilteredEmployees(createEmployeeSearchTerm).map(employee => (
+                                                            <div
+                                                                key={employee.employee_id}
+                                                                className="py-2 px-3 cursor-pointer hover-bg-light"
+                                                                onClick={() => handleEmployeeSelect(employee.employee_id, 'create')}
+                                                            >
+                                                                {employee.employee_first_name} {employee.employee_last_name} ({employee.employee_id})
+                                                            </div>
+                                                        ))}
+                                                        {getFilteredEmployees(createEmployeeSearchTerm).length === 0 && (
+                                                            <div className="py-2 px-3 text-muted">
+                                                                <em>No employees found</em>
+                                                            </div>
+                                                        )}
+                                                    </div>
+                                                </div>
+                                            )}
+                                        </div>
                                     </Form.Group>
                                 </Col>
 
@@ -1022,8 +1175,12 @@ const SalaryAdvanceManagementPage = () => {
                                             name="advance_date"
                                             value={formData.advance_date}
                                             onChange={handleFormChange}
+                                            max={today}
                                             required
                                         />
+                                        <Form.Text className="text-muted">
+                                            Advance date cannot be in the future
+                                        </Form.Text>
                                     </Form.Group>
                                 </Col>
 
@@ -1133,22 +1290,21 @@ const SalaryAdvanceManagementPage = () => {
                                 <Col md={12}>
                                     <Form.Group>
                                         <Form.Label>Employee</Form.Label>
-                                        <Form.Select
-                                            name="employee"
-                                            value={formData.employee}
-                                            onChange={handleFormChange}
-                                            disabled
-                                        >
-                                            <option value="">Select Employee</option>
-                                            {employees.map(employee => (
-                                                <option key={employee.employee_id} value={employee.employee_id}>
-                                                    {employee.employee_first_name} {employee.employee_last_name} ({employee.employee_id})
-                                                </option>
-                                            ))}
-                                        </Form.Select>
-                                        <Form.Text className="text-muted">
-                                            Employee cannot be changed after creation
-                                        </Form.Text>
+                                        <div className="position-relative">
+                                            <InputGroup>
+                                                <Form.Control
+                                                    type="text"
+                                                    value={formData.employee ? getEmployeeName(formData.employee) : ''}
+                                                    disabled
+                                                />
+                                                <InputGroup.Text>
+                                                    <IconifyIcon icon="solar:lock-broken" />
+                                                </InputGroup.Text>
+                                            </InputGroup>
+                                            <Form.Text className="text-muted">
+                                                Employee cannot be changed after creation
+                                            </Form.Text>
+                                        </div>
                                     </Form.Group>
                                 </Col>
 
@@ -1177,8 +1333,12 @@ const SalaryAdvanceManagementPage = () => {
                                             name="advance_date"
                                             value={formData.advance_date}
                                             onChange={handleFormChange}
+                                            max={today}
                                             required
                                         />
+                                        <Form.Text className="text-muted">
+                                            Advance date cannot be in the future
+                                        </Form.Text>
                                     </Form.Group>
                                 </Col>
 
@@ -1298,25 +1458,6 @@ const SalaryAdvanceManagementPage = () => {
                             <Row className="g-3">
                                 <Col md={12}>
                                     <Form.Group>
-                                        <Form.Label>Approved By <span className="text-danger">*</span></Form.Label>
-                                        <Form.Select
-                                            name="approved_by"
-                                            value={approvalData.approved_by}
-                                            onChange={handleApprovalChange}
-                                            required
-                                        >
-                                            <option value="">Select Approver</option>
-                                            {employees.map(employee => (
-                                                <option key={employee.employee_id} value={employee.employee_id}>
-                                                    {employee.employee_first_name} {employee.employee_last_name} ({employee.employee_id})
-                                                </option>
-                                            ))}
-                                        </Form.Select>
-                                    </Form.Group>
-                                </Col>
-
-                                <Col md={12}>
-                                    <Form.Group>
                                         <Form.Label>Approval Notes</Form.Label>
                                         <Form.Control
                                             as="textarea"
@@ -1338,7 +1479,7 @@ const SalaryAdvanceManagementPage = () => {
                         <Button
                             variant="success"
                             onClick={approveAdvance}
-                            disabled={submitting || !approvalData.approved_by}
+                            disabled={submitting}
                         >
                             {submitting ? (
                                 <>
@@ -1374,9 +1515,6 @@ const SalaryAdvanceManagementPage = () => {
                                         <CardBody>
                                             <div className="mb-2">
                                                 <strong>Employee:</strong> {selectedAdvance.employee_full_name}
-                                            </div>
-                                            <div className="mb-2">
-                                                <strong>Employee ID:</strong> {selectedAdvance.employee_id}
                                             </div>
                                             <div className="mb-2">
                                                 <strong>Advance Amount:</strong> {formatCurrency(selectedAdvance.advance_amount)}
@@ -1472,6 +1610,132 @@ const SalaryAdvanceManagementPage = () => {
                         </Button>
                     </Modal.Footer>
                 </Modal>
+
+                {/* Reject Modal */}
+                <Modal show={showRejectModal} onHide={() => setShowRejectModal(false)} centered>
+                    <Modal.Header closeButton>
+                        <Modal.Title>
+                            <IconifyIcon icon="solar:close-circle-broken" className="me-2" />
+                            Reject Salary Advance
+                        </Modal.Title>
+                    </Modal.Header>
+                    <Modal.Body>
+                        {selectedAdvance && (
+                            <div className="mb-3">
+                                <div className="bg-light p-3 rounded">
+                                    <h6>Advance Details</h6>
+                                    <div>Employee: <strong>{selectedAdvance.employee_full_name}</strong></div>
+                                    <div>Amount: <strong>{formatCurrency(selectedAdvance.advance_amount)}</strong></div>
+                                    <div>Recovery: <strong>{selectedAdvance.recovery_installments} installments of {formatCurrency(selectedAdvance.installment_amount)}</strong></div>
+                                </div>
+                            </div>
+                        )}
+
+                        <Form>
+                            <Row className="g-3">
+                                <Col md={12}>
+                                    <Form.Group>
+                                        <Form.Label>Rejection Reason <span className="text-danger">*</span></Form.Label>
+                                        <Form.Control
+                                            as="textarea"
+                                            rows={3}
+                                            name="remarks"
+                                            value={rejectionData.remarks}
+                                            onChange={handleRejectionChange}
+                                            placeholder="Please specify the reason for rejection..."
+                                            required
+                                        />
+                                    </Form.Group>
+                                </Col>
+                            </Row>
+                        </Form>
+                    </Modal.Body>
+                    <Modal.Footer>
+                        <Button variant="secondary" onClick={() => setShowRejectModal(false)}>
+                            Cancel
+                        </Button>
+                        <Button
+                            variant="danger"
+                            onClick={rejectAdvance}
+                            disabled={submitting || !rejectionData.remarks.trim()}
+                        >
+                            {submitting ? (
+                                <>
+                                    <Spinner animation="border" size="sm" className="me-1" />
+                                    Rejecting...
+                                </>
+                            ) : (
+                                <>
+                                    <IconifyIcon icon="solar:close-circle-broken" className="me-1" />
+                                    Reject Advance
+                                </>
+                            )}
+                        </Button>
+                    </Modal.Footer>
+                </Modal>
+
+                {/* Delete Modal */}
+                <Modal show={showDeleteModal} onHide={() => setShowDeleteModal(false)} centered>
+                    <Modal.Header closeButton>
+                        <Modal.Title>
+                            <IconifyIcon icon="solar:trash-bin-trash-broken" className="me-2" />
+                            Delete Salary Advance
+                        </Modal.Title>
+                    </Modal.Header>
+                    <Modal.Body>
+                        {selectedAdvance && (
+                            <div>
+                                <div className="text-center mb-3">
+                                    <IconifyIcon icon="solar:danger-triangle-broken" className="text-danger fs-48 mb-2" />
+                                    <h5 className="text-danger">Confirm Deletion</h5>
+                                </div>
+
+                                <div className="bg-light p-3 rounded mb-3">
+                                    <h6>Advance Details</h6>
+                                    <div>Employee: <strong>{selectedAdvance.employee_full_name}</strong></div>
+                                    <div>Amount: <strong>{formatCurrency(selectedAdvance.advance_amount)}</strong></div>
+                                    <div>Date: <strong>{new Date(selectedAdvance.advance_date).toLocaleDateString()}</strong></div>
+                                    <div>Status: <Badge bg={getStatusColor(selectedAdvance.status)}>{selectedAdvance.status}</Badge></div>
+                                </div>
+
+                                <Alert variant="danger">
+                                    <IconifyIcon icon="solar:info-circle-broken" className="me-1" />
+                                    <strong>Warning!</strong> This action cannot be undone. The salary advance record will be permanently deleted.
+                                </Alert>
+                            </div>
+                        )}
+                    </Modal.Body>
+                    <Modal.Footer>
+                        <Button variant="secondary" onClick={() => setShowDeleteModal(false)}>
+                            Cancel
+                        </Button>
+                        <Button
+                            variant="danger"
+                            onClick={deleteAdvance}
+                            disabled={submitting}
+                        >
+                            {submitting ? (
+                                <>
+                                    <Spinner animation="border" size="sm" className="me-1" />
+                                    Deleting...
+                                </>
+                            ) : (
+                                <>
+                                    <IconifyIcon icon="solar:trash-bin-trash-broken" className="me-1" />
+                                    Delete Permanently
+                                </>
+                            )}
+                        </Button>
+                    </Modal.Footer>
+                </Modal>
+                <style jsx>{`
+                    .cursor-pointer {
+                        cursor: pointer;
+                    }
+                    .hover-bg-light:hover {
+                        background-color: #f8f9fa;
+                    }
+                `}</style>
             </>
         </PageAccessGuard>
     );

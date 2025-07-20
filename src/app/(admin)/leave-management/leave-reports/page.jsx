@@ -81,7 +81,7 @@ const LeaveReportsPage = () => {
                 }
             }
         } catch (error) {
-            console.error('Error fetching companies:', error);
+            // console.error('Error fetching companies:', error);
             showAlert('Failed to load companies', 'danger');
         }
     };
@@ -99,7 +99,7 @@ const LeaveReportsPage = () => {
                 setDepartments(data);
             }
         } catch (error) {
-            console.error('Error fetching departments:', error);
+            // console.error('Error fetching departments:', error);
             showAlert('Failed to load departments', 'danger');
         }
     };
@@ -117,7 +117,7 @@ const LeaveReportsPage = () => {
                 setEmployees(data);
             }
         } catch (error) {
-            console.error('Error fetching employees:', error);
+            // console.error('Error fetching employees:', error);
             showAlert('Failed to load employees', 'danger');
         }
     };
@@ -151,7 +151,7 @@ const LeaveReportsPage = () => {
                 showAlert(`Failed to generate report: ${error.detail || 'Unknown error'}`, 'danger');
             }
         } catch (error) {
-            console.error('Error generating employee report:', error);
+            // console.error('Error generating employee report:', error);
             showAlert('Failed to generate employee report', 'danger');
         } finally {
             setGenerating(false);
@@ -187,7 +187,7 @@ const LeaveReportsPage = () => {
                 showAlert(`Failed to generate report: ${error.detail || 'Unknown error'}`, 'danger');
             }
         } catch (error) {
-            console.error('Error generating department report:', error);
+            // console.error('Error generating department report:', error);
             showAlert('Failed to generate department report', 'danger');
         } finally {
             setGenerating(false);
@@ -223,7 +223,7 @@ const LeaveReportsPage = () => {
                 showAlert(`Failed to generate report: ${error.detail || 'Unknown error'}`, 'danger');
             }
         } catch (error) {
-            console.error('Error generating company report:', error);
+            // console.error('Error generating company report:', error);
             showAlert('Failed to generate company report', 'danger');
         } finally {
             setGenerating(false);
@@ -332,7 +332,7 @@ const LeaveReportsPage = () => {
     // ✅ PERMISSIONS: Modified initial data loading
     useEffect(() => {
         if (!permissionsLoading && uiPermissions.canView) {
-            console.log('✅ User has view permission, loading data...');
+            // console.log('✅ User has view permission, loading data...');
             const loadData = async () => {
                 setLoading(true);
                 await Promise.all([
@@ -344,7 +344,7 @@ const LeaveReportsPage = () => {
             };
             loadData();
         } else if (!permissionsLoading && !uiPermissions.canView) {
-            console.log('❌ User does not have view permission');
+            // console.log('❌ User does not have view permission');
             setLoading(false);
         }
     }, [permissionsLoading, uiPermissions.canView]);

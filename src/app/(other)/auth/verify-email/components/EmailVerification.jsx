@@ -164,7 +164,7 @@ const EmailVerification = () => {
                 }
             }
         } catch (error) {
-            console.error('Verification error:', error);
+            // console.error('Verification error:', error);
             setApiError({
                 type: 'network',
                 message: 'Network error. Please check your connection and try again.'
@@ -211,7 +211,7 @@ const EmailVerification = () => {
                 });
             }
         } catch (error) {
-            console.error('Resend error:', error);
+            // console.error('Resend error:', error);
             setApiError({
                 type: 'network',
                 message: 'Network error. Please try again.'

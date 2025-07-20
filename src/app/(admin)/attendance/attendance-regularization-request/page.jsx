@@ -32,8 +32,9 @@ const AttendanceRegularizationPage = () => {
         canUpdate: hasPermission('update'),
         canApprove: hasPermission('approve'),
         canReject: hasPermission('reject'),
+        canPendingRequest: hasPermission('pending_request'),
         canManage: hasAnyPermission(['approve', 'reject']),
-        isReadOnly: hasPermission('view') && !hasAnyPermission(['create', 'update', 'approve', 'reject']),
+        isReadOnly: hasPermission('view') && !hasAnyPermission(['create', 'update', 'approve', 'reject', 'pending_request']),
         isSuperUser: isSuperUser
     }), [permissions, isSuperUser]);
 
@@ -43,14 +44,15 @@ const AttendanceRegularizationPage = () => {
     const [attendanceRecords, setAttendanceRecords] = useState([]);
     const [companies, setCompanies] = useState([]);
     const [departments, setDepartments] = useState([]);
-    const [employees, setEmployees] = useState([]);
     const [loading, setLoading] = useState(true);
     const [actionLoading, setActionLoading] = useState(false);
+
+    const [locations, setLocations] = useState([]);
+    const [selectedLocation, setSelectedLocation] = useState('');
 
     // Filter States
     const [selectedCompany, setSelectedCompany] = useState('');
     const [selectedDepartment, setSelectedDepartment] = useState('');
-    const [selectedEmployee, setSelectedEmployee] = useState('');
     const [selectedStatus, setSelectedStatus] = useState('');
     const [selectedDate, setSelectedDate] = useState('');
     const [dateFrom, setDateFrom] = useState('');
@@ -104,10 +106,10 @@ const AttendanceRegularizationPage = () => {
     // ✅ PERMISSIONS: Modified initial data loading with permission check
     useEffect(() => {
         if (!permissionsLoading && uiPermissions.canView) {
-            console.log('✅ User has view permission, loading initial data...');
+            // console.log('✅ User has view permission, loading initial data...');
             fetchInitialData();
         } else if (!permissionsLoading && !uiPermissions.canView) {
-            console.log('❌ User does not have view permission, skipping data load');
+            // console.log('❌ User does not have view permission, skipping data load');
             setLoading(false);
         }
     }, [permissionsLoading, uiPermissions.canView]);
@@ -117,7 +119,7 @@ const AttendanceRegularizationPage = () => {
             fetchPendingRequests();
             fetchRequestHistory();
         }
-    }, [selectedCompany, selectedDepartment, selectedEmployee, dateFrom, dateTo, uiPermissions.canView]);
+    }, [selectedCompany, selectedLocation, selectedDepartment, dateFrom, dateTo, uiPermissions.canView]);
 
     useEffect(() => {
         if (activeTab === 'create' && selectedCompany && uiPermissions.canCreate) {
@@ -130,16 +132,56 @@ const AttendanceRegularizationPage = () => {
         try {
             await Promise.all([
                 fetchCompanies(),
-                fetchDepartments(),
-                fetchEmployees()
+                fetchLocations(), // Add this
+                fetchDepartments()
+                // Remove fetchEmployees()
             ]);
         } catch (error) {
-            console.error('Error fetching initial data:', error);
+            // console.error('Error fetching initial data:', error);
             showAlert('Failed to load initial data', 'danger');
         } finally {
             setLoading(false);
         }
     };
+
+    const formatAttendanceDateTime = (isoDateTimeString) => {
+        if (!isoDateTimeString) return '--';
+        try {
+            const date = new Date(isoDateTimeString);
+            if (isNaN(date.getTime())) return '--';
+            return date.toLocaleString('en-US', {
+                year: 'numeric',
+                month: 'short',
+                day: 'numeric',
+                hour: 'numeric',
+                minute: '2-digit',
+                hour12: true
+            });
+        } catch (error) {
+            // console.error('Error formatting datetime:', error);
+            return '--';
+        }
+    };
+
+    const safeCompare = (value, compareWith) => {
+        if (value === null || value === undefined) return false;
+        return value.toString() === compareWith.toString();
+    };
+
+    useEffect(() => {
+        if (selectedCompany) {
+            // Reset dependent filters when company changes
+            setSelectedLocation('');
+            setSelectedDepartment('');
+        }
+    }, [selectedCompany]);
+
+    useEffect(() => {
+        if (selectedLocation) {
+            // Reset department when location changes
+            setSelectedDepartment('');
+        }
+    }, [selectedLocation]);
 
     const fetchCompanies = async () => {
         try {
@@ -157,7 +199,24 @@ const AttendanceRegularizationPage = () => {
                 }
             }
         } catch (error) {
-            console.error('Error fetching companies:', error);
+            // console.error('Error fetching companies:', error);
+        }
+    };
+
+    const fetchLocations = async () => {
+        try {
+            const response = await fetch(`${API_BASE_URL}/api/business_company/company-location/fetch-all/`, {
+                headers: {
+                    'Authorization': `Bearer ${API_TOKEN}`,
+                    'Content-Type': 'application/json',
+                },
+            });
+            if (response.ok) {
+                const data = await response.json();
+                setLocations(data);
+            }
+        } catch (error) {
+            // console.error('Error fetching locations:', error);
         }
     };
 
@@ -174,24 +233,7 @@ const AttendanceRegularizationPage = () => {
                 setDepartments(data);
             }
         } catch (error) {
-            console.error('Error fetching departments:', error);
-        }
-    };
-
-    const fetchEmployees = async () => {
-        try {
-            const response = await fetch(`${API_BASE_URL}/api/employee/employees/fetch-all/`, {
-                headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
-                    'Content-Type': 'application/json',
-                },
-            });
-            if (response.ok) {
-                const data = await response.json();
-                setEmployees(data);
-            }
-        } catch (error) {
-            console.error('Error fetching employees:', error);
+            // console.error('Error fetching departments:', error);
         }
     };
 
@@ -203,7 +245,6 @@ const AttendanceRegularizationPage = () => {
                 company_id: selectedCompany,
             });
 
-            if (selectedEmployee) params.append('employee_id', selectedEmployee);
             if (selectedDepartment) params.append('department_id', selectedDepartment);
             if (dateFrom) params.append('date_from', dateFrom);
             if (dateTo) params.append('date_to', dateTo);
@@ -227,16 +268,15 @@ const AttendanceRegularizationPage = () => {
                 }));
             }
         } catch (error) {
-            console.error('Error fetching pending requests:', error);
+            // console.error('Error fetching pending requests:', error);
             showAlert('Failed to fetch pending requests', 'danger');
         }
     };
-
     const fetchRequestHistory = async () => {
         try {
             const params = new URLSearchParams();
 
-            if (selectedEmployee) params.append('employee_id', selectedEmployee);
+            // Remove employee filter
             if (selectedStatus) params.append('status', selectedStatus);
             if (dateFrom) params.append('date_from', dateFrom);
             if (dateTo) params.append('date_to', dateTo);
@@ -266,7 +306,7 @@ const AttendanceRegularizationPage = () => {
                 }));
             }
         } catch (error) {
-            console.error('Error fetching request history:', error);
+            // console.error('Error fetching request history:', error);
             showAlert('Failed to fetch request history', 'danger');
         }
     };
@@ -292,7 +332,6 @@ const AttendanceRegularizationPage = () => {
 
             if (response.ok) {
                 const data = await response.json();
-                // Filter records that can be regularized (not already regularized and not perfect attendance)
                 const regularizableRecords = data.attendance_records.filter(record =>
                     !record.is_regularized &&
                     (record.status === 'absent' || record.status === 'late' ||
@@ -301,8 +340,24 @@ const AttendanceRegularizationPage = () => {
                 setAttendanceRecords(regularizableRecords);
             }
         } catch (error) {
-            console.error('Error fetching attendance records:', error);
+            // console.error('Error fetching attendance records:', error);
             showAlert('Failed to fetch attendance records', 'danger');
+        }
+    };
+
+    const formatAttendanceTime = (isoDateTimeString) => {
+        if (!isoDateTimeString) return '--:--';
+        try {
+            const date = new Date(isoDateTimeString);
+            if (isNaN(date.getTime())) return '--:--'; // Check if date is valid
+            return date.toLocaleTimeString('en-US', {
+                hour: '2-digit',
+                minute: '2-digit',
+                hour12: true
+            });
+        } catch (error) {
+            // console.error('Error formatting time:', error);
+            return '--:--';
         }
     };
 
@@ -339,7 +394,7 @@ const AttendanceRegularizationPage = () => {
                 throw new Error(errorData.detail || 'Failed to create request');
             }
         } catch (error) {
-            console.error('Error creating request:', error);
+            // console.error('Error creating request:', error);
             showAlert(error.message, 'danger');
         } finally {
             setActionLoading(false);
@@ -378,7 +433,7 @@ const AttendanceRegularizationPage = () => {
                 throw new Error(errorData.detail || 'Failed to update request');
             }
         } catch (error) {
-            console.error('Error updating request:', error);
+            // console.error('Error updating request:', error);
             showAlert(error.message, 'danger');
         } finally {
             setActionLoading(false);
@@ -425,7 +480,7 @@ const AttendanceRegularizationPage = () => {
                 throw new Error(errorData.detail || 'Failed to process request');
             }
         } catch (error) {
-            console.error('Error processing request:', error);
+            // console.error('Error processing request:', error);
             showAlert(error.message, 'danger');
         } finally {
             setActionLoading(false);
@@ -468,6 +523,7 @@ const AttendanceRegularizationPage = () => {
         if (!dateTimeString) return '--';
         try {
             const date = new Date(dateTimeString);
+            if (isNaN(date.getTime())) return '--'; // Check if date is valid
             return date.toLocaleString('en-US', {
                 year: 'numeric',
                 month: 'short',
@@ -476,8 +532,9 @@ const AttendanceRegularizationPage = () => {
                 minute: '2-digit',
                 hour12: true
             });
-        } catch {
-            return dateTimeString;
+        } catch (error) {
+            // console.error('Error formatting datetime:', error);
+            return '--';
         }
     };
 
@@ -540,16 +597,16 @@ const AttendanceRegularizationPage = () => {
         }
 
         setSelectedAttendanceRecord(attendanceRecord);
+
+        // Safer default time handling
+        const defaultCheckIn = attendanceRecord.check_in_time || `${selectedDate}T09:00:00`;
+        const defaultCheckOut = attendanceRecord.check_out_time || `${selectedDate}T18:00:00`;
+
         setCreateFormData({
             attendance_record_id: attendanceRecord.id,
-            employee_id: attendanceRecord.employee,
             date: selectedDate,
-            requested_check_in_time: attendanceRecord.check_in_time ?
-                `${selectedDate} ${attendanceRecord.check_in_time}` :
-                `${selectedDate} 09:00:00`,
-            requested_check_out_time: attendanceRecord.check_out_time ?
-                `${selectedDate} ${attendanceRecord.check_out_time}` :
-                `${selectedDate} 18:00:00`,
+            requested_check_in_time: defaultCheckIn,
+            requested_check_out_time: defaultCheckOut,
             reason: ''
         });
         setShowCreateModal(true);
@@ -611,7 +668,8 @@ const AttendanceRegularizationPage = () => {
     const filteredPendingRequests = useMemo(() => {
         return pendingRequests.filter(request => {
             const matchesSearch = searchTerm === '' ||
-                request.employee_name.toLowerCase().includes(searchTerm.toLowerCase());
+                request.employee_name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                request.employee.toLowerCase().includes(searchTerm.toLowerCase());
             return matchesSearch;
         });
     }, [pendingRequests, searchTerm]);
@@ -619,7 +677,8 @@ const AttendanceRegularizationPage = () => {
     const filteredRequestHistory = useMemo(() => {
         return requestHistory.filter(request => {
             const matchesSearch = searchTerm === '' ||
-                request.employee_name.toLowerCase().includes(searchTerm.toLowerCase());
+                request.employee_name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                request.employee.toLowerCase().includes(searchTerm.toLowerCase());
             return matchesSearch;
         });
     }, [requestHistory, searchTerm]);
@@ -768,19 +827,6 @@ const AttendanceRegularizationPage = () => {
                                     <CardTitle as={'h4'} className="mb-0">
                                         Attendance Regularization
                                     </CardTitle>
-                                    <div className="d-flex gap-2">
-                                        {/* ✅ PERMISSIONS: Protected New Request Button */}
-                                        {uiPermissions.canCreate && (
-                                            <Button
-                                                variant="primary"
-                                                size="sm"
-                                                onClick={handleCreateTabClick}
-                                            >
-                                                <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
-                                                New Request
-                                            </Button>
-                                        )}
-                                    </div>
                                 </div>
 
                                 {/* Filters */}
@@ -790,7 +836,11 @@ const AttendanceRegularizationPage = () => {
                                             <Form.Label className="small">Company</Form.Label>
                                             <Form.Select
                                                 value={selectedCompany}
-                                                onChange={(e) => setSelectedCompany(e.target.value)}
+                                                onChange={(e) => {
+                                                    setSelectedCompany(e.target.value);
+                                                    setSelectedLocation('');
+                                                    setSelectedDepartment('');
+                                                }}
                                             >
                                                 <option value="">Select Company</option>
                                                 {companies.map(company => (
@@ -803,33 +853,53 @@ const AttendanceRegularizationPage = () => {
                                     </Col>
                                     <Col md={2}>
                                         <Form.Group>
-                                            <Form.Label className="small">Department</Form.Label>
+                                            <Form.Label className="small">Location</Form.Label>
                                             <Form.Select
-                                                value={selectedDepartment}
-                                                onChange={(e) => setSelectedDepartment(e.target.value)}
+                                                value={selectedLocation}
+                                                onChange={(e) => setSelectedLocation(e.target.value)}
+                                                disabled={!selectedCompany}
                                             >
-                                                <option value="">All Departments</option>
-                                                {departments.map(dept => (
-                                                    <option key={dept.id} value={dept.id}>
-                                                        {dept.name}
-                                                    </option>
-                                                ))}
+                                                <option value="">All Locations</option>
+                                                {locations
+                                                    .filter(location => !selectedCompany || safeCompare(location.company, selectedCompany))
+                                                    .map(location => (
+                                                        <option key={location.id} value={location.id}>
+                                                            {location.name}
+                                                        </option>
+                                                    ))}
                                             </Form.Select>
                                         </Form.Group>
                                     </Col>
                                     <Col md={2}>
                                         <Form.Group>
-                                            <Form.Label className="small">Employee</Form.Label>
+                                            <Form.Label className="small">Department</Form.Label>
                                             <Form.Select
-                                                value={selectedEmployee}
-                                                onChange={(e) => setSelectedEmployee(e.target.value)}
+                                                value={selectedDepartment}
+                                                onChange={(e) => setSelectedDepartment(e.target.value)}
+                                                disabled={!selectedCompany && !selectedLocation}
                                             >
-                                                <option value="">All Employees</option>
-                                                {employees.map(emp => (
-                                                    <option key={emp.employee_id} value={emp.employee_id}>
-                                                        {emp.employee_first_name} {emp.employee_last_name}
-                                                    </option>
-                                                ))}
+                                                <option value="">All Departments</option>
+                                                {departments
+                                                    .filter(dept => {
+                                                        if (!selectedCompany && !selectedLocation) return false;
+
+                                                        // Check if department belongs to selected company
+                                                        const belongsToCompany = safeCompare(dept.company, selectedCompany);
+
+                                                        if (selectedLocation) {
+                                                            // If location is selected, check both company and location
+                                                            const belongsToLocation = safeCompare(dept.location, selectedLocation);
+                                                            return belongsToCompany && belongsToLocation;
+                                                        }
+
+                                                        // If no location selected, just check company
+                                                        return belongsToCompany;
+                                                    })
+                                                    .map(dept => (
+                                                        <option key={dept.id} value={dept.id}>
+                                                            {dept.name}
+                                                        </option>
+                                                    ))}
                                             </Form.Select>
                                         </Form.Group>
                                     </Col>
@@ -862,7 +932,7 @@ const AttendanceRegularizationPage = () => {
                                                 </InputGroup.Text>
                                                 <Form.Control
                                                     type="text"
-                                                    placeholder="Search employee..."
+                                                    placeholder="Search by name or ID..."
                                                     value={searchTerm}
                                                     onChange={(e) => setSearchTerm(e.target.value)}
                                                 />
@@ -875,24 +945,22 @@ const AttendanceRegularizationPage = () => {
                                 <Tabs
                                     activeKey={activeTab}
                                     onSelect={(key) => {
-                                        if (key === 'create' && !uiPermissions.canCreate) {
-                                            showAlert('You do not have permission to create regularization requests', 'warning');
-                                            return;
-                                        }
                                         setActiveTab(key);
                                         setCurrentPage(1);
                                     }}
                                     className="mb-3"
                                 >
-                                    <Tab
-                                        eventKey="pending"
-                                        title={
-                                            <span>
-                                                <IconifyIcon icon="solar:clock-circle-broken" className="me-1" />
-                                                Pending Requests ({summaryData.total_pending})
-                                            </span>
-                                        }
-                                    />
+                                    {uiPermissions.canPendingRequest && (
+                                        <Tab
+                                            eventKey="pending"
+                                            title={
+                                                <span>
+                                                    <IconifyIcon icon="solar:clock-circle-broken" className="me-1" />
+                                                    Pending Requests ({summaryData.total_pending})
+                                                </span>
+                                            }
+                                        />
+                                    )}
                                     <Tab
                                         eventKey="history"
                                         title={
@@ -902,7 +970,6 @@ const AttendanceRegularizationPage = () => {
                                             </span>
                                         }
                                     />
-                                    {/* ✅ PERMISSIONS: Only show Create tab if user has create permission */}
                                     {uiPermissions.canCreate && (
                                         <Tab
                                             eventKey="create"
@@ -973,27 +1040,31 @@ const AttendanceRegularizationPage = () => {
                                                                                 <IconifyIcon icon="solar:user-broken" className="text-muted" />
                                                                             </div>
                                                                             <div>
-                                                                                <span className="fw-medium">{record.employee_name}</span>
+                                                                                <span className="fw-medium">{record.employee_name || 'Unknown'}</span>
                                                                                 <br />
-                                                                                <small className="text-muted">ID: {record.employee}</small>
+                                                                                <small className="text-muted">ID: {record.employee || 'N/A'}</small>
                                                                             </div>
                                                                         </div>
                                                                     </td>
                                                                     <td>
                                                                         <div className="d-flex align-items-center">
                                                                             <IconifyIcon icon="solar:login-2-broken" className="text-success me-1" />
-                                                                            {formatTime(record.check_in_time)}
+                                                                            <span className={!record.check_in_time ? 'text-danger' : ''}>
+                                                                                {formatAttendanceDateTime(record.check_in_time)}
+                                                                            </span>
                                                                         </div>
                                                                     </td>
                                                                     <td>
                                                                         <div className="d-flex align-items-center">
                                                                             <IconifyIcon icon="solar:logout-2-broken" className="text-danger me-1" />
-                                                                            {formatTime(record.check_out_time)}
+                                                                            <span className={!record.check_out_time ? 'text-danger' : ''}>
+                                                                                {formatAttendanceDateTime(record.check_out_time)}
+                                                                            </span>
                                                                         </div>
                                                                     </td>
                                                                     <td>
                                                                         <Badge bg={getAttendanceStatusColor(record.status)} className="fs-12">
-                                                                            {record.status}
+                                                                            {record.status || 'unknown'}
                                                                         </Badge>
                                                                     </td>
                                                                     <td>
@@ -1321,10 +1392,26 @@ const AttendanceRegularizationPage = () => {
                                                 <Form.Label>Requested Check-in Time</Form.Label>
                                                 <Form.Control
                                                     type="datetime-local"
-                                                    value={createFormData.requested_check_in_time}
+                                                    value={createFormData.requested_check_in_time ?
+                                                        (() => {
+                                                            try {
+                                                                const date = new Date(createFormData.requested_check_in_time);
+                                                                if (isNaN(date.getTime())) return '';
+                                                                return date.toISOString().slice(0, 16);
+                                                            } catch {
+                                                                return '';
+                                                            }
+                                                        })() : ''}
                                                     onChange={(e) => setCreateFormData(prev => ({
                                                         ...prev,
-                                                        requested_check_in_time: e.target.value
+                                                        requested_check_in_time: e.target.value ?
+                                                            (() => {
+                                                                try {
+                                                                    return new Date(e.target.value).toISOString();
+                                                                } catch {
+                                                                    return '';
+                                                                }
+                                                            })() : ''
                                                     }))}
                                                 />
                                             </Form.Group>
@@ -1334,10 +1421,26 @@ const AttendanceRegularizationPage = () => {
                                                 <Form.Label>Requested Check-out Time</Form.Label>
                                                 <Form.Control
                                                     type="datetime-local"
-                                                    value={createFormData.requested_check_out_time}
+                                                    value={createFormData.requested_check_out_time ?
+                                                        (() => {
+                                                            try {
+                                                                const date = new Date(createFormData.requested_check_out_time);
+                                                                if (isNaN(date.getTime())) return '';
+                                                                return date.toISOString().slice(0, 16);
+                                                            } catch {
+                                                                return '';
+                                                            }
+                                                        })() : ''}
                                                     onChange={(e) => setCreateFormData(prev => ({
                                                         ...prev,
-                                                        requested_check_out_time: e.target.value
+                                                        requested_check_out_time: e.target.value ?
+                                                            (() => {
+                                                                try {
+                                                                    return new Date(e.target.value).toISOString();
+                                                                } catch {
+                                                                    return '';
+                                                                }
+                                                            })() : ''
                                                     }))}
                                                 />
                                             </Form.Group>

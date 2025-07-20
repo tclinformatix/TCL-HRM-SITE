@@ -109,7 +109,7 @@ const PayrollSettingsManagementPage = () => {
                 throw new Error('Failed to fetch payroll settings');
             }
         } catch (error) {
-            console.error('Error fetching payroll settings:', error);
+            // console.error('Error fetching payroll settings:', error);
             showAlert('Failed to fetch payroll settings', 'danger');
         } finally {
             setLoading(false);
@@ -131,7 +131,7 @@ const PayrollSettingsManagementPage = () => {
                 setCompanies(data);
             }
         } catch (error) {
-            console.error('Error fetching companies:', error);
+            // console.error('Error fetching companies:', error);
         }
     };
 
@@ -150,7 +150,7 @@ const PayrollSettingsManagementPage = () => {
                 setCompaniesWithoutSettings(data);
             }
         } catch (error) {
-            console.error('Error fetching companies without settings:', error);
+            // console.error('Error fetching companies without settings:', error);
         }
     };
 
@@ -183,7 +183,7 @@ const PayrollSettingsManagementPage = () => {
                 setCurrencyChoices(currData.choices);
             }
         } catch (error) {
-            console.error('Error fetching choices:', error);
+            // console.error('Error fetching choices:', error);
         }
     };
 

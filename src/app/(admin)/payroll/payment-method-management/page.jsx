@@ -123,7 +123,7 @@ const PaymentMethodManagementPage = () => {
                 fetchCompanies()
             ]);
         } catch (error) {
-            console.error('Error fetching initial data:', error);
+            // console.error('Error fetching initial data:', error);
             showAlert('Failed to load initial data', 'danger');
         } finally {
             setLoading(false);
@@ -148,13 +148,13 @@ const PaymentMethodManagementPage = () => {
                 setPaymentMethods(data || []);
             }
         } catch (error) {
-            console.error('Error fetching payment methods:', error);
+            // console.error('Error fetching payment methods:', error);
         }
     };
 
     const fetchEmployees = async () => {
         try {
-            const response = await fetch(`${API_BASE_URL}/api/employee/employee-basic-information/fetch-all/`, {
+            const response = await fetch(`${API_BASE_URL}/api/employee/employees/fetch-all/`, {
                 method: 'GET',
                 headers: {
                     'Content-Type': 'application/json',
@@ -167,7 +167,7 @@ const PaymentMethodManagementPage = () => {
                 setEmployees(data || []);
             }
         } catch (error) {
-            console.error('Error fetching employees:', error);
+            // console.error('Error fetching employees:', error);
         }
     };
 
@@ -186,7 +186,7 @@ const PaymentMethodManagementPage = () => {
                 setCompanies(data || []);
             }
         } catch (error) {
-            console.error('Error fetching companies:', error);
+            // console.error('Error fetching companies:', error);
         }
     };
 
@@ -233,7 +233,7 @@ const PaymentMethodManagementPage = () => {
                 showAlert(error.error || 'Failed to create payment method', 'danger');
             }
         } catch (error) {
-            console.error('Error creating payment method:', error);
+            // console.error('Error creating payment method:', error);
             showAlert('Failed to create payment method', 'danger');
         } finally {
             setSubmitting(false);
@@ -283,7 +283,7 @@ const PaymentMethodManagementPage = () => {
                 showAlert(error.error || 'Failed to update payment method', 'danger');
             }
         } catch (error) {
-            console.error('Error updating payment method:', error);
+            // console.error('Error updating payment method:', error);
             showAlert('Failed to update payment method', 'danger');
         } finally {
             setSubmitting(false);
@@ -317,7 +317,7 @@ const PaymentMethodManagementPage = () => {
                 showAlert(error.error || 'Failed to delete payment method', 'danger');
             }
         } catch (error) {
-            console.error('Error deleting payment method:', error);
+            // console.error('Error deleting payment method:', error);
             showAlert('Failed to delete payment method', 'danger');
         }
     };
@@ -345,7 +345,7 @@ const PaymentMethodManagementPage = () => {
                 showAlert(error.error || 'Failed to set primary payment method', 'danger');
             }
         } catch (error) {
-            console.error('Error setting primary payment method:', error);
+            // console.error('Error setting primary payment method:', error);
             showAlert('Failed to set primary payment method', 'danger');
         }
     };

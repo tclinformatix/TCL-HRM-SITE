@@ -65,7 +65,7 @@ export const apiCall = async (url, options = {}) => {
 
         return response;
     } catch (error) {
-        console.error('API call error:', error);
+        // console.error('API call error:', error);
         throw error;
     }
 };
@@ -113,7 +113,7 @@ export const authUtils = {
                     }),
                 });
             } catch (error) {
-                console.error('Logout API call failed:', error);
+                // console.error('Logout API call failed:', error);
             }
         }
 

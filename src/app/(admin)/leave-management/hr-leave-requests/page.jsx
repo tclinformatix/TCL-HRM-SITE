@@ -100,7 +100,7 @@ const HRLeaveRequestsPage = () => {
                 }
             }
         } catch (error) {
-            console.error('Error fetching companies:', error);
+            // console.error('Error fetching companies:', error);
             showAlert('Failed to load companies', 'danger');
         }
     };
@@ -118,7 +118,7 @@ const HRLeaveRequestsPage = () => {
                 setEmployees(data);
             }
         } catch (error) {
-            console.error('Error fetching employees:', error);
+            // console.error('Error fetching employees:', error);
             showAlert('Failed to load employees', 'danger');
         }
     };
@@ -136,7 +136,7 @@ const HRLeaveRequestsPage = () => {
                 setLeavePolicies(data);
             }
         } catch (error) {
-            console.error('Error fetching leave policies:', error);
+            // console.error('Error fetching leave policies:', error);
             showAlert('Failed to load leave policies', 'danger');
         }
     };
@@ -161,7 +161,7 @@ const HRLeaveRequestsPage = () => {
                 setLeaveRequests(data);
             }
         } catch (error) {
-            console.error('Error fetching leave requests:', error);
+            // console.error('Error fetching leave requests:', error);
             showAlert('Failed to load leave requests', 'danger');
         }
     };
@@ -192,7 +192,7 @@ const HRLeaveRequestsPage = () => {
                 showAlert(`Failed to create request: ${error.detail || 'Unknown error'}`, 'danger');
             }
         } catch (error) {
-            console.error('Error creating request:', error);
+            // console.error('Error creating request:', error);
             showAlert('Failed to create leave request', 'danger');
         } finally {
             setSubmitting(false);
@@ -225,7 +225,7 @@ const HRLeaveRequestsPage = () => {
                 showAlert(`Failed to update request: ${error.detail || 'Unknown error'}`, 'danger');
             }
         } catch (error) {
-            console.error('Error updating request:', error);
+            // console.error('Error updating request:', error);
             showAlert('Failed to update leave request', 'danger');
         } finally {
             setSubmitting(false);
@@ -260,7 +260,7 @@ const HRLeaveRequestsPage = () => {
                 showAlert(`Failed to delete request: ${error.detail || 'Unknown error'}`, 'danger');
             }
         } catch (error) {
-            console.error('Error deleting request:', error);
+            // console.error('Error deleting request:', error);
             showAlert('Failed to delete leave request', 'danger');
         } finally {
             setSubmitting(false);
@@ -291,7 +291,7 @@ const HRLeaveRequestsPage = () => {
                 showAlert(`Failed to approve request: ${error.detail || 'Unknown error'}`, 'danger');
             }
         } catch (error) {
-            console.error('Error approving request:', error);
+            // console.error('Error approving request:', error);
             showAlert('Failed to approve leave request', 'danger');
         } finally {
             setSubmitting(false);
@@ -323,7 +323,7 @@ const HRLeaveRequestsPage = () => {
                 showAlert(`Failed to reject request: ${error.detail || 'Unknown error'}`, 'danger');
             }
         } catch (error) {
-            console.error('Error rejecting request:', error);
+            // console.error('Error rejecting request:', error);
             showAlert('Failed to reject leave request', 'danger');
         } finally {
             setSubmitting(false);
@@ -381,7 +381,7 @@ const HRLeaveRequestsPage = () => {
                 setShowDetailsModal(true);
             }
         } catch (error) {
-            console.error('Error fetching request details:', error);
+            // console.error('Error fetching request details:', error);
             showAlert('Failed to load request details', 'danger');
         }
     };
@@ -436,7 +436,7 @@ const HRLeaveRequestsPage = () => {
     // ✅ PERMISSIONS: Modified initial data loading
     useEffect(() => {
         if (!permissionsLoading && uiPermissions.canView) {
-            console.log('✅ User has view permission, loading data...');
+            // console.log('✅ User has view permission, loading data...');
             const loadData = async () => {
                 setLoading(true);
                 await Promise.all([
@@ -448,7 +448,7 @@ const HRLeaveRequestsPage = () => {
             };
             loadData();
         } else if (!permissionsLoading && !uiPermissions.canView) {
-            console.log('❌ User does not have view permission');
+            // console.log('❌ User does not have view permission');
             setLoading(false);
         }
     }, [permissionsLoading, uiPermissions.canView]);

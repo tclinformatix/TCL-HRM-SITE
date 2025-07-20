@@ -215,7 +215,7 @@ const AddEmployee = ({
       const data = await response.json();
       return data.employee_id;
     } catch (error) {
-      console.error('Error generating employee ID:', error);
+      // console.error('Error generating employee ID:', error);
       throw error;
     }
   };
@@ -234,9 +234,9 @@ const AddEmployee = ({
       setGeneratedId(employeeId);
       setValue('employee_id', employeeId);
 
-      console.log('Auto-generated employee ID:', employeeId);
+      // console.log('Auto-generated employee ID:', employeeId);
     } catch (error) {
-      console.error('Failed to auto-generate employee ID:', error);
+      // console.error('Failed to auto-generate employee ID:', error);
       setIdGenerationError(error.message);
     } finally {
       setIsGeneratingId(false);
@@ -268,9 +268,9 @@ const AddEmployee = ({
       setValue('employee_id', employeeId);
       setIsIdManuallyChanged(false); // Reset manual change flag
 
-      console.log('Manually generated employee ID:', employeeId);
+      // console.log('Manually generated employee ID:', employeeId);
     } catch (error) {
-      console.error('Failed to generate employee ID:', error);
+      // console.error('Failed to generate employee ID:', error);
       setIdGenerationError(error.message);
     } finally {
       setIsGeneratingId(false);
@@ -366,38 +366,18 @@ const AddEmployee = ({
   const selectedAppointmentLocation = watch('employee_appointment_location');
   const selectedWorkingLocation = watch('employee_working_location');
 
-  // Debug logging
-  useEffect(() => {
-    console.log('Form data state:', {
-      selectedCompany,
-      selectedDepartment,
-      selectedAppointmentLocation,
-      selectedWorkingLocation,
-      companiesAvailable: companies.length,
-      locationsAvailable: locations.length,
-      departmentsAvailable: departments.length,
-      designationsAvailable: designations.length
-    });
-  }, [selectedCompany, selectedDepartment, selectedAppointmentLocation, selectedWorkingLocation, companies.length, locations.length, departments.length, designations.length]);
-
   // Auto-generate employee ID when company and location change
   useEffect(() => {
     const primaryLocation = selectedAppointmentLocation || selectedWorkingLocation;
 
     if (selectedCompany && primaryLocation && !isIdManuallyChanged && !uiPermissions.isReadOnly) {
-      console.log('Auto-generating employee ID for:', {
-        company: selectedCompany,
-        location: primaryLocation,
-        department: selectedDepartment
-      });
-
       handleAutoGenerateEmployeeId(selectedCompany, primaryLocation, selectedDepartment);
     }
   }, [selectedCompany, selectedAppointmentLocation, selectedWorkingLocation, selectedDepartment, uiPermissions.isReadOnly]);
 
   // Company selection handler - filters locations only
   useEffect(() => {
-    console.log('Company selection changed:', selectedCompany);
+    // console.log('Company selection changed:', selectedCompany);
 
     // Filter locations based on selected company
     if (selectedCompany && locations.length > 0) {
@@ -405,15 +385,15 @@ const AddEmployee = ({
         location.company && location.company.toString() === selectedCompany.toString()
       );
       setFilteredLocations(filtered);
-      console.log('Filtered locations:', filtered.length, filtered);
+      // console.log('Filtered locations:', filtered.length, filtered);
     } else {
       setFilteredLocations([]);
-      console.log('No company selected or no locations available');
+      // console.log('No company selected or no locations available');
     }
 
     // Reset dependent fields when company changes (but not on initial load)
     if (selectedCompany && !uiPermissions.isReadOnly) {
-      console.log('Resetting dependent fields for company change');
+      // console.log('Resetting dependent fields for company change');
       setValue('employee_appointment_location', '');
       setValue('employee_working_location', '');
       setValue('employee_department', '');
@@ -432,7 +412,7 @@ const AddEmployee = ({
 
   // Department selection handler - filters designations based on working location, not company
   useEffect(() => {
-    console.log('Working location selection changed:', selectedWorkingLocation);
+    // console.log('Working location selection changed:', selectedWorkingLocation);
 
     // Filter departments based on selected working location (not company)
     if (selectedWorkingLocation && departments.length > 0) {
@@ -440,10 +420,10 @@ const AddEmployee = ({
         department.location && department.location.toString() === selectedWorkingLocation.toString()
       );
       setFilteredDepartments(filtered);
-      console.log('Filtered departments by working location:', filtered.length, filtered);
+      // console.log('Filtered departments by working location:', filtered.length, filtered);
     } else {
       setFilteredDepartments([]);
-      console.log('No working location selected or no departments available');
+      // console.log('No working location selected or no departments available');
     }
 
     // Reset department and designation when working location changes
@@ -455,7 +435,7 @@ const AddEmployee = ({
 
   // Designation selection handler - filters based on department
   useEffect(() => {
-    console.log('Department selection changed:', selectedDepartment);
+    // console.log('Department selection changed:', selectedDepartment);
 
     // Filter designations based on department (department already filtered by working location)
     if (selectedDepartment && designations.length > 0) {
@@ -463,10 +443,10 @@ const AddEmployee = ({
         designation.department && designation.department.toString() === selectedDepartment.toString()
       );
       setFilteredDesignations(filtered);
-      console.log('Filtered designations by department:', filtered.length, filtered);
+      // console.log('Filtered designations by department:', filtered.length, filtered);
     } else {
       setFilteredDesignations([]);
-      console.log('No department selected or no designations available');
+      // console.log('No department selected or no designations available');
     }
 
     // Reset designation when department changes
@@ -729,7 +709,7 @@ const AddEmployee = ({
       }, 2000);
 
     } catch (error) {
-      console.error('Error creating employee:', error);
+      // console.error('Error creating employee:', error);
       setError(error.message || 'Failed to create employee. Please try again.');
     } finally {
       setLoading(false);

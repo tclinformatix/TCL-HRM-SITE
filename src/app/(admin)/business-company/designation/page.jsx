@@ -51,6 +51,10 @@ const DesignationManagementPage = () => {
     const [showDeleteModal, setShowDeleteModal] = useState(false);
     const [showViewModal, setShowViewModal] = useState(false);
 
+    const [showRemoveEmployeeModal, setShowRemoveEmployeeModal] = useState(false);
+    const [employeeToRemove, setEmployeeToRemove] = useState(null);
+    const [previousModal, setPreviousModal] = useState(null);
+
     // Form states
     const [selectedDesignation, setSelectedDesignation] = useState(null);
     const [formData, setFormData] = useState({
@@ -102,12 +106,12 @@ const DesignationManagementPage = () => {
 
     useEffect(() => {
         if (!permissionsLoading && uiPermissions.canView) {
-            console.log('✅ User has view permission, loading designations...');
+            // console.log('✅ User has view permission, loading designations...');
             fetchDesignations();
             fetchCompanies();
             fetchDepartments();
         } else if (!permissionsLoading && !uiPermissions.canView) {
-            console.log('❌ User does not have view permission, skipping data load');
+            // console.log('❌ User does not have view permission, skipping data load');
             setLoading(false);
         }
     }, [permissionsLoading, uiPermissions.canView]);
@@ -141,7 +145,7 @@ const DesignationManagementPage = () => {
                 throw new Error('Failed to fetch designations');
             }
         } catch (error) {
-            console.error('Error fetching designations:', error);
+            // console.error('Error fetching designations:', error);
             showAlert('Failed to fetch designations', 'danger');
         } finally {
             setLoading(false);
@@ -163,7 +167,7 @@ const DesignationManagementPage = () => {
                 setCompanies(data);
             }
         } catch (error) {
-            console.error('Error fetching companies:', error);
+            // console.error('Error fetching companies:', error);
         }
     };
 
@@ -182,7 +186,7 @@ const DesignationManagementPage = () => {
                 setDepartments(data);
             }
         } catch (error) {
-            console.error('Error fetching departments:', error);
+            // console.error('Error fetching departments:', error);
         }
     };
 
@@ -468,7 +472,7 @@ const DesignationManagementPage = () => {
                 setEmployees(data);
             }
         } catch (error) {
-            console.error('Error fetching employees for company:', error);
+            // console.error('Error fetching employees for company:', error);
             setEmployees([]);
         } finally {
             setEmployeesLoading(false);
@@ -491,7 +495,7 @@ const DesignationManagementPage = () => {
                 setBulkEmployeesData(data);
             }
         } catch (error) {
-            console.error('Error fetching employees for bulk assignment:', error);
+            // console.error('Error fetching employees for bulk assignment:', error);
             setBulkEmployeesData([]);
         } finally {
             setBulkAssignmentLoading(false);
@@ -517,7 +521,7 @@ const DesignationManagementPage = () => {
                 setSelectedEmployees(prev => [...new Set([...prev, ...assignedIds])]);
             }
         } catch (error) {
-            console.error('Error fetching designation employees:', error);
+            // console.error('Error fetching designation employees:', error);
             setAlreadyAssignedEmployees([]);
             setDesignationEmployees([]);
         } finally {
@@ -607,17 +611,24 @@ const DesignationManagementPage = () => {
 
         resetAssignmentForm();
         setSelectedDesignationForAssign(designation);
-        setShowAssignModal(true);
 
-        const promises = [
-            fetchDesignationEmployees(designation.id)
-        ];
+        try {
+            setLoadingDesignationEmployees(true);
 
-        if (designation.company) {
-            promises.push(fetchEmployeesForCompany(designation.company));
+            // First fetch designation employees to get current assignments
+            await fetchDesignationEmployees(designation.id);
+
+            // Then fetch all company employees
+            if (designation.company) {
+                await fetchEmployeesForCompany(designation.company);
+            }
+
+        } catch (error) {
+            showAlert('Error loading employee data', 'danger');
+        } finally {
+            setLoadingDesignationEmployees(false);
+            setShowAssignModal(true);
         }
-
-        await Promise.all(promises);
     };
 
     const handleBulkAssignClick = () => {
@@ -722,6 +733,101 @@ const DesignationManagementPage = () => {
         }
     };
 
+    const removeEmployeeFromDesignation = async (employeeId, designationId) => {
+        const response = await fetch(`${API_BASE_URL}/api/business_company/company-designation/remove-employee-designation/`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${API_TOKEN}`,
+            },
+            body: JSON.stringify({
+                employee_id: employeeId,
+                designation_id: designationId
+            }),
+        });
+
+        if (!response.ok) {
+            const errorData = await response.json();
+            throw new Error(errorData.error || 'Failed to remove employee from designation');
+        }
+
+        return response.json();
+    };
+
+    // Add this handler function
+    const handleRemoveEmployeeFromDesignation = async () => {
+        if (!employeeToRemove) return;
+
+        setLoadingDesignationEmployees(true);
+        try {
+            await removeEmployeeFromDesignation(employeeToRemove.employee_id, employeeToRemove.designation_id);
+
+            // Update designationEmployees state immediately
+            setDesignationEmployees(prev => prev.filter(emp => emp.employee_id !== employeeToRemove.employee_id));
+
+            // Update alreadyAssignedEmployees state
+            setAlreadyAssignedEmployees(prev => prev.filter(id => id !== employeeToRemove.employee_id));
+
+            // Update selectedEmployees state
+            setSelectedEmployees(prev => prev.filter(id => id !== employeeToRemove.employee_id));
+
+            // Refresh the designation employees data
+            await fetchDesignationEmployees(employeeToRemove.designation_id);
+
+            showAlert('Employee designation removed successfully!', 'success');
+
+            // Close remove modal and return to previous modal
+            setShowRemoveEmployeeModal(false);
+            setEmployeeToRemove(null);
+
+            // Return to previous modal
+            if (previousModal === 'view') {
+                setShowViewModal(true);
+            } else if (previousModal === 'assign') {
+                setShowAssignModal(true);
+            }
+            setPreviousModal(null);
+
+        } catch (error) {
+            showAlert(error.message, 'danger');
+        } finally {
+            setLoadingDesignationEmployees(false);
+        }
+    };
+
+    const openRemoveEmployeeModal = (employee, designationId, fromModal = 'view') => {
+        setEmployeeToRemove({
+            employee_id: employee.employee_id,
+            employee_name: employee.full_name,
+            designation_id: designationId,
+            designation_title: selectedDesignationForAssign?.title || selectedDesignation?.title
+        });
+        setPreviousModal(fromModal);
+
+        // Close current modal
+        if (fromModal === 'view') {
+            setShowViewModal(false);
+        } else if (fromModal === 'assign') {
+            setShowAssignModal(false);
+        }
+
+        setShowRemoveEmployeeModal(true);
+    };
+
+    // Add this function to cancel removal
+    const cancelRemoveEmployee = () => {
+        setShowRemoveEmployeeModal(false);
+        setEmployeeToRemove(null);
+
+        // Return to previous modal
+        if (previousModal === 'view') {
+            setShowViewModal(true);
+        } else if (previousModal === 'assign') {
+            setShowAssignModal(true);
+        }
+        setPreviousModal(null);
+    };
+
     const filteredEmployeesForAssignment = useMemo(() => {
         if (!selectedDesignationForAssign || employees.length === 0) {
             return [];
@@ -747,9 +853,39 @@ const DesignationManagementPage = () => {
             const designationCompany = selectedDesignationForAssign.company;
             const matchesCompany = employeeCompany === designationCompany;
 
-            return matchesSearch && matchesStatus && matchesCompany;
+            // IMPORTANT: Exclude employees who already have this designation
+            const alreadyHasDesignation = designationEmployees.some(desigEmp =>
+                desigEmp.employee_id === employee.employee_id
+            );
+
+            return matchesSearch && matchesStatus && matchesCompany && !alreadyHasDesignation;
         });
-    }, [employees, employeeSearchTerm, employeeStatusFilter, selectedDesignationForAssign]);
+    }, [employees, employeeSearchTerm, employeeStatusFilter, selectedDesignationForAssign, designationEmployees]);
+
+    const filteredDesignationEmployees = useMemo(() => {
+        if (!selectedDesignationForAssign || designationEmployees.length === 0) {
+            return [];
+        }
+
+        return designationEmployees.filter(employee => {
+            const firstName = (employee.employee_first_name || '').toString().toLowerCase();
+            const lastName = (employee.employee_last_name || '').toString().toLowerCase();
+            const employeeId = (employee.employee_id || '').toString().toLowerCase();
+            const fullName = `${firstName} ${lastName}`.toLowerCase().trim();
+            const searchTerm = employeeSearchTerm.toLowerCase().trim();
+
+            const matchesSearch = searchTerm === '' ||
+                fullName.includes(searchTerm) ||
+                firstName.includes(searchTerm) ||
+                lastName.includes(searchTerm) ||
+                employeeId.includes(searchTerm);
+
+            const employeeStatus = employee.employee_status || 'Active';
+            const matchesStatus = employeeStatusFilter === 'All' || employeeStatus === employeeStatusFilter;
+
+            return matchesSearch && matchesStatus;
+        });
+    }, [designationEmployees, employeeSearchTerm, employeeStatusFilter, selectedDesignationForAssign]);
 
     const filteredBulkEmployees = useMemo(() => {
         if (!bulkEmployeesData.length) return [];
@@ -1611,42 +1747,106 @@ const DesignationManagementPage = () => {
 
                         {/* Current Designation Employees */}
                         {designationEmployees.length > 0 && (
-                            <Card className="mb-3">
-                                <CardHeader>
-                                    <h6 className="mb-0">Current Employees with {selectedDesignationForAssign?.title} ({designationEmployees.length})</h6>
-                                </CardHeader>
-                                <CardBody>
-                                    <div className="table-responsive">
-                                        <table className="table table-sm">
-                                            <thead className="table-success">
-                                                <tr>
-                                                    <th>Employee ID</th>
-                                                    <th>Name</th>
-                                                    <th>Department</th>
-                                                    <th>Status</th>
-                                                </tr>
-                                            </thead>
-                                            <tbody>
-                                                {designationEmployees.map((emp, idx) => (
-                                                    <tr key={idx}>
-                                                        <td>
-                                                            <span className="font-monospace">{emp.employee_id}</span>
-                                                        </td>
-                                                        <td>{emp.full_name}</td>
-                                                        <td>{emp.department || 'Not assigned'}</td>
-                                                        <td>
-                                                            <Badge bg={emp.status === 'Active' ? 'success' : 'secondary'} className="fs-11">
-                                                                {emp.status}
-                                                            </Badge>
-                                                        </td>
-                                                    </tr>
-                                                ))}
-                                            </tbody>
-                                        </table>
+                            <>
+                                <Alert variant="success" className="mb-3">
+                                    <div className="d-flex justify-content-between align-items-center">
+                                        <div>
+                                            <h6 className="mb-1">
+                                                <IconifyIcon icon="solar:users-group-check-broken" className="me-2" />
+                                                Currently Assigned Employees ({designationEmployees.length})
+                                            </h6>
+                                            <small>These employees currently have the {selectedDesignationForAssign?.title} designation</small>
+                                        </div>
+                                        <Badge bg="success" className="fs-12">
+                                            {designationEmployees.length} Assigned
+                                        </Badge>
                                     </div>
-                                </CardBody>
-                            </Card>
+                                </Alert>
+
+                                <Card className="mb-4 border-success">
+                                    <CardHeader className="bg-success bg-opacity-10">
+                                        <h6 className="mb-0 text-success">
+                                            <IconifyIcon icon="solar:check-circle-broken" className="me-2" />
+                                            Employees with {selectedDesignationForAssign?.title} Designation
+                                        </h6>
+                                    </CardHeader>
+                                    <CardBody>
+                                        {loadingDesignationEmployees ? (
+                                            <div className="text-center py-3">
+                                                <div className="spinner-border text-success" role="status">
+                                                    <span className="visually-hidden">Loading...</span>
+                                                </div>
+                                                <p className="text-muted mt-2">Loading assigned employees...</p>
+                                            </div>
+                                        ) : (
+                                            <div className="table-responsive">
+                                                <table className="table table-sm mb-0">
+                                                    <thead className="table-success">
+                                                        <tr>
+                                                            <th>Employee ID</th>
+                                                            <th>Name</th>
+                                                            <th>Department</th>
+                                                            <th>Status</th>
+                                                            <th>Actions</th>
+                                                        </tr>
+                                                    </thead>
+                                                    <tbody>
+                                                        {designationEmployees.map((emp, idx) => (
+                                                            <tr key={idx}>
+                                                                <td>
+                                                                    <span className="font-monospace">{emp.employee_id}</span>
+                                                                </td>
+                                                                <td>
+                                                                    <div className="d-flex align-items-center gap-2">
+                                                                        <div className="avatar-xs bg-success bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center">
+                                                                            <IconifyIcon icon="solar:user-check-broken" className="text-success fs-12" />
+                                                                        </div>
+                                                                        {emp.full_name}
+                                                                    </div>
+                                                                </td>
+                                                                <td>{emp.department || 'Not assigned'}</td>
+                                                                <td>
+                                                                    <Badge bg={emp.status === 'Active' ? 'success' : 'secondary'} className="fs-11">
+                                                                        {emp.status}
+                                                                    </Badge>
+                                                                </td>
+                                                                <td>
+                                                                    <div className="d-flex gap-1">
+                                                                        {uiPermissions.canAssign && (
+                                                                            <Button
+                                                                                variant="outline-danger"
+                                                                                size="sm"
+                                                                                title="Remove Designation"
+                                                                                onClick={() => openRemoveEmployeeModal(emp, selectedDesignationForAssign.id, 'assign')}
+                                                                            >
+                                                                                <IconifyIcon icon="solar:trash-bin-minimalistic-2-broken" className="fs-12" />
+                                                                            </Button>
+                                                                        )}
+                                                                    </div>
+                                                                </td>
+                                                            </tr>
+                                                        ))}
+                                                    </tbody>
+                                                </table>
+                                            </div>
+                                        )}
+                                    </CardBody>
+                                </Card>
+
+                                <div className="border-bottom mb-4"></div>
+                            </>
                         )}
+
+                        {/* Available Employees Section Header */}
+                        <div className="d-flex justify-content-between align-items-center mb-3">
+                            <h6 className="mb-0">
+                                <IconifyIcon icon="solar:users-group-rounded-broken" className="me-2" />
+                                Available Employees for Assignment
+                            </h6>
+                            <small className="text-muted">
+                                Select employees to assign the {selectedDesignationForAssign?.title} designation
+                            </small>
+                        </div>
 
                         {/* Available Employees Table */}
                         <h6 className="mb-3">Available Employees</h6>
@@ -1870,31 +2070,46 @@ const DesignationManagementPage = () => {
 
                                 {/* Assignment Summary */}
                                 <div className="alert alert-info mb-3">
-                                    <div className="d-flex justify-content-between align-items-center">
-                                        <span>
-                                            <strong>Selected:</strong> {bulkSelectedEmployees.length} employees
-                                            {bulkSelectedEmployees.length > 0 && (
-                                                <span className="ms-2">
-                                                    | <strong>Assigned:</strong> {Object.keys(bulkEmployeeAssignments).length} designations
-                                                </span>
-                                            )}
-                                        </span>
-                                        {filteredBulkEmployees.length > 0 && (
-                                            <Button
-                                                variant="outline-primary"
-                                                size="sm"
-                                                onClick={() => {
-                                                    if (bulkSelectedEmployees.length === filteredBulkEmployees.length) {
-                                                        setBulkSelectedEmployees([]);
-                                                        setBulkEmployeeAssignments({});
-                                                    } else {
-                                                        setBulkSelectedEmployees(filteredBulkEmployees.map(emp => emp.employee_id));
+                                    <div className="row align-items-center">
+                                        <div className="col-md-8">
+                                            <div className="d-flex align-items-center gap-3">
+                                                <div>
+                                                    <strong>Selected for Assignment:</strong>
+                                                    <span className="text-primary ms-1">
+                                                        {selectedEmployees.filter(id => !alreadyAssignedEmployees.includes(id)).length} new employees
+                                                    </span>
+                                                </div>
+                                                {alreadyAssignedEmployees.length > 0 && (
+                                                    <div>
+                                                        <strong>Currently Assigned:</strong>
+                                                        <span className="text-success ms-1">
+                                                            {alreadyAssignedEmployees.length} employees
+                                                        </span>
+                                                    </div>
+                                                )}
+                                                <div>
+                                                    <strong>Total with Designation:</strong>
+                                                    <span className="text-info ms-1">
+                                                        {alreadyAssignedEmployees.length + selectedEmployees.filter(id => !alreadyAssignedEmployees.includes(id)).length} employees
+                                                    </span>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div className="col-md-4 text-end">
+                                            {filteredEmployeesForAssignment.length > 0 && (
+                                                <Button
+                                                    variant="outline-primary"
+                                                    size="sm"
+                                                    onClick={() => handleSelectAllEmployees(filteredEmployeesForAssignment)}
+                                                >
+                                                    {filteredEmployeesForAssignment
+                                                        .filter(emp => !alreadyAssignedEmployees.includes(emp.employee_id))
+                                                        .every(emp => selectedEmployees.includes(emp.employee_id))
+                                                        ? 'Deselect All Available' : 'Select All Available'
                                                     }
-                                                }}
-                                            >
-                                                {bulkSelectedEmployees.length === filteredBulkEmployees.length ? 'Deselect All' : 'Select All'}
-                                            </Button>
-                                        )}
+                                                </Button>
+                                            )}
+                                        </div>
                                     </div>
                                 </div>
 
@@ -2124,23 +2339,113 @@ const DesignationManagementPage = () => {
 
                                 {/* Employees with this Designation */}
                                 <Card>
-                                    <CardHeader>
-                                        <h6 className="mb-0">Employees with this Designation</h6>
-                                    </CardHeader>
-                                    <CardBody>
-                                        {/* This would be populated when view modal opens */}
-                                        <div className="text-center py-3">
+                                    <CardHeader className="d-flex justify-content-between align-items-center">
+                                        <h6 className="mb-0">Employees with this Designation ({designationEmployees.length})</h6>
+                                        {uiPermissions.canAssign && (
                                             <Button
                                                 variant="outline-primary"
+                                                size="sm"
                                                 onClick={() => {
                                                     setShowViewModal(false);
                                                     handleAssignClick(selectedDesignation);
                                                 }}
                                             >
-                                                <IconifyIcon icon="solar:users-group-two-rounded-broken" className="me-1" />
-                                                View/Assign Employees
+                                                <IconifyIcon icon="solar:user-plus-broken" className="me-1" />
+                                                Assign More Employees
                                             </Button>
-                                        </div>
+                                        )}
+                                    </CardHeader>
+                                    <CardBody>
+                                        {loadingDesignationEmployees ? (
+                                            <div className="text-center py-4">
+                                                <div className="spinner-border text-primary" role="status">
+                                                    <span className="visually-hidden">Loading...</span>
+                                                </div>
+                                                <p className="text-muted mt-2">Loading employees...</p>
+                                            </div>
+                                        ) : designationEmployees.length > 0 ? (
+                                            <div className="table-responsive">
+                                                <table className="table table-sm table-hover">
+                                                    <thead className="table-light">
+                                                        <tr>
+                                                            <th>Employee ID</th>
+                                                            <th>Name</th>
+                                                            <th>Department</th>
+                                                            <th>Status</th>
+                                                            <th>Joining Date</th>
+                                                            <th style={{ width: '120px' }}>Actions</th>
+                                                        </tr>
+                                                    </thead>
+                                                    <tbody>
+                                                        {designationEmployees.map((emp, idx) => (
+                                                            <tr key={idx}>
+                                                                <td>
+                                                                    <span className="font-monospace">{emp.employee_id}</span>
+                                                                </td>
+                                                                <td>
+                                                                    <div className="d-flex align-items-center gap-2">
+                                                                        <div className="avatar-xs bg-primary bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center">
+                                                                            <IconifyIcon icon="solar:user-broken" className="text-primary fs-12" />
+                                                                        </div>
+                                                                        {emp.full_name}
+                                                                    </div>
+                                                                </td>
+                                                                <td>
+                                                                    <span className="text-muted">
+                                                                        {emp.department || 'Not assigned'}
+                                                                    </span>
+                                                                </td>
+                                                                <td>
+                                                                    <Badge
+                                                                        bg={emp.status === 'Active' ? 'success' : 'secondary'}
+                                                                        className="fs-11"
+                                                                    >
+                                                                        {emp.status}
+                                                                    </Badge>
+                                                                </td>
+                                                                <td>
+                                                                    <span className="text-muted fs-12">
+                                                                        {emp.joining_date ? new Date(emp.joining_date).toLocaleDateString() : 'N/A'}
+                                                                    </span>
+                                                                </td>
+                                                                <td>
+                                                                    <div className="d-flex gap-1">
+                                                                        {uiPermissions.canAssign && (
+                                                                            <Button
+                                                                                variant="outline-danger"
+                                                                                size="sm"
+                                                                                title="Remove Designation"
+                                                                                onClick={() => openRemoveEmployeeModal(emp, selectedDesignation.id, 'view')}
+                                                                            >
+                                                                                <IconifyIcon icon="solar:minus-circle-broken" className="fs-12" />
+                                                                            </Button>
+                                                                        )}
+                                                                    </div>
+                                                                </td>
+                                                            </tr>
+                                                        ))}
+                                                    </tbody>
+                                                </table>
+                                            </div>
+                                        ) : (
+                                            <div className="text-center py-4">
+                                                <IconifyIcon icon="solar:user-id-broken" className="fs-32 text-muted mb-2" />
+                                                <p className="text-muted mb-2">No employees assigned to this designation</p>
+                                                {uiPermissions.canAssign && (
+                                                    <Button
+                                                        variant="primary"
+                                                        size="sm"
+                                                        onClick={() => {
+                                                            setShowViewModal(false);
+                                                            handleAssignClick(selectedDesignation);
+                                                        }}
+                                                    >
+                                                        <IconifyIcon icon="solar:user-plus-broken" className="me-1" />
+                                                        Assign Employees
+                                                    </Button>
+                                                )}
+                                            </div>
+                                        )}
                                     </CardBody>
                                 </Card>
                             </div>
@@ -2233,230 +2538,68 @@ const DesignationManagementPage = () => {
                     </Modal.Footer>
                 </Modal>
 
-                <Modal show={showAnalysisModal} onHide={() => setShowAnalysisModal(false)} size="xl" centered>
-                <Modal.Header closeButton>
-                    <Modal.Title>
-                        <IconifyIcon icon="solar:chart-2-broken" className="me-2" />
-                        Designation Analysis & Hierarchy
-                    </Modal.Title>
-                </Modal.Header>
-                <Modal.Body style={{ maxHeight: '80vh', overflowY: 'auto' }}>
-                    {analysisLoading ? (
-                        <div className="text-center py-5">
-                            <div className="spinner-border text-primary" role="status">
-                                <span className="visually-hidden">Loading...</span>
-                            </div>
-                            <p className="text-muted mt-2">Loading analysis data...</p>
-                        </div>
-                    ) : (
-                        <div>
-                            {/* Summary Cards */}
-                            <Row className="mb-4">
-                                <Col lg={3} md={6}>
-                                    <Card className="bg-primary bg-opacity-10 border-0">
-                                        <CardBody className="text-center">
-                                            <IconifyIcon icon="solar:user-id-broken" className="fs-36 text-primary mb-2" />
-                                            <h4 className="mb-1">{analysisData.totalDesignations}</h4>
-                                            <p className="text-muted mb-0">Total Designations</p>
-                                        </CardBody>
-                                    </Card>
-                                </Col>
-                                <Col lg={3} md={6}>
-                                    <Card className="bg-danger bg-opacity-10 border-0">
-                                        <CardBody className="text-center">
-                                            <IconifyIcon icon="solar:crown-broken" className="fs-36 text-danger mb-2" />
-                                            <h4 className="mb-1">{analysisData.designationsByLevel.Executive || 0}</h4>
-                                            <p className="text-muted mb-0">Executive Level</p>
-                                        </CardBody>
-                                    </Card>
-                                </Col>
-                                <Col lg={3} md={6}>
-                                    <Card className="bg-warning bg-opacity-10 border-0">
-                                        <CardBody className="text-center">
-                                            <IconifyIcon icon="solar:users-group-rounded-broken" className="fs-36 text-warning mb-2" />
-                                            <h4 className="mb-1">{analysisData.designationsByLevel.Management || 0}</h4>
-                                            <p className="text-muted mb-0">Management Level</p>
-                                        </CardBody>
-                                    </Card>
-                                </Col>
-                                <Col lg={3} md={6}>
-                                    <Card className="bg-info bg-opacity-10 border-0">
-                                        <CardBody className="text-center">
-                                            <IconifyIcon icon="solar:user-broken" className="fs-36 text-info mb-2" />
-                                            <h4 className="mb-1">{analysisData.designationsByLevel.Staff || 0}</h4>
-                                            <p className="text-muted mb-0">Staff Level</p>
-                                        </CardBody>
-                                    </Card>
-                                </Col>
-                            </Row>
-
-                            {/* Analysis Charts */}
-                            <Row className="mb-4">
-                                <Col lg={6}>
-                                    <Card>
-                                        <CardHeader>
-                                            <h6 className="mb-0">Designations by Company</h6>
-                                        </CardHeader>
-                                        <CardBody>
-                                            <div className="table-responsive">
-                                                <table className="table table-sm">
-                                                    <thead>
-                                                        <tr>
-                                                            <th>Company</th>
-                                                            <th className="text-end">Count</th>
-                                                            <th className="text-end">Percentage</th>
-                                                        </tr>
-                                                    </thead>
-                                                    <tbody>
-                                                        {Object.entries(analysisData.designationsByCompany).map(([company, count]) => (
-                                                            <tr key={company}>
-                                                                <td>{company}</td>
-                                                                <td className="text-end">
-                                                                    <Badge bg="primary">{count}</Badge>
-                                                                </td>
-                                                                <td className="text-end">
-                                                                    {((count / analysisData.totalDesignations) * 100).toFixed(1)}%
-                                                                </td>
-                                                            </tr>
-                                                        ))}
-                                                    </tbody>
-                                                </table>
-                                            </div>
-                                        </CardBody>
-                                    </Card>
-                                </Col>
-                                <Col lg={6}>
-                                    <Card>
-                                        <CardHeader>
-                                            <h6 className="mb-0">Designations by Department</h6>
-                                        </CardHeader>
-                                        <CardBody>
-                                            <div className="table-responsive">
-                                                <table className="table table-sm">
-                                                    <thead>
-                                                        <tr>
-                                                            <th>Department</th>
-                                                            <th className="text-end">Count</th>
-                                                            <th className="text-end">Percentage</th>
-                                                        </tr>
-                                                    </thead>
-                                                    <tbody>
-                                                        {Object.entries(analysisData.designationsByDepartment)
-                                                            .sort(([,a], [,b]) => b - a)
-                                                            .slice(0, 10)
-                                                            .map(([dept, count]) => (
-                                                            <tr key={dept}>
-                                                                <td>{dept}</td>
-                                                                <td className="text-end">
-                                                                    <Badge bg="info">{count}</Badge>
-                                                                </td>
-                                                                <td className="text-end">
-                                                                    {((count / analysisData.totalDesignations) * 100).toFixed(1)}%
-                                                                </td>
-                                                            </tr>
-                                                        ))}
-                                                    </tbody>
-                                                </table>
-                                            </div>
-                                        </CardBody>
-                                    </Card>
-                                </Col>
-                            </Row>
-
-                            {/* Designation Hierarchy */}
-                            <Card>
-                                <CardHeader>
-                                    <h6 className="mb-0">
-                                        <IconifyIcon icon="solar:hierarchy-broken" className="me-2" />
-                                        Designation Hierarchy (Sorted by Weight)
-                                    </h6>
-                                </CardHeader>
-                                <CardBody>
-                                    <div className="hierarchy-container">
-                                        {analysisData.hierarchyData.map((designation, index) => (
-                                            <div key={designation.id} className="hierarchy-item mb-3">
-                                                <div className="d-flex align-items-center">
-                                                    {/* Hierarchy Level Indicator */}
-                                                    <div className="hierarchy-level me-3">
-                                                        <div className="hierarchy-number">
-                                                            {index + 1}
-                                                        </div>
-                                                        {index < analysisData.hierarchyData.length - 1 && (
-                                                            <div className="hierarchy-line"></div>
-                                                        )}
-                                                    </div>
-                                                    
-                                                    {/* Designation Card */}
-                                                    <Card className="flex-grow-1 mb-0 shadow-sm">
-                                                        <CardBody className="py-3">
-                                                            <Row className="align-items-center">
-                                                                <Col md={4}>
-                                                                    <div className="d-flex align-items-center">
-                                                                        <div className={`avatar-sm bg-${designation.is_executive ? 'danger' : designation.is_management ? 'warning' : 'info'} bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center me-3`}>
-                                                                            <IconifyIcon 
-                                                                                icon={designation.is_executive ? "solar:crown-broken" : designation.is_management ? "solar:users-group-rounded-broken" : "solar:user-broken"} 
-                                                                                className={`text-${designation.is_executive ? 'danger' : designation.is_management ? 'warning' : 'info'} fs-18`} 
-                                                                            />
-                                                                        </div>
-                                                                        <div>
-                                                                            <h6 className="mb-1">{designation.title}</h6>
-                                                                            <small className="text-muted">{designation.company_name}</small>
-                                                                        </div>
-                                                                    </div>
-                                                                </Col>
-                                                                <Col md={2}>
-                                                                    <Badge bg="secondary" className="fs-11">
-                                                                        Weight: {designation.designation_weight || 0}
-                                                                    </Badge>
-                                                                </Col>
-                                                                <Col md={2}>
-                                                                    <span className={`badge ${getLevelBadgeClass(designation)} fs-11`}>
-                                                                        {designation.level}
-                                                                    </span>
-                                                                </Col>
-                                                                <Col md={2}>
-                                                                    <small className="text-muted">
-                                                                        {designation.department_name || 'Company-wide'}
-                                                                    </small>
-                                                                </Col>
-                                                                <Col md={2} className="text-end">
-                                                                    <Button
-                                                                        variant="outline-primary"
-                                                                        size="sm"
-                                                                        onClick={() => {
-                                                                            setShowAnalysisModal(false);
-                                                                            handleViewClick(designation);
-                                                                        }}
-                                                                    >
-                                                                        <IconifyIcon icon="solar:eye-broken" className="fs-14" />
-                                                                    </Button>
-                                                                </Col>
-                                                            </Row>
-                                                        </CardBody>
-                                                    </Card>
-                                                </div>
-                                            </div>
-                                        ))}
+                <Modal show={showRemoveEmployeeModal} onHide={cancelRemoveEmployee} centered>
+                    <Modal.Header closeButton>
+                        <Modal.Title className="text-danger">
+                            <IconifyIcon icon="solar:danger-circle-broken" className="me-2" />
+                            Remove Employee Designation
+                        </Modal.Title>
+                    </Modal.Header>
+                    <Modal.Body>
+                        {employeeToRemove && (
+                            <div>
+                                <p className="mb-3">
+                                    Are you sure you want to remove this designation from the employee?
+                                    This action will unassign the designation but will not delete the employee.
+                                </p>
+                                <div className="bg-light p-3 rounded">
+                                    <div className="d-flex align-items-center gap-3">
+                                        <div className="avatar-md bg-danger bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center">
+                                            <IconifyIcon icon="solar:user-id-broken" className="text-danger fs-24" />
+                                        </div>
+                                        <div>
+                                            <h6 className="mb-1">{employeeToRemove.employee_name}</h6>
+                                            <p className="text-muted mb-0">
+                                                Will lose designation: <strong>{employeeToRemove.designation_title}</strong>
+                                            </p>
+                                        </div>
                                     </div>
-                                </CardBody>
-                            </Card>
-                        </div>
-                    )}
-                </Modal.Body>
-                <Modal.Footer>
-                    <Button variant="secondary" onClick={() => setShowAnalysisModal(false)}>
-                        Close
-                    </Button>
-                    <Button 
-                        variant="primary" 
-                        onClick={() => window.print()}
-                        disabled={analysisLoading}
-                    >
-                        <IconifyIcon icon="solar:printer-broken" className="me-1" />
-                        Print Report
-                    </Button>
-                </Modal.Footer>
-            </Modal>
+                                </div>
+                                <div className="mt-3">
+                                    <small className="text-muted">
+                                        <IconifyIcon icon="solar:info-circle-broken" className="me-1" />
+                                        The employee will still exist in the system and can be assigned other designations.
+                                    </small>
+                                </div>
+                            </div>
+                        )}
+                    </Modal.Body>
+                    <Modal.Footer>
+                        <Button variant="secondary" onClick={cancelRemoveEmployee}>
+                            <IconifyIcon icon="solar:close-circle-broken" className="me-1" />
+                            Cancel
+                        </Button>
+                        <Button
+                            variant="danger"
+                            onClick={handleRemoveEmployeeFromDesignation}
+                            disabled={loadingDesignationEmployees}
+                        >
+                            {loadingDesignationEmployees ? (
+                                <>
+                                    <div className="spinner-border spinner-border-sm me-2" role="status">
+                                        <span className="visually-hidden">Loading...</span>
+                                    </div>
+                                    Removing...
+                                </>
+                            ) : (
+                                <>
+                                    <IconifyIcon icon="solar:trash-bin-minimalistic-2-broken" className="me-1" />
+                                    Remove Designation
+                                </>
+                            )}
+                        </Button>
+                    </Modal.Footer>
+                </Modal>
 
                 {/* Custom Styles */}
                 <style jsx>{`

@@ -40,7 +40,7 @@ export const usePermissions = () => {
             const userData = { userId, companyId, accessToken, super_user };
             userDataRef.current = userData;
 
-            console.log(`🔐 User context cached: ${super_user ? 'SUPERUSER' : 'REGULAR'} (ID: ${userId})`);
+            // console.log(`🔐 User context cached: ${super_user ? 'SUPERUSER' : 'REGULAR'} (ID: ${userId})`);
             return userData;
         } catch (error) {
             const fallback = { userId: null, companyId: null, accessToken: null, super_user: false };
@@ -54,13 +54,13 @@ export const usePermissions = () => {
         const { userId, companyId: defaultCompanyId, accessToken, super_user } = getUserData();
 
         if (!userId || !accessToken) {
-            console.warn('Missing user credentials for permission check');
+            // console.warn('Missing user credentials for permission check');
             return false;
         }
 
         // ✅ SUPERUSER: Auto-grant without API call
         if (super_user) {
-            console.log(`👑 SUPERUSER: Auto-granting ${featureName}:${actionName} (NO API CALL)`);
+            // console.log(`👑 SUPERUSER: Auto-granting ${featureName}:${actionName} (NO API CALL)`);
 
             // Cache the superuser permission for consistency
             const permissionKey = `${featureName}_${actionName}_${companyId || defaultCompanyId || 'default'}`;
@@ -76,13 +76,13 @@ export const usePermissions = () => {
 
         // Check cache first
         if (permissionsRef.current[permissionKey] !== undefined) {
-            console.log(`📋 Using cached permission for ${featureName}:${actionName} = ${permissionsRef.current[permissionKey]}`);
+            // console.log(`📋 Using cached permission for ${featureName}:${actionName} = ${permissionsRef.current[permissionKey]}`);
             return permissionsRef.current[permissionKey];
         }
 
         // Prevent duplicate requests
         if (ongoingRequestsRef.current.has(permissionKey)) {
-            console.log(`⏳ Permission check already in progress for ${permissionKey}, waiting...`);
+            // console.log(`⏳ Permission check already in progress for ${permissionKey}, waiting...`);
 
             // Wait for ongoing request to complete
             return new Promise((resolve) => {
@@ -110,7 +110,7 @@ export const usePermissions = () => {
                 requestBody.company_id = companyId || defaultCompanyId;
             }
 
-            console.log(`🔍 API call: Checking permission ${featureName}:${actionName} (User: ${userId})`);
+            // console.log(`🔍 API call: Checking permission ${featureName}:${actionName} (User: ${userId})`);
 
             const response = await fetch(`${API_BASE_URL}/api/service_permission/permission-check/check-permission/`, {
                 method: 'POST',
@@ -125,7 +125,7 @@ export const usePermissions = () => {
                 const data = await response.json();
                 const hasPermission = data.has_permission || false;
 
-                console.log(`${hasPermission ? '✅' : '❌'} ${featureName}:${actionName} = ${hasPermission ? 'ALLOWED' : 'DENIED'}`);
+                // console.log(`${hasPermission ? '✅' : '❌'} ${featureName}:${actionName} = ${hasPermission ? 'ALLOWED' : 'DENIED'}`);
 
                 // Cache the result
                 setPermissions(prev => ({
@@ -135,7 +135,7 @@ export const usePermissions = () => {
 
                 return hasPermission;
             } else {
-                console.warn(`❌ Permission check failed for ${featureName}:${actionName}:`, response.status);
+                // console.warn(`❌ Permission check failed for ${featureName}:${actionName}:`, response.status);
 
                 // Cache negative result
                 setPermissions(prev => ({
@@ -145,7 +145,7 @@ export const usePermissions = () => {
                 return false;
             }
         } catch (error) {
-            console.error(`❌ Permission check error for ${featureName}:${actionName}:`, error);
+            // console.error(`❌ Permission check error for ${featureName}:${actionName}:`, error);
             setError(error.message);
 
             // Cache negative result on error
@@ -161,7 +161,7 @@ export const usePermissions = () => {
     }, [getUserData]);
 
     const checkMultiplePermissions = useCallback(async (featureName, actionNames, companyId = null) => {
-        console.log(`🔍 Checking multiple permissions for ${featureName}:`, actionNames);
+        // console.log(`🔍 Checking multiple permissions for ${featureName}:`, actionNames);
 
         const results = {};
 
@@ -171,7 +171,7 @@ export const usePermissions = () => {
                 const result = await checkPermission(featureName, actionName, companyId);
                 return { actionName, result };
             } catch (error) {
-                console.error(`Failed to check ${featureName}:${actionName}:`, error);
+                // console.error(`Failed to check ${featureName}:${actionName}:`, error);
                 return { actionName, result: false };
             }
         });
@@ -182,7 +182,7 @@ export const usePermissions = () => {
             results[actionName] = result;
         });
 
-        console.log(`📊 Multiple permission results for ${featureName}:`, results);
+        // console.log(`📊 Multiple permission results for ${featureName}:`, results);
         return results;
     }, [checkPermission]);
 
@@ -199,7 +199,7 @@ export const usePermissions = () => {
     }, [getUserData]);
 
     const clearCache = useCallback(() => {
-        console.log('🗑️ Clearing permission cache');
+        // console.log('🗑️ Clearing permission cache');
         setPermissions({});
         permissionsRef.current = {};
         ongoingRequestsRef.current.clear();
@@ -260,11 +260,11 @@ export const usePagePermissions = (featureName, actionNames = ['view', 'create',
                 return;
             }
 
-            console.log(`📄 INITIAL LOAD: Page permissions for ${featureName}`);
+            // console.log(`📄 INITIAL LOAD: Page permissions for ${featureName}`);
 
             // Superuser gets all permissions automatically
             if (isSuperUser()) {
-                console.log(`👑 SUPERUSER: Auto-granting all permissions for ${featureName}`);
+                // console.log(`👑 SUPERUSER: Auto-granting all permissions for ${featureName}`);
                 const superuserPermissions = {};
                 actionNames.forEach(action => {
                     superuserPermissions[action] = true;
@@ -290,10 +290,10 @@ export const usePagePermissions = (featureName, actionNames = ['view', 'create',
                     setPermissions(results);
                     setLoading(false);
                     setInitialized(true);
-                    console.log(`✅ Page permissions loaded for ${featureName}:`, results);
+                    // console.log(`✅ Page permissions loaded for ${featureName}:`, results);
                 }
             } catch (err) {
-                console.error(`❌ Failed to load page permissions for ${featureName}:`, err);
+                // console.error(`❌ Failed to load page permissions for ${featureName}:`, err);
                 if (mounted) {
                     setError(err.message);
                     setPermissions({});

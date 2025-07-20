@@ -115,7 +115,7 @@ const OvertimeRecordPage = () => {
                 throw new Error('Failed to fetch overtime records');
             }
         } catch (error) {
-            console.error('Error fetching overtime records:', error);
+            // console.error('Error fetching overtime records:', error);
             showAlert('Failed to fetch overtime records', 'danger');
         } finally {
             setLoading(false);
@@ -160,7 +160,7 @@ const OvertimeRecordPage = () => {
                 setPayPeriods(payPeriodsData || []);
             }
         } catch (error) {
-            console.error('Error fetching related data:', error);
+            // console.error('Error fetching related data:', error);
         }
     };
 

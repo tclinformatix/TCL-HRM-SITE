@@ -103,7 +103,7 @@ const OvertimeTypePage = () => {
                 throw new Error('Failed to fetch overtime types');
             }
         } catch (error) {
-            console.error('Error fetching overtime types:', error);
+            // console.error('Error fetching overtime types:', error);
             showAlert('Failed to fetch overtime types', 'danger');
         } finally {
             setLoading(false);
@@ -125,7 +125,7 @@ const OvertimeTypePage = () => {
                 setCompanies(data.results || []);
             }
         } catch (error) {
-            console.error('Error fetching companies:', error);
+            // console.error('Error fetching companies:', error);
         }
     };
 

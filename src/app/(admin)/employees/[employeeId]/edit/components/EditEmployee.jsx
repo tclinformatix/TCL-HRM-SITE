@@ -550,7 +550,7 @@ const EditEmployee = ({
                 return;
             }
 
-            console.log('Photo selected:', file.name, file.size, file.type); // Debug log
+            // console.log('Photo selected:', file.name, file.size, file.type); // Debug log
             setError('');
             setSelectedPhoto(file);
 
@@ -647,8 +647,8 @@ const EditEmployee = ({
                 employee_termination_date: formatDate(data.employee_termination_date),
             };
 
-            console.log('Updating basic employee information', basicData);
-            console.log('Selected photo for upload:', selectedPhoto); // Add this line            
+            // console.log('Updating basic employee information', basicData);
+            // console.log('Selected photo for upload:', selectedPhoto); // Add this line            
 
             await updateEmployee(employeeId, basicData, selectedPhoto);
 
@@ -665,10 +665,10 @@ const EditEmployee = ({
             };
 
             if (checkPersonalInfoExists(originalEmployee)) {
-                console.log('Updating existing personal information');
+                // console.log('Updating existing personal information');
                 await updateEmployeePersonalInfo(employeeId, personalData);
             } else {
-                console.log('Creating new personal information');
+                // console.log('Creating new personal information');
                 await createEmployeePersonalInfo(personalData);
             }
 
@@ -685,10 +685,10 @@ const EditEmployee = ({
             };
 
             if (checkContactInfoExists(originalEmployee)) {
-                console.log('Updating existing contact information');
+                // console.log('Updating existing contact information');
                 await updateEmployeeContactInfo(employeeId, contactData);
             } else {
-                console.log('Creating new contact information');
+                // console.log('Creating new contact information');
                 await createEmployeeContactInfo(contactData);
             }
 
@@ -709,10 +709,10 @@ const EditEmployee = ({
             };
 
             if (checkEducationalInfoExists(originalEmployee)) {
-                console.log('Updating existing educational information');
+                // console.log('Updating existing educational information');
                 await updateEmployeeEducationalInfo(employeeId, educationalData, educationalFiles);
             } else {
-                console.log('Creating new educational information');
+                // console.log('Creating new educational information');
                 await createEmployeeEducationalInfo(educationalData, educationalFiles);
             }
 
@@ -727,14 +727,14 @@ const EditEmployee = ({
                 };
 
                 if (checkWorkExperienceExists(originalEmployee)) {
-                    console.log('Updating existing work experience');
+                    // console.log('Updating existing work experience');
                     await updateEmployeeWorkExperience(
                         employeeId,
                         workExperienceData,
                         selectedFiles.employee_previous_organization_experience_certificate
                     );
                 } else {
-                    console.log('Creating new work experience');
+                    // console.log('Creating new work experience');
                     await createEmployeeWorkExperience(
                         workExperienceData,
                         selectedFiles.employee_previous_organization_experience_certificate
@@ -758,10 +758,10 @@ const EditEmployee = ({
             };
 
             if (checkNationalityInfoExists(originalEmployee)) {
-                console.log('Updating existing nationality information');
+                // console.log('Updating existing nationality information');
                 await updateEmployeeNationalityInfo(employeeId, nationalityData, nationalityFiles);
             } else {
-                console.log('Creating new nationality information');
+                // console.log('Creating new nationality information');
                 await createEmployeeNationalityInfo(nationalityData, nationalityFiles);
             }
 
@@ -777,10 +777,10 @@ const EditEmployee = ({
             };
 
             if (checkBankInfoExists(originalEmployee)) {
-                console.log('Updating existing bank information');
+                // console.log('Updating existing bank information');
                 await updateEmployeeBankInfo(employeeId, bankData);
             } else {
-                console.log('Creating new bank information');
+                // console.log('Creating new bank information');
                 await createEmployeeBankInfo(bankData);
             }
 
@@ -797,10 +797,10 @@ const EditEmployee = ({
             };
 
             if (checkMedicalHistoryExists(originalEmployee)) {
-                console.log('Updating existing medical history');
+                // console.log('Updating existing medical history');
                 await updateEmployeeMedicalHistory(employeeId, medicalData);
             } else {
-                console.log('Creating new medical history');
+                // console.log('Creating new medical history');
                 await createEmployeeMedicalHistory(medicalData);
             }
 
@@ -812,10 +812,10 @@ const EditEmployee = ({
             };
 
             if (checkPoliceCaseInfoExists(originalEmployee)) {
-                console.log('Updating existing police case information');
+                // console.log('Updating existing police case information');
                 await updateEmployeePoliceCaseInfo(employeeId, policeCaseData);
             } else {
-                console.log('Creating new police case information');
+                // console.log('Creating new police case information');
                 await createEmployeePoliceCaseInfo(policeCaseData);
             }
 
@@ -827,7 +827,7 @@ const EditEmployee = ({
             }, 2000);
 
         } catch (error) {
-            console.error('Error updating employee:', error);
+            // console.error('Error updating employee:', error);
             setError(error.message || 'Failed to update employee. Please try again.');
         } finally {
             setLoading(false);

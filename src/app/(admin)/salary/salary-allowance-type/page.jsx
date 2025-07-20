@@ -74,7 +74,7 @@ const AllowanceTypeManagementPage = () => {
         hasPermission,
         hasAnyPermission,
         isSuperUser
-    } = usePagePermissions('allowance-types', ['view', 'create', 'update', 'delete']);
+    } = usePagePermissions('salary-allowance-type', ['view', 'create', 'update', 'delete']);
 
     const uiPermissions = useMemo(() => ({
         canView: hasPermission('view'),
@@ -115,7 +115,7 @@ const AllowanceTypeManagementPage = () => {
                 throw new Error('Failed to fetch allowance types');
             }
         } catch (error) {
-            console.error('Error fetching allowance types:', error);
+            // console.error('Error fetching allowance types:', error);
             showAlert('Failed to fetch allowance types', 'danger');
         } finally {
             setLoading(false);
@@ -138,7 +138,7 @@ const AllowanceTypeManagementPage = () => {
                 throw new Error('Failed to fetch allowance types by company');
             }
         } catch (error) {
-            console.error('Error fetching allowance types by company:', error);
+            // console.error('Error fetching allowance types by company:', error);
             throw error;
         }
     };
@@ -159,7 +159,7 @@ const AllowanceTypeManagementPage = () => {
                 throw new Error('Failed to fetch active allowance types');
             }
         } catch (error) {
-            console.error('Error fetching active allowance types:', error);
+            // console.error('Error fetching active allowance types:', error);
             throw error;
         }
     };
@@ -179,7 +179,7 @@ const AllowanceTypeManagementPage = () => {
                 setCompanies(data);
             }
         } catch (error) {
-            console.error('Error fetching companies:', error);
+            // console.error('Error fetching companies:', error);
         }
     };
 
@@ -696,7 +696,7 @@ const AllowanceTypeManagementPage = () => {
     }
 
     return (
-        <PageAccessGuard featureName="allowance-types" requiredAction="view">
+        <PageAccessGuard featureName="salary-allowance-type" requiredAction="view">
             <>
                 <PageTitle subName="Payroll Management" title="Allowance Type Management" />
 
@@ -741,7 +741,7 @@ const AllowanceTypeManagementPage = () => {
 
                                 {/* Search and Filters */}
                                 <Row className="g-3">
-                                    <Col md={3}>
+                                    <Col md={4}>
                                         <InputGroup>
                                             <InputGroup.Text>
                                                 <IconifyIcon icon="solar:magnifer-broken" />
@@ -786,24 +786,15 @@ const AllowanceTypeManagementPage = () => {
                                             ))}
                                         </Form.Select>
                                     </Col>
-                                    <Col md={1}>
+                                    <Col md={2}>
                                         <Button
                                             variant="outline-secondary"
                                             className="w-100"
                                             onClick={clearFilters}
                                             disabled={!searchTerm && !companyFilter && !statusFilter && !calculationTypeFilter}
                                         >
-                                            <IconifyIcon icon="solar:refresh-broken" />
-                                        </Button>
-                                    </Col>
-                                    <Col md={2}>
-                                        <Button
-                                            variant="outline-dark"
-                                            className="w-100"
-                                            onClick={fetchAllowanceTypes}
-                                        >
-                                            <IconifyIcon icon="solar:refresh-circle-broken" className="me-1" />
-                                            Refresh
+                                            <IconifyIcon icon="solar:refresh-broken" className="me-1" />
+                                            Clear
                                         </Button>
                                     </Col>
                                 </Row>
@@ -952,7 +943,6 @@ const AllowanceTypeManagementPage = () => {
                                                             <div className="d-flex gap-1">
                                                                 <Button
                                                                     variant="light"
-                                                                    size="sm"
                                                                     title="View Type"
                                                                     onClick={() => handleViewClick(allowance)}
                                                                 >
@@ -961,7 +951,6 @@ const AllowanceTypeManagementPage = () => {
                                                                 {uiPermissions.canUpdate && (
                                                                     <Button
                                                                         variant="soft-primary"
-                                                                        size="sm"
                                                                         title="Edit Type"
                                                                         onClick={() => handleEditClick(allowance)}
                                                                     >
@@ -971,7 +960,6 @@ const AllowanceTypeManagementPage = () => {
                                                                 {uiPermissions.canDelete && (
                                                                     <Button
                                                                         variant="soft-danger"
-                                                                        size="sm"
                                                                         title="Delete Type"
                                                                         onClick={() => handleDeleteClick(allowance)}
                                                                     >

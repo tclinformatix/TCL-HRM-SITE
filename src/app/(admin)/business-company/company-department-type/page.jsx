@@ -85,7 +85,7 @@ const CompanyDepartmentTypeManagementPage = () => {
                 throw new Error('Failed to fetch department types');
             }
         } catch (error) {
-            console.error('Error fetching department types:', error);
+            // console.error('Error fetching department types:', error);
             showAlert('Failed to fetch department types', 'danger');
         } finally {
             setLoading(false);
@@ -107,7 +107,7 @@ const CompanyDepartmentTypeManagementPage = () => {
                 setCompanies(data);
             }
         } catch (error) {
-            console.error('Error fetching companies:', error);
+            // console.error('Error fetching companies:', error);
         }
     };
 
@@ -160,7 +160,7 @@ const CompanyDepartmentTypeManagementPage = () => {
             throw new Error(errorData.error || 'Failed to delete department type');
         }
     };
-    
+
     // Helper Functions
     const showAlert = (message, type) => {
         setAlert({ show: true, message, type });

@@ -111,7 +111,7 @@ const RolePermissionsPage = () => {
             }
             throw new Error('Failed to fetch roles');
         } catch (error) {
-            console.error('Error fetching roles:', error);
+            // console.error('Error fetching roles:', error);
             showAlert('Failed to load roles', 'danger');
             return [];
         } finally {
@@ -142,7 +142,7 @@ const RolePermissionsPage = () => {
             }
             throw new Error('Failed to fetch features');
         } catch (error) {
-            console.error('Error fetching features:', error);
+            // console.error('Error fetching features:', error);
             showAlert('Failed to load features', 'danger');
             return [];
         } finally {
@@ -173,7 +173,7 @@ const RolePermissionsPage = () => {
             }
             throw new Error('Failed to fetch actions');
         } catch (error) {
-            console.error('Error fetching actions:', error);
+            // console.error('Error fetching actions:', error);
             showAlert('Failed to load actions', 'danger');
             return [];
         } finally {
@@ -204,7 +204,7 @@ const RolePermissionsPage = () => {
             }
             throw new Error('Failed to fetch permissions');
         } catch (error) {
-            console.error('Error fetching permissions:', error);
+            // console.error('Error fetching permissions:', error);
             showAlert('Failed to load permissions', 'danger');
             return [];
         } finally {
@@ -231,7 +231,7 @@ const RolePermissionsPage = () => {
                 throw new Error('Failed to fetch role permissions');
             }
         } catch (error) {
-            console.error('Error fetching role permissions:', error);
+            // console.error('Error fetching role permissions:', error);
             showAlert('Failed to load role permissions', 'danger');
             setRolePermissions([]);
         } finally {
@@ -254,7 +254,7 @@ const RolePermissionsPage = () => {
                 fetchPermissions()
             ]);
         } catch (error) {
-            console.error('Error fetching initial data:', error);
+            // console.error('Error fetching initial data:', error);
             showAlert('Failed to load initial data', 'danger');
             initialDataFetched.current = false;
         } finally {
@@ -419,7 +419,7 @@ const RolePermissionsPage = () => {
                 throw new Error(errorData.error || 'Failed to assign permissions');
             }
         } catch (error) {
-            console.error('Error assigning permissions:', error);
+            // console.error('Error assigning permissions:', error);
             showAlert(error.message || 'Failed to assign permissions', 'danger');
         } finally {
             updateLoadingState('saving', false);
@@ -460,7 +460,7 @@ const RolePermissionsPage = () => {
                 throw new Error(errorData.error || 'Failed to remove permissions');
             }
         } catch (error) {
-            console.error('Error removing permissions:', error);
+            // console.error('Error removing permissions:', error);
             showAlert(error.message || 'Failed to remove permissions', 'danger');
         } finally {
             updateLoadingState('saving', false);

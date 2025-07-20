@@ -55,6 +55,7 @@ const PayrollRunManagementPage = () => {
     // Filter states
     const [filters, setFilters] = useState({
         companyId: '',
+        locationIds: [], // CHANGED: Make it an array for multi-select
         status: '',
         startDate: '',
         endDate: ''
@@ -75,7 +76,8 @@ const PayrollRunManagementPage = () => {
         company: '',
         pay_period: '',
         run_name: '',
-        notes: ''
+        notes: '',
+        location: [] // ADD THIS
     });
 
     // Calculation states
@@ -95,6 +97,17 @@ const PayrollRunManagementPage = () => {
     const [excelData, setExcelData] = useState([]);
     const [originalExcelData, setOriginalExcelData] = useState([]);
     const [hasExcelChanges, setHasExcelChanges] = useState(false);
+    const [locations, setLocations] = useState([]);
+
+    // Add these new states (around line 50-100):
+    const [showExportModal, setShowExportModal] = useState(false);
+    const [exportPayrollRun, setExportPayrollRun] = useState(null);
+    const [exportLocations, setExportLocations] = useState([]);
+    const [exportFormat, setExportFormat] = useState('excel');
+    const [exporting, setExporting] = useState(false);
+
+    const [validationErrors, setValidationErrors] = useState({});
+    const [showBackConfirmAlert, setShowBackConfirmAlert] = useState(false);
 
     // Processing states
     const [submitting, setSubmitting] = useState(false);
@@ -115,16 +128,39 @@ const PayrollRunManagementPage = () => {
     const fetchInitialData = async () => {
         try {
             setLoading(true);
+            // Fetch all data once, filtering will be done client-side
             await Promise.all([
-                fetchPayrollRuns(),
+                fetchPayrollRuns(), // This now fetches ALL payroll runs
                 fetchCompanies(),
-                fetchPayPeriods()
+                fetchPayPeriods(),
+                fetchLocations()
             ]);
         } catch (error) {
-            console.error('Error fetching initial data:', error);
+            // console.error('Error fetching initial data:', error);
             showAlert('Failed to load initial data', 'danger');
         } finally {
             setLoading(false);
+        }
+    };
+
+    const fetchPayrollRunDetails = async (payrollRunId) => {
+        try {
+            const response = await fetch(`${API_BASE_URL}/api/service_payroll/payroll-runs/${payrollRunId}/fetch-payroll-run/`, {
+                method: 'GET',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${API_TOKEN}`,
+                },
+            });
+
+            if (response.ok) {
+                const data = await response.json();
+                return data;
+            }
+            return null;
+        } catch (error) {
+            // console.error('Error fetching payroll run details:', error);
+            return null;
         }
     };
 
@@ -143,7 +179,7 @@ const PayrollRunManagementPage = () => {
                 setPayrollRuns(data || []);
             }
         } catch (error) {
-            console.error('Error fetching payroll runs:', error);
+            // console.error('Error fetching payroll runs:', error);
         }
     };
 
@@ -162,7 +198,26 @@ const PayrollRunManagementPage = () => {
                 setCompanies(data || []);
             }
         } catch (error) {
-            console.error('Error fetching companies:', error);
+            // console.error('Error fetching companies:', error);
+        }
+    };
+
+    const fetchLocations = async () => {
+        try {
+            const response = await fetch(`${API_BASE_URL}/api/business_company/company-location/fetch-all/`, {
+                method: 'GET',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${API_TOKEN}`,
+                },
+            });
+
+            if (response.ok) {
+                const data = await response.json();
+                setLocations(data || []);
+            }
+        } catch (error) {
+            // console.error('Error fetching locations:', error);
         }
     };
 
@@ -181,13 +236,13 @@ const PayrollRunManagementPage = () => {
                 setPayPeriods(data || []);
             }
         } catch (error) {
-            console.error('Error fetching pay periods:', error);
+            // console.error('Error fetching pay periods:', error);
         }
     };
 
     const fetchEmployees = async (companyId) => {
         try {
-            const response = await fetch(`${API_BASE_URL}/api/employee/employee-basic-information/fetch-by-company/?company_id=${companyId}`, {
+            const response = await fetch(`${API_BASE_URL}/api/employee/employees/fetch-all/?company_id=${companyId}`, {
                 method: 'GET',
                 headers: {
                     'Content-Type': 'application/json',
@@ -200,7 +255,7 @@ const PayrollRunManagementPage = () => {
                 setEmployees(data || []);
             }
         } catch (error) {
-            console.error('Error fetching employees:', error);
+            // console.error('Error fetching employees:', error);
         }
     };
 
@@ -243,11 +298,134 @@ const PayrollRunManagementPage = () => {
                 showAlert(error.error || `Failed to ${selectedPayrollRun ? 'update' : 'create'} payroll run`, 'danger');
             }
         } catch (error) {
-            console.error(`Error ${selectedPayrollRun ? 'updating' : 'creating'} payroll run:`, error);
+            // console.error(`Error ${selectedPayrollRun ? 'updating' : 'creating'} payroll run:`, error);
             showAlert(`Failed to ${selectedPayrollRun ? 'update' : 'create'} payroll run`, 'danger');
         } finally {
             setSubmitting(false);
         }
+    };
+
+    const handleExport = async () => {
+        if (!exportPayrollRun || exportLocations.length === 0) {
+            showAlert('Please select at least one location', 'warning');
+            return;
+        }
+
+        try {
+            setExporting(true);
+
+            const params = new URLSearchParams({
+                format: exportFormat,
+                company: exportPayrollRun.company.toString(),
+                locations: exportLocations.join(','),
+                payroll_run: exportPayrollRun.id.toString()
+            });
+
+            const response = await fetch(`${API_BASE_URL}/api/service_payroll/payroll-runs/export-payroll/?${params}`, {
+                method: 'GET',
+                headers: {
+                    'Authorization': `Bearer ${API_TOKEN}`,
+                },
+            });
+
+            if (response.ok) {
+                const blob = await response.blob();
+                const url = window.URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `payroll_export_${exportPayrollRun.run_name}_${new Date().toISOString().split('T')[0]}.${exportFormat === 'excel' ? 'xlsx' : exportFormat}`;
+                document.body.appendChild(a);
+                a.click();
+                window.URL.revokeObjectURL(url);
+                document.body.removeChild(a);
+
+                showAlert('Export completed successfully', 'success');
+                setShowExportModal(false);
+                setExportLocations([]);
+                setExportFormat('excel');
+                setExportPayrollRun(null);
+            } else {
+                const error = await response.json();
+                showAlert(error.error || 'Export failed', 'danger');
+            }
+        } catch (error) {
+            // console.error('Error exporting:', error);
+            showAlert('Export failed', 'danger');
+        } finally {
+            setExporting(false);
+        }
+    };
+
+    const getAvailableExportLocations = () => {
+        if (!exportPayrollRun) return [];
+
+        return locations.filter(location =>
+            location.company.toString() === exportPayrollRun.company.toString() &&
+            !exportLocations.includes(location.id.toString())
+        );
+    };
+
+    // Validation function for working days equation
+    const validateWorkingDaysEquation = (recordId, updatedData = {}) => {
+        const record = excelData.find(r => r.id === recordId);
+        if (!record) return true;
+
+        // Get current or updated values
+        const totalWorkingDays = updatedData.total_working_days !== undefined
+            ? parseFloat(updatedData.total_working_days) || 0
+            : parseFloat(record.total_working_days) || 0;
+
+        const daysWorked = updatedData.days_worked !== undefined
+            ? parseFloat(updatedData.days_worked) || 0
+            : parseFloat(record.days_worked) || 0;
+
+        const daysAbsent = updatedData.days_absent !== undefined
+            ? parseFloat(updatedData.days_absent) || 0
+            : parseFloat(record.days_absent) || 0;
+
+        const daysOnLeave = updatedData.days_on_leave !== undefined
+            ? parseFloat(updatedData.days_on_leave) || 0
+            : parseFloat(record.days_on_leave) || 0;
+
+        // Check equation: total_working_days = days_worked + days_absent + days_on_leave
+        const calculatedTotal = daysWorked + daysAbsent + daysOnLeave;
+        const isValid = Math.abs(totalWorkingDays - calculatedTotal) < 0.01; // Allow for floating point precision
+
+        return {
+            isValid,
+            totalWorkingDays,
+            calculatedTotal,
+            daysWorked,
+            daysAbsent,
+            daysOnLeave
+        };
+    };
+
+    // Update validation errors state
+    const updateValidationErrors = (recordId, field, value) => {
+        const updatedData = { [field]: value };
+        const validation = validateWorkingDaysEquation(recordId, updatedData);
+
+        setValidationErrors(prev => {
+            const newErrors = { ...prev };
+
+            if (validation.isValid) {
+                // Remove all validation errors for this record
+                delete newErrors[`${recordId}_days_worked`];
+                delete newErrors[`${recordId}_days_absent`];
+                delete newErrors[`${recordId}_days_on_leave`];
+            } else {
+                // Add validation errors
+                const errorMessage = `Total Working Days (${validation.totalWorkingDays}) ≠ Days Worked + Absent + Leave (${validation.calculatedTotal})`;
+                newErrors[`${recordId}_days_worked`] = errorMessage;
+                newErrors[`${recordId}_days_absent`] = errorMessage;
+                newErrors[`${recordId}_days_on_leave`] = errorMessage;
+            }
+
+            return newErrors;
+        });
+
+        return validation.isValid;
     };
 
     const calculatePayroll = async (payrollRunId) => {
@@ -282,7 +460,7 @@ const PayrollRunManagementPage = () => {
                 showAlert(error.error || 'Failed to calculate payroll', 'danger');
             }
         } catch (error) {
-            console.error('Error calculating payroll:', error);
+            // console.error('Error calculating payroll:', error);
             showAlert('Failed to calculate payroll', 'danger');
         } finally {
             setCalculating(false);
@@ -308,7 +486,7 @@ const PayrollRunManagementPage = () => {
                 setHasExcelChanges(false);
             }
         } catch (error) {
-            console.error('Error loading calculation results:', error);
+            // console.error('Error loading calculation results:', error);
         }
     };
 
@@ -337,7 +515,7 @@ const PayrollRunManagementPage = () => {
                 showAlert(error.error || 'Failed to update payroll run', 'danger');
             }
         } catch (error) {
-            console.error('Error updating payroll run:', error);
+            // console.error('Error updating payroll run:', error);
             showAlert('Failed to update payroll run', 'danger');
         } finally {
             setSubmitting(false);
@@ -368,7 +546,7 @@ const PayrollRunManagementPage = () => {
                 showAlert(error.error || 'Failed to delete payroll run', 'danger');
             }
         } catch (error) {
-            console.error('Error deleting payroll run:', error);
+            // console.error('Error deleting payroll run:', error);
             showAlert('Failed to delete payroll run', 'danger');
         } finally {
             setSubmitting(false);
@@ -414,7 +592,7 @@ const PayrollRunManagementPage = () => {
                 showAlert(error.error || 'Failed to approve payroll', 'danger');
             }
         } catch (error) {
-            console.error('Error approving payroll:', error);
+            // console.error('Error approving payroll:', error);
             showAlert('Failed to approve payroll', 'danger');
         } finally {
             setSubmitting(false);
@@ -451,7 +629,7 @@ const PayrollRunManagementPage = () => {
                 showAlert(error.error || 'Failed to finalize payroll', 'danger');
             }
         } catch (error) {
-            console.error('Error finalizing payroll:', error);
+            // console.error('Error finalizing payroll:', error);
             showAlert('Failed to finalize payroll', 'danger');
         } finally {
             setSubmitting(false);
@@ -491,7 +669,7 @@ const PayrollRunManagementPage = () => {
                 showAlert(error.error || 'Failed to mark payroll as paid', 'danger');
             }
         } catch (error) {
-            console.error('Error marking payroll as paid:', error);
+            // console.error('Error marking payroll as paid:', error);
             showAlert('Failed to mark payroll as paid', 'danger');
         } finally {
             setSubmitting(false);
@@ -518,7 +696,7 @@ const PayrollRunManagementPage = () => {
                 showAlert(error.error || 'Failed to fetch payroll summary', 'danger');
             }
         } catch (error) {
-            console.error('Error fetching payroll summary:', error);
+            // console.error('Error fetching payroll summary:', error);
             showAlert('Failed to fetch payroll summary', 'danger');
         }
     };
@@ -535,17 +713,30 @@ const PayrollRunManagementPage = () => {
             company: '',
             pay_period: '',
             run_name: '',
-            notes: ''
+            notes: '',
+            location: []
         });
         setSelectedPayrollRun(null);
     };
 
     const handleFilterChange = (e) => {
         const { name, value } = e.target;
-        setFilters(prev => ({
-            ...prev,
-            [name]: value
-        }));
+
+        if (name === 'companyId') {
+            // Clear location filters when company changes
+            setFilters(prev => ({
+                ...prev,
+                [name]: value,
+                locationIds: []
+            }));
+        } else {
+            setFilters(prev => ({
+                ...prev,
+                [name]: value
+            }));
+        }
+
+        // No API calls needed - filtering happens automatically through useMemo
     };
 
     const handleFormChange = (e) => {
@@ -564,11 +755,31 @@ const PayrollRunManagementPage = () => {
         }));
     };
 
-    // Excel-like data update handler with proper calculations
+    // Excel-like data update handler with proper calculations and validation
     const handleExcelDataUpdate = (recordId, field, value) => {
         if (!uiPermissions.canUpdate) {
             showAlert('You do not have permission to update payroll records', 'warning');
             return;
+        }
+
+        // Validate working days equation for attendance fields
+        if (['days_worked', 'days_absent', 'days_on_leave'].includes(field)) {
+            const isValid = updateValidationErrors(recordId, field, value);
+            if (!isValid) {
+                // Still update the value to show the change, but mark as invalid
+                setExcelData(prev => {
+                    return prev.map(record => {
+                        if (record.id === recordId) {
+                            const updatedRecord = { ...record };
+                            updatedRecord[field] = parseFloat(value) || 0;
+                            return updatedRecord;
+                        }
+                        return record;
+                    });
+                });
+                setHasExcelChanges(true);
+                return;
+            }
         }
 
         setExcelData(prev => {
@@ -578,27 +789,44 @@ const PayrollRunManagementPage = () => {
                     const updatedRecord = { ...record };
                     updatedRecord[field] = parseFloat(value) || 0;
 
-                    // Use the updated record values for calculations (preserving existing values)
-                    const baseSalary = parseFloat(updatedRecord.base_salary) || 0;
-                    const allowances = parseFloat(updatedRecord.total_allowances) || 0;
-                    const overtime = parseFloat(updatedRecord.total_overtime) || 0;
-                    const bonuses = parseFloat(updatedRecord.total_bonuses) || 0;
-                    const deductions = parseFloat(updatedRecord.total_deductions) || 0;
-                    const taxDeductions = parseFloat(updatedRecord.tax_deductions) || 0;
+                    // Recalculate salary components for salary-related fields
+                    if (['base_salary', 'total_allowances', 'total_overtime', 'total_bonuses', 'total_deductions', 'tax_deductions'].includes(field)) {
 
-                    // Calculate gross salary: base + allowances + overtime + bonuses
-                    updatedRecord.gross_salary = baseSalary + allowances + overtime + bonuses;
+                        // Get all current values from the updated record
+                        const baseSalary = parseFloat(updatedRecord.base_salary) || 0;
+                        const allowances = parseFloat(updatedRecord.total_allowances) || 0;
+                        const overtime = parseFloat(updatedRecord.total_overtime) || 0;
+                        const bonuses = parseFloat(updatedRecord.total_bonuses) || 0;
+                        const deductions = parseFloat(updatedRecord.total_deductions) || 0;
+                        const taxDeductions = parseFloat(updatedRecord.tax_deductions) || 0;
 
-                    // Calculate net salary: gross - deductions - tax
-                    updatedRecord.net_salary = updatedRecord.gross_salary - deductions - taxDeductions;
+                        // Calculate gross salary: base + allowances + overtime + bonuses
+                        // This matches the backend calculation: monthly_gross_salary = (base_salary + allowance_data['total_allowances'] + bonus_data['total_bonuses'])
+                        // Note: overtime is not included in gross salary in backend, but keeping it here for frontend consistency
+                        updatedRecord.gross_salary = baseSalary + allowances + overtime + bonuses;
 
-                    // Round to 2 decimal places
-                    updatedRecord.gross_salary = Math.round(updatedRecord.gross_salary * 100) / 100;
-                    updatedRecord.net_salary = Math.round(updatedRecord.net_salary * 100) / 100;
+                        // Calculate net salary: gross - deductions - tax
+                        // This matches the backend calculation: net_salary = gross_salary - total_deductions - tax_deductions
+                        updatedRecord.net_salary = updatedRecord.gross_salary - deductions - taxDeductions;
 
-                    // Ensure non-negative values
-                    updatedRecord.gross_salary = Math.max(0, updatedRecord.gross_salary);
-                    updatedRecord.net_salary = Math.max(0, updatedRecord.net_salary);
+                        // Round to 2 decimal places
+                        updatedRecord.gross_salary = Math.round(updatedRecord.gross_salary * 100) / 100;
+                        updatedRecord.net_salary = Math.round(updatedRecord.net_salary * 100) / 100;
+
+                        // Ensure non-negative values
+                        updatedRecord.gross_salary = Math.max(0, updatedRecord.gross_salary);
+                        updatedRecord.net_salary = Math.max(0, updatedRecord.net_salary);
+
+                        // Log the calculation for debugging (remove in production)
+                        if (field === 'tax_deductions') {
+                            // console.log(`Tax changed for employee ${updatedRecord.employee_name}:`);
+                            // console.log(`- Gross Salary: ${updatedRecord.gross_salary}`);
+                            // console.log(`- Total Deductions: ${deductions}`);
+                            // console.log(`- Tax Deductions: ${taxDeductions}`);
+                            // console.log(`- Net Salary: ${updatedRecord.net_salary}`);
+                            // console.log(`- Calculation: ${updatedRecord.gross_salary} - ${deductions} - ${taxDeductions} = ${updatedRecord.net_salary}`);
+                        }
+                    }
 
                     return updatedRecord;
                 }
@@ -609,43 +837,63 @@ const PayrollRunManagementPage = () => {
             return updated;
         });
     };
+
     const saveExcelChanges = async () => {
         if (!uiPermissions.canUpdate) {
             showAlert('You do not have permission to update payroll records', 'warning');
             return;
         }
 
+        // Check for validation errors
+        const hasValidationErrors = Object.keys(validationErrors).length > 0;
+        if (hasValidationErrors) {
+            showAlert('Please fix validation errors before saving. Check the working days equation for highlighted fields.', 'danger');
+            return;
+        }
+
         try {
             setSubmitting(true);
 
-            // Update each modified record
-            for (const record of excelData) {
+            const changedRecords = excelData.filter(record => {
                 const originalRecord = originalExcelData.find(orig => orig.id === record.id);
+                return Object.keys(record).some(key => key !== 'id' && record[key] !== originalRecord?.[key]);
+            });
 
-                // Check if record has changes
-                const hasChanges = Object.keys(record).some(key =>
-                    key !== 'id' && record[key] !== originalRecord?.[key]
-                );
-
-                if (hasChanges) {
-                    await fetch(`${API_BASE_URL}/api/service_payroll/payroll-records/${record.id}/update/`, {
-                        method: 'PUT',
-                        headers: {
-                            'Content-Type': 'application/json',
-                            'Authorization': `Bearer ${API_TOKEN}`,
-                        },
-                        body: JSON.stringify(record)
-                    });
-                }
+            if (changedRecords.length === 0) {
+                showAlert('No changes to save', 'info');
+                return;
             }
 
+            const response = await fetch(`${API_BASE_URL}/api/service_payroll/payroll-records/update/`, {
+                method: 'PUT',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${API_TOKEN}`,
+                },
+                body: JSON.stringify({ payroll_records: changedRecords }),
+            });
+
+            if (!response.ok) {
+                const errorData = await response.json();
+                throw new Error(errorData.error || 'Failed to save changes');
+            }
+
+            const updatedRecords = await response.json();
             showAlert('Payroll records updated successfully', 'success');
-            setOriginalExcelData(JSON.parse(JSON.stringify(excelData)));
+
+            // Optionally replace updated rows in originalExcelData
+            const updatedIds = updatedRecords.map(r => r.id);
+            const newOriginalData = excelData.map(row =>
+                updatedIds.includes(row.id) ? updatedRecords.find(u => u.id === row.id) : row
+            );
+
+            setOriginalExcelData(newOriginalData);
             setHasExcelChanges(false);
+            setValidationErrors({}); // Clear validation errors
 
         } catch (error) {
-            console.error('Error saving Excel changes:', error);
-            showAlert('Failed to save changes', 'danger');
+            // console.error('Error saving Excel changes:', error);
+            showAlert(error.message || 'Failed to save changes', 'danger');
         } finally {
             setSubmitting(false);
         }
@@ -707,11 +955,30 @@ const PayrollRunManagementPage = () => {
     };
 
     const goBackToList = () => {
-        setCurrentView('list');
-        setCurrentPayrollRun(null);
-        setExcelData([]);
-        setOriginalExcelData([]);
-        setHasExcelChanges(false);
+        if (hasExcelChanges) {
+            setShowBackConfirmAlert(true);
+        } else {
+            setCurrentView('list');
+            setCurrentPayrollRun(null);
+            setExcelData([]);
+            setOriginalExcelData([]);
+            setHasExcelChanges(false);
+            fetchPayrollRuns();
+        }
+    };
+
+    // Add function to handle back confirmation
+    const handleBackConfirmation = (confirmed) => {
+        setShowBackConfirmAlert(false);
+        if (confirmed) {
+            setCurrentView('list');
+            setCurrentPayrollRun(null);
+            setExcelData([]);
+            setOriginalExcelData([]);
+            setHasExcelChanges(false);
+            setValidationErrors({});
+            fetchPayrollRuns();
+        }
     };
 
     const getStatusColor = (status) => {
@@ -741,24 +1008,106 @@ const PayrollRunManagementPage = () => {
         }), { totalGross: 0, totalTax: 0, totalNet: 0 });
     };
 
+    const getLocationDisplayText = (locationIds) => {
+        if (!locationIds || locationIds.length === 0) return 'No locations';
+
+        const locationNames = locationIds.map(id => {
+            const location = locations.find(loc => loc.id.toString() === id.toString());
+            return location ? location.location_name : `Location ${id}`;
+        });
+
+        if (locationNames.length === 1) {
+            return locationNames[0];
+        } else if (locationNames.length === 2) {
+            return locationNames.join(', ');
+        } else {
+            return `${locationNames[0]} +${locationNames.length - 1} more`;
+        }
+    };
+
+
+    const handleLocationAdd = (locationId) => {
+        if (locationId && !formData.location.includes(locationId)) {
+            setFormData(prev => ({
+                ...prev,
+                location: [...prev.location, locationId]
+            }));
+        }
+    };
+
+    const handleLocationRemove = (locationId) => {
+        setFormData(prev => ({
+            ...prev,
+            location: prev.location.filter(id => id !== locationId)
+        }));
+    };
+
+    const getAvailableLocations = () => {
+        return locations.filter(location =>
+            formData.company &&
+            location.company.toString() === formData.company.toString() &&
+            !formData.location.includes(location.id.toString())
+        );
+    };
+
+    const getSelectedLocations = () => {
+        return formData.location.map(locationId => {
+            return locations.find(loc => loc.id.toString() === locationId.toString());
+        }).filter(Boolean);
+    };
+
     // Filter data
     const filteredPayrollRuns = useMemo(() => {
+        // console.log('Filtering payroll runs client-side...', {
+        //     totalRuns: payrollRuns.length,
+        //     filters: filters
+        // });
+
         let filtered = payrollRuns;
 
+        // Filter by company
         if (filters.companyId) {
-            // Find the selected company name
             const selectedCompany = companies.find(company => company.id.toString() === filters.companyId);
             if (selectedCompany) {
                 filtered = filtered.filter(run => run.company_name === selectedCompany.name);
             }
         }
 
+        // Filter by multiple locations (client-side)
+        if (filters.locationIds && filters.locationIds.length > 0) {
+            filtered = filtered.filter(run => {
+                // Check if run has location data
+                if (!run.location) return false;
+
+                // Handle both array and single value cases from API
+                let runLocationIds = [];
+                if (Array.isArray(run.location)) {
+                    runLocationIds = run.location.map(loc => loc.toString());
+                } else {
+                    runLocationIds = [run.location.toString()];
+                }
+
+                // Check if any of the selected filter locations match the run locations
+                return filters.locationIds.some(filterId =>
+                    runLocationIds.includes(filterId.toString())
+                );
+            });
+        }
+
+        // Filter by status
         if (filters.status) {
             filtered = filtered.filter(run => run.status === filters.status);
         }
 
+        // console.log('Filtered results:', {
+        //     originalCount: payrollRuns.length,
+        //         filteredCount: filtered.length,
+        //             filters: filters
+        // });
+
         return filtered;
-    }, [payrollRuns, filters, companies]);
+    }, [payrollRuns, filters, companies]); // Removed locations from dependencies as we only need it for display
+
 
     // Pagination
     const totalPages = Math.ceil(filteredPayrollRuns.length / itemsPerPage);
@@ -780,8 +1129,32 @@ const PayrollRunManagementPage = () => {
     useEffect(() => {
         if (formData.company) {
             fetchEmployees(formData.company);
+            // Clear location selection when company changes (but not on initial load)
+            if (formData.location && formData.location.length > 0) {
+                setFormData(prev => ({
+                    ...prev,
+                    location: []
+                }));
+            }
         }
     }, [formData.company]);
+
+    useEffect(() => {
+        if (selectedPayrollRun && showCreateModal) {
+            // console.log('Setting form data for edit:', selectedPayrollRun);
+            setFormData({
+                company: selectedPayrollRun.company.toString(),
+                pay_period: selectedPayrollRun.pay_period.toString(),
+                run_name: selectedPayrollRun.run_name,
+                notes: selectedPayrollRun.notes || '',
+                location: Array.isArray(selectedPayrollRun.location)
+                    ? selectedPayrollRun.location.map(loc => loc.toString())
+                    : (selectedPayrollRun.location ? [selectedPayrollRun.location.toString()] : [])
+            });
+        }
+    }, [selectedPayrollRun, showCreateModal]);
+
+
 
     // Loading states
     if (permissionsLoading) {
@@ -830,6 +1203,7 @@ const PayrollRunManagementPage = () => {
         // Define consistent column widths
         const columnWidths = {
             employee: '180px',
+            employee_working_location: '120px',
             baseSalary: '120px',
             allowances: '120px',
             overtime: '120px',
@@ -838,6 +1212,8 @@ const PayrollRunManagementPage = () => {
             deductions: '120px',
             tax: '110px',
             daysWorked: '110px',
+            totalAbsent: '100px',
+            totalLeave: '100px',
             otHours: '100px',
             netSalary: '130px'
         };
@@ -850,6 +1226,34 @@ const PayrollRunManagementPage = () => {
                         <div className="position-fixed top-0 start-50 translate-middle-x" style={{ zIndex: 9999, marginTop: '20px' }}>
                             <Alert variant={alert.type} dismissible onClose={() => setAlert({ show: false, message: '', type: '' })}>
                                 {alert.message}
+                            </Alert>
+                        </div>
+                    )}
+
+                    {/* Back Confirmation Alert */}
+                    {showBackConfirmAlert && (
+                        <div className="position-fixed top-0 start-50 translate-middle-x" style={{ zIndex: 9999, marginTop: '60px' }}>
+                            <Alert variant="warning" className="d-flex align-items-center justify-content-between" style={{ minWidth: '400px' }}>
+                                <div>
+                                    <IconifyIcon icon="solar:danger-triangle-broken" className="me-2" />
+                                    You have unsaved changes. Are you sure you want to go back? All changes will be lost.
+                                </div>
+                                <div className="d-flex gap-2 ms-3">
+                                    <Button
+                                        variant="outline-secondary"
+                                        size="sm"
+                                        onClick={() => handleBackConfirmation(false)}
+                                    >
+                                        Stay
+                                    </Button>
+                                    <Button
+                                        variant="danger"
+                                        size="sm"
+                                        onClick={() => handleBackConfirmation(true)}
+                                    >
+                                        Leave
+                                    </Button>
+                                </div>
                             </Alert>
                         </div>
                     )}
@@ -898,8 +1302,25 @@ const PayrollRunManagementPage = () => {
                                                     Changes Pending
                                                 </Badge>
                                             )}
-                                            {uiPermissions.isReadOnly && (
-                                                <Badge bg="secondary">Read Only</Badge>
+
+                                            {/* Export Button - Always visible if user has permission */}
+                                            {uiPermissions.canExport && (
+                                                <Button
+                                                    variant="outline-success"
+                                                    size="sm"
+                                                    onClick={() => {
+                                                        if (hasExcelChanges) {
+                                                            showAlert('You have unsaved changes. Please save them before exporting.', 'warning');
+                                                            return;
+                                                        }
+                                                        setExportPayrollRun(currentPayrollRun);
+                                                        setShowExportModal(true);
+                                                    }}
+                                                    title="Export"
+                                                >
+                                                    <IconifyIcon icon="solar:download-broken" className="me-1" />
+                                                    Export Data
+                                                </Button>
                                             )}
 
                                             {/* Action Buttons */}
@@ -911,6 +1332,8 @@ const PayrollRunManagementPage = () => {
                                                         onClick={() => {
                                                             setExcelData(JSON.parse(JSON.stringify(originalExcelData)));
                                                             setHasExcelChanges(false);
+                                                            setValidationErrors({});
+                                                            setShowBackConfirmAlert(false);
                                                         }}
                                                     >
                                                         <IconifyIcon icon="solar:refresh-broken" className="me-1" />
@@ -968,6 +1391,17 @@ const PayrollRunManagementPage = () => {
                                                         textAlign: 'center',
                                                         verticalAlign: 'middle'
                                                     }}>Employee</th>
+                                                    <th style={{
+                                                        width: columnWidths.employee_working_location,
+                                                        position: 'sticky',
+                                                        left: 0,
+
+                                                        padding: '12px 8px',
+                                                        fontSize: '13px',
+                                                        fontWeight: '600',
+                                                        textAlign: 'center',
+                                                        verticalAlign: 'middle'
+                                                    }}>Location</th>
                                                     <th style={{
                                                         width: columnWidths.baseSalary,
 
@@ -1034,6 +1468,22 @@ const PayrollRunManagementPage = () => {
                                                         verticalAlign: 'middle'
                                                     }}>Tax</th>
                                                     <th style={{
+                                                        width: columnWidths.totalAbsent,
+                                                        padding: '12px 8px',
+                                                        fontSize: '13px',
+                                                        fontWeight: '600',
+                                                        textAlign: 'center',
+                                                        verticalAlign: 'middle'
+                                                    }}>Total Absent</th>
+                                                    <th style={{
+                                                        width: columnWidths.totalLeave,
+                                                        padding: '12px 8px',
+                                                        fontSize: '13px',
+                                                        fontWeight: '600',
+                                                        textAlign: 'center',
+                                                        verticalAlign: 'middle'
+                                                    }}>Total Leave</th>
+                                                    <th style={{
                                                         width: columnWidths.daysWorked,
 
                                                         padding: '12px 8px',
@@ -1092,6 +1542,22 @@ const PayrollRunManagementPage = () => {
                                                             </small>
                                                         </td>
 
+                                                        <td style={{
+                                                            width: columnWidths.employee_working_location,
+                                                            position: 'sticky',
+                                                            left: 0,
+                                                            backgroundColor: index % 2 === 0 ? 'var(--bs-body-bg)' : 'var(--bs-white)',
+                                                            zIndex: 5,
+                                                            border: '1px solid var(--bs-border-color)',
+                                                            padding: '8px',
+                                                            verticalAlign: 'middle',
+                                                            boxShadow: '1px 0 0 var(--bs-border-color)'
+                                                        }}>
+                                                            <div className="fw-medium" style={{ fontSize: '13px', lineHeight: '1.3' }}>
+                                                                {record.employee_working_location}
+                                                            </div>
+                                                        </td>
+
                                                         {/* Editable Base Salary */}
                                                         <td style={{
                                                             width: columnWidths.baseSalary,
@@ -1104,7 +1570,7 @@ const PayrollRunManagementPage = () => {
                                                                 size="sm"
                                                                 value={record.base_salary || 0}
                                                                 onChange={(e) => handleExcelDataUpdate(record.id, 'base_salary', e.target.value)}
-                                                                disabled={uiPermissions.isReadOnly}
+                                                                disabled={true}
                                                                 style={{
                                                                     fontSize: '13px',
                                                                     border: '1px solid var(--bs-border-color)',
@@ -1241,7 +1707,7 @@ const PayrollRunManagementPage = () => {
                                                             />
                                                         </td>
 
-                                                        {/* Editable Tax */}
+                                                        {/* Editable Tax with calculation details */}
                                                         <td style={{
                                                             width: columnWidths.tax,
                                                             border: '1px solid var(--bs-border-color)',
@@ -1254,6 +1720,7 @@ const PayrollRunManagementPage = () => {
                                                                 value={record.tax_deductions || 0}
                                                                 onChange={(e) => handleExcelDataUpdate(record.id, 'tax_deductions', e.target.value)}
                                                                 disabled={uiPermissions.isReadOnly}
+                                                                title={`Tax Deductions - Changes will affect Net Salary\nCurrent: ${formatCurrency(record.tax_deductions || 0)}\nNet Salary will be: ${formatCurrency((record.gross_salary || 0) - (record.total_deductions || 0) - (parseFloat(record.tax_deductions) || 0))}`}
                                                                 style={{
                                                                     fontSize: '13px',
                                                                     border: '1px solid var(--bs-border-color)',
@@ -1265,15 +1732,94 @@ const PayrollRunManagementPage = () => {
                                                                 }}
                                                                 step="0.01"
                                                                 min="0"
+                                                                onFocus={(e) => {
+                                                                    // Show current calculation when focused
+                                                                    const currentGross = parseFloat(record.gross_salary) || 0;
+                                                                    const currentDeductions = parseFloat(record.total_deductions) || 0;
+                                                                    const currentTax = parseFloat(e.target.value) || 0;
+                                                                    const calculatedNet = currentGross - currentDeductions - currentTax;
+                                                                    e.target.title = `Tax Deductions - Changes affect Net Salary\nFormula: Gross (${formatCurrency(currentGross)}) - Deductions (${formatCurrency(currentDeductions)}) - Tax (${formatCurrency(currentTax)}) = Net (${formatCurrency(calculatedNet)})`;
+                                                                }}
                                                             />
                                                         </td>
 
-                                                        {/* Editable Days Worked */}
+                                                        {/* Editable Total Absent */}
+                                                        <td style={{
+                                                            width: columnWidths.totalAbsent,
+                                                            border: `1px solid ${validationErrors[`${record.id}_days_absent`] ? '#dc3545' : 'var(--bs-border-color)'}`,
+                                                            padding: '6px',
+                                                            verticalAlign: 'middle',
+                                                            backgroundColor: validationErrors[`${record.id}_days_absent`] ? '#fff5f5' : 'transparent'
+                                                        }}>
+                                                            <Form.Control
+                                                                type="number"
+                                                                size="sm"
+                                                                value={record.days_absent || 0}
+                                                                onChange={(e) => handleExcelDataUpdate(record.id, 'days_absent', e.target.value)}
+                                                                disabled={uiPermissions.isReadOnly}
+                                                                title={validationErrors[`${record.id}_days_absent`] || ''}
+                                                                style={{
+                                                                    fontSize: '13px',
+                                                                    border: validationErrors[`${record.id}_days_absent`] ? '1px solid #dc3545' : '1px solid var(--bs-border-color)',
+                                                                    borderRadius: '4px',
+                                                                    textAlign: 'center',
+                                                                    height: '36px',
+                                                                    backgroundColor: uiPermissions.isReadOnly ? 'var(--bs-secondary-bg)' : 'var(--bs-body-bg)',
+                                                                    color: 'var(--bs-body-color)'
+                                                                }}
+                                                                step="1"
+                                                                min="0"
+                                                                max="31"
+                                                            />
+                                                            {validationErrors[`${record.id}_days_absent`] && (
+                                                                <div className="invalid-feedback d-block" style={{ fontSize: '10px' }}>
+                                                                    Working days equation error
+                                                                </div>
+                                                            )}
+                                                        </td>
+
+                                                        {/* Editable Total Leave */}
+                                                        <td style={{
+                                                            width: columnWidths.totalLeave,
+                                                            border: `1px solid ${validationErrors[`${record.id}_days_on_leave`] ? '#dc3545' : 'var(--bs-border-color)'}`,
+                                                            padding: '6px',
+                                                            verticalAlign: 'middle',
+                                                            backgroundColor: validationErrors[`${record.id}_days_on_leave`] ? '#fff5f5' : 'transparent'
+                                                        }}>
+                                                            <Form.Control
+                                                                type="number"
+                                                                size="sm"
+                                                                value={record.days_on_leave || 0}
+                                                                onChange={(e) => handleExcelDataUpdate(record.id, 'days_on_leave', e.target.value)}
+                                                                disabled={uiPermissions.isReadOnly}
+                                                                title={validationErrors[`${record.id}_days_on_leave`] || ''}
+                                                                style={{
+                                                                    fontSize: '13px',
+                                                                    border: validationErrors[`${record.id}_days_on_leave`] ? '1px solid #dc3545' : '1px solid var(--bs-border-color)',
+                                                                    borderRadius: '4px',
+                                                                    textAlign: 'center',
+                                                                    height: '36px',
+                                                                    backgroundColor: uiPermissions.isReadOnly ? 'var(--bs-secondary-bg)' : 'var(--bs-body-bg)',
+                                                                    color: 'var(--bs-body-color)'
+                                                                }}
+                                                                step="1"
+                                                                min="0"
+                                                                max="31"
+                                                            />
+                                                            {validationErrors[`${record.id}_days_on_leave`] && (
+                                                                <div className="invalid-feedback d-block" style={{ fontSize: '10px' }}>
+                                                                    Working days equation error
+                                                                </div>
+                                                            )}
+                                                        </td>
+
+                                                        {/* Editable Days Worked with validation */}
                                                         <td style={{
                                                             width: columnWidths.daysWorked,
-                                                            border: '1px solid var(--bs-border-color)',
+                                                            border: `1px solid ${validationErrors[`${record.id}_days_worked`] ? '#dc3545' : 'var(--bs-border-color)'}`,
                                                             padding: '6px',
-                                                            verticalAlign: 'middle'
+                                                            verticalAlign: 'middle',
+                                                            backgroundColor: validationErrors[`${record.id}_days_worked`] ? '#fff5f5' : 'transparent'
                                                         }}>
                                                             <div className="d-flex align-items-center justify-content-center">
                                                                 <Form.Control
@@ -1282,9 +1828,10 @@ const PayrollRunManagementPage = () => {
                                                                     value={record.days_worked || 0}
                                                                     onChange={(e) => handleExcelDataUpdate(record.id, 'days_worked', e.target.value)}
                                                                     disabled={uiPermissions.isReadOnly}
+                                                                    title={validationErrors[`${record.id}_days_worked`] || ''}
                                                                     style={{
                                                                         fontSize: '13px',
-                                                                        border: '1px solid var(--bs-border-color)',
+                                                                        border: validationErrors[`${record.id}_days_worked`] ? '1px solid #dc3545' : '1px solid var(--bs-border-color)',
                                                                         borderRadius: '4px',
                                                                         textAlign: 'center',
                                                                         width: '50px',
@@ -1300,33 +1847,24 @@ const PayrollRunManagementPage = () => {
                                                                     {record.total_working_days || 0}
                                                                 </span>
                                                             </div>
+                                                            {validationErrors[`${record.id}_days_worked`] && (
+                                                                <div className="invalid-feedback d-block" style={{ fontSize: '10px' }}>
+                                                                    Working days equation error
+                                                                </div>
+                                                            )}
                                                         </td>
 
-                                                        {/* Editable OT Hours */}
+                                                        {/* Non-editable OT Hours */}
                                                         <td style={{
                                                             width: columnWidths.otHours,
                                                             border: '1px solid var(--bs-border-color)',
-                                                            padding: '6px',
-                                                            verticalAlign: 'middle'
+                                                            padding: '12px 8px',
+                                                            verticalAlign: 'middle',
+                                                            textAlign: 'center'
                                                         }}>
-                                                            <Form.Control
-                                                                type="number"
-                                                                size="sm"
-                                                                value={record.overtime_hours || 0}
-                                                                onChange={(e) => handleExcelDataUpdate(record.id, 'overtime_hours', e.target.value)}
-                                                                disabled={uiPermissions.isReadOnly}
-                                                                style={{
-                                                                    fontSize: '13px',
-                                                                    border: '1px solid var(--bs-border-color)',
-                                                                    borderRadius: '4px',
-                                                                    textAlign: 'right',
-                                                                    height: '36px',
-                                                                    backgroundColor: uiPermissions.isReadOnly ? 'var(--bs-secondary-bg)' : 'var(--bs-body-bg)',
-                                                                    color: 'var(--bs-body-color)'
-                                                                }}
-                                                                step="0.1"
-                                                                min="0"
-                                                            />
+                                                            <div style={{ fontSize: '13px', color: 'var(--bs-body-color)' }}>
+                                                                {record.overtime_hours || 0}
+                                                            </div>
                                                         </td>
 
                                                         {/* Non-editable Net Salary */}
@@ -1377,6 +1915,9 @@ const PayrollRunManagementPage = () => {
                                                 {hasExcelChanges && (
                                                     <span className="text-warning ms-2">• Unsaved changes</span>
                                                 )}
+                                                {Object.keys(validationErrors).length > 0 && (
+                                                    <span className="text-danger ms-2">• {Object.keys(validationErrors).length / 3} validation errors</span>
+                                                )}
                                             </div>
                                         </div>
                                     </div>
@@ -1384,6 +1925,122 @@ const PayrollRunManagementPage = () => {
                             </Card>
                         </Col>
                     </Row>
+                    <Modal show={showExportModal} onHide={() => { setShowExportModal(false); setExportLocations([]); setExportFormat('excel'); setExportPayrollRun(null); }} size="lg" centered>
+                        <Modal.Header closeButton>
+                            <Modal.Title>
+                                <IconifyIcon icon="solar:download-broken" className="me-2" />
+                                Export Payroll Data
+                            </Modal.Title>
+                        </Modal.Header>
+                        <Modal.Body>
+                            {exportPayrollRun && (
+                                <div className="mb-3">
+                                    <h6>Payroll Run: {exportPayrollRun.run_name}</h6>
+                                    <p className="text-muted">Company: {exportPayrollRun.company_name}</p>
+                                </div>
+                            )}
+
+                            <Form>
+                                <Row className="g-3">
+                                    <Col md={12}>
+                                        <Form.Group>
+                                            <Form.Label>Export Format <span className="text-danger">*</span></Form.Label>
+                                            <Form.Select
+                                                value={exportFormat}
+                                                onChange={(e) => setExportFormat(e.target.value)}
+                                                required
+                                            >
+                                                <option value="excel">Excel (.xlsx)</option>
+                                                <option value="csv">CSV (.csv)</option>
+                                                <option value="pdf">PDF (.pdf)</option>
+                                            </Form.Select>
+                                        </Form.Group>
+                                    </Col>
+
+                                    <Col md={12}>
+                                        <Form.Group>
+                                            <Form.Label>Locations <span className="text-danger">*</span></Form.Label>
+
+                                            <Form.Select
+                                                value=""
+                                                onChange={(e) => {
+                                                    const selectedId = e.target.value;
+                                                    if (selectedId && !exportLocations.includes(selectedId)) {
+                                                        setExportLocations(prev => [...prev, selectedId]);
+                                                    }
+                                                }}
+                                            >
+                                                <option value="">Select Location to Export</option>
+                                                {getAvailableExportLocations().map(location => (
+                                                    <option key={location.id} value={location.id}>
+                                                        {location.name || location.location_name} - {location.location_type}
+                                                    </option>
+                                                ))}
+                                            </Form.Select>
+
+                                            {/* Selected Locations as Badges */}
+                                            {exportLocations.length > 0 && (
+                                                <div className="mt-2">
+                                                    <div className="d-flex flex-wrap gap-2">
+                                                        {exportLocations.map(locationId => {
+                                                            const location = locations.find(loc => loc.id.toString() === locationId.toString());
+                                                            return location ? (
+                                                                <Badge
+                                                                    key={locationId}
+                                                                    bg="primary"
+                                                                    className="d-flex align-items-center gap-1 px-2 py-1"
+                                                                >
+                                                                    <span>{location.name || location.location_name}</span>
+                                                                    <button
+                                                                        type="button"
+                                                                        className="btn-close btn-close-white"
+                                                                        style={{ fontSize: '0.7rem' }}
+                                                                        onClick={() => {
+                                                                            setExportLocations(prev => prev.filter(id => id !== locationId));
+                                                                        }}
+                                                                        aria-label="Remove location"
+                                                                    />
+                                                                </Badge>
+                                                            ) : null;
+                                                        })}
+                                                    </div>
+                                                </div>
+                                            )}
+
+                                            <Form.Text className="text-muted">
+                                                {exportLocations.length === 0
+                                                    ? "Select locations to export data for"
+                                                    : `${exportLocations.length} location(s) selected`
+                                                }
+                                            </Form.Text>
+                                        </Form.Group>
+                                    </Col>
+                                </Row>
+                            </Form>
+                        </Modal.Body>
+                        <Modal.Footer>
+                            <Button variant="secondary" onClick={() => { setShowExportModal(false); setExportLocations([]); setExportFormat('excel'); setExportPayrollRun(null); }}>
+                                Cancel
+                            </Button>
+                            <Button
+                                variant="primary"
+                                onClick={handleExport}
+                                disabled={exporting || exportLocations.length === 0}
+                            >
+                                {exporting ? (
+                                    <>
+                                        <Spinner animation="border" size="sm" className="me-1" />
+                                        Exporting...
+                                    </>
+                                ) : (
+                                    <>
+                                        <IconifyIcon icon="solar:download-broken" className="me-1" />
+                                        Export {exportFormat.toUpperCase()}
+                                    </>
+                                )}
+                            </Button>
+                        </Modal.Footer>
+                    </Modal>
                 </>
             </PageAccessGuard>
         );
@@ -1448,6 +2105,75 @@ const PayrollRunManagementPage = () => {
                                             </Form.Select>
                                         </Form.Group>
                                     </Col>
+
+                                    <Col md={3}>
+                                        <Form.Group>
+                                            <Form.Label>Locations</Form.Label>
+
+                                            {/* Location Dropdown for Filter */}
+                                            <Form.Select
+                                                value=""
+                                                onChange={(e) => {
+                                                    const selectedId = e.target.value;
+                                                    if (selectedId && !filters.locationIds.includes(selectedId)) {
+                                                        setFilters(prev => ({
+                                                            ...prev,
+                                                            locationIds: [...prev.locationIds, selectedId]
+                                                        }));
+                                                    }
+                                                }}
+                                            >
+                                                <option value="">Select Location to Filter</option>
+                                                {locations
+                                                    .filter(location =>
+                                                        !filters.companyId || location.company.toString() === filters.companyId
+                                                    )
+                                                    .filter(location =>
+                                                        !filters.locationIds.includes(location.id.toString())
+                                                    )
+                                                    .map(location => (
+                                                        <option key={location.id} value={location.id}>
+                                                            {/* FIXED: Use correct field names */}
+                                                            {location.name || location.location_name} - {location.location_type}
+                                                        </option>
+                                                    ))}
+                                            </Form.Select>
+
+                                            {/* Selected Location Filters as Badges */}
+                                            {filters.locationIds.length > 0 && (
+                                                <div className="mt-2">
+                                                    <div className="d-flex flex-wrap gap-1">
+                                                        {filters.locationIds.map(locationId => {
+                                                            const location = locations.find(loc => loc.id.toString() === locationId.toString());
+                                                            return location ? (
+                                                                <Badge
+                                                                    key={locationId}
+                                                                    bg="info"
+                                                                    className="d-flex align-items-center gap-1 px-2 py-1"
+                                                                    style={{ fontSize: '0.75rem' }}
+                                                                >
+                                                                    <span>{location.name || location.location_name}</span>
+                                                                    <button
+                                                                        type="button"
+                                                                        className="btn-close btn-close-white"
+                                                                        style={{ fontSize: '0.6rem' }}
+                                                                        onClick={() => {
+                                                                            setFilters(prev => ({
+                                                                                ...prev,
+                                                                                locationIds: prev.locationIds.filter(id => id !== locationId)
+                                                                            }));
+                                                                        }}
+                                                                        aria-label="Remove location filter"
+                                                                    />
+                                                                </Badge>
+                                                            ) : null;
+                                                        })}
+                                                    </div>
+                                                </div>
+                                            )}
+                                        </Form.Group>
+                                    </Col>
+
                                     <Col md={3}>
                                         <Form.Group>
                                             <Form.Label>Status</Form.Label>
@@ -1465,6 +2191,28 @@ const PayrollRunManagementPage = () => {
                                                 <option value="PAID">Paid</option>
                                                 <option value="CANCELLED">Cancelled</option>
                                             </Form.Select>
+                                        </Form.Group>
+                                    </Col>
+
+                                    <Col md={3}>
+                                        <Form.Group>
+                                            <Form.Label>&nbsp;</Form.Label>
+                                            <div className="d-grid">
+                                                <Button
+                                                    variant="outline-secondary"
+                                                    onClick={() => setFilters({
+                                                        companyId: '',
+                                                        locationIds: [],
+                                                        status: '',
+                                                        startDate: '',
+                                                        endDate: ''
+                                                    })}
+                                                    disabled={!filters.companyId && !filters.locationIds.length && !filters.status}
+                                                >
+                                                    <IconifyIcon icon="solar:refresh-broken" className="me-1" />
+                                                    Clear Filters
+                                                </Button>
+                                            </div>
                                         </Form.Group>
                                     </Col>
                                 </Row>
@@ -1495,6 +2243,7 @@ const PayrollRunManagementPage = () => {
                                                         <th>Run Name</th>
                                                         <th>Company</th>
                                                         <th>Pay Period</th>
+                                                        <th>Locations</th>
                                                         <th>Status</th>
                                                         <th>Employees</th>
                                                         <th>Total Net Pay</th>
@@ -1513,6 +2262,16 @@ const PayrollRunManagementPage = () => {
                                                             </td>
                                                             <td>{run.company_name}</td>
                                                             <td>{run.pay_period_name}</td>
+                                                            <td>
+                                                                <div className="small">
+                                                                    {run.location_names || getLocationDisplayText(run.location) || 'No locations'}
+                                                                </div>
+                                                                {run.location && run.location.length > 1 && (
+                                                                    <Badge bg="info" className="mt-1">
+                                                                        {run.location.length} locations
+                                                                    </Badge>
+                                                                )}
+                                                            </td>
                                                             <td>
                                                                 <Badge bg={getStatusColor(run.status)}>
                                                                     {run.status}
@@ -1593,28 +2352,39 @@ const PayrollRunManagementPage = () => {
                                                                     )}
 
                                                                     {/* Export Button - Always visible if user has permission */}
-                                                                    {/* {uiPermissions.canExport && (
+                                                                    {uiPermissions.canExport && (
                                                                         <Button
-                                                                            variant="outline-secondary"
+                                                                            variant="outline-success"
                                                                             size="sm"
+                                                                            onClick={() => {
+                                                                                setExportPayrollRun(run);  // FIXED: Use 'run' instead of 'currentPayrollRun'
+                                                                                setShowExportModal(true);
+                                                                            }}
                                                                             title="Export"
                                                                         >
                                                                             <IconifyIcon icon="solar:download-broken" />
                                                                         </Button>
-                                                                    )} */}
+                                                                    )}
 
                                                                     {/* Edit Button - For DRAFT status */}
                                                                     {run.status === 'DRAFT' && uiPermissions.canUpdate && (
                                                                         <Button
                                                                             variant="outline-secondary"
                                                                             size="sm"
-                                                                            onClick={() => {
-                                                                                setSelectedPayrollRun(run);
+                                                                            onClick={async () => {
+                                                                                // If notes are not in the list response, fetch details
+                                                                                const detailedRun = await fetchPayrollRunDetails(run.id);
+                                                                                const runToEdit = detailedRun || run;
+
+                                                                                setSelectedPayrollRun(runToEdit);
                                                                                 setFormData({
-                                                                                    company: run.company,
-                                                                                    pay_period: run.pay_period,
-                                                                                    run_name: run.run_name,
-                                                                                    notes: run.notes || ''
+                                                                                    company: runToEdit.company.toString(),
+                                                                                    pay_period: runToEdit.pay_period.toString(),
+                                                                                    run_name: runToEdit.run_name,
+                                                                                    notes: runToEdit.notes || '',
+                                                                                    location: Array.isArray(runToEdit.location)
+                                                                                        ? runToEdit.location.map(loc => loc.toString())
+                                                                                        : (runToEdit.location ? [runToEdit.location.toString()] : [])
                                                                                 });
                                                                                 setShowCreateModal(true);
                                                                             }}
@@ -1689,7 +2459,7 @@ const PayrollRunManagementPage = () => {
                 </Row>
 
                 {/* Create/Edit Payroll Run Modal */}
-                <Modal show={showCreateModal} onHide={() => setShowCreateModal(false)} size="lg" centered>
+                <Modal show={showCreateModal} onHide={() => { setShowCreateModal(false); resetForm(); }} size="lg" centered>
                     <Modal.Header closeButton>
                         <Modal.Title>
                             <IconifyIcon icon={selectedPayrollRun ? "solar:pen-2-broken" : "solar:add-circle-broken"} className="me-2" />
@@ -1739,6 +2509,81 @@ const PayrollRunManagementPage = () => {
                                 </Col>
                                 <Col md={12}>
                                     <Form.Group>
+                                        <Form.Label>Locations <span className="text-danger">*</span></Form.Label>
+
+                                        <Form.Select
+                                            value=""
+                                            onChange={(e) => {
+                                                const selectedId = e.target.value;
+                                                if (selectedId && !formData.location.includes(selectedId)) {
+                                                    setFormData(prev => ({
+                                                        ...prev,
+                                                        location: [...prev.location, selectedId]
+                                                    }));
+                                                }
+                                            }}
+                                            disabled={!formData.company}
+                                        >
+                                            <option value="">Select Location to Add</option>
+                                            {locations
+                                                .filter(location =>
+                                                    formData.company &&
+                                                    location.company.toString() === formData.company.toString() &&
+                                                    !formData.location.includes(location.id.toString())
+                                                )
+                                                .map(location => (
+                                                    <option key={location.id} value={location.id}>
+                                                        {/* FIXED: Use correct field names */}
+                                                        {location.name || location.location_name} - {location.location_type}
+                                                    </option>
+                                                ))}
+                                        </Form.Select>
+
+                                        {/* Selected Locations as Badges */}
+                                        {formData.location && formData.location.length > 0 && (
+                                            <div className="mt-2">
+                                                <div className="d-flex flex-wrap gap-2">
+                                                    {formData.location.map(locationId => {
+                                                        const location = locations.find(loc => loc.id.toString() === locationId.toString());
+                                                        return location ? (
+                                                            <Badge
+                                                                key={locationId}
+                                                                bg="primary"
+                                                                className="d-flex align-items-center gap-1 px-2 py-1"
+                                                            >
+                                                                {/* FIXED: Use correct field names */}
+                                                                <span>{location.name || location.location_name}</span>
+                                                                <button
+                                                                    type="button"
+                                                                    className="btn-close btn-close-white"
+                                                                    style={{ fontSize: '0.7rem' }}
+                                                                    onClick={() => {
+                                                                        setFormData(prev => ({
+                                                                            ...prev,
+                                                                            location: prev.location.filter(id => id !== locationId)
+                                                                        }));
+                                                                    }}
+                                                                    aria-label="Remove location"
+                                                                />
+                                                            </Badge>
+                                                        ) : null;
+                                                    })}
+                                                </div>
+                                            </div>
+                                        )}
+
+                                        <Form.Text className="text-muted">
+                                            {!formData.company
+                                                ? "Please select a company first"
+                                                : formData.location.length === 0
+                                                    ? "Select locations from the dropdown above"
+                                                    : `${formData.location.length} location(s) selected`
+                                            }
+                                        </Form.Text>
+                                    </Form.Group>
+                                </Col>
+                                <Col md={12}>
+                                    <Form.Group>
                                         <Form.Label>Run Name <span className="text-danger">*</span></Form.Label>
                                         <Form.Control
                                             type="text"
@@ -1773,7 +2618,7 @@ const PayrollRunManagementPage = () => {
                         <Button
                             variant="primary"
                             onClick={createPayrollRun}
-                            disabled={submitting || !formData.company || !formData.pay_period || !formData.run_name}
+                            disabled={submitting || !formData.company || !formData.pay_period || !formData.run_name || !formData.location.length}
                         >
                             {submitting ? (
                                 <>
@@ -1975,6 +2820,149 @@ const PayrollRunManagementPage = () => {
                         </Button>
                     </Modal.Footer>
                 </Modal>
+
+                {/* Export Modal */}
+                <Modal show={showExportModal} onHide={() => { setShowExportModal(false); setExportLocations([]); setExportFormat('excel'); setExportPayrollRun(null); }} size="lg" centered>
+                    <Modal.Header closeButton>
+                        <Modal.Title>
+                            <IconifyIcon icon="solar:download-broken" className="me-2" />
+                            Export Payroll Data
+                        </Modal.Title>
+                    </Modal.Header>
+                    <Modal.Body>
+                        {exportPayrollRun && (
+                            <div className="mb-3">
+                                <h6>Payroll Run: {exportPayrollRun.run_name}</h6>
+                                <p className="text-muted">Company: {exportPayrollRun.company_name}</p>
+                            </div>
+                        )}
+
+                        <Form>
+                            <Row className="g-3">
+                                <Col md={12}>
+                                    <Form.Group>
+                                        <Form.Label>Export Format <span className="text-danger">*</span></Form.Label>
+                                        <Form.Select
+                                            value={exportFormat}
+                                            onChange={(e) => setExportFormat(e.target.value)}
+                                            required
+                                        >
+                                            <option value="excel">Excel (.xlsx)</option>
+                                            <option value="csv">CSV (.csv)</option>
+                                            <option value="pdf">PDF (.pdf)</option>
+                                        </Form.Select>
+                                    </Form.Group>
+                                </Col>
+
+                                <Col md={12}>
+                                    <Form.Group>
+                                        <Form.Label>Locations <span className="text-danger">*</span></Form.Label>
+
+                                        <Form.Select
+                                            value=""
+                                            onChange={(e) => {
+                                                const selectedId = e.target.value;
+                                                if (selectedId && !exportLocations.includes(selectedId)) {
+                                                    setExportLocations(prev => [...prev, selectedId]);
+                                                }
+                                            }}
+                                        >
+                                            <option value="">Select Location to Export</option>
+                                            {getAvailableExportLocations().map(location => (
+                                                <option key={location.id} value={location.id}>
+                                                    {location.name || location.location_name} - {location.location_type}
+                                                </option>
+                                            ))}
+                                        </Form.Select>
+
+                                        {/* Selected Locations as Badges */}
+                                        {exportLocations.length > 0 && (
+                                            <div className="mt-2">
+                                                <div className="d-flex flex-wrap gap-2">
+                                                    {exportLocations.map(locationId => {
+                                                        const location = locations.find(loc => loc.id.toString() === locationId.toString());
+                                                        return location ? (
+                                                            <Badge
+                                                                key={locationId}
+                                                                bg="primary"
+                                                                className="d-flex align-items-center gap-1 px-2 py-1"
+                                                            >
+                                                                <span>{location.name || location.location_name}</span>
+                                                                <button
+                                                                    type="button"
+                                                                    className="btn-close btn-close-white"
+                                                                    style={{ fontSize: '0.7rem' }}
+                                                                    onClick={() => {
+                                                                        setExportLocations(prev => prev.filter(id => id !== locationId));
+                                                                    }}
+                                                                    aria-label="Remove location"
+                                                                />
+                                                            </Badge>
+                                                        ) : null;
+                                                    })}
+                                                </div>
+                                            </div>
+                                        )}
+
+                                        <Form.Text className="text-muted">
+                                            {exportLocations.length === 0
+                                                ? "Select locations to export data for"
+                                                : `${exportLocations.length} location(s) selected`
+                                            }
+                                        </Form.Text>
+                                    </Form.Group>
+                                </Col>
+                            </Row>
+                        </Form>
+                    </Modal.Body>
+                    <Modal.Footer>
+                        <Button variant="secondary" onClick={() => { setShowExportModal(false); setExportLocations([]); setExportFormat('excel'); setExportPayrollRun(null); }}>
+                            Cancel
+                        </Button>
+                        <Button
+                            variant="primary"
+                            onClick={handleExport}
+                            disabled={exporting || exportLocations.length === 0}
+                        >
+                            {exporting ? (
+                                <>
+                                    <Spinner animation="border" size="sm" className="me-1" />
+                                    Exporting...
+                                </>
+                            ) : (
+                                <>
+                                    <IconifyIcon icon="solar:download-broken" className="me-1" />
+                                    Export {exportFormat.toUpperCase()}
+                                </>
+                            )}
+                        </Button>
+                    </Modal.Footer>
+                </Modal>
+
+                <style jsx>{`
+                .location-badge {
+                    max-width: 200px;
+                    word-wrap: break-word;
+                    white-space: normal;
+                }
+
+                .location-badge .btn-close {
+                    --bs-btn-close-bg: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='%23ffffff'%3e%3cpath d='m.235 1.027 1.027-.235 6.738 6.738 6.738-6.738 1.027.235-6.738 6.738 6.738 6.738-1.027.235L8 8.235l-6.738 6.738-.235-1.027L7.765 8 1.027 1.262z'/%3e%3c/svg%3e");
+                }
+
+                .location-dropdown {
+                    border: 1px solid #dee2e6;
+                    border-radius: 0.375rem;
+                    padding: 0.375rem 0.75rem;
+                    background-color: white;
+                    cursor: pointer;
+                }
+
+                .location-dropdown:disabled {
+                    background-color: #e9ecef;
+                    cursor: not-allowed;
+                }
+            `}</style>
             </>
         </PageAccessGuard>
     );

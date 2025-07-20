@@ -110,7 +110,7 @@ const LoanReportingPage = () => {
 
     const fetchCompanies = async () => {
         try {
-            const response = await fetch(`${API_BASE_URL}/api/business_company/companies/fetch-all/`, {
+            const response = await fetch(`${API_BASE_URL}/api/business_company/company/fetch-all/`, {
                 method: 'GET',
                 headers: {
                     'Content-Type': 'application/json',
@@ -123,7 +123,7 @@ const LoanReportingPage = () => {
                 setCompanies(data || []);
             }
         } catch (error) {
-            console.error('Error fetching companies:', error);
+            // console.error('Error fetching companies:', error);
         }
     };
 
@@ -142,7 +142,7 @@ const LoanReportingPage = () => {
                 setLoanTypes(data || []);
             }
         } catch (error) {
-            console.error('Error fetching loan types:', error);
+            // console.error('Error fetching loan types:', error);
         }
     };
 
@@ -174,7 +174,7 @@ const LoanReportingPage = () => {
                 throw new Error('Failed to fetch detailed report');
             }
         } catch (error) {
-            console.error('Error fetching detailed report:', error);
+            // console.error('Error fetching detailed report:', error);
             showAlert('Failed to fetch detailed report', 'danger');
         } finally {
             setLoading(false);
@@ -208,7 +208,7 @@ const LoanReportingPage = () => {
                 throw new Error('Failed to fetch schedule report');
             }
         } catch (error) {
-            console.error('Error fetching schedule report:', error);
+            // console.error('Error fetching schedule report:', error);
             showAlert('Failed to fetch schedule report', 'danger');
         } finally {
             setLoading(false);
@@ -528,7 +528,7 @@ const LoanReportingPage = () => {
                         {/* Summary Cards */}
                         {reportData.detailedReport.summary && Object.keys(reportData.detailedReport.summary).length > 0 && (
                             <Row className="mb-4">
-                                <Col md={2}>
+                                <Col md={3}>
                                     <Card className="border-0 bg-primary bg-opacity-10">
                                         <CardBody className="text-center">
                                             <IconifyIcon icon="solar:banknote-2-broken" className="text-primary fs-24 mb-2" />
@@ -555,16 +555,16 @@ const LoanReportingPage = () => {
                                         </CardBody>
                                     </Card>
                                 </Col>
-                                <Col md={2}>
+                                <Col md={3}>
                                     <Card className="border-0 bg-info bg-opacity-10">
                                         <CardBody className="text-center">
-                                            <IconifyIcon icon="solar:percent-broken" className="text-info fs-24 mb-2" />
+                                            <IconifyIcon icon="solar:diagram-up-broken" className="text-info fs-24 mb-2" />
                                             <h4 className="mb-1 text-info">{formatPercentage(reportData.detailedReport.summary.collection_rate)}</h4>
                                             <p className="text-muted mb-0 fs-12">Collection Rate</p>
                                         </CardBody>
                                     </Card>
                                 </Col>
-                                <Col md={2}>
+                                {/* <Col md={2}>
                                     <Card className="border-0 bg-secondary bg-opacity-10">
                                         <CardBody className="text-center p-2">
                                             {uiPermissions.canExport && (
@@ -580,7 +580,7 @@ const LoanReportingPage = () => {
                                             )}
                                         </CardBody>
                                     </Card>
-                                </Col>
+                                </Col> */}
                             </Row>
                         )}
 

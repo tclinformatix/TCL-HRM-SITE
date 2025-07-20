@@ -179,7 +179,7 @@ const useSignIn = () => {
       }
 
     } catch (error) {
-      console.error('Login error:', error);
+      // console.error('Login error:', error);
       showNotification({
         message: 'Network error. Please check your connection and try again.',
         variant: 'danger'

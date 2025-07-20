@@ -87,7 +87,7 @@ const SignatoryLayersPage = () => {
                 throw new Error('Failed to fetch companies');
             }
         } catch (error) {
-            console.error('Error fetching companies:', error);
+            // console.error('Error fetching companies:', error);
             showAlert('Failed to load companies', 'danger');
             setCompanies([]);
         }
@@ -108,7 +108,7 @@ const SignatoryLayersPage = () => {
                 throw new Error('Failed to fetch leave policies');
             }
         } catch (error) {
-            console.error('Error fetching leave policies:', error);
+            // console.error('Error fetching leave policies:', error);
             showAlert('Failed to load leave policies', 'danger');
             setLeavePolicies([]);
         }
@@ -129,7 +129,7 @@ const SignatoryLayersPage = () => {
                 throw new Error('Failed to fetch departments');
             }
         } catch (error) {
-            console.error('Error fetching departments:', error);
+            // console.error('Error fetching departments:', error);
             showAlert('Failed to load departments', 'danger');
             setDepartments([]);
         }
@@ -150,7 +150,7 @@ const SignatoryLayersPage = () => {
                 throw new Error('Failed to fetch employees');
             }
         } catch (error) {
-            console.error('Error fetching employees:', error);
+            // console.error('Error fetching employees:', error);
             showAlert('Failed to load employees', 'danger');
             setEmployees([]);
         }
@@ -172,7 +172,7 @@ const SignatoryLayersPage = () => {
                 throw new Error('Failed to fetch signatory layers');
             }
         } catch (error) {
-            console.error('Error fetching signatory layers:', error);
+            // console.error('Error fetching signatory layers:', error);
             showAlert('Failed to load signatory layers', 'danger');
             setAllSignatoryLayers([]);
         }
@@ -204,7 +204,7 @@ const SignatoryLayersPage = () => {
                 showAlert(`Failed to create layer: ${error.detail || 'Unknown error'}`, 'danger');
             }
         } catch (error) {
-            console.error('Error creating layer:', error);
+            // console.error('Error creating layer:', error);
             showAlert('Failed to create signatory layer', 'danger');
         } finally {
             setSubmitting(false);
@@ -237,7 +237,7 @@ const SignatoryLayersPage = () => {
                 showAlert(`Failed to update layer: ${error.detail || 'Unknown error'}`, 'danger');
             }
         } catch (error) {
-            console.error('Error updating layer:', error);
+            // console.error('Error updating layer:', error);
             showAlert('Failed to update signatory layer', 'danger');
         } finally {
             setSubmitting(false);
@@ -271,7 +271,7 @@ const SignatoryLayersPage = () => {
                 showAlert(`Failed to delete layer: ${error.detail || 'Unknown error'}`, 'danger');
             }
         } catch (error) {
-            console.error('Error deleting layer:', error);
+            // console.error('Error deleting layer:', error);
             showAlert('Failed to delete signatory layer', 'danger');
         } finally {
             setSubmitting(false);
@@ -432,7 +432,7 @@ const SignatoryLayersPage = () => {
     // ✅ PERMISSIONS: Modified initial data loading
     useEffect(() => {
         if (!permissionsLoading && uiPermissions.canView) {
-            console.log('✅ User has view permission, loading data...');
+            // console.log('✅ User has view permission, loading data...');
             const loadData = async () => {
                 setLoading(true);
                 await Promise.all([
@@ -446,7 +446,7 @@ const SignatoryLayersPage = () => {
             };
             loadData();
         } else if (!permissionsLoading && !uiPermissions.canView) {
-            console.log('❌ User does not have view permission');
+            // console.log('❌ User does not have view permission');
             setLoading(false);
         }
     }, [permissionsLoading, uiPermissions.canView]);

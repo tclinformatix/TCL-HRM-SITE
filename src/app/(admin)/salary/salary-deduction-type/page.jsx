@@ -92,7 +92,7 @@ const DeductionTypeManagementPage = () => {
         hasPermission,
         hasAnyPermission,
         isSuperUser
-    } = usePagePermissions('deduction-types', ['view', 'create', 'update', 'delete']);
+    } = usePagePermissions('salary-deduction-type', ['view', 'create', 'update', 'delete']);
 
     const uiPermissions = useMemo(() => ({
         canView: hasPermission('view'),
@@ -133,7 +133,7 @@ const DeductionTypeManagementPage = () => {
                 throw new Error('Failed to fetch deduction types');
             }
         } catch (error) {
-            console.error('Error fetching deduction types:', error);
+            // console.error('Error fetching deduction types:', error);
             showAlert('Failed to fetch deduction types', 'danger');
         } finally {
             setLoading(false);
@@ -156,7 +156,7 @@ const DeductionTypeManagementPage = () => {
                 throw new Error('Failed to fetch deduction types by company');
             }
         } catch (error) {
-            console.error('Error fetching deduction types by company:', error);
+            // console.error('Error fetching deduction types by company:', error);
             throw error;
         }
     };
@@ -177,7 +177,7 @@ const DeductionTypeManagementPage = () => {
                 throw new Error('Failed to fetch active deduction types');
             }
         } catch (error) {
-            console.error('Error fetching active deduction types:', error);
+            // console.error('Error fetching active deduction types:', error);
             throw error;
         }
     };
@@ -198,7 +198,7 @@ const DeductionTypeManagementPage = () => {
                 throw new Error('Failed to fetch deduction types by category');
             }
         } catch (error) {
-            console.error('Error fetching deduction types by category:', error);
+            // console.error('Error fetching deduction types by category:', error);
             throw error;
         }
     };
@@ -219,7 +219,7 @@ const DeductionTypeManagementPage = () => {
                 throw new Error('Failed to fetch mandatory deduction types');
             }
         } catch (error) {
-            console.error('Error fetching mandatory deduction types:', error);
+            // console.error('Error fetching mandatory deduction types:', error);
             throw error;
         }
     };
@@ -239,7 +239,7 @@ const DeductionTypeManagementPage = () => {
                 setCompanies(data);
             }
         } catch (error) {
-            console.error('Error fetching companies:', error);
+            // console.error('Error fetching companies:', error);
         }
     };
 
@@ -870,7 +870,7 @@ const DeductionTypeManagementPage = () => {
     }
 
     return (
-        <PageAccessGuard featureName="deduction-types" requiredAction="view">
+        <PageAccessGuard featureName="salary-deduction-type" requiredAction="view">
             <>
                 <PageTitle subName="Payroll Management" title="Deduction Type Management" />
 
@@ -987,23 +987,15 @@ const DeductionTypeManagementPage = () => {
                                             <option value="optional">No</option>
                                         </Form.Select>
                                     </Col>
-                                    <Col md={1}>
+                                    <Col md={2}>
                                         <Button
                                             variant="outline-secondary"
                                             className="w-100"
                                             onClick={clearFilters}
                                             disabled={!searchTerm && !companyFilter && !statusFilter && !calculationTypeFilter && !categoryFilter && !mandatoryFilter}
                                         >
-                                            <IconifyIcon icon="solar:refresh-broken" />
-                                        </Button>
-                                    </Col>
-                                    <Col md={1}>
-                                        <Button
-                                            variant="outline-dark"
-                                            className="w-100"
-                                            onClick={fetchDeductionTypes}
-                                        >
-                                            <IconifyIcon icon="solar:refresh-circle-broken" />
+                                            <IconifyIcon icon="solar:refresh-broken" className="me-1" />
+                                            Clear
                                         </Button>
                                     </Col>
                                 </Row>
@@ -1173,7 +1165,6 @@ const DeductionTypeManagementPage = () => {
                                                             <div className="d-flex gap-1">
                                                                 <Button
                                                                     variant="light"
-                                                                    size="sm"
                                                                     title="View Type"
                                                                     onClick={() => handleViewClick(deduction)}
                                                                 >
@@ -1182,7 +1173,6 @@ const DeductionTypeManagementPage = () => {
                                                                 {uiPermissions.canUpdate && (
                                                                     <Button
                                                                         variant="soft-primary"
-                                                                        size="sm"
                                                                         title="Edit Type"
                                                                         onClick={() => handleEditClick(deduction)}
                                                                     >
@@ -1192,7 +1182,6 @@ const DeductionTypeManagementPage = () => {
                                                                 {uiPermissions.canDelete && (
                                                                     <Button
                                                                         variant="soft-danger"
-                                                                        size="sm"
                                                                         title="Delete Type"
                                                                         onClick={() => handleDeleteClick(deduction)}
                                                                     >

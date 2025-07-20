@@ -125,7 +125,7 @@ const StoreManagementPage = () => {
             }
             throw new Error('Failed to fetch companies');
         } catch (error) {
-            console.error('Error fetching companies:', error);
+            // console.error('Error fetching companies:', error);
             showAlert('Failed to load companies', 'danger');
             return [];
         }
@@ -138,7 +138,7 @@ const StoreManagementPage = () => {
                 url += `?company_id=${companyId}`;
             }
 
-            console.log('Fetching locations with URL:', url); // Debug log
+            // console.log('Fetching locations with URL:', url); // Debug log
 
             const response = await fetch(url, {
                 headers: {
@@ -151,7 +151,7 @@ const StoreManagementPage = () => {
                 const data = await response.json();
                 const locations = Array.isArray(data) ? data : (data.results || data.data || []);
 
-                console.log('Fetched locations:', locations); // Debug log
+                // console.log('Fetched locations:', locations); // Debug log
 
                 if (companyId) {
                     // Filter locations for the specific company
@@ -159,11 +159,11 @@ const StoreManagementPage = () => {
 
                     if (isForForm) {
                         // For form modals - set filtered locations for the specific company
-                        console.log('Setting filtered locations for form company:', companyId, companyLocations); // Debug log
+                        // console.log('Setting filtered locations for form company:', companyId, companyLocations); // Debug log
                         setFilteredLocations(companyLocations);
                     } else {
                         // For filter dropdown
-                        console.log('Setting filtered locations for filter company:', companyId, companyLocations); // Debug log
+                        // console.log('Setting filtered locations for filter company:', companyId, companyLocations); // Debug log
                         setFilteredLocationsForFilter(companyLocations);
                     }
                     return companyLocations;
@@ -176,7 +176,7 @@ const StoreManagementPage = () => {
             }
             throw new Error('Failed to fetch locations');
         } catch (error) {
-            console.error('Error fetching locations:', error);
+            // console.error('Error fetching locations:', error);
             showAlert('Failed to load locations', 'danger');
             return [];
         }
@@ -199,7 +199,7 @@ const StoreManagementPage = () => {
                 throw new Error('Failed to fetch stores');
             }
         } catch (error) {
-            console.error('Error fetching stores:', error);
+            // console.error('Error fetching stores:', error);
             showAlert('Failed to fetch stores', 'danger');
         }
     }, [API_BASE_URL, apiToken, showAlert]);
@@ -210,7 +210,7 @@ const StoreManagementPage = () => {
             setLoading(true);
             await Promise.all([fetchCompanies(), fetchLocations(), fetchStores()]);
         } catch (error) {
-            console.error('Error fetching initial data:', error);
+            // console.error('Error fetching initial data:', error);
             showAlert('Failed to load data', 'danger');
         } finally {
             setLoading(false);
@@ -219,36 +219,36 @@ const StoreManagementPage = () => {
 
     useEffect(() => {
         if (!permissionsLoading && uiPermissions.canView && apiToken) {
-            console.log('✅ User has view permission, loading initial data...');
+            // console.log('✅ User has view permission, loading initial data...');
             fetchInitialData();
         } else if (!permissionsLoading && !uiPermissions.canView) {
-            console.log('❌ User does not have view permission, skipping data load');
+            // console.log('❌ User does not have view permission, skipping data load');
             setLoading(false);
         }
     }, [fetchInitialData, permissionsLoading, uiPermissions.canView, apiToken]);
 
     // Update filtered locations when company changes in form
     useEffect(() => {
-        console.log('Form company changed, formData.company:', formData.company); // Debug log
+        // console.log('Form company changed, formData.company:', formData.company); // Debug log
         if (formData.company) {
             // Fetch locations specific to the selected company for form
             fetchLocations(formData.company, true); // Pass true for isForForm
         } else {
             // Clear filtered locations if no company selected
-            console.log('No form company, clearing form locations'); // Debug log
+            // console.log('No form company, clearing form locations'); // Debug log
             setFilteredLocations([]);
         }
     }, [formData.company, fetchLocations]);
 
     // Update filtered locations for filter dropdown when company filter changes
     useEffect(() => {
-        console.log('Filter company changed, companyFilter:', companyFilter); // Debug log
+        // console.log('Filter company changed, companyFilter:', companyFilter); // Debug log
         if (companyFilter) {
             // Fetch locations specific to the selected company for filtering
             fetchLocations(companyFilter, false); // Pass false for isForForm
         } else {
             // If no company selected, clear the locations for filter
-            console.log('No company filter, clearing filter locations'); // Debug log
+            // console.log('No company filter, clearing filter locations'); // Debug log
             setFilteredLocationsForFilter([]);
         }
     }, [companyFilter, fetchLocations]);
@@ -300,7 +300,7 @@ const StoreManagementPage = () => {
 
     // Handle company selection in form
     const handleFormCompanyChange = (companyId, companyItem) => {
-        console.log('Form company changed to:', companyId); // Debug log
+        // console.log('Form company changed to:', companyId); // Debug log
         setFormData(prev => ({
             ...prev,
             company: companyId,
@@ -334,7 +334,7 @@ const StoreManagementPage = () => {
 
     // Handle company filter change
     const handleCompanyFilterChange = (companyId, companyItem) => {
-        console.log('Company filter changed to:', companyId); // Debug log
+        // console.log('Company filter changed to:', companyId); // Debug log
         setCompanyFilter(companyId);
         setLocationFilter(''); // Clear location filter when company changes
         setLocationFilterSearch(''); // Clear location filter search

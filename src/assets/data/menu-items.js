@@ -295,14 +295,14 @@ export const MENU_ITEMS = [
     label: 'Salary',
     icon: 'ri:cash-line',
     children: [{
-      key: 'salary-grade',
-      label: 'Salary Grade',
-      url: '/salary/salary-grade',
+      key: 'salary-grades',
+      label: 'Salary Grades',
+      url: '/salary/salary-grades',
       parentKey: 'salary'
     }, {
-      key: 'salary-structure',
-      label: 'Salary Structure',
-      url: '/salary/salary-structure',
+      key: 'salary-structures',
+      label: 'Salary Structures',
+      url: '/salary/salary-structures',
       parentKey: 'salary'
     }, {
       key: 'salary-allowance-deduction',

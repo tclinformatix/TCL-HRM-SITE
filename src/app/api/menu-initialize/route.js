@@ -63,7 +63,7 @@ const postMenuToExternalAPI = async (menuDictionary) => {
         return { success: true, data: result };
 
     } catch (error) {
-        console.error('External API call failed:', error);
+        // console.error('External API call failed:', error);
         return { success: false, error: error.message };
     }
 };
@@ -76,7 +76,7 @@ export async function POST(request) {
             serverCache.lastInitTime &&
             (now - serverCache.lastInitTime) < CACHE_DURATION) {
 
-            console.log('🔄 Using cached server menu API result');
+            // console.log('🔄 Using cached server menu API result');
             return NextResponse.json(serverCache.result);
         }
 
@@ -98,14 +98,14 @@ export async function POST(request) {
                 }
             };
 
-            console.log('✅ Menu dictionary posted successfully from server');
+            // console.log('✅ Menu dictionary posted successfully from server');
             return NextResponse.json(serverCache.result);
         } else {
             throw new Error(result.error || 'Failed to post menu dictionary');
         }
 
     } catch (error) {
-        console.error('❌ Server-side menu API error:', error);
+        // console.error('❌ Server-side menu API error:', error);
 
         return NextResponse.json({
             success: false,

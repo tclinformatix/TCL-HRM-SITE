@@ -55,7 +55,7 @@ const SalaryStructureAllowanceDeductionPage = () => {
         hasPermission,
         hasAnyPermission,
         isSuperUser
-    } = usePagePermissions('salary-structures', ['view', 'create', 'update', 'delete']);
+    } = usePagePermissions('salary-allowance-deduction', ['view', 'create', 'update', 'delete']);
 
     const uiPermissions = useMemo(() => ({
         canView: hasPermission('view'),
@@ -107,7 +107,7 @@ const SalaryStructureAllowanceDeductionPage = () => {
                 }
             }
         } catch (error) {
-            console.error('Error fetching salary structures:', error);
+            // console.error('Error fetching salary structures:', error);
             showAlert('Failed to fetch salary structures', 'danger');
         } finally {
             setLoading(false);
@@ -129,7 +129,7 @@ const SalaryStructureAllowanceDeductionPage = () => {
                 setCompanies(data);
             }
         } catch (error) {
-            console.error('Error fetching companies:', error);
+            // console.error('Error fetching companies:', error);
         }
     };
 
@@ -150,7 +150,7 @@ const SalaryStructureAllowanceDeductionPage = () => {
                 setStructureDetails(data);
             }
         } catch (error) {
-            console.error('Error fetching structure details:', error);
+            // console.error('Error fetching structure details:', error);
         }
     };
 
@@ -171,7 +171,7 @@ const SalaryStructureAllowanceDeductionPage = () => {
                 setAllowances(data.allowances || []);
             }
         } catch (error) {
-            console.error('Error fetching structure allowances:', error);
+            // console.error('Error fetching structure allowances:', error);
         }
     };
 
@@ -192,7 +192,7 @@ const SalaryStructureAllowanceDeductionPage = () => {
                 setDeductions(data.deductions || []);
             }
         } catch (error) {
-            console.error('Error fetching structure deductions:', error);
+            // console.error('Error fetching structure deductions:', error);
         }
     };
 
@@ -213,7 +213,7 @@ const SalaryStructureAllowanceDeductionPage = () => {
                 setAvailableAllowances(data);
             }
         } catch (error) {
-            console.error('Error fetching available allowances:', error);
+            // console.error('Error fetching available allowances:', error);
         }
     };
 
@@ -234,7 +234,7 @@ const SalaryStructureAllowanceDeductionPage = () => {
                 setAvailableDeductions(data);
             }
         } catch (error) {
-            console.error('Error fetching available deductions:', error);
+            // console.error('Error fetching available deductions:', error);
         }
     };
 
@@ -256,7 +256,7 @@ const SalaryStructureAllowanceDeductionPage = () => {
                 setShowStructureSummaryModal(true);
             }
         } catch (error) {
-            console.error('Error fetching structure summary:', error);
+            // console.error('Error fetching structure summary:', error);
             showAlert('Failed to fetch structure summary', 'danger');
         }
     };
@@ -284,7 +284,7 @@ const SalaryStructureAllowanceDeductionPage = () => {
                 setShowBreakdownModal(true);
             }
         } catch (error) {
-            console.error('Error calculating salary breakdown:', error);
+            // console.error('Error calculating salary breakdown:', error);
             showAlert('Failed to calculate salary breakdown', 'danger');
         }
     };
@@ -653,7 +653,7 @@ const SalaryStructureAllowanceDeductionPage = () => {
     }
 
     return (
-        <PageAccessGuard featureName="salary-structures" requiredAction="view">
+        <PageAccessGuard featureName="salary-allowance-deduction" requiredAction="view">
             <>
                 <PageTitle subName="Payroll Management" title="Salary Structure - Allowances & Deductions" />
 
@@ -755,7 +755,7 @@ const SalaryStructureAllowanceDeductionPage = () => {
                                             <Col md={8}>
                                                 <div className="d-flex align-items-center gap-3">
                                                     <div className="avatar-md bg-primary bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center">
-                                                        <IconifyIcon icon="solar:hierarchy-square-broken" className="text-primary fs-24" />
+                                                        <IconifyIcon icon="solar:three-squares-broken" className="text-primary fs-24" />
                                                     </div>
                                                     <div>
                                                         <h6 className="mb-1">{selectedStructure.structure_name}</h6>
@@ -1021,7 +1021,6 @@ const SalaryStructureAllowanceDeductionPage = () => {
                                                                         <td>
                                                                             <Button
                                                                                 variant="soft-danger"
-                                                                                size="sm"
                                                                                 title="Remove Allowance"
                                                                                 onClick={() => handleRemoveItem('allowance', allowance.id, allowance.allowance_name)}
                                                                             >
@@ -1164,7 +1163,6 @@ const SalaryStructureAllowanceDeductionPage = () => {
                                                                         <td>
                                                                             <Button
                                                                                 variant="soft-danger"
-                                                                                size="sm"
                                                                                 title="Remove Deduction"
                                                                                 onClick={() => handleRemoveItem('deduction', deduction.id, deduction.deduction_name)}
                                                                             >
@@ -1225,7 +1223,7 @@ const SalaryStructureAllowanceDeductionPage = () => {
                         <Col xl={12}>
                             <Card>
                                 <CardBody className="text-center py-5">
-                                    <IconifyIcon icon="solar:hierarchy-square-broken" className="fs-48 text-muted mb-3" />
+                                    <IconifyIcon icon="solar:three-squares-broken" className="fs-48 text-muted mb-3" />
                                     <h5 className="text-muted">Select a Salary Structure</h5>
                                     <p className="text-muted mb-3">
                                         Choose a salary structure from the dropdown above to manage its allowances and deductions.
@@ -1259,7 +1257,7 @@ const SalaryStructureAllowanceDeductionPage = () => {
                             <div className="bg-light p-3 rounded">
                                 <div className="d-flex align-items-center gap-3">
                                     <div className="avatar-sm bg-primary bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center">
-                                        <IconifyIcon icon="solar:hierarchy-square-broken" className="text-primary fs-18" />
+                                        <IconifyIcon icon="solar:three-squares-broken" className="text-primary fs-18" />
                                     </div>
                                     <div>
                                         <h6 className="mb-1">{selectedStructure?.structure_name}</h6>
@@ -1368,7 +1366,7 @@ const SalaryStructureAllowanceDeductionPage = () => {
                             <div className="bg-light p-3 rounded">
                                 <div className="d-flex align-items-center gap-3">
                                     <div className="avatar-sm bg-primary bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center">
-                                        <IconifyIcon icon="solar:hierarchy-square-broken" className="text-primary fs-18" />
+                                        <IconifyIcon icon="solar:three-squares-broken" className="text-primary fs-18" />
                                     </div>
                                     <div>
                                         <h6 className="mb-1">{selectedStructure?.structure_name}</h6>
@@ -1479,7 +1477,7 @@ const SalaryStructureAllowanceDeductionPage = () => {
                             <div className="bg-light p-3 rounded">
                                 <div className="d-flex align-items-center gap-3">
                                     <div className="avatar-sm bg-primary bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center">
-                                        <IconifyIcon icon="solar:hierarchy-square-broken" className="text-primary fs-18" />
+                                        <IconifyIcon icon="solar:three-squares-broken" className="text-primary fs-18" />
                                     </div>
                                     <div>
                                         <h6 className="mb-1">{selectedStructure?.structure_name}</h6>
@@ -1614,7 +1612,7 @@ const SalaryStructureAllowanceDeductionPage = () => {
                             <div className="bg-light p-3 rounded">
                                 <div className="d-flex align-items-center gap-3">
                                     <div className="avatar-sm bg-primary bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center">
-                                        <IconifyIcon icon="solar:hierarchy-square-broken" className="text-primary fs-18" />
+                                        <IconifyIcon icon="solar:three-squares-broken" className="text-primary fs-18" />
                                     </div>
                                     <div>
                                         <h6 className="mb-1">{selectedStructure?.structure_name}</h6>

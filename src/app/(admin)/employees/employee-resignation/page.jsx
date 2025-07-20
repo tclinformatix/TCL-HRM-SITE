@@ -11,7 +11,23 @@ import PageAccessGuard from '@/components/PageAccessGuard';
 const EmployeeResignationPage = () => {
     const API_BASE_URL = BaseURL;
     const API_TOKEN = localStorage.getItem('access_token') || '';
-    const CURRENT_USER = JSON.parse(localStorage.getItem('user') || '{}');
+    const CURRENT_USER = (() => {
+        try {
+            const userStr = localStorage.getItem('user');
+            if (userStr) {
+                const user = JSON.parse(userStr);
+                // console.log('✅ User object found:', user);
+                return user;
+            }
+            const username = localStorage.getItem('username');
+            // console.log('⚠️ Fallback to username:', username);
+            return { username: username, employee_id: username };
+        } catch (error) {
+            // console.error('❌ Error parsing user data:', error);
+            const username = localStorage.getItem('username');
+            return { username: username, employee_id: username };
+        }
+    })();
 
     const {
         permissions,
@@ -37,6 +53,10 @@ const EmployeeResignationPage = () => {
     const [submitLoading, setSubmitLoading] = useState(false);
     const [viewLoading, setViewLoading] = useState(false);
 
+    const [showDeleteModal, setShowDeleteModal] = useState(false);
+    const [resignationToDelete, setResignationToDelete] = useState(null);
+    const [deleteLoading, setDeleteLoading] = useState(false);
+
     // Modal states
     const [showCreateModal, setShowCreateModal] = useState(false);
     const [showEditModal, setShowEditModal] = useState(false);
@@ -45,13 +65,13 @@ const EmployeeResignationPage = () => {
 
     // Form states
     const [formData, setFormData] = useState({
-        employee: CURRENT_USER.employee_id || '',
+        employee: CURRENT_USER?.employee_id || CURRENT_USER?.username || '',
         resignation_reason: '',
         reason_details: '',
         notice_period_type: 'standard',
         standard_notice_period_days: 30,
         actual_notice_period_days: '',
-        notice_period_start_date: '',
+        notice_period_start_date: new Date().toISOString().split('T')[0], // Default to today
         submission_date: new Date().toISOString().split('T')[0],
         payment_in_lieu_amount: '',
         employee_comments: ''
@@ -154,7 +174,7 @@ const EmployeeResignationPage = () => {
                 throw new Error('Failed to fetch resignations');
             }
         } catch (error) {
-            console.error('Error fetching resignations:', error);
+            // console.error('Error fetching resignations:', error);
             showAlert(error.message || 'Failed to fetch resignations', 'danger');
         }
     }, [API_BASE_URL, API_TOKEN, showAlert]);
@@ -179,7 +199,7 @@ const EmployeeResignationPage = () => {
                 throw new Error('Failed to fetch resignation details');
             }
         } catch (error) {
-            console.error('Error fetching individual resignation:', error);
+            // console.error('Error fetching individual resignation:', error);
             showAlert(error.message || 'Failed to fetch resignation details', 'danger');
             return null;
         }
@@ -188,17 +208,30 @@ const EmployeeResignationPage = () => {
     useEffect(() => {
         const loadData = async () => {
             if (!permissionsLoading && uiPermissions.canView) {
-                console.log('✅ User has view permission, loading initial data...');
+                // console.log('✅ User has view permission, loading initial data...');
                 setLoading(true);
                 await fetchResignations();
                 setLoading(false);
             } else if (!permissionsLoading && !uiPermissions.canView) {
-                console.log('❌ User does not have view permission, skipping data load');
+                // console.log('❌ User does not have view permission, skipping data load');
                 setLoading(false);
             }
         };
         loadData();
     }, [fetchResignations, permissionsLoading, uiPermissions.canView]);
+
+    // Add this new useEffect
+    useEffect(() => {
+        if (showCreateModal && (!formData.employee || formData.employee.trim() === '')) {
+            const employeeId = CURRENT_USER?.employee_id || CURRENT_USER?.username;
+            if (employeeId) {
+                // console.log('🔧 Setting employee field on modal open:', employeeId);
+                setFormData(prev => ({ ...prev, employee: employeeId }));
+            } else {
+                // console.error('❌ No employee ID available from user data');
+            }
+        }
+    }, [showCreateModal, CURRENT_USER]);
 
     const refreshResignations = useCallback(async () => {
         await fetchResignations();
@@ -207,13 +240,13 @@ const EmployeeResignationPage = () => {
     // Form Functions
     const resetForm = () => {
         setFormData({
-            employee: CURRENT_USER.employee_id || '',
+            employee: CURRENT_USER?.employee_id || CURRENT_USER?.username || '',
             resignation_reason: '',
             reason_details: '',
             notice_period_type: 'standard',
             standard_notice_period_days: 30,
             actual_notice_period_days: '',
-            notice_period_start_date: '',
+            notice_period_start_date: new Date().toISOString().split('T')[0], // Default to today
             submission_date: new Date().toISOString().split('T')[0],
             payment_in_lieu_amount: '',
             employee_comments: ''
@@ -224,17 +257,35 @@ const EmployeeResignationPage = () => {
 
     const validateForm = () => {
         const errors = {};
+        const today = new Date().toISOString().split('T')[0];
 
-        if (!formData.employee) {
-            errors.employee = 'Employee information is required';
+        if (!formData.employee || formData.employee.trim() === '') {
+            errors.employee = 'Employee information is required. Please ensure you are logged in properly.';
         }
-        if (!formData.resignation_reason) {
+
+        if (!formData.resignation_reason || formData.resignation_reason.trim() === '') {
             errors.resignation_reason = 'Resignation reason is required';
         }
+
+        if (!formData.submission_date || formData.submission_date.trim() === '') {
+            errors.submission_date = 'Submission date is required';
+        }
+
+        // Validate submission date is not in the future
+        if (formData.submission_date && formData.submission_date > today) {
+            errors.submission_date = 'Submission date cannot be in the future';
+        }
+
+        // Validate notice period start date
+        if (formData.notice_period_start_date && formData.notice_period_start_date < today) {
+            errors.notice_period_start_date = 'Notice period start date cannot be in the past';
+        }
+
         if (formData.standard_notice_period_days < 0) {
             errors.standard_notice_period_days = 'Notice period cannot be negative';
         }
-        if (formData.notice_period_type === 'payment_in_lieu' && !formData.payment_in_lieu_amount) {
+
+        if (formData.notice_period_type === 'payment_in_lieu' && (!formData.payment_in_lieu_amount || formData.payment_in_lieu_amount <= 0)) {
             errors.payment_in_lieu_amount = 'Payment amount is required for payment in lieu notice type';
         }
 
@@ -248,7 +299,7 @@ const EmployeeResignationPage = () => {
 
         if (type === 'number' && value === '') {
             processedValue = '';
-        } else if (type === 'number') {
+        } else if (type === 'number' && value !== '') {
             processedValue = parseFloat(value) || 0;
         }
 
@@ -257,10 +308,28 @@ const EmployeeResignationPage = () => {
             [name]: processedValue
         }));
 
-        if (name === 'notice_period_type' && value !== 'payment_in_lieu') {
-            setFormData(prev => ({ ...prev, [name]: processedValue, payment_in_lieu_amount: '' }));
+        // Auto-set notice period start date when submission date changes
+        if (name === 'submission_date' && value) {
+            setFormData(prev => ({
+                ...prev,
+                [name]: processedValue,
+                // If notice period start date is earlier than submission date, update it
+                notice_period_start_date: (prev.notice_period_start_date < value)
+                    ? value
+                    : prev.notice_period_start_date
+            }));
         }
 
+        // Clear payment_in_lieu_amount when notice_period_type changes away from payment_in_lieu
+        if (name === 'notice_period_type' && value !== 'payment_in_lieu') {
+            setFormData(prev => ({
+                ...prev,
+                [name]: processedValue,
+                payment_in_lieu_amount: ''
+            }));
+        }
+
+        // Clear form errors for the field being edited
         if (formErrors[name]) {
             setFormErrors(prev => ({ ...prev, [name]: '' }));
         }
@@ -274,22 +343,68 @@ const EmployeeResignationPage = () => {
         if (prepared.payment_in_lieu_amount === '') prepared.payment_in_lieu_amount = null;
         if (prepared.reason_details === '') prepared.reason_details = null;
         if (prepared.employee_comments === '') prepared.employee_comments = null;
-        if (prepared.notice_period_start_date === '') prepared.notice_period_start_date = null;
+
+        // If notice period start date is empty, set it to submission date
+        if (!prepared.notice_period_start_date || prepared.notice_period_start_date === '') {
+            prepared.notice_period_start_date = prepared.submission_date;
+        }
 
         return prepared;
     };
 
     // CRUD Operations
     const handleCreate = async () => {
+        // console.log('🚀 Starting resignation creation...');
+        // console.log('📋 Form Data:', formData);
+        // console.log('👤 Current User:', CURRENT_USER);
+
         if (!uiPermissions.canCreate) {
-            showAlert('You do not have permission to create termination requests', 'warning');
+            showAlert('You do not have permission to create resignation requests', 'warning');
             return;
         }
-        if (!validateForm()) return;
+
+        // Auto-set employee if missing
+        let finalFormData = { ...formData };
+        if (!finalFormData.employee && (CURRENT_USER?.employee_id || CURRENT_USER?.username)) {
+            finalFormData.employee = CURRENT_USER.employee_id || CURRENT_USER.username;
+            setFormData(finalFormData); // Update the state as well
+            // console.log('🔧 Auto-set employee field:', finalFormData.employee);
+        }
+
+        // Validate with final form data
+        const errors = {};
+        if (!finalFormData.employee || finalFormData.employee.trim() === '') {
+            errors.employee = 'Employee information is required. Please log in again.';
+        }
+        if (!finalFormData.resignation_reason || finalFormData.resignation_reason.trim() === '') {
+            errors.resignation_reason = 'Resignation reason is required';
+        }
+        if (!finalFormData.submission_date || finalFormData.submission_date.trim() === '') {
+            errors.submission_date = 'Submission date is required';
+        }
+        if (finalFormData.standard_notice_period_days < 0) {
+            errors.standard_notice_period_days = 'Notice period cannot be negative';
+        }
+        if (finalFormData.notice_period_type === 'payment_in_lieu' && (!finalFormData.payment_in_lieu_amount || finalFormData.payment_in_lieu_amount <= 0)) {
+            errors.payment_in_lieu_amount = 'Payment amount is required for payment in lieu notice type';
+        }
+
+        if (Object.keys(errors).length > 0) {
+            // console.log('❌ Validation failed:', errors);
+            setFormErrors(errors);
+            showAlert('Please fix the form errors before submitting', 'danger');
+            return;
+        }
+
+        if (!canCreateResignation()) {
+            showAlert('You already have an active resignation request. Only one resignation request is allowed at a time.', 'warning');
+            return;
+        }
 
         setSubmitLoading(true);
         try {
-            const preparedData = prepareFormData(formData);
+            const preparedData = prepareFormData(finalFormData);
+            // console.log('📤 Sending data:', preparedData);
 
             const response = await fetch(`${API_BASE_URL}/api/employee/employee-resignations/create/`, {
                 method: 'POST',
@@ -300,7 +415,9 @@ const EmployeeResignationPage = () => {
                 body: JSON.stringify(preparedData),
             });
 
+            // console.log('📥 Response status:', response.status);
             const responseData = await response.json();
+            // console.log('📥 Response data:', responseData);
 
             if (response.ok && responseData.success) {
                 setShowCreateModal(false);
@@ -309,6 +426,7 @@ const EmployeeResignationPage = () => {
                 showAlert(responseData.message || 'Resignation request created successfully!', 'success');
             } else {
                 if (responseData.errors) {
+                    // console.log('🚫 API Validation errors:', responseData.errors);
                     setFormErrors(responseData.errors);
                     showAlert('Please check the form for validation errors', 'danger');
                 } else {
@@ -316,8 +434,8 @@ const EmployeeResignationPage = () => {
                 }
             }
         } catch (error) {
-            console.error('Create error:', error);
-            showAlert('Failed to create resignation', 'danger');
+            // console.error('💥 Create error:', error);
+            showAlert('Failed to create resignation. Please check your internet connection and try again.', 'danger');
         } finally {
             setSubmitLoading(false);
         }
@@ -359,15 +477,43 @@ const EmployeeResignationPage = () => {
         }
     };
 
-    const handleDelete = async (id) => {
+    const getDeleteMessage = (status) => {
+        switch (status) {
+            case 'initiated':
+                return 'This will permanently delete your resignation request.';
+            case 'pending_approval':
+                return 'This will cancel your resignation request and remove it from the approval workflow.';
+            case 'approved':
+                return 'This will cancel your approved resignation request. This may require additional approval.';
+            case 'rejected':
+                return 'This will permanently delete your rejected resignation request.';
+            case 'cancelled':
+                return 'This will permanently delete your cancelled resignation request.';
+            case 'completed':
+                return 'Completed resignations cannot be cancelled.';
+            default:
+                return 'This will cancel your resignation request.';
+        }
+    };
+
+    // Function to open delete modal
+    const handleDeleteClick = (resignation) => {
+        setResignationToDelete(resignation);
+        setShowDeleteModal(true);
+    };
+
+    // Function to confirm deletion
+    const handleConfirmDelete = async () => {
+        if (!resignationToDelete) return;
+
         if (!uiPermissions.canDelete) {
-            showAlert('You do not have permission to delete termination requests', 'warning');
+            showAlert('You do not have permission to delete resignation requests', 'warning');
             return;
         }
-        if (!confirm('Are you sure you want to cancel this resignation request?')) return;
 
+        setDeleteLoading(true);
         try {
-            const response = await fetch(`${API_BASE_URL}/api/employee/employee-resignations/${id}/delete/`, {
+            const response = await fetch(`${API_BASE_URL}/api/employee/employee-resignations/${resignationToDelete.id}/delete/`, {
                 method: 'DELETE',
                 headers: {
                     'Authorization': `Bearer ${API_TOKEN}`,
@@ -377,14 +523,26 @@ const EmployeeResignationPage = () => {
             const responseData = await response.json();
 
             if (response.ok && responseData.success) {
+                setShowDeleteModal(false);
+                setResignationToDelete(null);
                 await refreshResignations();
                 showAlert(responseData.message || 'Resignation request cancelled successfully!', 'success');
             } else {
                 showAlert(responseData.message || 'Failed to cancel resignation', 'danger');
             }
         } catch (error) {
-            showAlert('Failed to cancel resignation', 'danger');
+            // console.error('Delete error:', error);
+            showAlert('Failed to cancel resignation. Please try again.', 'danger');
+        } finally {
+            setDeleteLoading(false);
         }
+    };
+
+    // Function to close delete modal
+    const handleCloseDeleteModal = () => {
+        setShowDeleteModal(false);
+        setResignationToDelete(null);
+        setDeleteLoading(false);
     };
 
     // Modal Handlers
@@ -422,9 +580,10 @@ const EmployeeResignationPage = () => {
 
     // Check if user can create new resignation (only one active request allowed)
     const canCreateResignation = () => {
-        return !resignations.some(r =>
-            ['initiated', 'pending_approval'].includes(r.status)
-        );
+        const activeStatuses = ['initiated', 'pending_approval'];
+        const hasActiveResignation = resignations.some(r => activeStatuses.includes(r.status));
+        // console.log('Can create resignation:', !hasActiveResignation, 'Active resignations:', hasActiveResignation); // Debug log
+        return !hasActiveResignation;
     };
 
     // Filtering
@@ -521,6 +680,13 @@ const EmployeeResignationPage = () => {
                                                 size="sm"
                                                 onClick={handleCreateClick}
                                                 disabled={!canCreateResignation()}
+                                                title={
+                                                    !uiPermissions.canCreate
+                                                        ? "You don't have permission to create resignation requests"
+                                                        : !canCreateResignation()
+                                                            ? "You already have an active resignation request"
+                                                            : "Create a new resignation request"
+                                                }
                                             >
                                                 <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
                                                 Create Resignation
@@ -665,7 +831,7 @@ const EmployeeResignationPage = () => {
                                                                         variant="soft-danger"
                                                                         size="sm"
                                                                         title="Cancel"
-                                                                        onClick={() => handleDelete(resignation.id)}
+                                                                        onClick={() => handleDeleteClick(resignation)}
                                                                         disabled={['completed'].includes(resignation.status)}
                                                                     >
                                                                         <IconifyIcon icon="solar:trash-bin-trash-broken" className="fs-16" />
@@ -746,8 +912,31 @@ const EmployeeResignationPage = () => {
                         </Modal.Title>
                     </Modal.Header>
                     <Modal.Body>
+
                         <Form>
+                            {/* Add Employee ID field as first field */}
                             <Row>
+                                <Col md={6}>
+                                    <Form.Group className="mb-3">
+                                        <Form.Label>Employee ID <span className="text-danger">*</span></Form.Label>
+                                        <Form.Control
+                                            type="text"
+                                            name="employee"
+                                            value={formData.employee}
+                                            onChange={handleInputChange}
+                                            isInvalid={!!formErrors.employee}
+                                            placeholder="Your employee ID"
+                                            className={!formData.employee ? 'border-warning' : ''}
+                                            disabled={!!formData.employee} // Disable if employee ID is already set
+                                        />
+                                        <Form.Control.Feedback type="invalid">{formErrors.employee}</Form.Control.Feedback>
+                                        {!formData.employee && (
+                                            <Form.Text className="text-warning">
+                                                Employee ID not detected. Please contact support if this persists.
+                                            </Form.Text>
+                                        )}
+                                    </Form.Group>
+                                </Col>
                                 <Col md={6}>
                                     <Form.Group className="mb-3">
                                         <Form.Label>Resignation Reason <span className="text-danger">*</span></Form.Label>
@@ -775,9 +964,13 @@ const EmployeeResignationPage = () => {
                                             name="submission_date"
                                             value={formData.submission_date}
                                             onChange={handleInputChange}
+                                            max={new Date().toISOString().split('T')[0]} // Prevent future dates
                                             isInvalid={!!formErrors.submission_date}
                                         />
                                         <Form.Control.Feedback type="invalid">{formErrors.submission_date}</Form.Control.Feedback>
+                                        <Form.Text className="text-muted">
+                                            Date when you are submitting this resignation request.
+                                        </Form.Text>
                                     </Form.Group>
                                 </Col>
                                 <Col md={6}>
@@ -818,7 +1011,13 @@ const EmployeeResignationPage = () => {
                                             name="notice_period_start_date"
                                             value={formData.notice_period_start_date}
                                             onChange={handleInputChange}
+                                            min={new Date().toISOString().split('T')[0]} // Prevent selecting past dates
+                                            isInvalid={!!formErrors.notice_period_start_date}
                                         />
+                                        <Form.Control.Feedback type="invalid">{formErrors.notice_period_start_date}</Form.Control.Feedback>
+                                        <Form.Text className="text-muted">
+                                            Cannot be in the past. Defaults to today's date.
+                                        </Form.Text>
                                     </Form.Group>
                                 </Col>
                             </Row>
@@ -881,13 +1080,27 @@ const EmployeeResignationPage = () => {
                     </Modal.Body>
                     <Modal.Footer>
                         <Button variant="secondary" onClick={() => setShowCreateModal(false)}>Cancel</Button>
-                        <Button variant="primary" onClick={handleCreate} disabled={submitLoading}>
+                        <Button
+                            variant="primary"
+                            onClick={handleCreate}
+                            disabled={submitLoading || !canCreateResignation() || !uiPermissions.canCreate}
+                        >
                             {submitLoading ? (
                                 <>
                                     <div className="spinner-border spinner-border-sm me-2" role="status">
                                         <span className="visually-hidden">Loading...</span>
                                     </div>
                                     Creating...
+                                </>
+                            ) : !formData.employee ? (
+                                <>
+                                    <IconifyIcon icon="solar:user-broken" className="me-1" />
+                                    Employee Required
+                                </>
+                            ) : !canCreateResignation() ? (
+                                <>
+                                    <IconifyIcon icon="solar:prohibition-broken" className="me-1" />
+                                    Active Request Exists
                                 </>
                             ) : (
                                 <>
@@ -949,9 +1162,13 @@ const EmployeeResignationPage = () => {
                                             name="submission_date"
                                             value={formData.submission_date}
                                             onChange={handleInputChange}
+                                            max={new Date().toISOString().split('T')[0]} // Prevent future dates
                                             isInvalid={!!formErrors.submission_date}
                                         />
                                         <Form.Control.Feedback type="invalid">{formErrors.submission_date}</Form.Control.Feedback>
+                                        <Form.Text className="text-muted">
+                                            Date when you are submitting this resignation request.
+                                        </Form.Text>
                                     </Form.Group>
                                 </Col>
                                 <Col md={6}>
@@ -992,7 +1209,13 @@ const EmployeeResignationPage = () => {
                                             name="notice_period_start_date"
                                             value={formData.notice_period_start_date}
                                             onChange={handleInputChange}
+                                            min={new Date().toISOString().split('T')[0]} // Prevent selecting past dates
+                                            isInvalid={!!formErrors.notice_period_start_date}
                                         />
+                                        <Form.Control.Feedback type="invalid">{formErrors.notice_period_start_date}</Form.Control.Feedback>
+                                        <Form.Text className="text-muted">
+                                            Cannot be in the past. Defaults to today's date.
+                                        </Form.Text>
                                     </Form.Group>
                                 </Col>
                             </Row>
@@ -1192,6 +1415,117 @@ const EmployeeResignationPage = () => {
                                 Edit
                             </Button>
                         )}
+                    </Modal.Footer>
+                </Modal>
+
+                {/* Delete Confirmation Modal */}
+                <Modal show={showDeleteModal} onHide={handleCloseDeleteModal} centered>
+                    <Modal.Header closeButton className="bg-opacity-10">
+                        <Modal.Title className="text-danger">
+                            <IconifyIcon icon="solar:trash-bin-trash-broken" className="me-2" />
+                            Cancel Resignation Request
+                        </Modal.Title>
+                    </Modal.Header>
+                    <Modal.Body>
+                        {resignationToDelete && (
+                            <div>
+                                <div className="text-center mb-4">
+                                    <div className="avatar-xl bg-danger bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center mx-auto mb-3">
+                                        <IconifyIcon icon="solar:danger-triangle-broken" className="text-danger fs-48" />
+                                    </div>
+                                    <h5 className="text-danger mb-2">Are you sure?</h5>
+                                    <p className="text-muted mb-0">
+                                        This action will cancel your resignation request. This action cannot be undone.
+                                    </p>
+                                </div>
+
+                                <div className="bg-light rounded p-3 mb-3">
+                                    <h6 className="mb-3">Resignation Details:</h6>
+                                    <div className="row">
+                                        <div className="col-6">
+                                            <small className="text-muted">Employee ID:</small>
+                                            <div className="fw-medium">{resignationToDelete.employee}</div>
+                                        </div>
+                                        <div className="col-6">
+                                            <small className="text-muted">Status:</small>
+                                            <div>
+                                                <Badge bg={getStatusBadge(resignationToDelete.status)} className="fs-12">
+                                                    {resignationToDelete.status}
+                                                </Badge>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div className="row mt-2">
+                                        <div className="col-6">
+                                            <small className="text-muted">Reason:</small>
+                                            <div className="fw-medium">{getReasonLabel(resignationToDelete.resignation_reason)}</div>
+                                        </div>
+                                        <div className="col-6">
+                                            <small className="text-muted">Submission Date:</small>
+                                            <div className="fw-medium">{formatDate(resignationToDelete.submission_date)}</div>
+                                        </div>
+                                    </div>
+                                    {resignationToDelete.notice_period_start_date && (
+                                        <div className="row mt-2">
+                                            <div className="col-12">
+                                                <small className="text-muted">Notice Period Start:</small>
+                                                <div className="fw-medium">{formatDate(resignationToDelete.notice_period_start_date)}</div>
+                                            </div>
+                                        </div>
+                                    )}
+                                </div>
+
+                                {resignationToDelete.status === 'pending_approval' && (
+                                    <Alert variant="warning" className="mb-3">
+                                        <IconifyIcon icon="solar:info-circle-broken" className="me-2" />
+                                        <strong>Warning:</strong> This resignation is currently under review. Cancelling will remove it from the approval workflow.
+                                    </Alert>
+                                )}
+
+                                {resignationToDelete.status === 'approved' && (
+                                    <Alert variant="info" className="mb-3">
+                                        <IconifyIcon icon="solar:info-circle-broken" className="me-2" />
+                                        <strong>Important:</strong> This resignation has been approved. Cancelling may require management notification.
+                                    </Alert>
+                                )}
+
+                                {resignationToDelete.status === 'completed' && (
+                                    <Alert variant="secondary" className="mb-3">
+                                        <IconifyIcon icon="solar:shield-check-broken" className="me-2" />
+                                        <strong>Cannot Cancel:</strong> This resignation has been completed and cannot be cancelled.
+                                    </Alert>
+                                )}
+                            </div>
+                        )}
+                    </Modal.Body>
+                    <Modal.Footer>
+                        <Button
+                            variant="secondary"
+                            onClick={handleCloseDeleteModal}
+                            disabled={deleteLoading}
+                        >
+                            <IconifyIcon icon="solar:close-circle-broken" className="me-1" />
+                            Keep Resignation
+                        </Button>
+                        <Button
+                            variant="danger"
+                            onClick={handleConfirmDelete}
+                            disabled={deleteLoading || resignationToDelete?.status === 'completed'}
+                        >
+                            {deleteLoading ? (
+                                <>
+                                    <div className="spinner-border spinner-border-sm me-2" role="status">
+                                        <span className="visually-hidden">Loading...</span>
+                                    </div>
+                                    Cancelling...
+                                </>
+                            ) : (
+                                <>
+                                    <IconifyIcon icon="solar:trash-bin-trash-broken" className="me-1" />
+                                    Yes, Cancel Resignation
+                                </>
+                            )}
+                        </Button>
                     </Modal.Footer>
                 </Modal>
             </>

@@ -102,43 +102,43 @@ const EmployeeDetailsPage = () => {
                 fetch(`${API_BASE_URL}/api/business_company/company-location/fetch-all/`, { headers })
             ]);
 
-            console.log('Fetched employee data:', employeeResponse);
+            // console.log('Fetched employee data:', employeeResponse);
             setEmployeeData(employeeResponse);
 
             // Process companies
             if (companiesRes.ok) {
                 const companiesData = await companiesRes.json();
-                console.log('Fetched companies:', companiesData);
+                // console.log('Fetched companies:', companiesData);
                 setCompanies(Array.isArray(companiesData) ? companiesData : []);
             } else {
-                console.error('Failed to fetch companies:', companiesRes.status, companiesRes.statusText);
+                // console.error('Failed to fetch companies:', companiesRes.status, companiesRes.statusText);
             }
 
             // Process departments
             if (departmentsRes.ok) {
                 const departmentsData = await departmentsRes.json();
-                console.log('Fetched departments:', departmentsData);
+                // console.log('Fetched departments:', departmentsData);
                 setDepartments(Array.isArray(departmentsData) ? departmentsData : []);
             } else {
-                console.error('Failed to fetch departments:', departmentsRes.status, departmentsRes.statusText);
+                // console.error('Failed to fetch departments:', departmentsRes.status, departmentsRes.statusText);
             }
 
             // Process designations
             if (designationsRes.ok) {
                 const designationsData = await designationsRes.json();
-                console.log('Fetched designations:', designationsData);
+                // console.log('Fetched designations:', designationsData);
                 setDesignations(Array.isArray(designationsData) ? designationsData : []);
             } else {
-                console.error('Failed to fetch designations:', designationsRes.status, designationsRes.statusText);
+                // console.error('Failed to fetch designations:', designationsRes.status, designationsRes.statusText);
             }
 
             // Process locations
             if (locationsRes.ok) {
                 const locationsData = await locationsRes.json();
-                console.log('Fetched locations:', locationsData);
+                // console.log('Fetched locations:', locationsData);
                 setLocations(Array.isArray(locationsData) ? locationsData : []);
             } else {
-                console.error('Failed to fetch locations:', locationsRes.status, locationsRes.statusText);
+                // console.error('Failed to fetch locations:', locationsRes.status, locationsRes.statusText);
             }
 
             // Check data availability
@@ -161,14 +161,14 @@ const EmployeeDetailsPage = () => {
                 setWorkScheduleData(scheduleResponse);
                 availability.work_schedule = !!scheduleResponse;
             } catch (scheduleError) {
-                console.log('No work schedule found for employee:', scheduleError.message);
+                // console.log('No work schedule found for employee:', scheduleError.message);
                 setWorkScheduleData(null);
             }
 
             setDataAvailability(availability);
 
         } catch (error) {
-            console.error('Error fetching employee details:', error);
+            // console.error('Error fetching employee details:', error);
             setError(error.message);
         } finally {
             setLoading(false);

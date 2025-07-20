@@ -84,7 +84,7 @@ const LeaveApprovalsPage = () => {
                 throw new Error('Failed to fetch all approvals');
             }
         } catch (error) {
-            console.error('Error fetching all approvals:', error);
+            // console.error('Error fetching all approvals:', error);
             showAlert('Failed to load all approvals', 'danger');
             setAllApprovals([]); // ✅ Ensure it's always an array
         }
@@ -106,7 +106,7 @@ const LeaveApprovalsPage = () => {
                 throw new Error('Failed to fetch pending approvals');
             }
         } catch (error) {
-            console.error('Error fetching pending approvals:', error);
+            // console.error('Error fetching pending approvals:', error);
             showAlert('Failed to load pending approvals', 'danger');
             setPendingApprovals([]); // ✅ Ensure it's always an array
         }
@@ -140,7 +140,7 @@ const LeaveApprovalsPage = () => {
                 showAlert(`Failed to approve request: ${error.detail || 'Unknown error'}`, 'danger');
             }
         } catch (error) {
-            console.error('Error approving request:', error);
+            // console.error('Error approving request:', error);
             showAlert('Failed to approve leave request', 'danger');
         } finally {
             setSubmitting(false);
@@ -180,7 +180,7 @@ const LeaveApprovalsPage = () => {
                 showAlert(`Failed to reject request: ${error.detail || 'Unknown error'}`, 'danger');
             }
         } catch (error) {
-            console.error('Error rejecting request:', error);
+            // console.error('Error rejecting request:', error);
             showAlert('Failed to reject leave request', 'danger');
         } finally {
             setSubmitting(false);
@@ -220,7 +220,7 @@ const LeaveApprovalsPage = () => {
                 throw new Error('Failed to fetch approval details');
             }
         } catch (error) {
-            console.error('Error fetching approval details:', error);
+            // console.error('Error fetching approval details:', error);
             showAlert('Failed to load approval details', 'danger');
         }
     };
@@ -308,7 +308,7 @@ const LeaveApprovalsPage = () => {
     // ✅ PERMISSIONS: Modified initial data loading
     useEffect(() => {
         if (!permissionsLoading && uiPermissions.canView) {
-            console.log('✅ User has view permission, loading data...');
+            // console.log('✅ User has view permission, loading data...');
             const loadData = async () => {
                 setLoading(true);
                 await Promise.all([fetchAllApprovals(), fetchPendingApprovals()]);
@@ -316,7 +316,7 @@ const LeaveApprovalsPage = () => {
             };
             loadData();
         } else if (!permissionsLoading && !uiPermissions.canView) {
-            console.log('❌ User does not have view permission');
+            // console.log('❌ User does not have view permission');
             setLoading(false);
         }
     }, [permissionsLoading, uiPermissions.canView]);
@@ -611,8 +611,7 @@ const LeaveApprovalsPage = () => {
                                                                     <IconifyIcon icon="solar:eye-broken" />
                                                                 </Button>
                                                                 {uiPermissions.canApprove &&
-                                                                    approval.status === 'pending' &&
-                                                                    canUserActOnApproval(approval) && (
+                                                                    approval.status === 'Pending' && (
                                                                         <Button
                                                                             variant="outline-success"
                                                                             size="sm"
@@ -624,8 +623,7 @@ const LeaveApprovalsPage = () => {
                                                                         </Button>
                                                                     )}
                                                                 {uiPermissions.canReject &&
-                                                                    approval.status === 'pending' &&
-                                                                    canUserActOnApproval(approval) && (
+                                                                    approval.status === 'Pending' && (
                                                                         <Button
                                                                             variant="outline-danger"
                                                                             size="sm"

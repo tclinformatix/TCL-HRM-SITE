@@ -39,7 +39,7 @@ export const PermissionWrapper = ({
     useEffect(() => {
         const checkAccess = async () => {
             if (!featureName || !actionName) {
-                console.warn('PermissionWrapper: Missing featureName or actionName');
+                // console.warn('PermissionWrapper: Missing featureName or actionName');
                 setHasPermission(false);
                 setIsChecking(false);
                 return;
@@ -59,7 +59,7 @@ export const PermissionWrapper = ({
                     onAccessDenied(featureName, actionName);
                 }
             } catch (error) {
-                console.error('Permission check failed:', error);
+                // console.error('Permission check failed:', error);
                 setHasPermission(false);
 
                 if (onAccessDenied) {
@@ -134,7 +134,7 @@ export const useMultiplePermissions = (permissionChecks = []) => {
                     );
                     results[key] = hasPermission;
                 } catch (error) {
-                    console.error(`Failed to check permission ${key}:`, error);
+                    // console.error(`Failed to check permission ${key}:`, error);
                     results[key] = false;
                 }
             }

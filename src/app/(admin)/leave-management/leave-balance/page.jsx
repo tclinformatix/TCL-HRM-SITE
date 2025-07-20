@@ -98,7 +98,7 @@ const LeaveBalancesPage = () => {
                 throw new Error('Failed to fetch companies');
             }
         } catch (error) {
-            console.error('Error fetching companies:', error);
+            // console.error('Error fetching companies:', error);
             showAlert('Failed to load companies', 'danger');
             setCompanies([]);
         }
@@ -119,7 +119,7 @@ const LeaveBalancesPage = () => {
                 throw new Error('Failed to fetch employees');
             }
         } catch (error) {
-            console.error('Error fetching employees:', error);
+            // console.error('Error fetching employees:', error);
             showAlert('Failed to load employees', 'danger');
             setEmployees([]);
         }
@@ -140,7 +140,7 @@ const LeaveBalancesPage = () => {
                 throw new Error('Failed to fetch leave policies');
             }
         } catch (error) {
-            console.error('Error fetching leave policies:', error);
+            // console.error('Error fetching leave policies:', error);
             showAlert('Failed to load leave policies', 'danger');
             setLeavePolicies([]);
         }
@@ -162,7 +162,7 @@ const LeaveBalancesPage = () => {
                 throw new Error('Failed to fetch leave balances');
             }
         } catch (error) {
-            console.error('Error fetching leave balances:', error);
+            // console.error('Error fetching leave balances:', error);
             showAlert('Failed to load leave balances', 'danger');
             setAllBalances([]);
         }
@@ -194,7 +194,7 @@ const LeaveBalancesPage = () => {
                 showAlert(`Failed to create balance: ${error.detail || 'Unknown error'}`, 'danger');
             }
         } catch (error) {
-            console.error('Error creating balance:', error);
+            // console.error('Error creating balance:', error);
             showAlert('Failed to create leave balance', 'danger');
         } finally {
             setSubmitting(false);
@@ -227,7 +227,7 @@ const LeaveBalancesPage = () => {
                 showAlert(`Failed to update balance: ${error.detail || 'Unknown error'}`, 'danger');
             }
         } catch (error) {
-            console.error('Error updating balance:', error);
+            // console.error('Error updating balance:', error);
             showAlert('Failed to update leave balance', 'danger');
         } finally {
             setSubmitting(false);
@@ -258,7 +258,7 @@ const LeaveBalancesPage = () => {
                 showAlert(`Failed to carry forward: ${error.detail || 'Unknown error'}`, 'danger');
             }
         } catch (error) {
-            console.error('Error carrying forward balance:', error);
+            // console.error('Error carrying forward balance:', error);
             showAlert('Failed to carry forward balance', 'danger');
         } finally {
             setSubmitting(false);
@@ -300,7 +300,7 @@ const LeaveBalancesPage = () => {
                 showAlert(`Failed to bulk carry forward: ${error.detail || 'Unknown error'}`, 'danger');
             }
         } catch (error) {
-            console.error('Error bulk carrying forward:', error);
+            // console.error('Error bulk carrying forward:', error);
             showAlert('Failed to bulk carry forward balances', 'danger');
         } finally {
             setSubmitting(false);
@@ -463,7 +463,7 @@ const LeaveBalancesPage = () => {
     // ✅ PERMISSIONS: Modified initial data loading
     useEffect(() => {
         if (!permissionsLoading && uiPermissions.canView) {
-            console.log('✅ User has view permission, loading data...');
+            // console.log('✅ User has view permission, loading data...');
             const loadData = async () => {
                 setLoading(true);
                 await Promise.all([
@@ -476,7 +476,7 @@ const LeaveBalancesPage = () => {
             };
             loadData();
         } else if (!permissionsLoading && !uiPermissions.canView) {
-            console.log('❌ User does not have view permission');
+            // console.log('❌ User does not have view permission');
             setLoading(false);
         }
     }, [permissionsLoading, uiPermissions.canView]);

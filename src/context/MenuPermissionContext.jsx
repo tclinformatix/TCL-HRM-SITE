@@ -10,7 +10,7 @@ export const MenuPermissionProvider = ({ children }) => {
     const menuPermissions = useMenuPermissions();
 
     const handleMenuAPIError = (error) => {
-        console.warn('Menu API Error:', error.message);
+        // console.warn('Menu API Error:', error.message);
         // You can add additional error handling here if needed
     };
 

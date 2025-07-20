@@ -105,7 +105,7 @@ const RoleManagementPage = () => {
             }
             throw new Error('Failed to fetch roles');
         } catch (error) {
-            console.error('Error fetching roles:', error);
+            // console.error('Error fetching roles:', error);
             showAlert('Failed to load roles', 'danger');
             return [];
         } finally {
@@ -146,7 +146,7 @@ const RoleManagementPage = () => {
                 throw new Error(errorData.error || 'Failed to create role');
             }
         } catch (error) {
-            console.error('Error creating role:', error);
+            // console.error('Error creating role:', error);
             showAlert(error.message || 'Failed to create role', 'danger');
         } finally {
             updateLoadingState('saving', false);
@@ -186,7 +186,7 @@ const RoleManagementPage = () => {
                 throw new Error(errorData.error || 'Failed to update role');
             }
         } catch (error) {
-            console.error('Error updating role:', error);
+            // console.error('Error updating role:', error);
             showAlert(error.message || 'Failed to update role', 'danger');
         } finally {
             updateLoadingState('saving', false);
@@ -219,7 +219,7 @@ const RoleManagementPage = () => {
                 throw new Error(errorData.error || 'Failed to delete role');
             }
         } catch (error) {
-            console.error('Error deleting role:', error);
+            // console.error('Error deleting role:', error);
             showAlert(error.message || 'Failed to delete role', 'danger');
         } finally {
             updateLoadingState('deleting', false);
@@ -235,7 +235,7 @@ const RoleManagementPage = () => {
             initialDataFetched.current = true;
             await fetchRoles();
         } catch (error) {
-            console.error('Error fetching initial data:', error);
+            // console.error('Error fetching initial data:', error);
             showAlert('Failed to load initial data', 'danger');
             initialDataFetched.current = false;
         } finally {
@@ -247,10 +247,10 @@ const RoleManagementPage = () => {
     // ✅ PERMISSIONS: Modified initial data loading with permission check
     useEffect(() => {
         if (!permissionsLoading && uiPermissions.canView) {
-            console.log('✅ User has view permission, loading initial data...');
+            // console.log('✅ User has view permission, loading initial data...');
             fetchInitialData();
         } else if (!permissionsLoading && !uiPermissions.canView) {
-            console.log('❌ User does not have view permission, skipping data load');
+            // console.log('❌ User does not have view permission, skipping data load');
             setLoading(false);
         }
     }, [permissionsLoading, uiPermissions.canView]);

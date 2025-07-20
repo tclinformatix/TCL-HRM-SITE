@@ -75,11 +75,11 @@ const CompanyRelationshipManagementPage = () => {
 
     useEffect(() => {
         if (!permissionsLoading && uiPermissions.canView) {
-            console.log('✅ User has view permission, loading company relationships...');
+            // console.log('✅ User has view permission, loading company relationships...');
             fetchRelationships();
             fetchCompanies();
         } else if (!permissionsLoading && !uiPermissions.canView) {
-            console.log('❌ User does not have view permission, skipping data load');
+            // console.log('❌ User does not have view permission, skipping data load');
             setLoading(false);
         }
     }, [permissionsLoading, uiPermissions.canView]);
@@ -103,7 +103,7 @@ const CompanyRelationshipManagementPage = () => {
                 throw new Error('Failed to fetch company relationships');
             }
         } catch (error) {
-            console.error('Error fetching relationships:', error);
+            // console.error('Error fetching relationships:', error);
             showAlert('Failed to fetch company relationships', 'danger');
         } finally {
             setLoading(false);
@@ -125,7 +125,7 @@ const CompanyRelationshipManagementPage = () => {
                 setCompanies(data);
             }
         } catch (error) {
-            console.error('Error fetching companies:', error);
+            // console.error('Error fetching companies:', error);
         }
     };
 
@@ -255,7 +255,7 @@ const CompanyRelationshipManagementPage = () => {
 
             return `${year}-${month}-${day}`;
         } catch (error) {
-            console.error('Error formatting date:', error);
+            // console.error('Error formatting date:', error);
             return '';
         }
     };

@@ -136,7 +136,7 @@ const ItemAssignmentManagementPage = () => {
             return 'Invalid Date';
         }
     };
-    
+
     const getEmployeeDisplayName = (employee) => {
         // Handle case where employee is just an ID string
         if (typeof employee === 'string') {
@@ -204,7 +204,7 @@ const ItemAssignmentManagementPage = () => {
                 throw new Error('Failed to fetch assignments');
             }
         } catch (error) {
-            console.error('Error fetching assignments:', error);
+            // console.error('Error fetching assignments:', error);
             showAlert('Failed to fetch assignments', 'danger');
         }
     }, [API_BASE_URL, apiToken, showAlert]);
@@ -226,11 +226,11 @@ const ItemAssignmentManagementPage = () => {
                 // const activeEmployees = employees.filter(emp => emp.is_active !== false);
                 setEmployees(activeEmployees);
             } else {
-                console.error('Failed to fetch employees');
+                // console.error('Failed to fetch employees');
                 setEmployees([]);
             }
         } catch (error) {
-            console.error('Error fetching employees:', error);
+            // console.error('Error fetching employees:', error);
             setEmployees([]);
         }
     }, [API_BASE_URL, apiToken]);
@@ -254,7 +254,7 @@ const ItemAssignmentManagementPage = () => {
             }
             return [];
         } catch (error) {
-            console.error('Error fetching companies:', error);
+            // console.error('Error fetching companies:', error);
             return [];
         }
     }, [API_BASE_URL, apiToken]);
@@ -278,7 +278,7 @@ const ItemAssignmentManagementPage = () => {
             }
             return [];
         } catch (error) {
-            console.error('Error fetching locations:', error);
+            // console.error('Error fetching locations:', error);
             return [];
         }
     }, [API_BASE_URL, apiToken]);
@@ -291,7 +291,7 @@ const ItemAssignmentManagementPage = () => {
             await Promise.all([fetchCompanies(), fetchLocations(), fetchEmployees()]);
             await fetchAssignments();
         } catch (error) {
-            console.error('Error fetching initial data:', error);
+            // console.error('Error fetching initial data:', error);
             showAlert('Failed to load data', 'danger');
         } finally {
             setLoading(false);
@@ -301,10 +301,10 @@ const ItemAssignmentManagementPage = () => {
 
     useEffect(() => {
         if (!permissionsLoading && uiPermissions.canView && apiToken) {
-            console.log('✅ User has view permission, loading initial data...');
+            // console.log('✅ User has view permission, loading initial data...');
             fetchInitialData();
         } else if (!permissionsLoading && !uiPermissions.canView) {
-            console.log('❌ User does not have view permission, skipping data load');
+            // console.log('❌ User does not have view permission, skipping data load');
             setLoading(false);
         }
     }, [fetchInitialData, permissionsLoading, uiPermissions.canView, apiToken]);
@@ -409,7 +409,7 @@ const ItemAssignmentManagementPage = () => {
                 showAlert(data.error || 'Failed to return items', 'danger');
             }
         } catch (error) {
-            console.error('Return items error:', error);
+            // console.error('Return items error:', error);
             showAlert('Failed to return items', 'danger');
         } finally {
             setSubmitLoading(false);

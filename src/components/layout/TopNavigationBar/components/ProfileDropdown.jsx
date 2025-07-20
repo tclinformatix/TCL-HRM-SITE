@@ -1,9 +1,7 @@
 'use client';
 
-import avatar1 from '@/assets/images/users/avatar-1.jpg';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import Image from 'next/image';
-import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { Dropdown, DropdownHeader, DropdownItem, DropdownMenu, DropdownToggle, Spinner } from 'react-bootstrap';
 import { authUtils } from '@/utils/api';
@@ -24,7 +22,7 @@ const ProfileDropdown = () => {
     try {
       await authUtils.logout();
     } catch (error) {
-      console.error('Logout error:', error);
+      // console.error('Logout error:', error);
       // Even if logout API fails, clear local data and redirect
       authUtils.clearAuthData();
       window.location.href = '/auth/sign-in';

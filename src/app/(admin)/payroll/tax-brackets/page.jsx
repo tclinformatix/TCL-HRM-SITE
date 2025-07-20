@@ -138,7 +138,7 @@ const TaxBracketPage = () => {
                 throw new Error('Failed to fetch tax brackets');
             }
         } catch (error) {
-            console.error('Error fetching tax brackets:', error);
+            // console.error('Error fetching tax brackets:', error);
             showAlert('Failed to fetch tax brackets', 'danger');
         } finally {
             setLoading(false);
@@ -160,7 +160,7 @@ const TaxBracketPage = () => {
                 setCompanies(data.results || []);
             }
         } catch (error) {
-            console.error('Error fetching companies:', error);
+            // console.error('Error fetching companies:', error);
         }
     };
 

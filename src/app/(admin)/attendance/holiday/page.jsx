@@ -91,12 +91,12 @@ const HolidayManagementPage = () => {
 
     useEffect(() => {
         if (!permissionsLoading && uiPermissions.canView) {
-            console.log('✅ User has view permission, loading holidays...');
+            // console.log('✅ User has view permission, loading holidays...');
             fetchHolidays();
             fetchCompanies();
             fetchLocations();
         } else if (!permissionsLoading && !uiPermissions.canView) {
-            console.log('❌ User does not have view permission, skipping data load');
+            // console.log('❌ User does not have view permission, skipping data load');
             setLoading(false);
         }
     }, [permissionsLoading, uiPermissions.canView]);
@@ -120,7 +120,7 @@ const HolidayManagementPage = () => {
                 throw new Error('Failed to fetch holidays');
             }
         } catch (error) {
-            console.error('Error fetching holidays:', error);
+            // console.error('Error fetching holidays:', error);
             showAlert('Failed to fetch holidays', 'danger');
         } finally {
             setLoading(false);
@@ -142,7 +142,7 @@ const HolidayManagementPage = () => {
                 setCompanies(data);
             }
         } catch (error) {
-            console.error('Error fetching companies:', error);
+            // console.error('Error fetching companies:', error);
         }
     };
 
@@ -161,7 +161,7 @@ const HolidayManagementPage = () => {
                 setLocations(data);
             }
         } catch (error) {
-            console.error('Error fetching locations:', error);
+            // console.error('Error fetching locations:', error);
         }
     };
 
@@ -291,8 +291,8 @@ const HolidayManagementPage = () => {
 
     const getLocationsByCompany = (companyId) => {
         if (!companyId) return locations;
-        return locations.filter(location => 
-            location.company_id == companyId || 
+        return locations.filter(location =>
+            location.company_id == companyId ||
             location.company == companyId ||
             location.companyId == companyId
         );
@@ -1165,7 +1165,7 @@ const HolidayManagementPage = () => {
                                         </Form.Control.Feedback>
                                     </Form.Group>
                                 </Col>
-                               <Col md={6}>
+                                <Col md={6}>
                                     <Form.Group className="mb-3">
                                         <Form.Label>Location</Form.Label>
                                         <Form.Select
