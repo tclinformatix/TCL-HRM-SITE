@@ -6,7 +6,7 @@ import { getAllEmployees, deleteEmployee } from '@/helpers/employeeData';
 import Image from 'next/image';
 import Link from 'next/link';
 import { Button, Card, CardBody, CardFooter, CardHeader, CardTitle, Col, Row, Form, Modal, InputGroup, Alert } from 'react-bootstrap';
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useCallback } from 'react';
 import { usePagePermissions } from '@/hooks/usePermissions';
 import PageAccessGuard from '@/components/PageAccessGuard';
 import BaseURL from '@/components/BaseURL';
@@ -29,7 +29,7 @@ const EmployeeListPage = () => {
         canDelete: hasPermission('delete'),
         isReadOnly: hasPermission('view') && !hasPermission('create') && !hasPermission('update') && !hasPermission('delete'),
         isSuperUser: isSuperUser
-    }), [permissions, isSuperUser]);
+    }), [hasPermission, isSuperUser]);
 
     const [employeeData, setEmployeeData] = useState([]);
     const [loading, setLoading] = useState(true);
@@ -63,17 +63,7 @@ const EmployeeListPage = () => {
         setTimeout(() => setDeleteError(''), 3000);
     };
 
-    useEffect(() => {
-        // ✅ PERMISSIONS: Only fetch data if user has view permission
-        if (!permissionsLoading && uiPermissions.canView) {
-            fetchEmployees();
-            fetchDropdownData(); // Add this line
-        } else if (!permissionsLoading && !uiPermissions.canView) {
-            setLoading(false);
-        }
-    }, [permissionsLoading, uiPermissions.canView]);
-
-    const fetchDropdownData = async () => {
+    const fetchDropdownData = useCallback(async () => {
         try {
             setDropdownLoading(true);
 
@@ -119,10 +109,9 @@ const EmployeeListPage = () => {
         } finally {
             setDropdownLoading(false);
         }
-    };
+    }, [API_BASE_URL, API_TOKEN]);
 
-
-    const fetchEmployees = async () => {
+    const fetchEmployees = useCallback(async () => {
         try {
             setLoading(true);
             const data = await getAllEmployees();
@@ -132,7 +121,17 @@ const EmployeeListPage = () => {
         } finally {
             setLoading(false);
         }
-    };
+    }, []);
+
+    useEffect(() => {
+        // ✅ PERMISSIONS: Only fetch data if user has view permission
+        if (!permissionsLoading && uiPermissions.canView) {
+            fetchEmployees();
+            fetchDropdownData(); // Add this line
+        } else if (!permissionsLoading && !uiPermissions.canView) {
+            setLoading(false);
+        }
+    }, [permissionsLoading, uiPermissions.canView, fetchEmployees, fetchDropdownData]);
 
     // Get filtered dropdown options based on hierarchy
     const filterOptions = useMemo(() => {

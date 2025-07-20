@@ -4,7 +4,7 @@ import PageTitle from '@/components/PageTitle';
 import EmployeeEditCard from './components/EmployeeEditCard';
 import EditEmployee from './components/EditEmployee';
 import { Col, Row, Alert } from 'react-bootstrap';
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useCallback } from 'react';
 import { useParams } from 'next/navigation';
 import { getEmployeeDetailById } from '@/helpers/employeeData';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
@@ -32,7 +32,7 @@ const EmployeeEditPage = () => {
         canDelete: hasPermission('delete'),
         isReadOnly: hasPermission('view') && !hasPermission('update'),
         isSuperUser: isSuperUser
-    }), [permissions, isSuperUser]);
+    }), [hasPermission, isSuperUser]);
 
     // Main employee data state
     const [originalEmployee, setOriginalEmployee] = useState(null);
@@ -54,19 +54,7 @@ const EmployeeEditPage = () => {
     const API_BASE_URL = BaseURL;
     const API_TOKEN = localStorage.getItem('access_token') || '';
 
-    // Fetch employee data and dropdown data on component mount
-    useEffect(() => {
-        // ✅ PERMISSIONS: Only fetch data if user has view permission and update permission
-        if (employeeId && !permissionsLoading) {
-            if (uiPermissions.canView) {
-                fetchAllData();
-            } else {
-                setLoading(false);
-            }
-        }
-    }, [employeeId, permissionsLoading, uiPermissions.canView]);
-
-    const fetchAllData = async () => {
+    const fetchAllData = useCallback(async () => {
         try {
             setLoading(true);
             setError('');
@@ -135,7 +123,19 @@ const EmployeeEditPage = () => {
         } finally {
             setLoading(false);
         }
-    };
+    }, [API_BASE_URL, API_TOKEN, employeeId]);
+
+    // Fetch employee data and dropdown data on component mount
+    useEffect(() => {
+        // ✅ PERMISSIONS: Only fetch data if user has view permission and update permission
+        if (employeeId && !permissionsLoading) {
+            if (uiPermissions.canView) {
+                fetchAllData();
+            } else {
+                setLoading(false);
+            }
+        }
+    }, [employeeId, permissionsLoading, uiPermissions.canView, fetchAllData]);
 
     // Retry function for failed requests
     const handleRetry = () => {

@@ -45,7 +45,7 @@ const EmployeeResignationPage = () => {
         canManage: hasAnyPermission(['create', 'update', 'delete']),
         isReadOnly: hasPermission('view') && !hasAnyPermission(['create', 'update', 'delete']),
         isSuperUser: isSuperUser
-    }), [permissions, isSuperUser]);
+    }), [hasPermission, hasAnyPermission, isSuperUser]);
 
     // States
     const [resignations, setResignations] = useState([]);
@@ -231,7 +231,7 @@ const EmployeeResignationPage = () => {
                 // console.error('❌ No employee ID available from user data');
             }
         }
-    }, [showCreateModal, CURRENT_USER]);
+    }, [showCreateModal, CURRENT_USER, formData.employee]);
 
     const refreshResignations = useCallback(async () => {
         await fetchResignations();

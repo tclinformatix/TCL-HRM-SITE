@@ -32,7 +32,7 @@ const LeaveReportsPage = () => {
         canManage: hasAnyPermission(['export', 'generate']),
         isReadOnly: hasPermission('view') && !hasAnyPermission(['export', 'generate']),
         isSuperUser: isSuperUser
-    }), [permissions, isSuperUser]);
+    }), [hasPermission, hasAnyPermission, isSuperUser]);
 
     // State Management
     const [activeTab, setActiveTab] = useState('employee');
@@ -64,8 +64,14 @@ const LeaveReportsPage = () => {
         return years;
     }, []);
 
+    // Helper Functions
+    const showAlert = useCallback((message, type) => {
+        setAlert({ show: true, message, type });
+        setTimeout(() => setAlert({ show: false, message: '', type: '' }), 5000);
+    }, []);
+
     // API Functions
-    const fetchCompanies = async () => {
+    const fetchCompanies = useCallback(async () => {
         try {
             const response = await fetch(`${API_BASE_URL}/api/business_company/company/fetch-all/`, {
                 headers: {
@@ -84,9 +90,9 @@ const LeaveReportsPage = () => {
             // console.error('Error fetching companies:', error);
             showAlert('Failed to load companies', 'danger');
         }
-    };
+    }, [API_BASE_URL, API_TOKEN, showAlert]);
 
-    const fetchDepartments = async () => {
+    const fetchDepartments = useCallback(async () => {
         try {
             const response = await fetch(`${API_BASE_URL}/api/business_company/company-department/fetch-all/`, {
                 headers: {
@@ -102,9 +108,9 @@ const LeaveReportsPage = () => {
             // console.error('Error fetching departments:', error);
             showAlert('Failed to load departments', 'danger');
         }
-    };
+    }, [API_BASE_URL, API_TOKEN, showAlert]);
 
-    const fetchEmployees = async () => {
+    const fetchEmployees = useCallback(async () => {
         try {
             const response = await fetch(`${API_BASE_URL}/api/employee/employees/fetch-all/`, {
                 headers: {
@@ -120,7 +126,7 @@ const LeaveReportsPage = () => {
             // console.error('Error fetching employees:', error);
             showAlert('Failed to load employees', 'danger');
         }
-    };
+    }, [API_BASE_URL, API_TOKEN, showAlert]);
 
     const generateEmployeeReport = async () => {
         if (!selectedEmployee) {
@@ -229,12 +235,6 @@ const LeaveReportsPage = () => {
             setGenerating(false);
         }
     };
-
-    // Helper Functions
-    const showAlert = useCallback((message, type) => {
-        setAlert({ show: true, message, type });
-        setTimeout(() => setAlert({ show: false, message: '', type: '' }), 5000);
-    }, []);
 
     const handleGenerateReport = () => {
         if (!uiPermissions.canGenerate) {
@@ -347,7 +347,7 @@ const LeaveReportsPage = () => {
             // console.log('❌ User does not have view permission');
             setLoading(false);
         }
-    }, [permissionsLoading, uiPermissions.canView]);
+    }, [permissionsLoading, uiPermissions.canView, fetchCompanies, fetchDepartments, fetchEmployees]);
 
     // Clear report data when tab changes
     useEffect(() => {

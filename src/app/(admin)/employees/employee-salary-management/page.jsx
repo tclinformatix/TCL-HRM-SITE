@@ -3,7 +3,7 @@
 import PageTitle from '@/components/PageTitle';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { Button, Card, CardBody, CardFooter, CardHeader, CardTitle, Col, Row, Form, Modal, InputGroup, Alert, Badge, Spinner, Dropdown, Table } from 'react-bootstrap';
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useCallback } from 'react';
 import BaseURL from '@/components/BaseURL';
 import { usePagePermissions } from '@/hooks/usePermissions';
 import PageAccessGuard from '@/components/PageAccessGuard';
@@ -83,21 +83,146 @@ const EmployeeSalaryManagementPage = () => {
         canManage: hasAnyPermission(['create', 'update', 'delete']),
         isReadOnly: hasPermission('view') && !hasAnyPermission(['create', 'update', 'delete']),
         isSuperUser: isSuperUser
-    }), [permissions, isSuperUser]);
+    }), [hasPermission, hasAnyPermission, isSuperUser]);
+
+    const showAlert = useCallback((message, type) => {
+        setAlert({ show: true, message, type });
+        setTimeout(() => setAlert({ show: false, message: '', type: '' }), 4000);
+    }, []);
+
+    const fetchCompanies = useCallback(async () => {
+        try {
+            const response = await fetch(`${API_BASE_URL}/api/business_company/company/fetch-all/`, {
+                method: 'GET',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${API_TOKEN}`,
+                },
+            });
+
+            if (response.ok) {
+                const data = await response.json();
+                // console.log('Fetched companies:', data);
+                setCompanies(data);
+            }
+        } catch (error) {
+            // console.error('Error fetching companies:', error);
+        }
+    }, [API_BASE_URL, API_TOKEN]);
+
+    const fetchLocations = useCallback(async () => {
+        try {
+            const response = await fetch(`${API_BASE_URL}/api/business_company/company-location/fetch-all/`, {
+                method: 'GET',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${API_TOKEN}`,
+                },
+            });
+
+            if (response.ok) {
+                const data = await response.json();
+                setLocations(data);
+            }
+        } catch (error) {
+            // console.error('Error fetching locations:', error);
+        }
+    }, [API_BASE_URL, API_TOKEN]);
+
+    const fetchDepartments = useCallback(async () => {
+        try {
+            const response = await fetch(`${API_BASE_URL}/api/business_company/company-department/fetch-all/`, {
+                method: 'GET',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${API_TOKEN}`,
+                },
+            });
+
+            if (response.ok) {
+                const data = await response.json();
+                setDepartments(data);
+            }
+        } catch (error) {
+            // console.error('Error fetching departments:', error);
+        }
+    }, [API_BASE_URL, API_TOKEN]);
+
+    const fetchEmployees = useCallback(async () => {
+        try {
+            setLoading(true);
+            const response = await fetch(`${API_BASE_URL}/api/employee/employees/fetch-all/`, {
+                method: 'GET',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${API_TOKEN}`,
+                },
+            });
+
+            if (response.ok) {
+                const data = await response.json();
+                setEmployees(data.filter(emp => emp.employee_status === 'Active'));
+            } else {
+                throw new Error('Failed to fetch employees');
+            }
+        } catch (error) {
+            // console.error('Error fetching employees:', error);
+            showAlert('Failed to fetch employees', 'danger');
+        } finally {
+            setLoading(false);
+        }
+    }, [API_BASE_URL, API_TOKEN, showAlert]);
+
+    const fetchRelatedData = useCallback(async () => {
+        try {
+            const response = await fetch(`${API_BASE_URL}/api/service_payroll/salary-structures/fetch-all/`, {
+                method: 'GET',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${API_TOKEN}`,
+                },
+            });
+
+            if (response.ok) {
+                const data = await response.json();
+                setSalaryStructures(data.filter(struct => struct.is_active));
+            }
+        } catch (error) {
+            // console.error('Error fetching salary structures:', error);
+        }
+    }, [API_BASE_URL, API_TOKEN]);
+
+    const fetchEmployeesWithoutStructure = useCallback(async () => {
+        try {
+            const response = await fetch(`${API_BASE_URL}/api/service_payroll/employee-salary-management/employees-without-structure/`, {
+                method: 'GET',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${API_TOKEN}`,
+                },
+            });
+
+            if (response.ok) {
+                const data = await response.json();
+                setEmployeesWithoutStructure(data.employees || []);
+            }
+        } catch (error) {
+            // console.error('Error fetching employees without structure:', error);
+        }
+    }, [API_BASE_URL, API_TOKEN]);
 
     useEffect(() => {
         if (!permissionsLoading && uiPermissions.canView) {
             fetchEmployees();
             fetchRelatedData();
             fetchEmployeesWithoutStructure();
-            // Add new data fetching
             fetchCompanies();
             fetchLocations();
             fetchDepartments();
         } else if (!permissionsLoading && !uiPermissions.canView) {
             setLoading(false);
         }
-    }, [permissionsLoading, uiPermissions.canView]);
+    }, [permissionsLoading, uiPermissions.canView, fetchCompanies, fetchLocations, fetchDepartments, fetchEmployees, fetchRelatedData, fetchEmployeesWithoutStructure]);
 
     // Filter locations based on selected company
     useEffect(() => {
@@ -153,126 +278,7 @@ const EmployeeSalaryManagementPage = () => {
 
 
 
-    const fetchCompanies = async () => {
-        try {
-            const response = await fetch(`${API_BASE_URL}/api/business_company/company/fetch-all/`, {
-                method: 'GET',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${API_TOKEN}`,
-                },
-            });
 
-            if (response.ok) {
-                const data = await response.json();
-                // console.log('Fetched companies:', data);
-                setCompanies(data);
-            }
-        } catch (error) {
-            // console.error('Error fetching companies:', error);
-        }
-    };
-
-    const fetchLocations = async () => {
-        try {
-            const response = await fetch(`${API_BASE_URL}/api/business_company/company-location/fetch-all/`, {
-                method: 'GET',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${API_TOKEN}`,
-                },
-            });
-
-            if (response.ok) {
-                const data = await response.json();
-                setLocations(data);
-            }
-        } catch (error) {
-            // console.error('Error fetching locations:', error);
-        }
-    };
-
-    const fetchDepartments = async () => {
-        try {
-            const response = await fetch(`${API_BASE_URL}/api/business_company/company-department/fetch-all/`, {
-                method: 'GET',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${API_TOKEN}`,
-                },
-            });
-
-            if (response.ok) {
-                const data = await response.json();
-                setDepartments(data);
-            }
-        } catch (error) {
-            // console.error('Error fetching departments:', error);
-        }
-    };
-
-    const fetchEmployees = async () => {
-        try {
-            setLoading(true);
-            const response = await fetch(`${API_BASE_URL}/api/employee/employees/fetch-all/`, {
-                method: 'GET',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${API_TOKEN}`,
-                },
-            });
-
-            if (response.ok) {
-                const data = await response.json();
-                setEmployees(data.filter(emp => emp.employee_status === 'Active'));
-            } else {
-                throw new Error('Failed to fetch employees');
-            }
-        } catch (error) {
-            // console.error('Error fetching employees:', error);
-            showAlert('Failed to fetch employees', 'danger');
-        } finally {
-            setLoading(false);
-        }
-    };
-
-    const fetchRelatedData = async () => {
-        try {
-            const response = await fetch(`${API_BASE_URL}/api/service_payroll/salary-structures/fetch-all/`, {
-                method: 'GET',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${API_TOKEN}`,
-                },
-            });
-
-            if (response.ok) {
-                const data = await response.json();
-                setSalaryStructures(data.filter(struct => struct.is_active));
-            }
-        } catch (error) {
-            // console.error('Error fetching salary structures:', error);
-        }
-    };
-
-    const fetchEmployeesWithoutStructure = async () => {
-        try {
-            const response = await fetch(`${API_BASE_URL}/api/service_payroll/employee-salary-management/employees-without-structure/`, {
-                method: 'GET',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${API_TOKEN}`,
-                },
-            });
-
-            if (response.ok) {
-                const data = await response.json();
-                setEmployeesWithoutStructure(data.employees || []);
-            }
-        } catch (error) {
-            // console.error('Error fetching employees without structure:', error);
-        }
-    };
 
     const fetchEmployeeSalaryBreakdown = async (employeeId, date = null) => {
         try {
@@ -323,11 +329,6 @@ const EmployeeSalaryManagementPage = () => {
     };
 
     // ==================== HELPER FUNCTIONS ====================
-
-    const showAlert = (message, type) => {
-        setAlert({ show: true, message, type });
-        setTimeout(() => setAlert({ show: false, message: '', type: '' }), 5000);
-    };
 
     const resetBulkAssignForm = () => {
         setBulkAssignData({
@@ -479,7 +480,7 @@ const EmployeeSalaryManagementPage = () => {
 
             return matchesSearch && matchesCompany && matchesDepartment;
         });
-    }, [employees, employeesWithoutStructure, searchTerm, companyFilter, locationFilter, departmentFilter, statusFilter, companies, filteredLocations, filteredDepartments]);
+    }, [employees, employeesWithoutStructure, searchTerm, companyFilter, departmentFilter, statusFilter, companies, filteredDepartments]);
 
 
     // Pagination

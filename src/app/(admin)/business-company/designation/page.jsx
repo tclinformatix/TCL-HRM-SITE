@@ -3,7 +3,7 @@
 import PageTitle from '@/components/PageTitle';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { Button, Card, CardBody, CardFooter, CardHeader, CardTitle, Col, Row, Form, Modal, InputGroup, Alert, Badge } from 'react-bootstrap';
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useCallback } from 'react';
 import BaseURL from '@/components/BaseURL';
 import { usePagePermissions } from '@/hooks/usePermissions';
 import PageAccessGuard from '@/components/PageAccessGuard';
@@ -92,32 +92,15 @@ const DesignationManagementPage = () => {
         canManage: hasAnyPermission(['create', 'update', 'delete', 'assign']),
         isReadOnly: hasPermission('view') && !hasAnyPermission(['create', 'update', 'delete', 'assign']),
         isSuperUser: isSuperUser
-    }), [permissions, isSuperUser]);
+    }), [hasPermission, hasAnyPermission, isSuperUser]);
 
-    useEffect(() => {
-        if (!permissionsLoading && uiPermissions.canView) {
-            // console.log('✅ User has view permission, loading designations...');
-            fetchDesignations();
-            fetchCompanies();
-            fetchDepartments();
-        } else if (!permissionsLoading && !uiPermissions.canView) {
-            // console.log('❌ User does not have view permission, skipping data load');
-            setLoading(false);
-        }
-    }, [permissionsLoading, uiPermissions.canView]);
-
-    // Filter departments when company changes
-    useEffect(() => {
-        if (formData.company) {
-            const companyDepartments = departments.filter(dept => dept.company == formData.company);
-            setFilteredDepartments(companyDepartments);
-        } else {
-            setFilteredDepartments([]);
-        }
-    }, [formData.company, departments]);
+    const showAlert = useCallback((message, type) => {
+        setAlert({ show: true, message, type });
+        setTimeout(() => setAlert({ show: false, message: '', type: '' }), 4000);
+    }, []);
 
     // API Functions
-    const fetchDesignations = async () => {
+    const fetchDesignations = useCallback(async () => {
         try {
             setLoading(true);
             const response = await fetch(`${API_BASE_URL}/api/business_company/company-designation/fetch-all/`, {
@@ -140,9 +123,9 @@ const DesignationManagementPage = () => {
         } finally {
             setLoading(false);
         }
-    };
+    }, [API_BASE_URL, API_TOKEN, showAlert]);
 
-    const fetchCompanies = async () => {
+    const fetchCompanies = useCallback(async () => {
         try {
             const response = await fetch(`${API_BASE_URL}/api/business_company/company/fetch-all/`, {
                 method: 'GET',
@@ -159,9 +142,9 @@ const DesignationManagementPage = () => {
         } catch (error) {
             // console.error('Error fetching companies:', error);
         }
-    };
+    }, [API_BASE_URL, API_TOKEN]);
 
-    const fetchDepartments = async () => {
+    const fetchDepartments = useCallback(async () => {
         try {
             const response = await fetch(`${API_BASE_URL}/api/business_company/company-department/fetch-all/`, {
                 method: 'GET',
@@ -178,7 +161,29 @@ const DesignationManagementPage = () => {
         } catch (error) {
             // console.error('Error fetching departments:', error);
         }
-    };
+    }, [API_BASE_URL, API_TOKEN]);
+
+    useEffect(() => {
+        if (!permissionsLoading && uiPermissions.canView) {
+            // console.log('✅ User has view permission, loading designations...');
+            fetchDesignations();
+            fetchCompanies();
+            fetchDepartments();
+        } else if (!permissionsLoading && !uiPermissions.canView) {
+            // console.log('❌ User does not have view permission, skipping data load');
+            setLoading(false);
+        }
+    }, [permissionsLoading, uiPermissions.canView, fetchDesignations, fetchCompanies, fetchDepartments]);
+
+    // Filter departments when company changes
+    useEffect(() => {
+        if (formData.company) {
+            const companyDepartments = departments.filter(dept => dept.company == formData.company);
+            setFilteredDepartments(companyDepartments);
+        } else {
+            setFilteredDepartments([]);
+        }
+    }, [formData.company, departments]);
 
     const createDesignation = async (designationData) => {
         const response = await fetch(`${API_BASE_URL}/api/business_company/company-designation/create/`, {
@@ -228,12 +233,6 @@ const DesignationManagementPage = () => {
             const errorData = await response.json();
             throw new Error(errorData.error || 'Failed to delete designation');
         }
-    };
-
-    // Helper Functions
-    const showAlert = (message, type) => {
-        setAlert({ show: true, message, type });
-        setTimeout(() => setAlert({ show: false, message: '', type: '' }), 5000);
     };
 
     const resetForm = () => {

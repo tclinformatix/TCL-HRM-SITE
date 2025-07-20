@@ -32,7 +32,7 @@ const EmployeeLeavePage = () => {
         canManage: hasAnyPermission(['create', 'update']),
         isReadOnly: hasPermission('view') && !hasAnyPermission(['create', 'update']),
         isSuperUser: isSuperUser
-    }), [permissions, isSuperUser]);
+    }), [hasPermission, hasAnyPermission, isSuperUser]);
 
     // State Management
     const [activeTab, setActiveTab] = useState('requests');
@@ -67,6 +67,12 @@ const EmployeeLeavePage = () => {
     // Alert State
     const [alert, setAlert] = useState({ show: false, message: '', type: '' });
 
+    // Helper Functions
+    const showAlert = useCallback((message, type) => {
+        setAlert({ show: true, message, type });
+        setTimeout(() => setAlert({ show: false, message: '', type: '' }), 5000);
+    }, []);
+
     // Status options
     const statusOptions = [
         { value: '', label: 'All Status' },
@@ -87,7 +93,7 @@ const EmployeeLeavePage = () => {
     }, []);
 
     // API Functions
-    const fetchMyLeaveRequests = async () => {
+    const fetchMyLeaveRequests = useCallback(async () => {
         try {
             const params = new URLSearchParams();
             if (selectedStatus) params.append('status', selectedStatus);
@@ -107,9 +113,9 @@ const EmployeeLeavePage = () => {
             // console.error('Error fetching leave requests:', error);
             showAlert('Failed to load leave requests', 'danger');
         }
-    };
+    }, [API_BASE_URL, API_TOKEN, selectedStatus, selectedYear, showAlert]);
 
-    const fetchMyLeaveBalance = async () => {
+    const fetchMyLeaveBalance = useCallback(async () => {
         try {
             const params = new URLSearchParams();
             if (selectedYear) params.append('year', selectedYear);
@@ -128,9 +134,9 @@ const EmployeeLeavePage = () => {
             // console.error('Error fetching leave balance:', error);
             showAlert('Failed to load leave balance', 'danger');
         }
-    };
+    }, [API_BASE_URL, API_TOKEN, selectedYear, showAlert]);
 
-    const fetchAvailableLeaveTypes = async () => {
+    const fetchAvailableLeaveTypes = useCallback(async () => {
         try {
             const response = await fetch(`${API_BASE_URL}/api/service_leave_management/employee/available-types/`, {
                 headers: {
@@ -146,7 +152,7 @@ const EmployeeLeavePage = () => {
             // console.error('Error fetching leave types:', error);
             showAlert('Failed to load available leave types', 'danger');
         }
-    };
+    }, [API_BASE_URL, API_TOKEN, showAlert]);
 
     const createLeaveRequest = async () => {
         if (!uiPermissions.canCreate) {
@@ -322,12 +328,6 @@ const EmployeeLeavePage = () => {
         }
     };
 
-    // Helper Functions
-    const showAlert = useCallback((message, type) => {
-        setAlert({ show: true, message, type });
-        setTimeout(() => setAlert({ show: false, message: '', type: '' }), 5000);
-    }, []);
-
     const getStatusBadge = (status) => {
         const statusMap = {
             'Pending': 'warning',
@@ -383,7 +383,7 @@ const EmployeeLeavePage = () => {
             // console.log('❌ User does not have view permission');
             setLoading(false);
         }
-    }, [permissionsLoading, uiPermissions.canView]);
+    }, [permissionsLoading, uiPermissions.canView, fetchMyLeaveRequests, fetchMyLeaveBalance, fetchAvailableLeaveTypes]);
 
     // Refresh data when filters change
     useEffect(() => {
@@ -391,7 +391,7 @@ const EmployeeLeavePage = () => {
             fetchMyLeaveRequests();
             fetchMyLeaveBalance();
         }
-    }, [selectedStatus, selectedYear, uiPermissions.canView]);
+    }, [selectedStatus, selectedYear, uiPermissions.canView, fetchMyLeaveRequests, fetchMyLeaveBalance]);
 
     // Filter requests
     useEffect(() => {

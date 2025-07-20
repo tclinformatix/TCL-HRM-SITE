@@ -8,7 +8,7 @@ import EmployeeInformationTabs from './components/EmployeeInformationTabs';
 import EmployeeWorkSchedule from './components/EmployeeWorkSchedule';
 import EmployeeDocuments from './components/EmployeeDocuments';
 import { Card, CardBody, Col, Row, Alert, Button } from 'react-bootstrap';
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useCallback } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { usePagePermissions } from '@/hooks/usePermissions';
@@ -36,7 +36,7 @@ const EmployeeDetailsPage = () => {
         canDelete: hasPermission('delete'),
         isReadOnly: hasPermission('view') && !hasPermission('update') && !hasPermission('delete'),
         isSuperUser: isSuperUser
-    }), [permissions, isSuperUser]);
+    }), [hasPermission, isSuperUser]);
 
     // Main state
     const [employeeData, setEmployeeData] = useState(null);
@@ -68,16 +68,7 @@ const EmployeeDetailsPage = () => {
     const API_BASE_URL = BaseURL;
     const API_TOKEN = localStorage.getItem('access_token') || '';
 
-    useEffect(() => {
-        // ✅ PERMISSIONS: Only fetch data if user has view permission
-        if (employeeId && !permissionsLoading && uiPermissions.canView) {
-            fetchEmployeeDetails();
-        } else if (!permissionsLoading && !uiPermissions.canView) {
-            setLoading(false);
-        }
-    }, [employeeId, permissionsLoading, uiPermissions.canView]);
-
-    const fetchEmployeeDetails = async () => {
+    const fetchEmployeeDetails = useCallback(async () => {
         try {
             setLoading(true);
             setError(null);
@@ -173,7 +164,16 @@ const EmployeeDetailsPage = () => {
         } finally {
             setLoading(false);
         }
-    };
+    }, [API_BASE_URL, API_TOKEN, employeeId]);
+
+    useEffect(() => {
+        // ✅ PERMISSIONS: Only fetch data if user has view permission
+        if (employeeId && !permissionsLoading && uiPermissions.canView) {
+            fetchEmployeeDetails();
+        } else if (!permissionsLoading && !uiPermissions.canView) {
+            setLoading(false);
+        }
+    }, [employeeId, permissionsLoading, uiPermissions.canView, fetchEmployeeDetails]);
 
     const handleRetry = () => {
         fetchEmployeeDetails();

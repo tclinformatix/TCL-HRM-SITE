@@ -3,7 +3,7 @@
 import PageTitle from '@/components/PageTitle';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { Button, Card, CardBody, CardFooter, CardHeader, CardTitle, Col, Row, Form, Modal, InputGroup, Alert, Badge, ProgressBar, Accordion } from 'react-bootstrap';
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useCallback } from 'react';
 import BaseURL from '@/components/BaseURL';
 import { usePagePermissions } from '@/hooks/usePermissions';
 import PageAccessGuard from '@/components/PageAccessGuard';
@@ -77,21 +77,16 @@ const PayrollSettingsManagementPage = () => {
         canManage: hasAnyPermission(['create', 'update', 'delete']),
         isReadOnly: hasPermission('view') && !hasAnyPermission(['create', 'update', 'delete']),
         isSuperUser: isSuperUser
-    }), [permissions, isSuperUser]);
+    }), [hasPermission, hasAnyPermission, isSuperUser]);
 
-    useEffect(() => {
-        if (!permissionsLoading && uiPermissions.canView) {
-            fetchPayrollSettings();
-            fetchCompanies();
-            fetchChoices();
-        } else if (!permissionsLoading && !uiPermissions.canView) {
-            setLoading(false);
-        }
-    }, [permissionsLoading, uiPermissions.canView]);
+    const showAlert = useCallback((message, type) => {
+        setAlert({ show: true, message, type });
+        setTimeout(() => setAlert({ show: false, message: '', type: '' }), 5000);
+    }, []);
 
     // ==================== API FUNCTIONS ====================
 
-    const fetchPayrollSettings = async () => {
+    const fetchPayrollSettings = useCallback(async () => {
         try {
             setLoading(true);
             const response = await fetch(`${API_BASE_URL}/api/service_payroll/payroll-settings/fetch-all/`, {
@@ -114,9 +109,9 @@ const PayrollSettingsManagementPage = () => {
         } finally {
             setLoading(false);
         }
-    };
+    }, [API_BASE_URL, API_TOKEN, showAlert]);
 
-    const fetchCompanies = async () => {
+    const fetchCompanies = useCallback(async () => {
         try {
             const response = await fetch(`${API_BASE_URL}/api/business_company/company/fetch-all/`, {
                 method: 'GET',
@@ -133,7 +128,7 @@ const PayrollSettingsManagementPage = () => {
         } catch (error) {
             // console.error('Error fetching companies:', error);
         }
-    };
+    }, [API_BASE_URL, API_TOKEN]);
 
     const fetchCompaniesWithoutSettings = async () => {
         try {
@@ -154,7 +149,7 @@ const PayrollSettingsManagementPage = () => {
         }
     };
 
-    const fetchChoices = async () => {
+    const fetchChoices = useCallback(async () => {
         try {
             const [frequencyResponse, currencyResponse] = await Promise.all([
                 fetch(`${API_BASE_URL}/api/service_payroll/payroll-settings/frequency-choices/`, {
@@ -185,7 +180,17 @@ const PayrollSettingsManagementPage = () => {
         } catch (error) {
             // console.error('Error fetching choices:', error);
         }
-    };
+    }, [API_BASE_URL, API_TOKEN]);
+
+    useEffect(() => {
+        if (!permissionsLoading && uiPermissions.canView) {
+            fetchPayrollSettings();
+            fetchCompanies();
+            fetchChoices();
+        } else if (!permissionsLoading && !uiPermissions.canView) {
+            setLoading(false);
+        }
+    }, [permissionsLoading, uiPermissions.canView, fetchPayrollSettings, fetchCompanies, fetchChoices]);
 
     const createPayrollSettings = async (settingsData) => {
         const response = await fetch(`${API_BASE_URL}/api/service_payroll/payroll-settings/create/`, {
@@ -258,11 +263,6 @@ const PayrollSettingsManagementPage = () => {
     };
 
     // ==================== HELPER FUNCTIONS ====================
-
-    const showAlert = (message, type) => {
-        setAlert({ show: true, message, type });
-        setTimeout(() => setAlert({ show: false, message: '', type: '' }), 5000);
-    };
 
     const resetForm = () => {
         setFormData({

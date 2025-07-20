@@ -3,7 +3,7 @@
 import PageTitle from '@/components/PageTitle';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { Button, Card, CardBody, CardFooter, CardHeader, CardTitle, Col, Row, Form, Modal, InputGroup, Alert, Badge } from 'react-bootstrap';
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useCallback } from 'react';
 import Image from 'next/image';
 import BaseURL from '@/components/BaseURL';
 import { usePagePermissions } from '@/hooks/usePermissions';
@@ -66,7 +66,7 @@ const CompanyGroupManagementPage = () => {
         canManage: hasAnyPermission(['create', 'update', 'delete']),
         isReadOnly: hasPermission('view') && !hasAnyPermission(['create', 'update', 'delete']),
         isSuperUser: isSuperUser
-    }), [permissions, isSuperUser]);
+    }), [hasPermission, hasAnyPermission, isSuperUser]);
 
     // Countries list (you might want to import this from a separate file)
     const COUNTRIES = [
@@ -83,15 +83,13 @@ const CompanyGroupManagementPage = () => {
         // Add more countries as needed
     ];
 
-    useEffect(() => {
-        if (!permissionsLoading && uiPermissions.canView) {
-            fetchCompanyGroups();
-        } else if (!permissionsLoading && !uiPermissions.canView) {
-            setLoading(false);
-        }
-    }, [permissionsLoading, uiPermissions.canView]);
+    const showAlert = useCallback((message, type) => {
+        setAlert({ show: true, message, type });
+        setTimeout(() => setAlert({ show: false, message: '', type: '' }), 4000);
+    }, []);
 
-    const fetchCompanies = async (id) => {
+
+    const fetchCompanies = useCallback(async (id) => {
         try {
             const response = await fetch(`${API_BASE_URL}/api/business_company/company/fetch-all/`, {
                 method: 'GET',
@@ -106,10 +104,9 @@ const CompanyGroupManagementPage = () => {
             // console.error(error);
             showAlert('Failed to fetch companies', 'danger');
         }
-    }
+    }, [API_BASE_URL, API_TOKEN, showAlert]);
 
-    // API Functions
-    const fetchCompanyGroups = async () => {
+    const fetchCompanyGroups = useCallback(async () => {
         try {
             setLoading(true);
             const response = await fetch(`${API_BASE_URL}/api/business_company/company-group/fetch-all/`, {
@@ -135,7 +132,15 @@ const CompanyGroupManagementPage = () => {
         } finally {
             setLoading(false);
         }
-    };
+    }, [API_BASE_URL, API_TOKEN, showAlert, fetchCompanies]);
+
+    useEffect(() => {
+        if (!permissionsLoading && uiPermissions.canView) {
+            fetchCompanyGroups();
+        } else if (!permissionsLoading && !uiPermissions.canView) {
+            setLoading(false);
+        }
+    }, [permissionsLoading, uiPermissions.canView, fetchCompanyGroups]);
 
     const createCompanyGroup = async (companyGroupData) => {
         const formData = new FormData();
@@ -209,12 +214,6 @@ const CompanyGroupManagementPage = () => {
             const errorData = await response.json();
             throw new Error(errorData.error || 'Failed to delete company group');
         }
-    };
-
-    // Helper Functions
-    const showAlert = (message, type) => {
-        setAlert({ show: true, message, type });
-        setTimeout(() => setAlert({ show: false, message: '', type: '' }), 5000);
     };
 
     const resetForm = () => {

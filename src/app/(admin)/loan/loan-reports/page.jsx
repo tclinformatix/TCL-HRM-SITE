@@ -3,7 +3,7 @@
 import PageTitle from '@/components/PageTitle';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { Button, Card, CardBody, CardFooter, CardHeader, CardTitle, Col, Row, Form, Modal, InputGroup, Alert, Badge, Spinner, Dropdown, Nav, Table, ProgressBar } from 'react-bootstrap';
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useCallback } from 'react';
 import BaseURL from '@/components/BaseURL';
 import { usePagePermissions } from '@/hooks/usePermissions';
 import PageAccessGuard from '@/components/PageAccessGuard';
@@ -90,25 +90,16 @@ const LoanReportingPage = () => {
         canExport: hasPermission('export'),
         isReadOnly: hasPermission('view') && !hasPermission('export'),
         isSuperUser: isSuperUser
-    }), [permissions, isSuperUser]);
+    }), [hasPermission, isSuperUser]);
 
-    useEffect(() => {
-        if (!permissionsLoading && uiPermissions.canView) {
-            fetchCompanies();
-            fetchLoanTypes();
-            if (activeTab === 'detailed') {
-                fetchDetailedReport();
-            } else if (activeTab === 'schedule') {
-                fetchScheduleReport();
-            }
-        } else if (!permissionsLoading && !uiPermissions.canView) {
-            setLoading(false);
-        }
-    }, [activeTab, permissionsLoading, uiPermissions.canView]);
+    const showAlert = useCallback((message, type) => {
+        setAlert({ show: true, message, type });
+        setTimeout(() => setAlert({ show: false, message: '', type: '' }), 5000);
+    }, []);
 
     // ==================== API FUNCTIONS ====================
 
-    const fetchCompanies = async () => {
+    const fetchCompanies = useCallback(async () => {
         try {
             const response = await fetch(`${API_BASE_URL}/api/business_company/company/fetch-all/`, {
                 method: 'GET',
@@ -125,9 +116,9 @@ const LoanReportingPage = () => {
         } catch (error) {
             // console.error('Error fetching companies:', error);
         }
-    };
+    }, [API_BASE_URL, API_TOKEN]);
 
-    const fetchLoanTypes = async () => {
+    const fetchLoanTypes = useCallback(async () => {
         try {
             const response = await fetch(`${API_BASE_URL}/api/service_payroll/loan-types/fetch-all/`, {
                 method: 'GET',
@@ -144,9 +135,9 @@ const LoanReportingPage = () => {
         } catch (error) {
             // console.error('Error fetching loan types:', error);
         }
-    };
+    }, [API_BASE_URL, API_TOKEN]);
 
-    const fetchDetailedReport = async () => {
+    const fetchDetailedReport = useCallback(async () => {
         try {
             setLoading(true);
             const params = new URLSearchParams();
@@ -179,9 +170,9 @@ const LoanReportingPage = () => {
         } finally {
             setLoading(false);
         }
-    };
+    }, [filters, API_BASE_URL, API_TOKEN, showAlert]);
 
-    const fetchScheduleReport = async () => {
+    const fetchScheduleReport = useCallback(async () => {
         try {
             setLoading(true);
             const params = new URLSearchParams();
@@ -213,14 +204,23 @@ const LoanReportingPage = () => {
         } finally {
             setLoading(false);
         }
-    };
+    }, [filters, API_BASE_URL, API_TOKEN, showAlert]);
+
+    useEffect(() => {
+        if (!permissionsLoading && uiPermissions.canView) {
+            fetchCompanies();
+            fetchLoanTypes();
+            if (activeTab === 'detailed') {
+                fetchDetailedReport();
+            } else if (activeTab === 'schedule') {
+                fetchScheduleReport();
+            }
+        } else if (!permissionsLoading && !uiPermissions.canView) {
+            setLoading(false);
+        }
+    }, [activeTab, permissionsLoading, uiPermissions.canView, fetchCompanies, fetchLoanTypes, fetchDetailedReport, fetchScheduleReport]);
 
     // ==================== HELPER FUNCTIONS ====================
-
-    const showAlert = (message, type) => {
-        setAlert({ show: true, message, type });
-        setTimeout(() => setAlert({ show: false, message: '', type: '' }), 5000);
-    };
 
     const formatCurrency = (amount) => {
         if (!amount) return '0';

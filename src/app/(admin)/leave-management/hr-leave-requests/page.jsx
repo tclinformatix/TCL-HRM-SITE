@@ -35,7 +35,7 @@ const HRLeaveRequestsPage = () => {
         canManage: hasAnyPermission(['create', 'update', 'delete', 'approve', 'reject']),
         isReadOnly: hasPermission('view') && !hasAnyPermission(['create', 'update', 'delete', 'approve', 'reject']),
         isSuperUser: isSuperUser
-    }), [permissions, isSuperUser]);
+    }), [hasPermission, hasAnyPermission, isSuperUser]);
 
     // State Management
     const [companies, setCompanies] = useState([]);
@@ -83,8 +83,14 @@ const HRLeaveRequestsPage = () => {
         { value: 'Cancelled', label: 'Cancelled' }
     ];
 
+    // Helper Functions
+    const showAlert = useCallback((message, type) => {
+        setAlert({ show: true, message, type });
+        setTimeout(() => setAlert({ show: false, message: '', type: '' }), 5000);
+    }, []);
+
     // API Functions
-    const fetchCompanies = async () => {
+    const fetchCompanies = useCallback(async () => {
         try {
             const response = await fetch(`${API_BASE_URL}/api/business_company/company/fetch-all/`, {
                 headers: {
@@ -103,9 +109,9 @@ const HRLeaveRequestsPage = () => {
             // console.error('Error fetching companies:', error);
             showAlert('Failed to load companies', 'danger');
         }
-    };
+    }, [API_BASE_URL, API_TOKEN, showAlert]);
 
-    const fetchEmployees = async () => {
+    const fetchEmployees = useCallback(async () => {
         try {
             const response = await fetch(`${API_BASE_URL}/api/employee/employees/fetch-all/`, {
                 headers: {
@@ -121,9 +127,9 @@ const HRLeaveRequestsPage = () => {
             // console.error('Error fetching employees:', error);
             showAlert('Failed to load employees', 'danger');
         }
-    };
+    }, [API_BASE_URL, API_TOKEN, showAlert]);
 
-    const fetchLeavePolicies = async () => {
+    const fetchLeavePolicies = useCallback(async () => {
         try {
             const response = await fetch(`${API_BASE_URL}/api/service_leave_management/policies/fetch-all/`, {
                 headers: {
@@ -139,9 +145,9 @@ const HRLeaveRequestsPage = () => {
             // console.error('Error fetching leave policies:', error);
             showAlert('Failed to load leave policies', 'danger');
         }
-    };
+    }, [API_BASE_URL, API_TOKEN, showAlert]);
 
-    const fetchLeaveRequests = async () => {
+    const fetchLeaveRequests = useCallback(async () => {
         try {
             const params = new URLSearchParams();
             if (selectedCompany) params.append('company_id', selectedCompany);
@@ -164,7 +170,7 @@ const HRLeaveRequestsPage = () => {
             // console.error('Error fetching leave requests:', error);
             showAlert('Failed to load leave requests', 'danger');
         }
-    };
+    }, [API_BASE_URL, API_TOKEN, selectedCompany, selectedStatus, selectedEmployee, dateRange, showAlert]);
 
     const createRequest = async () => {
         if (!uiPermissions.canCreate) {
@@ -407,12 +413,6 @@ const HRLeaveRequestsPage = () => {
         }
     };
 
-    // Helper Functions
-    const showAlert = useCallback((message, type) => {
-        setAlert({ show: true, message, type });
-        setTimeout(() => setAlert({ show: false, message: '', type: '' }), 5000);
-    }, []);
-
     const getStatusBadge = (status) => {
         const statusMap = {
             'Pending': 'warning',
@@ -451,14 +451,14 @@ const HRLeaveRequestsPage = () => {
             // console.log('❌ User does not have view permission');
             setLoading(false);
         }
-    }, [permissionsLoading, uiPermissions.canView]);
+    }, [permissionsLoading, uiPermissions.canView, fetchCompanies, fetchEmployees, fetchLeavePolicies]);
 
     // Load requests when filters change
     useEffect(() => {
         if (selectedCompany && uiPermissions.canView) {
             fetchLeaveRequests();
         }
-    }, [selectedCompany, selectedStatus, selectedEmployee, dateRange, uiPermissions.canView]);
+    }, [selectedCompany, uiPermissions.canView, fetchLeaveRequests]);
 
     // Filter requests
     useEffect(() => {

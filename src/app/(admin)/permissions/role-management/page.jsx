@@ -34,7 +34,7 @@ const RoleManagementPage = () => {
         canManage: hasAnyPermission(['create', 'update', 'delete']),
         isReadOnly: hasPermission('view') && !hasAnyPermission(['create', 'update', 'delete']),
         isSuperUser: isSuperUser
-    }), [permissions, isSuperUser]);
+    }), [hasPermission, hasAnyPermission, isSuperUser]);
 
     // Cache refs for API data
     const rolesCache = useRef(null);
@@ -253,7 +253,7 @@ const RoleManagementPage = () => {
             // console.log('❌ User does not have view permission, skipping data load');
             setLoading(false);
         }
-    }, [permissionsLoading, uiPermissions.canView]);
+    }, [permissionsLoading, uiPermissions.canView, fetchInitialData]);
 
     // Effect for filtering roles
     useEffect(() => {

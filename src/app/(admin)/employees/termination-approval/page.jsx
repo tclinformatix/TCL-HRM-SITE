@@ -30,7 +30,7 @@ const TerminationApprovalAdminPage = () => {
         canManage: hasAnyPermission(['create', 'approve', 'reject', 'reverse']),
         isReadOnly: hasPermission('view') && !hasAnyPermission(['create', 'approve', 'reject', 'reverse']),
         isSuperUser: isSuperUser
-    }), [permissions, isSuperUser]);
+    }), [hasPermission, hasAnyPermission, isSuperUser]);
 
     // States
     const [activeTab, setActiveTab] = useState('pending-resignations');

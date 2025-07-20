@@ -3,7 +3,7 @@
 import PageTitle from '@/components/PageTitle';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { Button, Card, CardBody, CardFooter, CardHeader, CardTitle, Col, Row, Form, Modal, InputGroup, Alert, Badge, Spinner, Dropdown, Table } from 'react-bootstrap';
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useCallback } from 'react';
 import BaseURL from '@/components/BaseURL';
 import { usePagePermissions } from '@/hooks/usePermissions';
 import PageAccessGuard from '@/components/PageAccessGuard';
@@ -185,21 +185,17 @@ const EmployeeSalaryStructurePage = () => {
         canManage: hasAnyPermission(['create', 'update', 'delete']),
         isReadOnly: hasPermission('view') && !hasAnyPermission(['create', 'update', 'delete']),
         isSuperUser: isSuperUser
-    }), [permissions, isSuperUser]);
+    }), [hasPermission, hasAnyPermission, isSuperUser]);
 
-    useEffect(() => {
-        if (!permissionsLoading && uiPermissions.canView) {
-            fetchAssignments();
-            fetchRelatedData();
-            fetchEmployeesWithoutStructure();
-        } else if (!permissionsLoading && !uiPermissions.canView) {
-            setLoading(false);
-        }
-    }, [permissionsLoading, uiPermissions.canView]);
 
     // ==================== API FUNCTIONS ====================
 
-    const fetchAssignments = async () => {
+    const showAlert = useCallback((message, type) => {
+        setAlert({ show: true, message, type });
+        setTimeout(() => setAlert({ show: false, message: '', type: '' }), 4000);
+    }, []);
+
+    const fetchAssignments = useCallback(async () => {
         try {
             setLoading(true);
             const response = await fetch(`${API_BASE_URL}/api/service_payroll/employee-salary-structures/fetch-all/`, {
@@ -222,9 +218,9 @@ const EmployeeSalaryStructurePage = () => {
         } finally {
             setLoading(false);
         }
-    };
+    }, [API_BASE_URL, API_TOKEN, showAlert]);
 
-    const fetchRelatedData = async () => {
+    const fetchRelatedData = useCallback(async () => {
         try {
             const response = await fetch(`${API_BASE_URL}/api/service_payroll/employee-salary-structures/related-data/`, {
                 method: 'GET',
@@ -242,9 +238,9 @@ const EmployeeSalaryStructurePage = () => {
         } catch (error) {
             // console.error('Error fetching related data:', error);
         }
-    };
+    }, [API_BASE_URL, API_TOKEN]);
 
-    const fetchEmployeesWithoutStructure = async () => {
+    const fetchEmployeesWithoutStructure = useCallback(async () => {
         try {
             const response = await fetch(`${API_BASE_URL}/api/service_payroll/employee-salary-management/employees-without-structure/`, {
                 method: 'GET',
@@ -261,7 +257,17 @@ const EmployeeSalaryStructurePage = () => {
         } catch (error) {
             // console.error('Error fetching employees without structure:', error);
         }
-    };
+    }, [API_BASE_URL, API_TOKEN]);
+
+    useEffect(() => {
+        if (!permissionsLoading && uiPermissions.canView) {
+            fetchAssignments();
+            fetchRelatedData();
+            fetchEmployeesWithoutStructure();
+        } else if (!permissionsLoading && !uiPermissions.canView) {
+            setLoading(false);
+        }
+    }, [permissionsLoading, uiPermissions.canView, fetchAssignments, fetchRelatedData, fetchEmployeesWithoutStructure]);
 
     const fetchAssignmentHistory = async (employeeId) => {
         try {
@@ -371,11 +377,6 @@ const EmployeeSalaryStructurePage = () => {
     };
 
     // ==================== HELPER FUNCTIONS ====================
-
-    const showAlert = (message, type) => {
-        setAlert({ show: true, message, type });
-        setTimeout(() => setAlert({ show: false, message: '', type: '' }), 5000);
-    };
 
     const resetForm = () => {
         setFormData({

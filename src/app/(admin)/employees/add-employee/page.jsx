@@ -4,7 +4,7 @@ import PageTitle from '@/components/PageTitle';
 import EmployeeAddCard from './components/EmployeeAddCard';
 import AddEmployee from './components/AddEmployee';
 import { Col, Row, Alert } from 'react-bootstrap';
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useCallback } from 'react';
 import { usePagePermissions } from '@/hooks/usePermissions';
 import PageAccessGuard from '@/components/PageAccessGuard';
 import BaseURL from '@/components/BaseURL';
@@ -25,7 +25,7 @@ const EmployeeAddPage = () => {
     canCreate: hasPermission('create'),
     isReadOnly: hasPermission('view') && !hasPermission('create'),
     isSuperUser: isSuperUser
-  }), [permissions, isSuperUser]);
+  }), [hasPermission, isSuperUser]);
 
   const [formData, setFormData] = useState({});
   const [photoPreview, setPhotoPreview] = useState('');
@@ -43,18 +43,7 @@ const EmployeeAddPage = () => {
   const API_BASE_URL = BaseURL;
   const API_TOKEN = localStorage.getItem('access_token') || '';
 
-  // ✅ PERMISSIONS: Modified initial data loading with permission check
-  useEffect(() => {
-    if (!permissionsLoading && uiPermissions.canView) {
-      // console.log('✅ User has view permission, loading form data...');
-      fetchDropdownData();
-    } else if (!permissionsLoading && !uiPermissions.canView) {
-      // console.log('❌ User does not have view permission, skipping data load');
-      setIsLoading(false);
-    }
-  }, [permissionsLoading, uiPermissions.canView]);
-
-  const fetchDropdownData = async () => {
+  const fetchDropdownData = useCallback(async () => {
     try {
       setIsLoading(true);
       setError('');
@@ -118,7 +107,18 @@ const EmployeeAddPage = () => {
     } finally {
       setIsLoading(false);
     }
-  };
+  }, [API_BASE_URL, API_TOKEN]);
+
+  // ✅ PERMISSIONS: Modified initial data loading with permission check
+  useEffect(() => {
+    if (!permissionsLoading && uiPermissions.canView) {
+      // console.log('✅ User has view permission, loading form data...');
+      fetchDropdownData();
+    } else if (!permissionsLoading && !uiPermissions.canView) {
+      // console.log('❌ User does not have view permission, skipping data load');
+      setIsLoading(false);
+    }
+  }, [permissionsLoading, uiPermissions.canView, fetchDropdownData]);
 
   // Retry function for failed requests
   const handleRetry = () => {

@@ -3,7 +3,7 @@
 import PageTitle from '@/components/PageTitle';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { Button, Card, CardBody, CardFooter, CardHeader, CardTitle, Col, Row, Form, Modal, InputGroup, Alert, Badge, Spinner, Dropdown, Nav, Table, ProgressBar } from 'react-bootstrap';
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useCallback } from 'react';
 import BaseURL from '@/components/BaseURL';
 import { usePagePermissions } from '@/hooks/usePermissions';
 import PageAccessGuard from '@/components/PageAccessGuard';
@@ -106,17 +106,7 @@ const LoanCalculatorPage = () => {
         canCalculate: hasPermission('calculate'),
         isReadOnly: hasPermission('view') && !hasPermission('calculate'),
         isSuperUser: isSuperUser
-    }), [permissions, isSuperUser]);
-
-    useEffect(() => {
-        if (!permissionsLoading && uiPermissions.canView) {
-            fetchLoans();
-            fetchEmployees();
-            fetchLoanTypes();
-        } else if (!permissionsLoading && !uiPermissions.canView) {
-            setLoading(false);
-        }
-    }, [permissionsLoading, uiPermissions.canView]);
+    }), [hasPermission, isSuperUser]);
 
     useEffect(() => {
         const handleClickOutside = (event) => {
@@ -133,7 +123,7 @@ const LoanCalculatorPage = () => {
 
     // ==================== API FUNCTIONS ====================
 
-    const fetchLoans = async () => {
+    const fetchLoans = useCallback(async () => {
         try {
             const response = await fetch(`${API_BASE_URL}/api/service_payroll/employee-loans/fetch-all/`, {
                 method: 'GET',
@@ -150,9 +140,9 @@ const LoanCalculatorPage = () => {
         } catch (error) {
             // console.error('Error fetching loans:', error);
         }
-    };
+    }, [API_BASE_URL, API_TOKEN]);
 
-    const fetchEmployees = async () => {
+    const fetchEmployees = useCallback(async () => {
         try {
             const response = await fetch(`${API_BASE_URL}/api/employee/employees/fetch-all/`, {
                 method: 'GET',
@@ -169,9 +159,9 @@ const LoanCalculatorPage = () => {
         } catch (error) {
             // console.error('Error fetching employees:', error);
         }
-    };
+    }, [API_BASE_URL, API_TOKEN]);
 
-    const fetchLoanTypes = async () => {
+    const fetchLoanTypes = useCallback(async () => {
         try {
             const response = await fetch(`${API_BASE_URL}/api/service_payroll/loan-types/fetch-all/`, {
                 method: 'GET',
@@ -188,7 +178,17 @@ const LoanCalculatorPage = () => {
         } catch (error) {
             // console.error('Error fetching loan types:', error);
         }
-    };
+    }, [API_BASE_URL, API_TOKEN]);
+
+    useEffect(() => {
+        if (!permissionsLoading && uiPermissions.canView) {
+            fetchLoans();
+            fetchEmployees();
+            fetchLoanTypes();
+        } else if (!permissionsLoading && !uiPermissions.canView) {
+            setLoading(false);
+        }
+    }, [permissionsLoading, uiPermissions.canView, fetchLoans, fetchEmployees, fetchLoanTypes]);
 
     const calculateInstallment = async () => {
         if (!uiPermissions.canCalculate) {

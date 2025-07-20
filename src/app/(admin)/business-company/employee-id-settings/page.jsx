@@ -3,7 +3,7 @@
 import PageTitle from '@/components/PageTitle';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { Button, Card, CardBody, CardFooter, CardHeader, CardTitle, Col, Row, Form, Modal, InputGroup, Alert, Badge, Tab, Tabs } from 'react-bootstrap';
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useCallback } from 'react';
 import BaseURL from '@/components/BaseURL';
 import { usePagePermissions } from '@/hooks/usePermissions';
 import PageAccessGuard from '@/components/PageAccessGuard';
@@ -86,7 +86,7 @@ const EmployeeIDSettingsManagementPage = () => {
         canManage: hasAnyPermission(['create', 'update', 'delete', 'analysis', 'generate', 'preview']),
         isReadOnly: hasPermission('view') && !hasAnyPermission(['create', 'update', 'delete', 'analysis', 'generate', 'preview']),
         isSuperUser: isSuperUser
-    }), [permissions, isSuperUser]);
+    }), [hasPermission, hasAnyPermission, isSuperUser]);
 
     // Constants
     const ID_FORMAT_CHOICES = [
@@ -116,21 +116,13 @@ const EmployeeIDSettingsManagementPage = () => {
         { value: 'original', label: 'Original Case' }
     ];
 
-    useEffect(() => {
-        if (!permissionsLoading && uiPermissions.canView) {
-            // console.log('✅ User has view permission, loading employee ID settings...');
-            fetchSettings();
-            fetchCompanies();
-            fetchLocations();
-            fetchDepartments();
-        } else if (!permissionsLoading && !uiPermissions.canView) {
-            // console.log('❌ User does not have view permission, skipping data load');
-            setLoading(false);
-        }
-    }, [permissionsLoading, uiPermissions.canView]);
+    const showAlert = useCallback((message, type) => {
+        setAlert({ show: true, message, type });
+        setTimeout(() => setAlert({ show: false, message: '', type: '' }), 4000);
+    }, []);
 
     // API Functions
-    const fetchSettings = async () => {
+    const fetchSettings = useCallback(async () => {
         try {
             setLoading(true);
             const response = await fetch(`${API_BASE_URL}/api/business_company/company-employeeID-settings/`, {
@@ -153,9 +145,9 @@ const EmployeeIDSettingsManagementPage = () => {
         } finally {
             setLoading(false);
         }
-    };
+    }, [API_BASE_URL, API_TOKEN, showAlert]);
 
-    const fetchCompanies = async () => {
+    const fetchCompanies = useCallback(async () => {
         try {
             const response = await fetch(`${API_BASE_URL}/api/business_company/company/fetch-all/`, {
                 method: 'GET',
@@ -172,9 +164,9 @@ const EmployeeIDSettingsManagementPage = () => {
         } catch (error) {
             // console.error('Error fetching companies:', error);
         }
-    };
+    }, [API_BASE_URL, API_TOKEN]);
 
-    const fetchLocations = async () => {
+    const fetchLocations = useCallback(async () => {
         try {
             const response = await fetch(`${API_BASE_URL}/api/business_company/company-location/fetch-all/`, {
                 method: 'GET',
@@ -191,9 +183,9 @@ const EmployeeIDSettingsManagementPage = () => {
         } catch (error) {
             // console.error('Error fetching locations:', error);
         }
-    };
+    }, [API_BASE_URL, API_TOKEN]);
 
-    const fetchDepartments = async () => {
+    const fetchDepartments = useCallback(async () => {
         try {
             const response = await fetch(`${API_BASE_URL}/api/business_company/company-department/fetch-all/`, {
                 method: 'GET',
@@ -210,7 +202,20 @@ const EmployeeIDSettingsManagementPage = () => {
         } catch (error) {
             // console.error('Error fetching departments:', error);
         }
-    };
+    }, [API_BASE_URL, API_TOKEN]);
+
+    useEffect(() => {
+        if (!permissionsLoading && uiPermissions.canView) {
+            // console.log('✅ User has view permission, loading employee ID settings...');
+            fetchSettings();
+            fetchCompanies();
+            fetchLocations();
+            fetchDepartments();
+        } else if (!permissionsLoading && !uiPermissions.canView) {
+            // console.log('❌ User does not have view permission, skipping data load');
+            setLoading(false);
+        }
+    }, [permissionsLoading, uiPermissions.canView, fetchSettings, fetchCompanies, fetchLocations, fetchDepartments]);
 
     const createSettings = async (settingsData) => {
         const response = await fetch(`${API_BASE_URL}/api/business_company/company-employeeID-settings/`, {
@@ -318,12 +323,6 @@ const EmployeeIDSettingsManagementPage = () => {
         }
 
         return response.json();
-    };
-
-    // Helper Functions
-    const showAlert = (message, type) => {
-        setAlert({ show: true, message, type });
-        setTimeout(() => setAlert({ show: false, message: '', type: '' }), 5000);
     };
 
     const resetForm = () => {
