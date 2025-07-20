@@ -85,7 +85,7 @@ const AttendanceRecordPage = () => {
         canManage: hasAnyPermission(),
         isReadOnly: hasPermission('view') && !hasAnyPermission(['update', 'export']),
         isSuperUser: isSuperUser
-    }), [permissions, isSuperUser]);
+    }), [hasPermission, hasAnyPermission, isSuperUser]);
 
     const [reportType, setReportType] = useState('daily'); // 'daily' or 'monthly'
     const [showReportSelectionModal, setShowReportSelectionModal] = useState(false);
@@ -522,19 +522,9 @@ const AttendanceRecordPage = () => {
     // ✅ PERMISSIONS: Attendance data fetching with permission check
     useEffect(() => {
         if (selectedCompany && selectedDate && employeeData.length > 0 && !loadingStates.initial && !loadingStates.employees && uiPermissions.canView) {
-            // console.log('All requirements met and has view permission, fetching attendance records...');
             fetchAttendanceRecords(selectedCompany, selectedDate, employeeData);
-        } else {
-            // console.log('Waiting for requirements:', {
-            //     selectedCompany: !!selectedCompany,
-            //         selectedDate: !!selectedDate,
-            //             employeeCount: employeeData.length,
-            //                 initialLoading: loadingStates.initial,
-            //                     employeesLoading: loadingStates.employees,
-            //                         hasViewPermission: uiPermissions.canView
-            // });
         }
-    }, [selectedCompany, selectedDate, employeeData.length, loadingStates.initial, loadingStates.employees, uiPermissions.canView, fetchAttendanceRecords]);
+    }, [selectedCompany, selectedDate, employeeData, loadingStates.initial, loadingStates.employees, uiPermissions.canView, fetchAttendanceRecords]); // Add employeeData
 
     const safeCompare = (value, compareWith) => {
         if (value === null || value === undefined) return false;
@@ -1031,7 +1021,7 @@ const AttendanceRecordPage = () => {
         } finally {
             updateLoadingState('report', false);
         }
-    }, [uiPermissions.canReport, filteredAndSearchedRecords, companies, selectedCompany, locations, selectedLocation, departments, selectedDepartment, selectedDate, selectedStatus, searchTerm, updateLoadingState, showAlert]);
+    }, [uiPermissions.canReport, filteredAndSearchedRecords, selectedCompany, selectedLocation, selectedDepartment, selectedDate, selectedStatus, searchTerm, updateLoadingState, showAlert, companies, departments, locations]);
 
     // ✅ PERMISSIONS: Protected export function
     const exportCompanyReport = useCallback(async () => {
@@ -1173,7 +1163,7 @@ const AttendanceRecordPage = () => {
             // console.error('Error in handleCompanyReport:', error);
             showAlert('Error opening company report: ' + (error.message || 'Unknown error'), 'danger');
         }
-    }, [uiPermissions.canReport, selectedCompany, selectedDate, employeeData, filteredAndSearchedRecords, rawAttendanceRecords, companies, locations, departments, fetchCompanyMonthlyReport, showAlert]);
+    }, [uiPermissions.canReport, selectedCompany, selectedDate, employeeData, fetchCompanyMonthlyReport, showAlert]);
 
     const handleNotesView = useCallback((notes) => {
         setSelectedNotes(notes || 'No notes available');
@@ -2046,7 +2036,7 @@ const AttendanceRecordPage = () => {
                                                     return selectedStatus;
                                                 }
                                             })()}</span>}
-                                            {searchTerm && searchTerm.trim() !== '' && <span> • Search: "{searchTerm}"</span>}
+                                            {searchTerm && searchTerm.trim() !== '' && <span> • Search: &quot;{searchTerm}&quot;</span>}
                                             <span> • Showing {filteredAndSearchedRecords?.length || 0} record{(filteredAndSearchedRecords?.length || 0) !== 1 ? 's' : ''}</span>
                                         </small>
                                     </div>
@@ -2937,7 +2927,7 @@ const AttendanceRecordPage = () => {
                                     {searchTerm && (
                                         <>
                                             <div className="col-6"><strong>Search Filter:</strong></div>
-                                            <div className="col-6">"{searchTerm}"</div>
+                                            <div className="col-6">&quot;{searchTerm}&quot;</div>
                                         </>
                                     )}
                                 </div>

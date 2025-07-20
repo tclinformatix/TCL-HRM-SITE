@@ -608,7 +608,7 @@ const SignatoryLayersPage = () => {
                                             Showing {filteredLayers.length} of {allSignatoryLayers.length} layers
                                             {selectedCompany && <span className="ms-1">• Company: {companies.find(c => c.id.toString() === selectedCompany)?.name}</span>}
                                             {selectedPolicy && <span className="ms-1">• Policy: {getPolicyName(parseInt(selectedPolicy))}</span>}
-                                            {searchTerm && <span className="ms-1">• Search: "{searchTerm}"</span>}
+                                            {searchTerm && <span className="ms-1">• Search: &quot;{searchTerm}&quot;</span>}
                                         </small>
                                     </div>
                                 )}

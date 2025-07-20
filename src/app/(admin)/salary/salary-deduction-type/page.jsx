@@ -1005,7 +1005,7 @@ const DeductionTypeManagementPage = () => {
                                     <div className="mt-3">
                                         <small className="text-muted">
                                             Showing {filteredDeductions.length} of {deductionTypes.length} deduction types
-                                            {searchTerm && <span className="ms-1">• Search: "{searchTerm}"</span>}
+                                            {searchTerm && <span className="ms-1">• Search: &quot;{searchTerm}&quot;</span>}
                                             {companyFilter && <span className="ms-1">• Company: {companies.find(c => c.id == companyFilter)?.name}</span>}
                                             {statusFilter && <span className="ms-1">• Status: {statusFilter}</span>}
                                             {calculationTypeFilter && <span className="ms-1">• Type: {calculationTypeChoices.find(c => c.value === calculationTypeFilter)?.label}</span>}

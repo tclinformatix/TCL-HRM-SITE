@@ -953,7 +953,7 @@ const EmployeeDeductionPage = () => {
                                     <div className="mt-3">
                                         <small className="text-muted">
                                             Showing {filteredDeductions.length} of {deductions.length} deductions
-                                            {searchTerm && <span className="ms-1">• Search: "{searchTerm}"</span>}
+                                            {searchTerm && <span className="ms-1">• Search: &quot;{searchTerm}&quot;</span>}
                                             {employeeFilter && <span className="ms-1">• Employee: {employees.find(e => e.employee_id.toString() === employeeFilter)?.employee_first_name} {employees.find(e => e.employee_id.toString() === employeeFilter)?.employee_last_name}</span>}
                                             {categoryFilter && <span className="ms-1">• Category: {categoryFilter}</span>}
                                             {typeFilter && <span className="ms-1">• Type: {deductionTypes.find(t => t.id.toString() === typeFilter)?.deduction_name}</span>}

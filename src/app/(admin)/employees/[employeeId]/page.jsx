@@ -297,7 +297,7 @@ const EmployeeDetailsPage = () => {
                                 <CardBody className="text-center py-5">
                                     <IconifyIcon icon="solar:user-broken" className="fs-48 text-muted mb-3" />
                                     <h5 className="text-muted">Employee Not Found</h5>
-                                    <p className="text-muted mb-3">The employee with ID "{employeeId}" could not be found.</p>
+                                    <p className="text-muted mb-3">The employee with ID &quot;{employeeId}&quot; could not be found.</p>
                                     <Button variant="outline-secondary" onClick={handleBackToList}>
                                         <IconifyIcon icon="solar:arrow-left-broken" className="me-1" />
                                         Back to List
@@ -327,7 +327,7 @@ const EmployeeDetailsPage = () => {
                             <Alert variant="warning" className="d-flex justify-content-between align-items-center">
                                 <div>
                                     <IconifyIcon icon="solar:info-circle-broken" className="me-2" />
-                                    <strong>Profile Incomplete:</strong> This employee's profile is {completionStats.completionPercentage}% complete.
+                                    <strong>Profile Incomplete:</strong> This employee&apos;s profile is {completionStats.completionPercentage}% complete.
                                     {completionStats.missingSections.length > 0 && (
                                         <span> Missing: {completionStats.missingSections.join(', ')}</span>
                                     )}

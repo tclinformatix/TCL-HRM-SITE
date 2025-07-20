@@ -716,10 +716,10 @@ const EmployeeSalaryManagementPage = () => {
                                     <div className="mt-3">
                                         <small className="text-muted">
                                             Showing {displayedEmployees.length} of {employees.length} employees
-                                            {searchTerm && <span className="ms-1">• Search: "{searchTerm}"</span>}
-                                            {companyFilter && <span className="ms-1">• Company: "{companies.find(c => c.id === parseInt(companyFilter))?.name}"</span>}
-                                            {locationFilter && <span className="ms-1">• Location: "{filteredLocations.find(l => l.id === parseInt(locationFilter))?.name}"</span>}
-                                            {departmentFilter && <span className="ms-1">• Department: "{filteredDepartments.find(d => d.id === parseInt(departmentFilter))?.name}"</span>}
+                                            {searchTerm && <span className="ms-1">• Search: &quot;{searchTerm}&quot;</span>}
+                                            {companyFilter && <span className="ms-1">• Company: &quot;{companies.find(c => c.id === parseInt(companyFilter))?.name}&quot;</span>}
+                                            {locationFilter && <span className="ms-1">• Location: &quot;{filteredLocations.find(l => l.id === parseInt(locationFilter))?.name}&quot;</span>}
+                                            {departmentFilter && <span className="ms-1">• Department: &quot;{filteredDepartments.find(d => d.id === parseInt(departmentFilter))?.name}&quot;</span>}
                                             {statusFilter !== 'with_structure' && <span className="ms-1">• Status: {statusFilter.replace('_', ' ')}</span>}
                                         </small>
                                     </div>

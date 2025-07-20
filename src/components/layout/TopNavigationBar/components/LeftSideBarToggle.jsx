@@ -1,36 +1,47 @@
 'use client';
 
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useCallback } from 'react';
 import { usePathname } from 'next/navigation';
 import { useLayoutContext } from '@/context/useLayoutContext';
+
 const LeftSideBarToggle = () => {
   const {
-    menu: {
-      size
-    },
-    changeMenu: {
-      size: changeMenuSize
-    },
+    menu: { size },
+    changeMenu: { size: changeMenuSize },
     toggleBackdrop
   } = useLayoutContext();
+
   const pathname = usePathname();
   const isFirstRender = useRef(true);
-  const handleMenuSize = () => {
+  const prevPathname = useRef(pathname);
+
+  const handleMenuSize = useCallback(() => {
     if (size === 'hidden') toggleBackdrop();
-    if (size === 'condensed') changeMenuSize('default');else if (size === 'default') changeMenuSize('condensed');
-  };
+    if (size === 'condensed') changeMenuSize('default');
+    else if (size === 'default') changeMenuSize('condensed');
+  }, [size, toggleBackdrop, changeMenuSize]);
+
+  // Alternative approach: Use useEffect with proper dependencies but check for pathname change
   useEffect(() => {
-    if (isFirstRender.current) {
-      isFirstRender.current = false;
-    } else if (size === 'hidden') {
-      toggleBackdrop();
+    // Only run when pathname actually changes, not on first render
+    if (prevPathname.current !== pathname) {
+      if (isFirstRender.current) {
+        isFirstRender.current = false;
+      } else if (size === 'hidden') {
+        toggleBackdrop();
+      }
+      prevPathname.current = pathname;
     }
-  }, [pathname]);
-  return <div className="topbar-item">
+  }, [pathname, size, toggleBackdrop]); // Now we can include all dependencies safely
+
+  return (
+    <div className="topbar-item">
       <button type="button" onClick={handleMenuSize} className="button-toggle-menu topbar-button">
         <IconifyIcon icon="ri:menu-2-line" width={24} height={24} className="fs-24" />
       </button>
-    </div>;
+    </div>
+  );
 };
+
 export default LeftSideBarToggle;

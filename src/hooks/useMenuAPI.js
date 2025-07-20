@@ -27,7 +27,7 @@ export const useMenuAPI = (options = {}) => {
     /**
      * Initialize the menu API
      */
-    const initialize = async () => {
+    const initialize = useCallback(async () => {
         setState(prev => ({
             ...prev,
             isLoading: true,
@@ -67,7 +67,7 @@ export const useMenuAPI = (options = {}) => {
 
             return { success: false, error: error.message };
         }
-    };
+    }, [onSuccess, onError]); // Add dependencies for onSuccess and onError
 
     /**
      * Get current menu dictionary without API call
@@ -97,7 +97,7 @@ export const useMenuAPI = (options = {}) => {
         if (enableAutoInit) {
             initialize();
         }
-    }, [enableAutoInit]);
+    }, [enableAutoInit, initialize]);
 
     return {
         // State

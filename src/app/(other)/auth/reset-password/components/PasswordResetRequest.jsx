@@ -166,7 +166,7 @@ const PasswordResetRequest = () => {
 
                                 <h2 className="fw-bold text-uppercase text-center fs-18">Reset Password</h2>
                                 <p className="text-muted text-center mt-1 mb-4">
-                                    Enter your Employee ID or email address and we'll send you a reset code.
+                                    Enter your Employee ID or email address and we&apos;ll send you a reset code.
                                 </p>
 
                                 <div className="px-4">

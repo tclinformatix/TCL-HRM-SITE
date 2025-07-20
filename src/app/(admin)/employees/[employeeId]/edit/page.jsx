@@ -218,7 +218,7 @@ const EmployeeEditPage = () => {
                         <Col xl={12}>
                             <Alert variant="warning">
                                 <IconifyIcon icon="solar:user-broken" className="me-2" />
-                                <strong>Employee Not Found:</strong> The employee with ID "{employeeId}" could not be found.
+                                <strong>Employee Not Found:</strong> The employee with ID &quot;{employeeId}&quot; could not be found.
                             </Alert>
                         </Col>
                     </Row>

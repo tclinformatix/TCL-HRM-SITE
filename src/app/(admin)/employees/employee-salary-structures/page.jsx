@@ -833,7 +833,7 @@ const EmployeeSalaryStructurePage = () => {
                                     <div className="mt-3">
                                         <small className="text-muted">
                                             Showing {filteredAssignments.length} of {assignments.length} assignments
-                                            {searchTerm && <span className="ms-1">• Search: "{searchTerm}"</span>}
+                                            {searchTerm && <span className="ms-1">• Search: &quot;{searchTerm}&quot;</span>}
                                             {employeeFilter && <span className="ms-1">• Employee: {employees.find(e => e.employee_id.toString() === employeeFilter)?.full_name}</span>}
                                             {statusFilter && <span className="ms-1">• Status: {statusFilter}</span>}
                                         </small>
@@ -1174,7 +1174,7 @@ const EmployeeSalaryStructurePage = () => {
                                         {formErrors.custom_base_salary}
                                     </Form.Control.Feedback>
                                     <Form.Text className="text-muted">
-                                        Leave blank to use structure's default base salary
+                                        Leave blank to use structure&apos;s default base salary
                                     </Form.Text>
                                 </Form.Group>
                             </Col>
@@ -1195,7 +1195,7 @@ const EmployeeSalaryStructurePage = () => {
                                         {formErrors.custom_hourly_rate}
                                     </Form.Control.Feedback>
                                     <Form.Text className="text-muted">
-                                        Leave blank to use structure's default hourly rate
+                                        Leave blank to use structure&apos;s default hourly rate
                                     </Form.Text>
                                 </Form.Group>
                             </Col>
@@ -1702,7 +1702,7 @@ const EmployeeSalaryStructurePage = () => {
                     <Modal.Body>
                         <div className="mb-4">
                             <p className="text-muted">
-                                Assign salary structure to multiple employees at once. Select employees who don't have an active salary structure assignment.
+                                Assign salary structure to multiple employees at once. Select employees who don&apos;t have an active salary structure assignment.
                             </p>
                         </div>
 
@@ -1797,7 +1797,7 @@ const EmployeeSalaryStructurePage = () => {
                                         min="0"
                                     />
                                     <Form.Text className="text-muted">
-                                        Leave blank to use each structure's default base salary
+                                        Leave blank to use each structure&apos;s default base salary
                                     </Form.Text>
                                 </Form.Group>
                             </Col>

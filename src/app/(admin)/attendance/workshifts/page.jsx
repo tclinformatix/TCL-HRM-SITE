@@ -28,7 +28,7 @@ const WorkShiftsManagementPage = () => {
         canManage: hasAnyPermission(),
         isReadOnly: hasPermission('view') && !hasAnyPermission(['create', 'update', 'delete']),
         isSuperUser: isSuperUser
-    }), [permissions, isSuperUser]);
+    }), [hasPermission, hasAnyPermission, isSuperUser]);
 
     const [showEmployeeSelectionModal, setShowEmployeeSelectionModal] = useState(false);
     const [showAssignmentConfirmationModal, setShowAssignmentConfirmationModal] = useState(false);
@@ -372,7 +372,7 @@ const WorkShiftsManagementPage = () => {
         return () => {
             // console.log('Component unmounting, cleaning up...');
         };
-    }, []);
+    }, [fetchInitialData]);
 
     // Hierarchical filtering for filter dropdowns
     useEffect(() => {
@@ -481,7 +481,8 @@ const WorkShiftsManagementPage = () => {
         }
     }, [employeeAssignmentData.company_id, employeeAssignmentData.location_id, employeeAssignmentData.department_id, fetchEmployees]);
 
-    const validateTab = (tabKey, currentFormData = formData) => {
+    // Wrap validateTab in useCallback to prevent dependencies from changing on every render
+    const validateTab = useCallback((tabKey, currentFormData = formData) => {
         switch (tabKey) {
             case 'basic':
                 return !!(
@@ -503,7 +504,7 @@ const WorkShiftsManagementPage = () => {
             default:
                 return false;
         }
-    };
+    }, [formData]);
 
     const updateTabValidationState = useCallback((currentFormData = formData) => {
         setTabValidationState({
@@ -512,7 +513,7 @@ const WorkShiftsManagementPage = () => {
             location: validateTab('location', currentFormData),
             departments: validateTab('departments', currentFormData)
         });
-    }, [formData]); // Add formData as dependency
+    }, [formData, validateTab]); // Now validateTab is stable
 
     // API Functions
     const createWorkshift = async (workshiftData) => {
@@ -1487,7 +1488,7 @@ const WorkShiftsManagementPage = () => {
                                     <div className="mt-3">
                                         <small className="text-muted">
                                             Showing {filteredWorkshifts.length} of {workshifts.length} work shifts
-                                            {searchTerm && <span className="ms-1">• Search: "{searchTerm}"</span>}
+                                            {searchTerm && <span className="ms-1">• Search: &quot;{searchTerm}&quot;</span>}
                                             {companyFilter && <span className="ms-1">• Company: {companyFilter}</span>}
                                             {departmentFilter && <span className="ms-1">• Department: {departmentFilter}</span>}
                                             {locationFilter && <span className="ms-1">• Location: {locationFilter}</span>}

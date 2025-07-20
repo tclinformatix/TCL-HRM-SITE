@@ -473,7 +473,7 @@ const EmployeeListPage = () => {
                                     <div className="mt-3">
                                         <small className="text-muted">
                                             Showing {filteredEmployees.length} of {employeeData.length} employees
-                                            {searchTerm && <span className="ms-1">• Search: "{searchTerm}"</span>}
+                                            {searchTerm && <span className="ms-1">• Search: &quot;{searchTerm}&quot;</span>}
                                             {companyFilter && <span className="ms-1">• Company: {filterOptions.companies.find(c => c.id.toString() === companyFilter)?.name}</span>}
                                             {locationFilter && <span className="ms-1">• Location: {filterOptions.locations.find(l => l.id.toString() === locationFilter)?.name}</span>}
                                             {departmentFilter && <span className="ms-1">• Department: {filterOptions.departments.find(d => d.id.toString() === departmentFilter)?.name}</span>}

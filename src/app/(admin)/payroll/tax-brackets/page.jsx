@@ -751,7 +751,7 @@ const TaxBracketPage = () => {
                                     <div className="mt-3">
                                         <small className="text-muted">
                                             Showing {filteredTaxBrackets.length} of {taxBrackets.length} tax brackets
-                                            {searchTerm && <span className="ms-1">• Search: "{searchTerm}"</span>}
+                                            {searchTerm && <span className="ms-1">• Search: &quot;{searchTerm}&quot;</span>}
                                             {companyFilter && <span className="ms-1">• Company: {companies.find(c => c.id.toString() === companyFilter)?.name}</span>}
                                             {statusFilter && <span className="ms-1">• Status: {statusFilter}</span>}
                                         </small>
@@ -1416,7 +1416,7 @@ const TaxBracketPage = () => {
                                     <IconifyIcon icon="solar:danger-triangle-broken" className="text-warning fs-48 mb-3" />
                                     <h5>Are you sure?</h5>
                                     <p className="text-muted">
-                                        This action will permanently delete the tax bracket "{selectedTaxBracket.bracket_name}".
+                                        This action will permanently delete the tax bracket &quot;{selectedTaxBracket.bracket_name}&quot;.
                                         This action cannot be undone.
                                     </p>
                                 </div>

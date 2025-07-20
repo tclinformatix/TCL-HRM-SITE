@@ -643,7 +643,7 @@ const CompanyLocationManagementPage = () => {
                                     <div className="mt-3">
                                         <small className="text-muted">
                                             Showing {filteredLocations.length} of {locations.length} locations
-                                            {searchTerm && <span className="ms-1">• Search: "{searchTerm}"</span>}
+                                            {searchTerm && <span className="ms-1">• Search: &quot;{searchTerm}&quot;</span>}
                                             {companyFilter && <span className="ms-1">• Company: {companyFilter}</span>}
                                             {typeFilter && <span className="ms-1">• Type: {LOCATION_TYPES.find(t => t.value === typeFilter)?.label || typeFilter}</span>}
                                         </small>

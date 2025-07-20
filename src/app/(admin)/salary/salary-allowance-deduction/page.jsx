@@ -907,7 +907,7 @@ const SalaryStructureAllowanceDeductionPage = () => {
                                                     <IconifyIcon icon="solar:add-circle-broken" className="fs-48 text-muted mb-3" />
                                                     <h5 className="text-muted">No Allowances Configured</h5>
                                                     <p className="text-muted mb-3">
-                                                        This salary structure doesn't have any allowances configured yet.
+                                                        This salary structure doesn&apos;t have any allowances configured yet.
                                                     </p>
                                                     {uiPermissions.canUpdate && availableAllowances.length > 0 && (
                                                         <Button
@@ -1043,7 +1043,7 @@ const SalaryStructureAllowanceDeductionPage = () => {
                                                     <IconifyIcon icon="solar:minus-circle-broken" className="fs-48 text-muted mb-3" />
                                                     <h5 className="text-muted">No Deductions Configured</h5>
                                                     <p className="text-muted mb-3">
-                                                        This salary structure doesn't have any deductions configured yet.
+                                                        This salary structure doesn&apos;t have any deductions configured yet.
                                                     </p>
                                                     {uiPermissions.canUpdate && availableDeductions.length > 0 && (
                                                         <Button

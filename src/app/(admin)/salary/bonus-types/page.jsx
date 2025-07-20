@@ -616,7 +616,7 @@ const BonusTypePage = () => {
                                     <div className="mt-3">
                                         <small className="text-muted">
                                             Showing {filteredBonusTypes.length} of {bonusTypes.length} bonus types
-                                            {searchTerm && <span className="ms-1">• Search: "{searchTerm}"</span>}
+                                            {searchTerm && <span className="ms-1">• Search: &quot;{searchTerm}&quot;</span>}
                                             {companyFilter && <span className="ms-1">• Company: {companies.find(c => c.id.toString() === companyFilter)?.name}</span>}
                                             {calculationTypeFilter && <span className="ms-1">• Type: {CALCULATION_TYPE_CHOICES.find(c => c.value === calculationTypeFilter)?.label}</span>}
                                             {statusFilter && <span className="ms-1">• Status: {statusFilter}</span>}
@@ -1299,7 +1299,7 @@ const BonusTypePage = () => {
                                     <IconifyIcon icon="solar:danger-triangle-broken" className="fs-48 text-danger mb-3" />
                                     <h5>Are you sure you want to delete this bonus type?</h5>
                                     <p className="text-muted">
-                                        This action cannot be undone. The bonus type "<strong>{selectedBonusType.bonus_name}</strong>" will be permanently deleted.
+                                        This action cannot be undone. The bonus type &quot;<strong>{selectedBonusType.bonus_name}</strong>&quot; will be permanently deleted.
                                     </p>
                                 </div>
 

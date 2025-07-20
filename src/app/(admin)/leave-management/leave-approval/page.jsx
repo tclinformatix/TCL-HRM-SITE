@@ -476,7 +476,7 @@ const LeaveApprovalsPage = () => {
                                     <div className="mt-3">
                                         <small className="text-muted">
                                             Showing {filteredApprovals.length} of {showPendingOnly ? pendingApprovals.length : allApprovals.length} approvals
-                                            {searchTerm && <span className="ms-1">• Search: "{searchTerm}"</span>}
+                                            {searchTerm && <span className="ms-1">• Search: &quot;{searchTerm}&quot;</span>}
                                             {selectedStatus && <span className="ms-1">• Status: {statusOptions.find(s => s.value === selectedStatus)?.label}</span>}
                                         </small>
                                     </div>

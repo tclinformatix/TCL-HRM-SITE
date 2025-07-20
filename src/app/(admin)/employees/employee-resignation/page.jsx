@@ -1016,7 +1016,7 @@ const EmployeeResignationPage = () => {
                                         />
                                         <Form.Control.Feedback type="invalid">{formErrors.notice_period_start_date}</Form.Control.Feedback>
                                         <Form.Text className="text-muted">
-                                            Cannot be in the past. Defaults to today's date.
+                                            Cannot be in the past. Defaults to today&apos;s date.
                                         </Form.Text>
                                     </Form.Group>
                                 </Col>
@@ -1214,7 +1214,7 @@ const EmployeeResignationPage = () => {
                                         />
                                         <Form.Control.Feedback type="invalid">{formErrors.notice_period_start_date}</Form.Control.Feedback>
                                         <Form.Text className="text-muted">
-                                            Cannot be in the past. Defaults to today's date.
+                                            Cannot be in the past. Defaults to today&apos;s date.
                                         </Form.Text>
                                     </Form.Group>
                                 </Col>

@@ -576,7 +576,7 @@ const LeaveReportsPage = () => {
                                         <IconifyIcon icon="solar:chart-broken" className="fs-48 text-muted mb-3" />
                                         <h5 className="text-muted">No Report Generated</h5>
                                         <p className="text-muted">
-                                            Select the required filters and click "Generate Report" to view the {activeTab} leave summary.
+                                            Select the required filters and click &quot;Generate Report&quot; to view the {activeTab} leave summary.
                                         </p>
                                     </div>
                                 ) : (

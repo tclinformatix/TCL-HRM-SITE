@@ -308,7 +308,7 @@ export const usePagePermissions = (featureName, actionNames = ['view', 'create',
         return () => {
             mounted = false;
         };
-    }, []); // ✅ ONLY RUN ONCE ON MOUNT
+    }, [featureName, actionNames, initialized, checkMultiplePermissions, isSuperUser]); // Add all dependencies // ✅ ONLY RUN ONCE ON MOUNT
 
     // Reset when feature changes
     useEffect(() => {

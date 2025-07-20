@@ -649,7 +649,7 @@ const CompanyGroupManagementPage = () => {
                                     <div className="mt-3">
                                         <small className="text-muted">
                                             Showing {filteredCompanyGroups.length} of {companyGroups.length} company groups
-                                            <span className="ms-1">• Search: "{searchTerm}"</span>
+                                            <span className="ms-1">• Search: &quot;{searchTerm}&quot;</span>
                                         </small>
                                     </div>
                                 )}

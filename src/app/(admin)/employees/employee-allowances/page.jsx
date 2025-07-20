@@ -924,7 +924,7 @@ const EmployeeAllowancePage = () => {
                                     <div className="mt-3">
                                         <small className="text-muted">
                                             Showing {filteredAllowances.length} of {allowances.length} allowances
-                                            {searchTerm && <span className="ms-1">• Search: "{searchTerm}"</span>}
+                                            {searchTerm && <span className="ms-1">• Search: &quot;{searchTerm}&quot;</span>}
                                             {employeeFilter && <span className="ms-1">• Employee: {employees.find(e => e.employee_id.toString() === employeeFilter)?.employee_first_name} {employees.find(e => e.employee_id.toString() === employeeFilter)?.employee_last_name}</span>}
                                             {typeFilter && <span className="ms-1">• Type: {allowanceTypes.find(t => t.id.toString() === typeFilter)?.allowance_name}</span>}
                                             {statusFilter && statusFilter !== 'active' && <span className="ms-1">• Status: {statusFilter}</span>}

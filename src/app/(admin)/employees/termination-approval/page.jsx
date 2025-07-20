@@ -1029,7 +1029,7 @@ const TerminationApprovalAdminPage = () => {
                             </Form.Group>
                             <Alert variant="info">
                                 <IconifyIcon icon="solar:info-circle-broken" className="me-2" />
-                                This will create an approval workflow with the appropriate sequence based on the employee's role and the type of termination.
+                                This will create an approval workflow with the appropriate sequence based on the employee&apos;s role and the type of termination.
                             </Alert>
                         </Form>
                     </Modal.Body>

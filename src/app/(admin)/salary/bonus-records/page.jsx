@@ -800,7 +800,7 @@ const BonusRecordPage = () => {
                                     <div className="mt-3">
                                         <small className="text-muted">
                                             Showing {filteredBonusRecords.length} of {bonusRecords.length} bonus records
-                                            {searchTerm && <span className="ms-1">• Search: "{searchTerm}"</span>}
+                                            {searchTerm && <span className="ms-1">• Search: &quot;{searchTerm}&quot;</span>}
                                             {employeeFilter && <span className="ms-1">• Employee: {employees.find(e => e.employee_id === employeeFilter)?.employee_first_name} {employees.find(e => e.employee_id === employeeFilter)?.employee_last_name}</span>}
                                             {bonusTypeFilter && <span className="ms-1">• Bonus Type: {bonusTypes.find(bt => bt.id.toString() === bonusTypeFilter)?.bonus_name}</span>}
                                             {statusFilter && <span className="ms-1">• Status: {STATUS_CHOICES.find(s => s.value === statusFilter)?.label}</span>}
@@ -1563,7 +1563,7 @@ const BonusRecordPage = () => {
                                     <IconifyIcon icon="solar:danger-triangle-broken" className="fs-48 text-danger mb-3" />
                                     <h5>Are you sure you want to delete this bonus record?</h5>
                                     <p className="text-muted">
-                                        This action cannot be undone. The bonus record for "<strong>{selectedBonusRecord.employee_name}</strong>" will be permanently deleted.
+                                        This action cannot be undone. The bonus record for &quot;<strong>{selectedBonusRecord.employee_name}</strong>&quot; will be permanently deleted.
                                     </p>
                                 </div>
 

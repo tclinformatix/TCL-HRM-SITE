@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 export default function useLocalStorage(key, initialValue, override = false) {
   const [storedValue, setStoredValue] = useState(() => {
     if (override) return initialValue;
@@ -16,18 +16,19 @@ export default function useLocalStorage(key, initialValue, override = false) {
       return initialValue;
     }
   });
-  const getStoredItem = () => {
+  const getStoredItem = useCallback(() => {
     if (key) {
       const item = window.localStorage.getItem(key);
       if (item) {
         setStoredValue(JSON.parse(item));
       }
     }
-  };
+  }, [key]);
+
   useEffect(() => {
     window.addEventListener('storage', getStoredItem, false);
     return () => window.removeEventListener('storage', getStoredItem);
-  }, []);
+  }, [getStoredItem]);
   const setValue = value => {
     try {
       const valueToStore = value instanceof Function ? value(storedValue) : value;

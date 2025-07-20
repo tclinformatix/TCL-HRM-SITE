@@ -1024,7 +1024,7 @@ const SalaryStructureManagementPage = () => {
                                     <div className="mt-3">
                                         <small className="text-muted">
                                             Showing {filteredStructures.length} of {salaryStructures.length} salary structures
-                                            {searchTerm && <span className="ms-1">• Search: "{searchTerm}"</span>}
+                                            {searchTerm && <span className="ms-1">• Search: &quot;{searchTerm}&quot;</span>}
                                             {companyFilter && <span className="ms-1">• Company: {companyFilter}</span>}
                                             {statusFilter && <span className="ms-1">• Status: {statusFilter}</span>}
                                         </small>
@@ -2298,7 +2298,7 @@ const SalaryStructureManagementPage = () => {
                                 <h5 className="text-muted">Ready to Compare</h5>
                                 <p className="text-muted">
                                     Comparing {selectedStructures.length} selected structures.
-                                    Click "Compare Now" to see detailed comparison.
+                                    Click &quot;Compare Now&quot; to see detailed comparison.
                                 </p>
                             </div>
                         )}

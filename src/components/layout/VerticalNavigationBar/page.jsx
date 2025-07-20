@@ -8,7 +8,7 @@ import AppMenu from './components/AppMenu';
 import { useMenuPermissionContext } from '@/context/MenuPermissionContext';
 import { Spinner } from 'react-bootstrap';
 
-const page = () => {
+const Page = () => { // Changed from 'page' to 'Page'
   const { filteredMenuItems, loading } = useMenuPermissionContext();
 
   return (
@@ -29,4 +29,4 @@ const page = () => {
   );
 };
 
-export default page;
+export default Page;

@@ -194,14 +194,14 @@ export const useMenuPermissions = () => {
             setLoading(false);
             loadingRef.current = false;
         }
-    }, [getUserId, parseFeaturePermissions, filterMenuItemsHierarchical]);
+    }, [getUserId, parseFeaturePermissions, filterMenuItemsHierarchical, initialized]);
 
     // ✅ LOAD ONLY ONCE ON MOUNT
     useEffect(() => {
         if (!initialized && !loadingRef.current) {
             loadMenuPermissions();
         }
-    }, []); // ✅ Empty dependency array - only run once
+    }, [initialized, loadMenuPermissions]); // ✅ Empty dependency array - only run once
 
     const hasMenuPermission = useCallback((menuKey) => {
         return menuPermissions[menuKey] || false;

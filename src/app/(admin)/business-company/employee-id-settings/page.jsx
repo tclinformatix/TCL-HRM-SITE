@@ -734,7 +734,7 @@ const EmployeeIDSettingsManagementPage = () => {
                                 <div className="mt-3">
                                     <small className="text-muted">
                                         Showing {filteredSettings.length} of {settings.length} settings
-                                        {searchTerm && <span className="ms-1">• Search: "{searchTerm}"</span>}
+                                        {searchTerm && <span className="ms-1">• Search: &quot;{searchTerm}&quot;</span>}
                                         {companyFilter && <span className="ms-1">• Company: {companyFilter}</span>}
                                     </small>
                                 </div>

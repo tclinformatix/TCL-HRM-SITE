@@ -664,7 +664,7 @@ const PayrollSettingsManagementPage = () => {
                                     <div className="mt-3">
                                         <small className="text-muted">
                                             Showing {filteredSettings.length} of {payrollSettings.length} settings
-                                            {searchTerm && <span className="ms-1">• Search: "{searchTerm}"</span>}
+                                            {searchTerm && <span className="ms-1">• Search: &quot;{searchTerm}&quot;</span>}
                                             {companyFilter && <span className="ms-1">• Company: {companyFilter}</span>}
                                         </small>
                                     </div>
@@ -1851,7 +1851,7 @@ const PayrollSettingsManagementPage = () => {
                                         ))}
                                     </Form.Select>
                                     <Form.Text className="text-muted">
-                                        Select a company that doesn't have payroll settings configured
+                                        Select a company that doesn&apos;t have payroll settings configured
                                     </Form.Text>
                                 </Form.Group>
 

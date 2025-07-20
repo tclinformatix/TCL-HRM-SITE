@@ -7,7 +7,7 @@ import {
     Modal, InputGroup, Alert, Badge, Tab, Tabs, Dropdown, ProgressBar,
     Table, Spinner, OverlayTrigger, Tooltip, ButtonGroup
 } from 'react-bootstrap';
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useCallback } from 'react';
 import { usePagePermissions } from '@/hooks/usePermissions';
 import PageAccessGuard from '@/components/PageAccessGuard';
 import BaseURL from '@/components/BaseURL';
@@ -36,7 +36,7 @@ const AttendanceRegularizationPage = () => {
         canManage: hasAnyPermission(['approve', 'reject']),
         isReadOnly: hasPermission('view') && !hasAnyPermission(['create', 'update', 'approve', 'reject', 'pending_request']),
         isSuperUser: isSuperUser
-    }), [permissions, isSuperUser]);
+    }), [hasPermission, hasAnyPermission, isSuperUser]);
 
     // State Management
     const [pendingRequests, setPendingRequests] = useState([]);
@@ -103,46 +103,204 @@ const AttendanceRegularizationPage = () => {
         my_requests: 0
     });
 
+
+    const fetchCompanies = useCallback(async () => {
+        try {
+            const response = await fetch(`${API_BASE_URL}/api/business_company/company/fetch-all/`, {
+                headers: {
+                    'Authorization': `Bearer ${API_TOKEN}`,
+                    'Content-Type': 'application/json',
+                },
+            });
+            if (response.ok) {
+                const data = await response.json();
+                setCompanies(data);
+                if (data.length > 0 && !selectedCompany) {
+                    setSelectedCompany(data[0].id.toString());
+                }
+            }
+        } catch (error) {
+            // console.error('Error fetching companies:', error);
+        }
+    }, [API_BASE_URL, API_TOKEN, selectedCompany]);
+
+    const fetchLocations = useCallback(async () => {
+        try {
+            const response = await fetch(`${API_BASE_URL}/api/business_company/company-location/fetch-all/`, {
+                headers: {
+                    'Authorization': `Bearer ${API_TOKEN}`,
+                    'Content-Type': 'application/json',
+                },
+            });
+            if (response.ok) {
+                const data = await response.json();
+                setLocations(data);
+            }
+        } catch (error) {
+            // console.error('Error fetching locations:', error);
+        }
+    }, [API_BASE_URL, API_TOKEN]);
+
+    const fetchDepartments = useCallback(async () => {
+        try {
+            const response = await fetch(`${API_BASE_URL}/api/business_company/company-department/fetch-all/`, {
+                headers: {
+                    'Authorization': `Bearer ${API_TOKEN}`,
+                    'Content-Type': 'application/json',
+                },
+            });
+            if (response.ok) {
+                const data = await response.json();
+                setDepartments(data);
+            }
+        } catch (error) {
+            // console.error('Error fetching departments:', error);
+        }
+    }, [API_BASE_URL, API_TOKEN]);
+
+    const fetchPendingRequests = useCallback(async () => {
+        if (!selectedCompany) return;
+
+        try {
+            const params = new URLSearchParams({
+                company_id: selectedCompany,
+            });
+
+            if (selectedDepartment) params.append('department_id', selectedDepartment);
+            if (dateFrom) params.append('date_from', dateFrom);
+            if (dateTo) params.append('date_to', dateTo);
+
+            const response = await fetch(
+                `${API_BASE_URL}/api/service_attendance/attendance-regularization-requests/pending-requests/?${params}`,
+                {
+                    headers: {
+                        'Authorization': `Bearer ${API_TOKEN}`,
+                        'Content-Type': 'application/json',
+                    },
+                }
+            );
+
+            if (response.ok) {
+                const data = await response.json();
+                setPendingRequests(data.pending_requests || []);
+                setSummaryData(prev => ({
+                    ...prev,
+                    total_pending: data.total_pending_requests || 0
+                }));
+            }
+        } catch (error) {
+            showAlert('Failed to fetch pending requests', 'danger');
+        }
+    }, [selectedCompany, selectedDepartment, dateFrom, dateTo, API_BASE_URL, API_TOKEN]);
+
+    const fetchRequestHistory = useCallback(async () => {
+        try {
+            const params = new URLSearchParams();
+
+            if (selectedStatus) params.append('status', selectedStatus);
+            if (dateFrom) params.append('date_from', dateFrom);
+            if (dateTo) params.append('date_to', dateTo);
+
+            const response = await fetch(
+                `${API_BASE_URL}/api/service_attendance/attendance-regularization-requests/request-history/?${params}`,
+                {
+                    headers: {
+                        'Authorization': `Bearer ${API_TOKEN}`,
+                        'Content-Type': 'application/json',
+                    },
+                }
+            );
+
+            if (response.ok) {
+                const data = await response.json();
+                setRequestHistory(data.request_history || []);
+
+                const approved = data.request_history.filter(req => req.status === 'approved').length;
+                const rejected = data.request_history.filter(req => req.status === 'rejected').length;
+
+                setSummaryData(prev => ({
+                    ...prev,
+                    total_approved: approved,
+                    total_rejected: rejected
+                }));
+            }
+        } catch (error) {
+            showAlert('Failed to fetch request history', 'danger');
+        }
+    }, [selectedStatus, dateFrom, dateTo, API_BASE_URL, API_TOKEN]);
+
+    const fetchAttendanceRecordsForRegularization = useCallback(async () => {
+        if (!selectedCompany || !selectedDate) return;
+
+        try {
+            const params = new URLSearchParams({
+                date: selectedDate,
+                company_id: selectedCompany,
+            });
+
+            const response = await fetch(
+                `${API_BASE_URL}/api/service_attendance/attendance-records/list-by-date/?${params}`,
+                {
+                    headers: {
+                        'Authorization': `Bearer ${API_TOKEN}`,
+                        'Content-Type': 'application/json',
+                    },
+                }
+            );
+
+            if (response.ok) {
+                const data = await response.json();
+                const regularizableRecords = data.attendance_records.filter(record =>
+                    !record.is_regularized &&
+                    (record.status === 'absent' || record.status === 'late' ||
+                        !record.check_in_time || !record.check_out_time)
+                );
+                setAttendanceRecords(regularizableRecords);
+            }
+        } catch (error) {
+            showAlert('Failed to fetch attendance records', 'danger');
+        }
+    }, [selectedCompany, selectedDate, API_BASE_URL, API_TOKEN]);
+
+    // API Functions
+    const fetchInitialData = useCallback(async () => {
+        try {
+            await Promise.all([
+                fetchCompanies(),
+                fetchLocations(),
+                fetchDepartments()
+            ]);
+        } catch (error) {
+            showAlert('Failed to load initial data', 'danger');
+        } finally {
+            setLoading(false);
+        }
+    }, [fetchCompanies, fetchLocations, fetchDepartments]); // Empty dependency array since it doesn't depend on external values
+
     // ✅ PERMISSIONS: Modified initial data loading with permission check
     useEffect(() => {
         if (!permissionsLoading && uiPermissions.canView) {
-            // console.log('✅ User has view permission, loading initial data...');
             fetchInitialData();
         } else if (!permissionsLoading && !uiPermissions.canView) {
-            // console.log('❌ User does not have view permission, skipping data load');
             setLoading(false);
         }
-    }, [permissionsLoading, uiPermissions.canView]);
+    }, [permissionsLoading, uiPermissions.canView, fetchInitialData]);
 
     useEffect(() => {
         if (selectedCompany && uiPermissions.canView) {
             fetchPendingRequests();
             fetchRequestHistory();
         }
-    }, [selectedCompany, selectedLocation, selectedDepartment, dateFrom, dateTo, uiPermissions.canView]);
+    }, [selectedCompany, selectedLocation, selectedDepartment, dateFrom, dateTo, uiPermissions.canView, fetchPendingRequests, fetchRequestHistory]);
 
     useEffect(() => {
         if (activeTab === 'create' && selectedCompany && uiPermissions.canCreate) {
             fetchAttendanceRecordsForRegularization();
         }
-    }, [activeTab, selectedCompany, selectedDate, uiPermissions.canCreate]);
+    }, [activeTab, selectedCompany, selectedDate, uiPermissions.canCreate, fetchAttendanceRecordsForRegularization]);
 
-    // API Functions
-    const fetchInitialData = async () => {
-        try {
-            await Promise.all([
-                fetchCompanies(),
-                fetchLocations(), // Add this
-                fetchDepartments()
-                // Remove fetchEmployees()
-            ]);
-        } catch (error) {
-            // console.error('Error fetching initial data:', error);
-            showAlert('Failed to load initial data', 'danger');
-        } finally {
-            setLoading(false);
-        }
-    };
+
+
 
     const formatAttendanceDateTime = (isoDateTimeString) => {
         if (!isoDateTimeString) return '--';
@@ -183,167 +341,7 @@ const AttendanceRegularizationPage = () => {
         }
     }, [selectedLocation]);
 
-    const fetchCompanies = async () => {
-        try {
-            const response = await fetch(`${API_BASE_URL}/api/business_company/company/fetch-all/`, {
-                headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
-                    'Content-Type': 'application/json',
-                },
-            });
-            if (response.ok) {
-                const data = await response.json();
-                setCompanies(data);
-                if (data.length > 0 && !selectedCompany) {
-                    setSelectedCompany(data[0].id.toString());
-                }
-            }
-        } catch (error) {
-            // console.error('Error fetching companies:', error);
-        }
-    };
 
-    const fetchLocations = async () => {
-        try {
-            const response = await fetch(`${API_BASE_URL}/api/business_company/company-location/fetch-all/`, {
-                headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
-                    'Content-Type': 'application/json',
-                },
-            });
-            if (response.ok) {
-                const data = await response.json();
-                setLocations(data);
-            }
-        } catch (error) {
-            // console.error('Error fetching locations:', error);
-        }
-    };
-
-    const fetchDepartments = async () => {
-        try {
-            const response = await fetch(`${API_BASE_URL}/api/business_company/company-department/fetch-all/`, {
-                headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
-                    'Content-Type': 'application/json',
-                },
-            });
-            if (response.ok) {
-                const data = await response.json();
-                setDepartments(data);
-            }
-        } catch (error) {
-            // console.error('Error fetching departments:', error);
-        }
-    };
-
-    const fetchPendingRequests = async () => {
-        if (!selectedCompany) return;
-
-        try {
-            const params = new URLSearchParams({
-                company_id: selectedCompany,
-            });
-
-            if (selectedDepartment) params.append('department_id', selectedDepartment);
-            if (dateFrom) params.append('date_from', dateFrom);
-            if (dateTo) params.append('date_to', dateTo);
-
-            const response = await fetch(
-                `${API_BASE_URL}/api/service_attendance/attendance-regularization-requests/pending-requests/?${params}`,
-                {
-                    headers: {
-                        'Authorization': `Bearer ${API_TOKEN}`,
-                        'Content-Type': 'application/json',
-                    },
-                }
-            );
-
-            if (response.ok) {
-                const data = await response.json();
-                setPendingRequests(data.pending_requests || []);
-                setSummaryData(prev => ({
-                    ...prev,
-                    total_pending: data.total_pending_requests || 0
-                }));
-            }
-        } catch (error) {
-            // console.error('Error fetching pending requests:', error);
-            showAlert('Failed to fetch pending requests', 'danger');
-        }
-    };
-    const fetchRequestHistory = async () => {
-        try {
-            const params = new URLSearchParams();
-
-            // Remove employee filter
-            if (selectedStatus) params.append('status', selectedStatus);
-            if (dateFrom) params.append('date_from', dateFrom);
-            if (dateTo) params.append('date_to', dateTo);
-
-            const response = await fetch(
-                `${API_BASE_URL}/api/service_attendance/attendance-regularization-requests/request-history/?${params}`,
-                {
-                    headers: {
-                        'Authorization': `Bearer ${API_TOKEN}`,
-                        'Content-Type': 'application/json',
-                    },
-                }
-            );
-
-            if (response.ok) {
-                const data = await response.json();
-                setRequestHistory(data.request_history || []);
-
-                // Calculate summary from history
-                const approved = data.request_history.filter(req => req.status === 'approved').length;
-                const rejected = data.request_history.filter(req => req.status === 'rejected').length;
-
-                setSummaryData(prev => ({
-                    ...prev,
-                    total_approved: approved,
-                    total_rejected: rejected
-                }));
-            }
-        } catch (error) {
-            // console.error('Error fetching request history:', error);
-            showAlert('Failed to fetch request history', 'danger');
-        }
-    };
-
-    const fetchAttendanceRecordsForRegularization = async () => {
-        if (!selectedCompany || !selectedDate) return;
-
-        try {
-            const params = new URLSearchParams({
-                date: selectedDate,
-                company_id: selectedCompany,
-            });
-
-            const response = await fetch(
-                `${API_BASE_URL}/api/service_attendance/attendance-records/list-by-date/?${params}`,
-                {
-                    headers: {
-                        'Authorization': `Bearer ${API_TOKEN}`,
-                        'Content-Type': 'application/json',
-                    },
-                }
-            );
-
-            if (response.ok) {
-                const data = await response.json();
-                const regularizableRecords = data.attendance_records.filter(record =>
-                    !record.is_regularized &&
-                    (record.status === 'absent' || record.status === 'late' ||
-                        !record.check_in_time || !record.check_out_time)
-                );
-                setAttendanceRecords(regularizableRecords);
-            }
-        } catch (error) {
-            // console.error('Error fetching attendance records:', error);
-            showAlert('Failed to fetch attendance records', 'danger');
-        }
-    };
 
     const formatAttendanceTime = (isoDateTimeString) => {
         if (!isoDateTimeString) return '--:--';

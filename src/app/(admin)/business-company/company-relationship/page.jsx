@@ -564,7 +564,7 @@ const CompanyRelationshipManagementPage = () => {
                                     <div className="mt-3">
                                         <small className="text-muted">
                                             Showing {filteredRelationships.length} of {relationships.length} relationships
-                                            {searchTerm && <span className="ms-1">• Search: "{searchTerm}"</span>}
+                                            {searchTerm && <span className="ms-1">• Search: &quot;{searchTerm}&quot;</span>}
                                             {typeFilter && <span className="ms-1">• Type: {RELATIONSHIP_TYPES.find(t => t.value === typeFilter)?.label || typeFilter}</span>}
                                             {companyFilter && <span className="ms-1">• Company: {companyFilter}</span>}
                                         </small>

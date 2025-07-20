@@ -7,6 +7,6 @@ export const useFetchData = fn => {
       setData(fetchedData);
     };
     fetchData();
-  }, []);
+  }, [fn]);
   return data;
 };

@@ -459,7 +459,7 @@ const IndustryManagementPage = () => {
                                     <div className="mt-3">
                                         <small className="text-muted">
                                             Showing {filteredIndustries.length} of {industries.length} industries
-                                            {searchTerm && <span className="ms-1">• Search: "{searchTerm}"</span>}
+                                            {searchTerm && <span className="ms-1">• Search: &quot;{searchTerm}&quot;</span>}
                                             {typeFilter && <span className="ms-1">• Type: {INDUSTRY_TYPES.find(t => t.value === typeFilter)?.label || typeFilter}</span>}
                                         </small>
                                     </div>

@@ -721,7 +721,7 @@ const ItemManagementPage = () => {
                                         <h5 className="text-muted">Select a Store to View Items</h5>
                                         <p className="text-muted mb-3">Please select a store to view and manage existing items.</p>
                                         {uiPermissions.canCreate && (
-                                            <p className="text-muted mb-0">You can also create new items directly by clicking the "Add Item" button above.</p>
+                                            <p className="text-muted mb-0">You can also create new items directly by clicking the &quot;Add Item&quot; button above.</p>
                                         )}
                                     </div>
                                 ) : currentItems.length === 0 ? (

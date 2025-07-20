@@ -1102,7 +1102,7 @@ const ItemAssignmentManagementPage = () => {
 
                                     <Alert variant="info">
                                         <IconifyIcon icon="solar:info-circle-broken" className="me-2" />
-                                        Items returned in 'Good' condition will be added back to available inventory.
+                                        Items returned in &apos;Good&apos; condition will be added back to available inventory.
                                     </Alert>
                                 </Form>
                             </div>

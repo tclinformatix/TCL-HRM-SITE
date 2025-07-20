@@ -855,7 +855,7 @@ const PayPeriodManagementPage = () => {
                                     <div className="mt-3">
                                         <small className="text-muted">
                                             Showing {filteredPeriods.length} of {payPeriods.length} pay periods
-                                            {searchTerm && <span className="ms-1">• Search: "{searchTerm}"</span>}
+                                            {searchTerm && <span className="ms-1">• Search: &quot;{searchTerm}&quot;</span>}
                                             {companyFilter && <span className="ms-1">• Company: {companies.find(c => c.id == companyFilter)?.name || companyFilter}</span>}
                                             {statusFilter && <span className="ms-1">• Status: {statusChoices.find(s => s.value === statusFilter)?.label || statusFilter}</span>}
                                         </small>
@@ -1732,7 +1732,7 @@ const PayPeriodManagementPage = () => {
 
                         <div className="alert alert-info">
                             <small>
-                                <strong>Note:</strong> Periods will be generated based on the company's payroll frequency settings.
+                                <strong>Note:</strong> Periods will be generated based on the company&apos;s payroll frequency settings.
                             </small>
                         </div>
                     </Modal.Body>

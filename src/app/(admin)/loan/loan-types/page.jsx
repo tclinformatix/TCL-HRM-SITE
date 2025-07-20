@@ -596,7 +596,7 @@ const LoanTypePage = () => {
                                     <div className="mt-3">
                                         <small className="text-muted">
                                             Showing {filteredLoanTypes.length} of {loanTypes.length} loan types
-                                            {searchTerm && <span className="ms-1">• Search: "{searchTerm}"</span>}
+                                            {searchTerm && <span className="ms-1">• Search: &quot;{searchTerm}&quot;</span>}
                                             {companyFilter && <span className="ms-1">• Company: {companies.find(c => c.id.toString() === companyFilter)?.name}</span>}
                                             {repaymentTypeFilter && <span className="ms-1">• Type: {REPAYMENT_TYPE_CHOICES.find(c => c.value === repaymentTypeFilter)?.label}</span>}
                                             {statusFilter && <span className="ms-1">• Status: {statusFilter}</span>}
@@ -1317,7 +1317,7 @@ const LoanTypePage = () => {
                                     <IconifyIcon icon="solar:danger-triangle-broken" className="fs-48 text-danger mb-3" />
                                     <h5>Are you sure you want to delete this loan type?</h5>
                                     <p className="text-muted">
-                                        This action cannot be undone. The loan type "<strong>{selectedLoanType.loan_name}</strong>" will be permanently deleted.
+                                        This action cannot be undone. The loan type &quot;<strong>{selectedLoanType.loan_name}</strong>&quot; will be permanently deleted.
                                     </p>
                                 </div>
 

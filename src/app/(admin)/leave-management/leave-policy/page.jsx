@@ -475,7 +475,7 @@ const LeavePoliciesPage = () => {
                                     <div className="mt-3">
                                         <small className="text-muted">
                                             Showing {filteredPolicies.length} of {policies.length} policies
-                                            {searchTerm && <span className="ms-1">• Search: "{searchTerm}"</span>}
+                                            {searchTerm && <span className="ms-1">• Search: &quot;{searchTerm}&quot;</span>}
                                             {selectedCompany && <span className="ms-1">• Company: {companies.find(c => c.id.toString() === selectedCompany)?.name}</span>}
                                         </small>
                                     </div>

@@ -590,7 +590,7 @@ const LoanRepaymentPage = () => {
                                     <div className="mt-3">
                                         <small className="text-muted">
                                             Showing {filteredRepayments.length} of {repayments.length} repayments
-                                            {searchTerm && <span className="ms-1">• Search: "{searchTerm}"</span>}
+                                            {searchTerm && <span className="ms-1">• Search: &quot;{searchTerm}&quot;</span>}
                                             {loanFilter && <span className="ms-1">• Loan: {loans.find(l => l.id.toString() === loanFilter)?.employee_name}</span>}
                                             {dateFromFilter && <span className="ms-1">• From: {dateFromFilter}</span>}
                                             {dateToFilter && <span className="ms-1">• To: {dateToFilter}</span>}
@@ -1229,7 +1229,7 @@ const LoanRepaymentPage = () => {
                                     <IconifyIcon icon="solar:danger-triangle-broken" className="fs-48 text-danger mb-3" />
                                     <h5>Are you sure you want to delete this repayment?</h5>
                                     <p className="text-muted">
-                                        This action cannot be undone. The repayment of "<strong>৳{formatCurrency(selectedRepayment.amount_paid)}</strong>" will be permanently deleted.
+                                        This action cannot be undone. The repayment of &quot;<strong>৳{formatCurrency(selectedRepayment.amount_paid)}</strong>&quot; will be permanently deleted.
                                     </p>
                                 </div>
 

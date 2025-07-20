@@ -1051,7 +1051,7 @@ const DesignationManagementPage = () => {
                                     <div className="mt-3">
                                         <small className="text-muted">
                                             Showing {filteredDesignations.length} of {designations.length} designations
-                                            {searchTerm && <span className="ms-1">• Search: "{searchTerm}"</span>}
+                                            {searchTerm && <span className="ms-1">• Search: &quot;{searchTerm}&quot;</span>}
                                             {companyFilter && <span className="ms-1">• Company: {companyFilter}</span>}
                                             {departmentFilter && <span className="ms-1">• Department: {departmentFilter}</span>}
                                             {levelFilter && <span className="ms-1">• Level: {levelFilter}</span>}
