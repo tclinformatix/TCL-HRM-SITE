@@ -320,7 +320,7 @@ const PayrollRunManagementPage = () => {
             setExporting(true);
 
             const params = new URLSearchParams({
-                format: exportFormat,
+                type: exportFormat,
                 company: exportPayrollRun.company.toString(),
                 locations: exportLocations.join(','),
                 payroll_run: exportPayrollRun.id.toString()
