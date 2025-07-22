@@ -12,9 +12,11 @@ import { usePagePermissions } from '@/hooks/usePermissions';
 import PageAccessGuard from '@/components/PageAccessGuard';
 import BaseURL from '@/components/BaseURL';
 
+
 const AttendanceRegularizationPage = () => {
     const API_BASE_URL = BaseURL;
     const API_TOKEN = localStorage.getItem('access_token') || '';
+    const user_employee_id = localStorage.getItem('username');
 
     // ✅ PERMISSIONS: Hook for attendance-regularization permissions
     const {
@@ -602,6 +604,7 @@ const AttendanceRegularizationPage = () => {
 
         setCreateFormData({
             attendance_record_id: attendanceRecord.id,
+            employee_id: user_employee_id,
             date: selectedDate,
             requested_check_in_time: defaultCheckIn,
             requested_check_out_time: defaultCheckOut,
