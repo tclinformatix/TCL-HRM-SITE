@@ -354,6 +354,10 @@ const EmployeeAllowancePage = () => {
         setEditEmployeeSearchTerm('');
     };
 
+    const getSelectedAllowanceType = () => {
+        return allowanceTypes.find(type => type.id.toString() === formData.allowance_type);
+    };
+
     const validateForm = () => {
         const errors = {};
 
@@ -366,7 +370,8 @@ const EmployeeAllowancePage = () => {
         if (!formData.allowance_type) {
             errors.allowance_type = 'Allowance type is required';
         }
-        if (!formData.amount || formData.amount <= 0) {
+        // Remove amount validation - make it optional
+        if (formData.amount && formData.amount <= 0) {
             errors.amount = 'Amount must be greater than zero';
         }
         if (!formData.effective_from) {
@@ -512,14 +517,19 @@ const EmployeeAllowancePage = () => {
         }
     };
 
+    const getBulkSelectedAllowanceType = (allowanceTypeId) => {
+        return allowanceTypes.find(type => type.id.toString() === allowanceTypeId);
+    };
+
+
     const handleBulkSubmit = async () => {
-        // Validate bulk data
+        // Validate bulk data - amount is optional, will use default if empty
         const validData = bulkFormData.filter(item =>
-            item.employee && item.allowance_type && item.amount
+            item.employee && item.allowance_type
         );
 
         if (validData.length === 0) {
-            showAlert('Please fill at least one complete row with employee, allowance type, and amount', 'warning');
+            showAlert('Please fill at least one complete row with employee and allowance type', 'warning');
             return;
         }
 
@@ -1264,13 +1274,16 @@ const EmployeeAllowancePage = () => {
                                     </Col>
                                     <Col md={6}>
                                         <Form.Group className="mb-3">
-                                            <Form.Label>Amount <span className="text-danger">*</span></Form.Label>
+                                            <Form.Label>
+                                                Amount
+                                                <small className="text-muted ms-1">(Optional - uses default if empty)</small>
+                                            </Form.Label>
                                             <Form.Control
                                                 type="number"
                                                 name="amount"
                                                 value={formData.amount}
                                                 onChange={handleInputChange}
-                                                placeholder="Enter custom amount or leave blank for default"
+                                                placeholder={getSelectedAllowanceType() ? `Default: ৳${formatCurrency(getSelectedAllowanceType().default_amount)}` : "Enter custom amount"}
                                                 step="0.01"
                                                 min="0"
                                                 isInvalid={!!formErrors.amount}
@@ -1278,9 +1291,18 @@ const EmployeeAllowancePage = () => {
                                             <Form.Control.Feedback type="invalid">
                                                 {formErrors.amount}
                                             </Form.Control.Feedback>
-                                            <Form.Text className="text-muted">
-                                                Leave blank to use default amount from allowance type
-                                            </Form.Text>
+                                            {getSelectedAllowanceType() && (
+                                                <Form.Text className="text-info">
+                                                    <IconifyIcon icon="solar:info-circle-broken" className="me-1" />
+                                                    Default amount: ৳{formatCurrency(getSelectedAllowanceType().default_amount)}
+                                                    {formData.amount && formData.amount !== getSelectedAllowanceType().default_amount.toString() &&
+                                                        <span className="text-warning ms-2">
+                                                            <IconifyIcon icon="solar:danger-triangle-broken" className="me-1" />
+                                                            Using custom amount
+                                                        </span>
+                                                    }
+                                                </Form.Text>
+                                            )}
                                         </Form.Group>
                                     </Col>
                                 </Row>
@@ -1445,13 +1467,16 @@ const EmployeeAllowancePage = () => {
                             </Col>
                             <Col md={6}>
                                 <Form.Group className="mb-3">
-                                    <Form.Label>Amount <span className="text-danger">*</span></Form.Label>
+                                    <Form.Label>
+                                        Amount
+                                        <small className="text-muted ms-1">(Optional - uses default if empty)</small>
+                                    </Form.Label>
                                     <Form.Control
                                         type="number"
                                         name="amount"
                                         value={formData.amount}
                                         onChange={handleInputChange}
-                                        placeholder="Enter custom amount"
+                                        placeholder={getSelectedAllowanceType() ? `Default: ৳${formatCurrency(getSelectedAllowanceType().default_amount)}` : "Enter custom amount"}
                                         step="0.01"
                                         min="0"
                                         isInvalid={!!formErrors.amount}
@@ -1459,6 +1484,18 @@ const EmployeeAllowancePage = () => {
                                     <Form.Control.Feedback type="invalid">
                                         {formErrors.amount}
                                     </Form.Control.Feedback>
+                                    {getSelectedAllowanceType() && (
+                                        <Form.Text className="text-info">
+                                            <IconifyIcon icon="solar:info-circle-broken" className="me-1" />
+                                            Default amount: ৳{formatCurrency(getSelectedAllowanceType().default_amount)}
+                                            {formData.amount && formData.amount !== getSelectedAllowanceType().default_amount.toString() &&
+                                                <span className="text-warning ms-2">
+                                                    <IconifyIcon icon="solar:danger-triangle-broken" className="me-1" />
+                                                    Using custom amount
+                                                </span>
+                                            }
+                                        </Form.Text>
+                                    )}
                                 </Form.Group>
                             </Col>
                         </Row>
@@ -1728,7 +1765,7 @@ const EmployeeAllowancePage = () => {
                                             <tr>
                                                 <th style={{ width: '200px' }}>Employee <span className="text-danger">*</span></th>
                                                 <th style={{ width: '180px' }}>Allowance Type <span className="text-danger">*</span></th>
-                                                <th style={{ width: '120px' }}>Amount <span className="text-danger">*</span></th>
+                                                <th style={{ width: '120px' }}>Amount <small className="text-muted">(Optional)</small></th>
                                                 <th style={{ width: '120px' }}>Effective From</th>
                                                 <th style={{ width: '120px' }}>Effective To</th>
                                                 <th style={{ width: '80px' }}>Active</th>
@@ -1775,9 +1812,16 @@ const EmployeeAllowancePage = () => {
                                                             size="sm"
                                                             value={item.amount}
                                                             onChange={(e) => handleBulkInputChange(index, 'amount', e.target.value)}
-                                                            placeholder="0.00"
+                                                            placeholder={getBulkSelectedAllowanceType(item.allowance_type) ?
+                                                                `Default: ${formatCurrency(getBulkSelectedAllowanceType(item.allowance_type).default_amount)}` :
+                                                                "Optional"
+                                                            }
                                                             step="0.01"
                                                             min="0"
+                                                            title={getBulkSelectedAllowanceType(item.allowance_type) ?
+                                                                `Default amount: ৳${formatCurrency(getBulkSelectedAllowanceType(item.allowance_type).default_amount)}` :
+                                                                "Enter custom amount or leave empty for default"
+                                                            }
                                                         />
                                                     </td>
                                                     <td>
@@ -1835,7 +1879,7 @@ const EmployeeAllowancePage = () => {
                                         Add Row
                                     </Button>
                                     <small className="text-muted">
-                                        {bulkFormData.filter(item => item.employee && item.allowance_type && item.amount).length} of {bulkFormData.length} rows are complete
+                                        {bulkFormData.filter(item => item.employee && item.allowance_type).length} of {bulkFormData.length} rows are complete
                                     </small>
                                 </div>
                             </>
@@ -1854,7 +1898,7 @@ const EmployeeAllowancePage = () => {
                         <Button
                             variant="primary"
                             onClick={handleBulkSubmit}
-                            disabled={submitLoading || !bulkFormCompany || bulkFormData.filter(item => item.employee && item.allowance_type && item.amount).length === 0}
+                            disabled={submitLoading || !bulkFormCompany || bulkFormData.filter(item => item.employee && item.allowance_type).length === 0}
                         >
                             {submitLoading ? (
                                 <>
@@ -1864,7 +1908,7 @@ const EmployeeAllowancePage = () => {
                             ) : (
                                 <>
                                     <IconifyIcon icon="solar:check-circle-broken" className="me-1" />
-                                    Create Allowances ({bulkFormData.filter(item => item.employee && item.allowance_type && item.amount).length})
+                                    Create Allowances ({bulkFormData.filter(item => item.employee && item.allowance_type).length})
                                 </>
                             )}
                         </Button>
