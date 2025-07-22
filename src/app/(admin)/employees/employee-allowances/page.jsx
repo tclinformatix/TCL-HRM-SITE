@@ -1660,6 +1660,28 @@ const EmployeeAllowancePage = () => {
                             </div>
                         )}
                     </Modal.Body>
+                    <Modal.Footer>
+                        <Button variant="secondary" onClick={() => setShowDeleteModal(false)} disabled={submitLoading}>
+                            Cancel
+                        </Button>
+                        <Button
+                            variant="danger"
+                            onClick={handleDeleteConfirm}
+                            disabled={submitLoading}
+                        >
+                            {submitLoading ? (
+                                <>
+                                    <Spinner animation="border" size="sm" className="me-2" />
+                                    Deleting...
+                                </>
+                            ) : (
+                                <>
+                                    <IconifyIcon icon="solar:trash-bin-trash-broken" className="me-1" />
+                                    Delete Allowance
+                                </>
+                            )}
+                        </Button>
+                    </Modal.Footer>
                 </Modal>
 
                 {/* Bulk Add Allowances Modal */}

@@ -18,6 +18,9 @@ const AttendanceRegularizationPage = () => {
     const API_TOKEN = localStorage.getItem('access_token') || '';
     const user_employee_id = localStorage.getItem('username');
 
+    const [createModalAlert, setCreateModalAlert] = useState({ show: false, message: '', type: '' });
+
+
     // ✅ PERMISSIONS: Hook for attendance-regularization permissions
     const {
         permissions,
@@ -317,12 +320,20 @@ const AttendanceRegularizationPage = () => {
         }
     }, [permissionsLoading, uiPermissions.canView, uiPermissions.canPendingRequest, activeTab]);
 
-
     const formatDateTimeForInput = (isoString) => {
         if (!isoString) return '';
         try {
-            const date = new Date(isoString);
+            let date;
+            // Handle both ISO format and YYYY-MM-DD HH:MM:SS format
+            if (isoString.includes('T')) {
+                date = new Date(isoString);
+            } else {
+                // Convert YYYY-MM-DD HH:MM:SS to datetime-local format
+                date = new Date(isoString.replace(' ', 'T'));
+            }
+
             if (isNaN(date.getTime())) return '';
+
             // Format for datetime-local input (YYYY-MM-DDTHH:MM)
             const year = date.getFullYear();
             const month = String(date.getMonth() + 1).padStart(2, '0');
@@ -338,9 +349,49 @@ const AttendanceRegularizationPage = () => {
     const formatDateTimeForAPI = (dateTimeLocalString) => {
         if (!dateTimeLocalString) return '';
         try {
-            // Convert datetime-local string to ISO string while preserving local timezone
+            // Convert datetime-local string to "YYYY-MM-DD HH:MM:SS" format
             const date = new Date(dateTimeLocalString);
-            return date.toISOString();
+            if (isNaN(date.getTime())) return '';
+
+            const year = date.getFullYear();
+            const month = String(date.getMonth() + 1).padStart(2, '0');
+            const day = String(date.getDate()).padStart(2, '0');
+            const hours = String(date.getHours()).padStart(2, '0');
+            const minutes = String(date.getMinutes()).padStart(2, '0');
+            const seconds = String(date.getSeconds()).padStart(2, '0');
+
+            return `${year}-${month}-${day} ${hours}:${minutes}:${seconds}`;
+        } catch {
+            return '';
+        }
+    };
+
+    const extractDateFromDateTime = (dateTimeString) => {
+        if (!dateTimeString) return '';
+        try {
+            let date;
+            if (dateTimeString.includes('T')) {
+                date = new Date(dateTimeString);
+            } else {
+                // Handle YYYY-MM-DD HH:MM:SS format
+                date = new Date(dateTimeString.replace(' ', 'T'));
+            }
+
+            if (isNaN(date.getTime())) return '';
+            const year = date.getFullYear();
+            const month = String(date.getMonth() + 1).padStart(2, '0');
+            const day = String(date.getDate()).padStart(2, '0');
+            return `${year}-${month}-${day}`;
+        } catch {
+            return '';
+        }
+    };
+
+    const createDateTimeWithDate = (targetDate, time = '09:00') => {
+        if (!targetDate) return '';
+        try {
+            // Create datetime string in "YYYY-MM-DD HH:MM:SS" format for API
+            return `${targetDate} ${time}:00`;
         } catch {
             return '';
         }
@@ -403,15 +454,33 @@ const AttendanceRegularizationPage = () => {
         }
     };
 
-    // ✅ PERMISSIONS: Protected create function
+    // Helper function to show alert in create modal
+    const showCreateModalAlert = (message, type) => {
+        setCreateModalAlert({ show: true, message, type });
+        setTimeout(() => setCreateModalAlert({ show: false, message: '', type: '' }), 5000);
+    };
+
     const createRegularizationRequest = async () => {
         if (!uiPermissions.canCreate) {
-            showAlert('You do not have permission to create regularization requests', 'warning');
+            showCreateModalAlert('You do not have permission to create regularization requests', 'warning');
             return;
         }
 
         try {
             setActionLoading(true);
+            // Clear any existing modal alerts
+            setCreateModalAlert({ show: false, message: '', type: '' });
+
+            // Format the data properly before sending
+            const formattedData = {
+                ...createFormData,
+                requested_check_in_time: createFormData.requested_check_in_time ?
+                    formatDateTimeForAPI(createFormData.requested_check_in_time) : null,
+                requested_check_out_time: createFormData.requested_check_out_time ?
+                    formatDateTimeForAPI(createFormData.requested_check_out_time) : null,
+                date: createFormData.date || selectedDate
+            };
+
             const response = await fetch(
                 `${API_BASE_URL}/api/service_attendance/attendance-regularization-requests/request-regularization/`,
                 {
@@ -420,7 +489,7 @@ const AttendanceRegularizationPage = () => {
                         'Authorization': `Bearer ${API_TOKEN}`,
                         'Content-Type': 'application/json',
                     },
-                    body: JSON.stringify(createFormData)
+                    body: JSON.stringify(formattedData)
                 }
             );
 
@@ -433,17 +502,19 @@ const AttendanceRegularizationPage = () => {
                 await fetchRequestHistory();
             } else {
                 const errorData = await response.json();
-                throw new Error(errorData.detail || 'Failed to create request');
+                const errorMessage = errorData.detail || errorData.message || 'Failed to create request';
+
+                // Show error in modal instead of page-level alert
+                showCreateModalAlert(errorMessage, 'danger');
             }
         } catch (error) {
             // console.error('Error creating request:', error);
-            showAlert(error.message, 'danger');
+            showCreateModalAlert(error.message || 'An unexpected error occurred', 'danger');
         } finally {
             setActionLoading(false);
         }
     };
 
-    // ✅ PERMISSIONS: Protected update function
     const updateRegularizationRequest = async () => {
         if (!uiPermissions.canUpdate) {
             showAlert('You do not have permission to update regularization requests', 'warning');
@@ -452,6 +523,16 @@ const AttendanceRegularizationPage = () => {
 
         try {
             setActionLoading(true);
+
+            // ✅ FIX: Format the data properly before sending, just like in createRegularizationRequest
+            const formattedData = {
+                requested_check_in_time: editFormData.requested_check_in_time ?
+                    formatDateTimeForAPI(editFormData.requested_check_in_time) : null,
+                requested_check_out_time: editFormData.requested_check_out_time ?
+                    formatDateTimeForAPI(editFormData.requested_check_out_time) : null,
+                reason: editFormData.reason
+            };
+
             const response = await fetch(
                 `${API_BASE_URL}/api/service_attendance/attendance-regularization-requests/${selectedRequest.id}/update-request/`,
                 {
@@ -460,7 +541,7 @@ const AttendanceRegularizationPage = () => {
                         'Authorization': `Bearer ${API_TOKEN}`,
                         'Content-Type': 'application/json',
                     },
-                    body: JSON.stringify(editFormData)
+                    body: JSON.stringify(formattedData)
                 }
             );
 
@@ -544,6 +625,7 @@ const AttendanceRegularizationPage = () => {
             requested_check_out_time: '',
             reason: ''
         });
+        setCreateModalAlert({ show: false, message: '', type: '' });
     };
 
     const resetEditForm = () => {
@@ -631,7 +713,11 @@ const AttendanceRegularizationPage = () => {
         return colors[status] || 'light';
     };
 
-    // ✅ PERMISSIONS: Protected modal handlers
+    const handleCreateModalClose = () => {
+        setShowCreateModal(false);
+        resetCreateForm(); // This will also clear the modal alert
+    };
+
     const handleCreateRequest = (attendanceRecord) => {
         if (!uiPermissions.canCreate) {
             showAlert('You do not have permission to create regularization requests', 'warning');
@@ -640,18 +726,40 @@ const AttendanceRegularizationPage = () => {
 
         setSelectedAttendanceRecord(attendanceRecord);
 
-        // Create default datetime strings for the selected date
-        const defaultCheckInTime = `${selectedDate}T09:00:00.000Z`;
-        const defaultCheckOutTime = `${selectedDate}T18:00:00.000Z`;
+        // Create default datetime strings in datetime-local format for form inputs
+        const defaultCheckInTime = `${selectedDate}T09:00`;
+        const defaultCheckOutTime = `${selectedDate}T18:00`;
+
+        // Use existing times if available, but ensure they're on the correct date
+        let checkInTime = defaultCheckInTime;
+        let checkOutTime = defaultCheckOutTime;
+
+        if (attendanceRecord.check_in_time) {
+            const existingCheckInDate = extractDateFromDateTime(attendanceRecord.check_in_time);
+            if (existingCheckInDate === selectedDate) {
+                checkInTime = formatDateTimeForInput(attendanceRecord.check_in_time);
+            }
+        }
+
+        if (attendanceRecord.check_out_time) {
+            const existingCheckOutDate = extractDateFromDateTime(attendanceRecord.check_out_time);
+            if (existingCheckOutDate === selectedDate) {
+                checkOutTime = formatDateTimeForInput(attendanceRecord.check_out_time);
+            }
+        }
 
         setCreateFormData({
             attendance_record_id: attendanceRecord.id,
             employee_id: user_employee_id,
             date: selectedDate,
-            requested_check_in_time: attendanceRecord.check_in_time || defaultCheckInTime,
-            requested_check_out_time: attendanceRecord.check_out_time || defaultCheckOutTime,
+            requested_check_in_time: checkInTime,
+            requested_check_out_time: checkOutTime,
             reason: ''
         });
+
+        // ✅ ADD: Clear any existing modal alerts when opening the modal
+        setCreateModalAlert({ show: false, message: '', type: '' });
+
         setShowCreateModal(true);
     };
 
@@ -662,12 +770,38 @@ const AttendanceRegularizationPage = () => {
         }
 
         setSelectedRequest(request);
+
+        // ✅ FIX: Store the original datetime strings for form display
+        // The form inputs will handle the conversion to datetime-local format
         setEditFormData({
             requested_check_in_time: request.requested_check_in_time || '',
             requested_check_out_time: request.requested_check_out_time || '',
             reason: request.reason || ''
         });
         setShowEditModal(true);
+    };
+
+    // Add this function to validate datetime consistency
+    const validateDateTimeConsistency = (formData) => {
+        if (!formData.date) return false;
+
+        // Check if check-in time date matches selected date
+        if (formData.requested_check_in_time) {
+            const checkInDate = extractDateFromDateTime(formData.requested_check_in_time);
+            if (checkInDate && checkInDate !== formData.date) {
+                return false;
+            }
+        }
+
+        // Check if check-out time date matches selected date
+        if (formData.requested_check_out_time) {
+            const checkOutDate = extractDateFromDateTime(formData.requested_check_out_time);
+            if (checkOutDate && checkOutDate !== formData.date) {
+                return false;
+            }
+        }
+
+        return true;
     };
 
     const handleApprovalAction = (request, action) => {
@@ -1393,7 +1527,7 @@ const AttendanceRegularizationPage = () => {
                 </Row>
 
                 {/* Create Regularization Request Modal */}
-                <Modal show={showCreateModal} onHide={() => setShowCreateModal(false)} size="lg" centered>
+                <Modal show={showCreateModal} onHide={handleCreateModalClose} size="lg" centered>
                     <Modal.Header closeButton>
                         <Modal.Title>
                             <IconifyIcon icon="solar:add-circle-broken" className="me-2" />
@@ -1401,6 +1535,19 @@ const AttendanceRegularizationPage = () => {
                         </Modal.Title>
                     </Modal.Header>
                     <Modal.Body>
+                        {/* ✅ ADD: Modal-specific error alert */}
+                        {createModalAlert.show && (
+                            <Alert variant={createModalAlert.type} dismissible onClose={() => setCreateModalAlert({ show: false, message: '', type: '' })} className="mb-3">
+                                <div className="d-flex align-items-center">
+                                    <IconifyIcon
+                                        icon={createModalAlert.type === 'danger' ? "solar:danger-circle-broken" : "solar:info-circle-broken"}
+                                        className="me-2"
+                                    />
+                                    {createModalAlert.message}
+                                </div>
+                            </Alert>
+                        )}
+
                         {selectedAttendanceRecord && (
                             <div>
                                 <div className="mb-4">
@@ -1444,12 +1591,23 @@ const AttendanceRegularizationPage = () => {
                                                 <Form.Label>Requested Check-in Time</Form.Label>
                                                 <Form.Control
                                                     type="datetime-local"
-                                                    value={formatDateTimeForInput(createFormData.requested_check_in_time)}
-                                                    onChange={(e) => setCreateFormData(prev => ({
-                                                        ...prev,
-                                                        requested_check_in_time: formatDateTimeForAPI(e.target.value)
-                                                    }))}
+                                                    value={createFormData.requested_check_in_time}
+                                                    onChange={(e) => {
+                                                        const newDateTime = e.target.value;
+                                                        const newDate = newDateTime ? newDateTime.split('T')[0] : selectedDate;
+
+                                                        setCreateFormData(prev => ({
+                                                            ...prev,
+                                                            requested_check_in_time: newDateTime,
+                                                            date: newDate // Auto-update date to match check-in date
+                                                        }));
+                                                    }}
+                                                    min={`${selectedDate}T00:00`}
+                                                    max={`${selectedDate}T23:59`}
                                                 />
+                                                <Form.Text className="text-muted">
+                                                    Time must be on {selectedDate}.
+                                                </Form.Text>
                                             </Form.Group>
                                         </Col>
                                         <Col md={6}>
@@ -1457,12 +1615,27 @@ const AttendanceRegularizationPage = () => {
                                                 <Form.Label>Requested Check-out Time</Form.Label>
                                                 <Form.Control
                                                     type="datetime-local"
-                                                    value={formatDateTimeForInput(createFormData.requested_check_out_time)}
-                                                    onChange={(e) => setCreateFormData(prev => ({
-                                                        ...prev,
-                                                        requested_check_out_time: formatDateTimeForAPI(e.target.value)
-                                                    }))}
+                                                    value={createFormData.requested_check_out_time}
+                                                    onChange={(e) => {
+                                                        const newDateTime = e.target.value;
+                                                        const newDate = newDateTime ? newDateTime.split('T')[0] : selectedDate;
+
+                                                        // Ensure check-out is on the same date as check-in or the next day
+                                                        const checkInDate = createFormData.requested_check_in_time ?
+                                                            createFormData.requested_check_in_time.split('T')[0] : selectedDate;
+
+                                                        setCreateFormData(prev => ({
+                                                            ...prev,
+                                                            requested_check_out_time: newDateTime,
+                                                            date: checkInDate // Keep date consistent with check-in
+                                                        }));
+                                                    }}
+                                                    min={`${selectedDate}T00:00`}
+                                                    max={`${selectedDate}T23:59`}
                                                 />
+                                                <Form.Text className="text-muted">
+                                                    Time must be on {selectedDate}.
+                                                </Form.Text>
                                             </Form.Group>
                                         </Col>
                                     </Row>
@@ -1483,18 +1656,29 @@ const AttendanceRegularizationPage = () => {
                                             Please provide a clear explanation for why this attendance needs to be regularized.
                                         </Form.Text>
                                     </Form.Group>
+
+                                    {!validateDateTimeConsistency(createFormData) && (
+                                        <Alert variant="warning">
+                                            <IconifyIcon icon="solar:info-circle-broken" className="me-2" />
+                                            The date in check-in time must match the selected date ({createFormData.date}).
+                                        </Alert>
+                                    )}
                                 </Form>
                             </div>
                         )}
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={() => setShowCreateModal(false)}>
+                        <Button variant="secondary" onClick={handleCreateModalClose}>
                             Cancel
                         </Button>
                         <Button
                             variant="primary"
                             onClick={createRegularizationRequest}
-                            disabled={actionLoading || !createFormData.reason.trim()}
+                            disabled={
+                                actionLoading ||
+                                !createFormData.reason.trim() ||
+                                !validateDateTimeConsistency(createFormData)
+                            }
                         >
                             {actionLoading ? (
                                 <>
@@ -1557,12 +1741,19 @@ const AttendanceRegularizationPage = () => {
                                                 <Form.Label>Requested Check-in Time</Form.Label>
                                                 <Form.Control
                                                     type="datetime-local"
-                                                    value={formatDateTimeForInput(editFormData.requested_check_in_time)}
-                                                    onChange={(e) => setEditFormData(prev => ({
-                                                        ...prev,
-                                                        requested_check_in_time: formatDateTimeForAPI(e.target.value)
-                                                    }))}
+                                                    value={editFormData.requested_check_in_time ?
+                                                        formatDateTimeForInput(editFormData.requested_check_in_time) : ''}
+                                                    onChange={(e) => {
+                                                        const newDateTime = e.target.value;
+                                                        setEditFormData(prev => ({
+                                                            ...prev,
+                                                            requested_check_in_time: newDateTime ? formatDateTimeForAPI(newDateTime) : ''
+                                                        }));
+                                                    }}
                                                 />
+                                                <Form.Text className="text-muted">
+                                                    Date must match the original request date: {selectedRequest?.date}.
+                                                </Form.Text>
                                             </Form.Group>
                                         </Col>
                                         <Col md={6}>
@@ -1570,12 +1761,19 @@ const AttendanceRegularizationPage = () => {
                                                 <Form.Label>Requested Check-out Time</Form.Label>
                                                 <Form.Control
                                                     type="datetime-local"
-                                                    value={formatDateTimeForInput(editFormData.requested_check_out_time)}
-                                                    onChange={(e) => setEditFormData(prev => ({
-                                                        ...prev,
-                                                        requested_check_out_time: formatDateTimeForAPI(e.target.value)
-                                                    }))}
+                                                    value={editFormData.requested_check_out_time ?
+                                                        formatDateTimeForInput(editFormData.requested_check_out_time) : ''}
+                                                    onChange={(e) => {
+                                                        const newDateTime = e.target.value;
+                                                        setEditFormData(prev => ({
+                                                            ...prev,
+                                                            requested_check_out_time: newDateTime ? formatDateTimeForAPI(newDateTime) : ''
+                                                        }));
+                                                    }}
                                                 />
+                                                <Form.Text className="text-muted">
+                                                    Date must match the original request date: {selectedRequest?.date}.
+                                                </Form.Text>
                                             </Form.Group>
                                         </Col>
                                     </Row>
