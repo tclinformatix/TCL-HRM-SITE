@@ -239,7 +239,7 @@ const AttendanceRegularizationPage = () => {
             });
 
             const response = await fetch(
-                `${API_BASE_URL}/api/service_attendance/attendance-records/list-by-date/?${params}`,
+                `${API_BASE_URL}/api/service_attendance/attendance-regularization-requests/list-by-date/?${params}`,
                 {
                     headers: {
                         'Authorization': `Bearer ${API_TOKEN}`,
