@@ -62,7 +62,7 @@ const AttendanceRegularizationPage = () => {
     const [searchTerm, setSearchTerm] = useState('');
 
     // View States
-    const [activeTab, setActiveTab] = useState('pending');
+    const [activeTab, setActiveTab] = useState('');
     const [currentPage, setCurrentPage] = useState(1);
     const [itemsPerPage] = useState(10);
 
@@ -290,10 +290,13 @@ const AttendanceRegularizationPage = () => {
 
     useEffect(() => {
         if (selectedCompany && uiPermissions.canView) {
-            fetchPendingRequests();
+            if (uiPermissions.canPendingRequest) {
+                fetchPendingRequests();
+            }
             fetchRequestHistory();
         }
-    }, [selectedCompany, selectedLocation, selectedDepartment, dateFrom, dateTo, uiPermissions.canView, fetchPendingRequests, fetchRequestHistory]);
+    }, [selectedCompany, selectedLocation, selectedDepartment, dateFrom, dateTo, uiPermissions.canView, uiPermissions.canPendingRequest, fetchPendingRequests, fetchRequestHistory]);
+
 
     useEffect(() => {
         if (activeTab === 'create' && selectedCompany && uiPermissions.canCreate) {
@@ -301,8 +304,47 @@ const AttendanceRegularizationPage = () => {
         }
     }, [activeTab, selectedCompany, selectedDate, uiPermissions.canCreate, fetchAttendanceRecordsForRegularization]);
 
+    useEffect(() => {
+        // Set default tab based on permissions after permissions are loaded
+        if (!permissionsLoading && uiPermissions.canView) {
+            if (activeTab === 'pending' && !uiPermissions.canPendingRequest) {
+                // If currently on pending tab but no permission, switch to history
+                setActiveTab('history');
+            } else if (!activeTab || activeTab === 'pending') {
+                // Set initial tab - prefer pending if available, otherwise history
+                setActiveTab(uiPermissions.canPendingRequest ? 'pending' : 'history');
+            }
+        }
+    }, [permissionsLoading, uiPermissions.canView, uiPermissions.canPendingRequest, activeTab]);
 
 
+    const formatDateTimeForInput = (isoString) => {
+        if (!isoString) return '';
+        try {
+            const date = new Date(isoString);
+            if (isNaN(date.getTime())) return '';
+            // Format for datetime-local input (YYYY-MM-DDTHH:MM)
+            const year = date.getFullYear();
+            const month = String(date.getMonth() + 1).padStart(2, '0');
+            const day = String(date.getDate()).padStart(2, '0');
+            const hours = String(date.getHours()).padStart(2, '0');
+            const minutes = String(date.getMinutes()).padStart(2, '0');
+            return `${year}-${month}-${day}T${hours}:${minutes}`;
+        } catch {
+            return '';
+        }
+    };
+
+    const formatDateTimeForAPI = (dateTimeLocalString) => {
+        if (!dateTimeLocalString) return '';
+        try {
+            // Convert datetime-local string to ISO string while preserving local timezone
+            const date = new Date(dateTimeLocalString);
+            return date.toISOString();
+        } catch {
+            return '';
+        }
+    };
 
     const formatAttendanceDateTime = (isoDateTimeString) => {
         if (!isoDateTimeString) return '--';
@@ -598,16 +640,16 @@ const AttendanceRegularizationPage = () => {
 
         setSelectedAttendanceRecord(attendanceRecord);
 
-        // Safer default time handling
-        const defaultCheckIn = attendanceRecord.check_in_time || `${selectedDate}T09:00:00`;
-        const defaultCheckOut = attendanceRecord.check_out_time || `${selectedDate}T18:00:00`;
+        // Create default datetime strings for the selected date
+        const defaultCheckInTime = `${selectedDate}T09:00:00.000Z`;
+        const defaultCheckOutTime = `${selectedDate}T18:00:00.000Z`;
 
         setCreateFormData({
             attendance_record_id: attendanceRecord.id,
             employee_id: user_employee_id,
             date: selectedDate,
-            requested_check_in_time: defaultCheckIn,
-            requested_check_out_time: defaultCheckOut,
+            requested_check_in_time: attendanceRecord.check_in_time || defaultCheckInTime,
+            requested_check_out_time: attendanceRecord.check_out_time || defaultCheckOutTime,
             reason: ''
         });
         setShowCreateModal(true);
@@ -621,10 +663,8 @@ const AttendanceRegularizationPage = () => {
 
         setSelectedRequest(request);
         setEditFormData({
-            requested_check_in_time: request.requested_check_in_time ?
-                request.requested_check_in_time.replace('T', ' ').substring(0, 19) : '',
-            requested_check_out_time: request.requested_check_out_time ?
-                request.requested_check_out_time.replace('T', ' ').substring(0, 19) : '',
+            requested_check_in_time: request.requested_check_in_time || '',
+            requested_check_out_time: request.requested_check_out_time || '',
             reason: request.reason || ''
         });
         setShowEditModal(true);
@@ -946,6 +986,17 @@ const AttendanceRegularizationPage = () => {
                                 <Tabs
                                     activeKey={activeTab}
                                     onSelect={(key) => {
+                                        // Check permissions before switching tabs
+                                        if (key === 'pending' && !uiPermissions.canPendingRequest) {
+                                            // Auto-redirect to history instead of showing error
+                                            setActiveTab('history');
+                                            setCurrentPage(1);
+                                            return;
+                                        }
+                                        if (key === 'create' && !uiPermissions.canCreate) {
+                                            showAlert('You do not have permission to create regularization requests', 'warning');
+                                            return;
+                                        }
                                         setActiveTab(key);
                                         setCurrentPage(1);
                                     }}
@@ -1393,26 +1444,10 @@ const AttendanceRegularizationPage = () => {
                                                 <Form.Label>Requested Check-in Time</Form.Label>
                                                 <Form.Control
                                                     type="datetime-local"
-                                                    value={createFormData.requested_check_in_time ?
-                                                        (() => {
-                                                            try {
-                                                                const date = new Date(createFormData.requested_check_in_time);
-                                                                if (isNaN(date.getTime())) return '';
-                                                                return date.toISOString().slice(0, 16);
-                                                            } catch {
-                                                                return '';
-                                                            }
-                                                        })() : ''}
+                                                    value={formatDateTimeForInput(createFormData.requested_check_in_time)}
                                                     onChange={(e) => setCreateFormData(prev => ({
                                                         ...prev,
-                                                        requested_check_in_time: e.target.value ?
-                                                            (() => {
-                                                                try {
-                                                                    return new Date(e.target.value).toISOString();
-                                                                } catch {
-                                                                    return '';
-                                                                }
-                                                            })() : ''
+                                                        requested_check_in_time: formatDateTimeForAPI(e.target.value)
                                                     }))}
                                                 />
                                             </Form.Group>
@@ -1422,26 +1457,10 @@ const AttendanceRegularizationPage = () => {
                                                 <Form.Label>Requested Check-out Time</Form.Label>
                                                 <Form.Control
                                                     type="datetime-local"
-                                                    value={createFormData.requested_check_out_time ?
-                                                        (() => {
-                                                            try {
-                                                                const date = new Date(createFormData.requested_check_out_time);
-                                                                if (isNaN(date.getTime())) return '';
-                                                                return date.toISOString().slice(0, 16);
-                                                            } catch {
-                                                                return '';
-                                                            }
-                                                        })() : ''}
+                                                    value={formatDateTimeForInput(createFormData.requested_check_out_time)}
                                                     onChange={(e) => setCreateFormData(prev => ({
                                                         ...prev,
-                                                        requested_check_out_time: e.target.value ?
-                                                            (() => {
-                                                                try {
-                                                                    return new Date(e.target.value).toISOString();
-                                                                } catch {
-                                                                    return '';
-                                                                }
-                                                            })() : ''
+                                                        requested_check_out_time: formatDateTimeForAPI(e.target.value)
                                                     }))}
                                                 />
                                             </Form.Group>
@@ -1538,10 +1557,10 @@ const AttendanceRegularizationPage = () => {
                                                 <Form.Label>Requested Check-in Time</Form.Label>
                                                 <Form.Control
                                                     type="datetime-local"
-                                                    value={editFormData.requested_check_in_time}
+                                                    value={formatDateTimeForInput(editFormData.requested_check_in_time)}
                                                     onChange={(e) => setEditFormData(prev => ({
                                                         ...prev,
-                                                        requested_check_in_time: e.target.value
+                                                        requested_check_in_time: formatDateTimeForAPI(e.target.value)
                                                     }))}
                                                 />
                                             </Form.Group>
@@ -1551,10 +1570,10 @@ const AttendanceRegularizationPage = () => {
                                                 <Form.Label>Requested Check-out Time</Form.Label>
                                                 <Form.Control
                                                     type="datetime-local"
-                                                    value={editFormData.requested_check_out_time}
+                                                    value={formatDateTimeForInput(editFormData.requested_check_out_time)}
                                                     onChange={(e) => setEditFormData(prev => ({
                                                         ...prev,
-                                                        requested_check_out_time: e.target.value
+                                                        requested_check_out_time: formatDateTimeForAPI(e.target.value)
                                                     }))}
                                                 />
                                             </Form.Group>
