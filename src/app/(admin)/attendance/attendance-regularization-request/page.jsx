@@ -28,7 +28,7 @@ const AttendanceRegularizationPage = () => {
         hasPermission,
         hasAnyPermission,
         isSuperUser
-    } = usePagePermissions('attendance-regularization-request', ['view', 'create', 'update', 'approve', 'reject']);
+    } = usePagePermissions('attendance-regularization-request', ['view', 'create', 'update', 'approve', 'reject', 'pending_request']);
 
     // ✅ PERMISSIONS: UI permissions object
     const uiPermissions = useMemo(() => ({
@@ -37,7 +37,7 @@ const AttendanceRegularizationPage = () => {
         canUpdate: hasPermission('update'),
         canApprove: hasPermission('approve'),
         canReject: hasPermission('reject'),
-        canPendingRequest: hasPermission('pending_request'),
+        canManagePendingRequests: hasPermission('pending_request'), // Changed from canPendingRequest
         canManage: hasAnyPermission(['approve', 'reject']),
         isReadOnly: hasPermission('view') && !hasAnyPermission(['create', 'update', 'approve', 'reject', 'pending_request']),
         isSuperUser: isSuperUser
@@ -293,12 +293,12 @@ const AttendanceRegularizationPage = () => {
 
     useEffect(() => {
         if (selectedCompany && uiPermissions.canView) {
-            if (uiPermissions.canPendingRequest) {
+            if (uiPermissions.canManagePendingRequests) { // Changed from canPendingRequest
                 fetchPendingRequests();
             }
             fetchRequestHistory();
         }
-    }, [selectedCompany, selectedLocation, selectedDepartment, dateFrom, dateTo, uiPermissions.canView, uiPermissions.canPendingRequest, fetchPendingRequests, fetchRequestHistory]);
+    }, [selectedCompany, selectedLocation, selectedDepartment, dateFrom, dateTo, uiPermissions.canView, uiPermissions.canManagePendingRequests, fetchPendingRequests, fetchRequestHistory]);
 
 
     useEffect(() => {
@@ -308,17 +308,17 @@ const AttendanceRegularizationPage = () => {
     }, [activeTab, selectedCompany, selectedDate, uiPermissions.canCreate, fetchAttendanceRecordsForRegularization]);
 
     useEffect(() => {
-        // Set default tab based on permissions after permissions are loaded
+    // Set default tab based on permissions after permissions are loaded
         if (!permissionsLoading && uiPermissions.canView) {
-            if (activeTab === 'pending' && !uiPermissions.canPendingRequest) {
+            if (activeTab === 'pending' && !uiPermissions.canManagePendingRequests) {
                 // If currently on pending tab but no permission, switch to history
                 setActiveTab('history');
-            } else if (!activeTab || activeTab === 'pending') {
+            } else if (!activeTab) {
                 // Set initial tab - prefer pending if available, otherwise history
-                setActiveTab(uiPermissions.canPendingRequest ? 'pending' : 'history');
+                setActiveTab(uiPermissions.canManagePendingRequests ? 'pending' : 'history');
             }
         }
-    }, [permissionsLoading, uiPermissions.canView, uiPermissions.canPendingRequest, activeTab]);
+    }, [permissionsLoading, uiPermissions.canView, uiPermissions.canManagePendingRequests, activeTab]);
 
     const formatDateTimeForInput = (isoString) => {
         if (!isoString) return '';
@@ -1121,7 +1121,7 @@ const AttendanceRegularizationPage = () => {
                                     activeKey={activeTab}
                                     onSelect={(key) => {
                                         // Check permissions before switching tabs
-                                        if (key === 'pending' && !uiPermissions.canPendingRequest) {
+                                        if (key === 'pending' && !uiPermissions.canManagePendingRequests) {
                                             // Auto-redirect to history instead of showing error
                                             setActiveTab('history');
                                             setCurrentPage(1);
@@ -1136,7 +1136,7 @@ const AttendanceRegularizationPage = () => {
                                     }}
                                     className="mb-3"
                                 >
-                                    {uiPermissions.canPendingRequest && (
+                                    {uiPermissions.canManagePendingRequests && (
                                         <Tab
                                             eventKey="pending"
                                             title={
@@ -1152,7 +1152,7 @@ const AttendanceRegularizationPage = () => {
                                         title={
                                             <span>
                                                 <IconifyIcon icon="solar:history-broken" className="me-1" />
-                                                Request History
+                                                My Request History
                                             </span>
                                         }
                                     />
@@ -1399,9 +1399,10 @@ const AttendanceRegularizationPage = () => {
                                                                             </Button>
                                                                         </OverlayTrigger>
 
-                                                                        {request.status === 'pending' && (
+                                                                        {/* Show Edit, Approve, Reject buttons ONLY in pending tab for pending requests */}
+                                                                        {activeTab === 'pending' && request.status === 'pending' && (
                                                                             <>
-                                                                                {/* ✅ PERMISSIONS: Protected Edit Button */}
+                                                                                {/* ✅ PERMISSIONS: Protected Edit Button - Only for managers */}
                                                                                 {uiPermissions.canUpdate && (
                                                                                     <OverlayTrigger
                                                                                         placement="top"
@@ -1449,6 +1450,23 @@ const AttendanceRegularizationPage = () => {
                                                                                     </OverlayTrigger>
                                                                                 )}
                                                                             </>
+                                                                        )}
+
+                                                                        {/* Show Edit button ONLY for employees in history tab for their own pending requests */}
+                                                                        {activeTab === 'history' && request.status === 'pending' && 
+                                                                        uiPermissions.canUpdate && (
+                                                                            <OverlayTrigger
+                                                                                placement="top"
+                                                                                overlay={<Tooltip>Edit Request</Tooltip>}
+                                                                            >
+                                                                                <Button
+                                                                                    variant="soft-primary"
+                                                                                    size="sm"
+                                                                                    onClick={() => handleEditRequest(request)}
+                                                                                >
+                                                                                    <IconifyIcon icon="solar:pen-2-broken" className="fs-16" />
+                                                                                </Button>
+                                                                            </OverlayTrigger>
                                                                         )}
                                                                     </div>
                                                                 </td>
@@ -2083,46 +2101,51 @@ const AttendanceRegularizationPage = () => {
                         </Button>
                         {selectedRequest && selectedRequest.status === 'pending' && (
                             <div className="d-flex gap-2">
-                                {/* ✅ PERMISSIONS: Protected Edit Button in Details Modal */}
+                                {/* Show Edit button for employees on their own requests OR managers on any request */}
                                 {uiPermissions.canUpdate && (
-                                    <Button
-                                        variant="outline-primary"
-                                        onClick={() => {
-                                            setShowDetailsModal(false);
-                                            handleEditRequest(selectedRequest);
-                                        }}
-                                    >
-                                        <IconifyIcon icon="solar:pen-2-broken" className="me-1" />
-                                        Edit Request
-                                    </Button>
+                                    (!uiPermissions.canManagePendingRequests || uiPermissions.canManagePendingRequests) && (
+                                        <Button
+                                            variant="outline-primary"
+                                            onClick={() => {
+                                                setShowDetailsModal(false);
+                                                handleEditRequest(selectedRequest);
+                                            }}
+                                        >
+                                            <IconifyIcon icon="solar:pen-2-broken" className="me-1" />
+                                            Edit Request
+                                        </Button>
+                                    )
                                 )}
 
-                                {/* ✅ PERMISSIONS: Protected Approve Button in Details Modal */}
-                                {uiPermissions.canApprove && (
-                                    <Button
-                                        variant="success"
-                                        onClick={() => {
-                                            setShowDetailsModal(false);
-                                            handleApprovalAction(selectedRequest, 'approved');
-                                        }}
-                                    >
-                                        <IconifyIcon icon="solar:check-circle-broken" className="me-1" />
-                                        Approve
-                                    </Button>
-                                )}
+                                {/* Show Approve/Reject buttons ONLY for managers */}
+                                {uiPermissions.canManagePendingRequests && (
+                                    <>
+                                        {uiPermissions.canApprove && (
+                                            <Button
+                                                variant="success"
+                                                onClick={() => {
+                                                    setShowDetailsModal(false);
+                                                    handleApprovalAction(selectedRequest, 'approved');
+                                                }}
+                                            >
+                                                <IconifyIcon icon="solar:check-circle-broken" className="me-1" />
+                                                Approve
+                                            </Button>
+                                        )}
 
-                                {/* ✅ PERMISSIONS: Protected Reject Button in Details Modal */}
-                                {uiPermissions.canReject && (
-                                    <Button
-                                        variant="danger"
-                                        onClick={() => {
-                                            setShowDetailsModal(false);
-                                            handleApprovalAction(selectedRequest, 'rejected');
-                                        }}
-                                    >
-                                        <IconifyIcon icon="solar:close-circle-broken" className="me-1" />
-                                        Reject
-                                    </Button>
+                                        {uiPermissions.canReject && (
+                                            <Button
+                                                variant="danger"
+                                                onClick={() => {
+                                                    setShowDetailsModal(false);
+                                                    handleApprovalAction(selectedRequest, 'rejected');
+                                                }}
+                                            >
+                                                <IconifyIcon icon="solar:close-circle-broken" className="me-1" />
+                                                Reject
+                                            </Button>
+                                        )}
+                                    </>
                                 )}
                             </div>
                         )}
