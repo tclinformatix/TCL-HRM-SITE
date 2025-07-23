@@ -310,7 +310,7 @@ const AttendanceSettingsPage = () => {
         const { name, value, type, checked } = e.target;
         setFormData(prev => ({
             ...prev,
-            [name]: type === 'checkbox' ? checked : (type === 'number' ? parseFloat(value) || 0 : value)
+            [name]: type === 'checkbox' ? checked : (type === 'number' ? parseFloat(value) || '' : value)
         }));
 
         // Clear error when user starts typing
