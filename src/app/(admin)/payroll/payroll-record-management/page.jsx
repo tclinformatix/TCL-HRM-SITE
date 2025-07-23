@@ -34,7 +34,7 @@ const PayrollRecordManagementPage = () => {
         canManage: hasAnyPermission(['update']),
         isReadOnly: hasPermission('view') && !hasAnyPermission(['update']),
         isSuperUser: isSuperUser
-    }), [permissions, isSuperUser]);
+    }), [hasPermission, hasAnyPermission, isSuperUser]);
 
     // States
     const [loading, setLoading] = useState(true);
@@ -94,24 +94,12 @@ const PayrollRecordManagementPage = () => {
 
     // ==================== API FUNCTIONS ====================
 
-    const fetchInitialData = async () => {
-        try {
-            setLoading(true);
-            await Promise.all([
-                fetchPayrollRecords(),
-                fetchCompanies(),
-                fetchPayrollRuns(),
-                fetchEmployees()
-            ]);
-        } catch (error) {
-            // console.error('Error fetching initial data:', error);
-            showAlert('Failed to load initial data', 'danger');
-        } finally {
-            setLoading(false);
-        }
-    };
+    const showAlert = useCallback((message, type) => {
+        setAlert({ show: true, message, type });
+        setTimeout(() => setAlert({ show: false, message: '', type: '' }), 5000);
+    }, []);
 
-    const fetchPayrollRecords = async () => {
+    const fetchPayrollRecords = useCallback(async () => {
         try {
             const params = new URLSearchParams();
             if (filters.payrollRunId) params.append('payroll_run_id', filters.payrollRunId);
@@ -132,9 +120,9 @@ const PayrollRecordManagementPage = () => {
         } catch (error) {
             // console.error('Error fetching payroll records:', error);
         }
-    };
+    }, [API_BASE_URL, API_TOKEN, filters]);
 
-    const fetchCompanies = async () => {
+    const fetchCompanies = useCallback(async () => {
         try {
             const response = await fetch(`${API_BASE_URL}/api/business_company/company/fetch-all/`, {
                 method: 'GET',
@@ -151,9 +139,9 @@ const PayrollRecordManagementPage = () => {
         } catch (error) {
             // console.error('Error fetching companies:', error);
         }
-    };
+    }, [API_BASE_URL, API_TOKEN]);
 
-    const fetchPayrollRuns = async () => {
+    const fetchPayrollRuns = useCallback(async () => {
         try {
             const response = await fetch(`${API_BASE_URL}/api/service_payroll/payroll-runs/fetch-all/`, {
                 method: 'GET',
@@ -170,9 +158,9 @@ const PayrollRecordManagementPage = () => {
         } catch (error) {
             // console.error('Error fetching payroll runs:', error);
         }
-    };
+    }, [API_BASE_URL, API_TOKEN]);
 
-    const fetchEmployees = async () => {
+    const fetchEmployees = useCallback(async () => {
         try {
             const response = await fetch(`${API_BASE_URL}/api/employee/employees/fetch-all/`, {
                 method: 'GET',
@@ -189,7 +177,24 @@ const PayrollRecordManagementPage = () => {
         } catch (error) {
             // console.error('Error fetching employees:', error);
         }
-    };
+    }, [API_BASE_URL, API_TOKEN]);
+
+    const fetchInitialData = useCallback(async () => {
+        try {
+            setLoading(true);
+            await Promise.all([
+                fetchPayrollRecords(),
+                fetchCompanies(),
+                fetchPayrollRuns(),
+                fetchEmployees()
+            ]);
+        } catch (error) {
+            // console.error('Error fetching initial data:', error);
+            showAlert('Failed to load initial data', 'danger');
+        } finally {
+            setLoading(false);
+        }
+    }, [fetchPayrollRecords, fetchCompanies, fetchPayrollRuns, fetchEmployees, showAlert]);
 
     const fetchRecordDetail = async (recordId) => {
         try {
@@ -277,11 +282,6 @@ const PayrollRecordManagementPage = () => {
 
     // ==================== HELPER FUNCTIONS ====================
 
-    const showAlert = useCallback((message, type) => {
-        setAlert({ show: true, message, type });
-        setTimeout(() => setAlert({ show: false, message: '', type: '' }), 5000);
-    }, []);
-
     const handleFilterChange = (e) => {
         const { name, value } = e.target;
         setFilters(prev => ({
@@ -368,13 +368,13 @@ const PayrollRecordManagementPage = () => {
         } else if (!permissionsLoading && !uiPermissions.canView) {
             setLoading(false);
         }
-    }, [permissionsLoading, uiPermissions.canView]);
+    }, [permissionsLoading, uiPermissions.canView, fetchInitialData]);
 
     useEffect(() => {
         if (filters.payrollRunId || filters.employeeId) {
             fetchPayrollRecords();
         }
-    }, [filters.payrollRunId, filters.employeeId]);
+    }, [filters.payrollRunId, filters.employeeId, fetchPayrollRecords]);
 
     // Loading states
     if (permissionsLoading) {

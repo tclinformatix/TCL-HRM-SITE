@@ -42,13 +42,13 @@ const EmployeeInformationTabs = ({ employee }) => {
                     </Col>
                     <Col md={6}>
                         <div className="mb-3">
-                            <label className="form-label fw-semibold">Father's Name</label>
+                            <label className="form-label fw-semibold">Father&apos;s Name</label>
                             <p className="mb-0">{employee.personal_information.employee_fathers_name || 'Not Provided'}</p>
                         </div>
                     </Col>
                     <Col md={6}>
                         <div className="mb-3">
-                            <label className="form-label fw-semibold">Mother's Name</label>
+                            <label className="form-label fw-semibold">Mother&apos;s Name</label>
                             <p className="mb-0">{employee.personal_information.employee_mothers_name || 'Not Provided'}</p>
                         </div>
                     </Col>

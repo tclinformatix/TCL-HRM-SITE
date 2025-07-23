@@ -3,7 +3,7 @@
 import PageTitle from '@/components/PageTitle';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { Button, Card, CardBody, CardFooter, CardHeader, CardTitle, Col, Row, Form, Modal, InputGroup, Alert, Badge, Tab, Tabs } from 'react-bootstrap';
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useCallback } from 'react';
 import BaseURL from '@/components/BaseURL';
 import { usePagePermissions } from '@/hooks/usePermissions';
 import PageAccessGuard from '@/components/PageAccessGuard';
@@ -68,7 +68,7 @@ const HolidayManagementPage = () => {
         canManage: hasAnyPermission(['create', 'update', 'delete']),
         isReadOnly: hasPermission('view') && !hasAnyPermission(['create', 'update', 'delete']),
         isSuperUser: isSuperUser
-    }), [permissions, isSuperUser]);
+    }), [hasPermission, hasAnyPermission, isSuperUser]);
 
     // Holiday types for filtering
     const HOLIDAY_TYPES = [
@@ -89,20 +89,7 @@ const HolidayManagementPage = () => {
         { value: 'sunday', label: 'Sunday' }
     ];
 
-    useEffect(() => {
-        if (!permissionsLoading && uiPermissions.canView) {
-            // console.log('✅ User has view permission, loading holidays...');
-            fetchHolidays();
-            fetchCompanies();
-            fetchLocations();
-        } else if (!permissionsLoading && !uiPermissions.canView) {
-            // console.log('❌ User does not have view permission, skipping data load');
-            setLoading(false);
-        }
-    }, [permissionsLoading, uiPermissions.canView]);
-
-    // API Functions
-    const fetchHolidays = async () => {
+    const fetchHolidays = useCallback(async () => {
         try {
             setLoading(true);
             const response = await fetch(`${API_BASE_URL}/api/business_company/holidays/get-holidays/`, {
@@ -120,14 +107,13 @@ const HolidayManagementPage = () => {
                 throw new Error('Failed to fetch holidays');
             }
         } catch (error) {
-            // console.error('Error fetching holidays:', error);
             showAlert('Failed to fetch holidays', 'danger');
         } finally {
             setLoading(false);
         }
-    };
+    }, [API_BASE_URL, API_TOKEN]);
 
-    const fetchCompanies = async () => {
+    const fetchCompanies = useCallback(async () => {
         try {
             const response = await fetch(`${API_BASE_URL}/api/business_company/company/fetch-all/`, {
                 method: 'GET',
@@ -144,9 +130,9 @@ const HolidayManagementPage = () => {
         } catch (error) {
             // console.error('Error fetching companies:', error);
         }
-    };
+    }, [API_BASE_URL, API_TOKEN]);
 
-    const fetchLocations = async () => {
+    const fetchLocations = useCallback(async () => {
         try {
             const response = await fetch(`${API_BASE_URL}/api/business_company/company-location/fetch-all/`, {
                 method: 'GET',
@@ -163,7 +149,29 @@ const HolidayManagementPage = () => {
         } catch (error) {
             // console.error('Error fetching locations:', error);
         }
-    };
+    }, [API_BASE_URL, API_TOKEN]);
+
+    const getLocationsByCompany = useCallback((companyId) => {
+        if (!companyId) return locations;
+        return locations.filter(location =>
+            location.company_id == companyId ||
+            location.company == companyId ||
+            location.companyId == companyId
+        );
+    }, [locations]);
+
+    // Fix useEffect dependencies (line 102)
+    useEffect(() => {
+        if (!permissionsLoading && uiPermissions.canView) {
+            fetchHolidays();
+            fetchCompanies();
+            fetchLocations();
+        } else if (!permissionsLoading && !uiPermissions.canView) {
+            setLoading(false);
+        }
+    }, [permissionsLoading, uiPermissions.canView, fetchHolidays, fetchCompanies, fetchLocations]);
+
+    // API Functions
 
     const createHoliday = async (holidayData) => {
         const response = await fetch(`${API_BASE_URL}/api/business_company/holidays/create-holidays/`, {
@@ -287,15 +295,6 @@ const HolidayManagementPage = () => {
 
         setFormErrors(errors);
         return Object.keys(errors).length === 0;
-    };
-
-    const getLocationsByCompany = (companyId) => {
-        if (!companyId) return locations;
-        return locations.filter(location =>
-            location.company_id == companyId ||
-            location.company == companyId ||
-            location.companyId == companyId
-        );
     };
 
     // Modal Handlers
@@ -514,7 +513,6 @@ const HolidayManagementPage = () => {
     }, [searchTerm, companyFilter, locationFilter, typeFilter]);
 
     useEffect(() => {
-        // Reset location filter when company filter changes
         if (companyFilter) {
             const availableLocations = getLocationsByCompany(companyFilter);
             if (locationFilter && !availableLocations.find(loc => loc.id == locationFilter)) {
@@ -523,7 +521,7 @@ const HolidayManagementPage = () => {
         } else {
             setLocationFilter('');
         }
-    }, [companyFilter, locations]);
+    }, [companyFilter, locations, locationFilter, getLocationsByCompany]);
 
     // Clear all filters
     const clearFilters = () => {
@@ -707,7 +705,7 @@ const HolidayManagementPage = () => {
                                     <div className="mt-3">
                                         <small className="text-muted">
                                             Showing {filteredHolidays.length} of {holidays.length} holidays
-                                            {searchTerm && <span className="ms-1">• Search: "{searchTerm}"</span>}
+                                            {searchTerm && <span className="ms-1">• Search: &ldquo;{searchTerm}&rdquo;</span>}
                                             {companyFilter && <span className="ms-1">• Company: {getCompanyName(companyFilter)}</span>}
                                             {locationFilter && <span className="ms-1">• Location: {getLocationName(locationFilter)}</span>}
                                             {typeFilter && <span className="ms-1">• Type: {HOLIDAY_TYPES.find(t => t.value === typeFilter)?.label}</span>}

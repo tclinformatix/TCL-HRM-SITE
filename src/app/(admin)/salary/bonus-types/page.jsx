@@ -3,7 +3,7 @@
 import PageTitle from '@/components/PageTitle';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { Button, Card, CardBody, CardFooter, CardHeader, CardTitle, Col, Row, Form, Modal, InputGroup, Alert, Badge, Spinner, Dropdown } from 'react-bootstrap';
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useCallback } from 'react';
 import BaseURL from '@/components/BaseURL';
 import { usePagePermissions } from '@/hooks/usePermissions';
 import PageAccessGuard from '@/components/PageAccessGuard';
@@ -76,20 +76,16 @@ const BonusTypePage = () => {
         canManage: hasAnyPermission(['create', 'update', 'delete']),
         isReadOnly: hasPermission('view') && !hasAnyPermission(['create', 'update', 'delete']),
         isSuperUser: isSuperUser
-    }), [permissions, isSuperUser]);
+    }), [hasPermission, hasAnyPermission, isSuperUser]);
 
-    useEffect(() => {
-        if (!permissionsLoading && uiPermissions.canView) {
-            fetchBonusTypes();
-            fetchCompanies();
-        } else if (!permissionsLoading && !uiPermissions.canView) {
-            setLoading(false);
-        }
-    }, [permissionsLoading, uiPermissions.canView]);
+    const showAlert = useCallback((message, type) => {
+        setAlert({ show: true, message, type });
+        setTimeout(() => setAlert({ show: false, message: '', type: '' }), 4000);
+    }, []);
 
     // ==================== API FUNCTIONS ====================
 
-    const fetchBonusTypes = async () => {
+    const fetchBonusTypes = useCallback(async () => {
         try {
             setLoading(true);
             const response = await fetch(`${API_BASE_URL}/api/service_payroll/bonus-types/fetch-all/`, {
@@ -112,9 +108,9 @@ const BonusTypePage = () => {
         } finally {
             setLoading(false);
         }
-    };
+    }, [API_BASE_URL, API_TOKEN, showAlert]);
 
-    const fetchCompanies = async () => {
+    const fetchCompanies = useCallback(async () => {
         try {
             const response = await fetch(`${API_BASE_URL}/api/business_company/company/fetch-all/`, {
                 method: 'GET',
@@ -131,7 +127,16 @@ const BonusTypePage = () => {
         } catch (error) {
             // console.error('Error fetching companies:', error);
         }
-    };
+    }, [API_BASE_URL, API_TOKEN]);
+
+    useEffect(() => {
+        if (!permissionsLoading && uiPermissions.canView) {
+            fetchBonusTypes();
+            fetchCompanies();
+        } else if (!permissionsLoading && !uiPermissions.canView) {
+            setLoading(false);
+        }
+    }, [permissionsLoading, uiPermissions.canView, fetchBonusTypes, fetchCompanies]);
 
     const createBonusType = async (bonusTypeData) => {
         const response = await fetch(`${API_BASE_URL}/api/service_payroll/bonus-types/create/`, {
@@ -200,11 +205,6 @@ const BonusTypePage = () => {
     };
 
     // ==================== HELPER FUNCTIONS ====================
-
-    const showAlert = (message, type) => {
-        setAlert({ show: true, message, type });
-        setTimeout(() => setAlert({ show: false, message: '', type: '' }), 5000);
-    };
 
     const resetForm = () => {
         setFormData({
@@ -616,7 +616,7 @@ const BonusTypePage = () => {
                                     <div className="mt-3">
                                         <small className="text-muted">
                                             Showing {filteredBonusTypes.length} of {bonusTypes.length} bonus types
-                                            {searchTerm && <span className="ms-1">• Search: "{searchTerm}"</span>}
+                                            {searchTerm && <span className="ms-1">• Search: &quot;{searchTerm}&quot;</span>}
                                             {companyFilter && <span className="ms-1">• Company: {companies.find(c => c.id.toString() === companyFilter)?.name}</span>}
                                             {calculationTypeFilter && <span className="ms-1">• Type: {CALCULATION_TYPE_CHOICES.find(c => c.value === calculationTypeFilter)?.label}</span>}
                                             {statusFilter && <span className="ms-1">• Status: {statusFilter}</span>}
@@ -1299,7 +1299,7 @@ const BonusTypePage = () => {
                                     <IconifyIcon icon="solar:danger-triangle-broken" className="fs-48 text-danger mb-3" />
                                     <h5>Are you sure you want to delete this bonus type?</h5>
                                     <p className="text-muted">
-                                        This action cannot be undone. The bonus type "<strong>{selectedBonusType.bonus_name}</strong>" will be permanently deleted.
+                                        This action cannot be undone. The bonus type &quot;<strong>{selectedBonusType.bonus_name}</strong>&quot; will be permanently deleted.
                                     </p>
                                 </div>
 

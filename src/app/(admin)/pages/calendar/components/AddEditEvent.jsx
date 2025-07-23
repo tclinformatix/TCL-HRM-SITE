@@ -7,6 +7,7 @@ import { useForm } from 'react-hook-form';
 import * as yup from 'yup';
 import SelectFormInput from '@/components/from/SelectFormInput';
 import TextFormInput from '@/components/from/TextFormInput';
+
 const AddEditEvent = ({
   eventData,
   isEditable,
@@ -20,6 +21,7 @@ const AddEditEvent = ({
     title: yup.string().required('Please enter event title'),
     category: yup.string().required('Please select event category')
   });
+
   const {
     handleSubmit,
     control,
@@ -32,19 +34,24 @@ const AddEditEvent = ({
       category: eventData?.className ? String(eventData.className) : 'bg-danger'
     }
   });
+
   useEffect(() => {
     if (eventData?.title) {
       setValue('title', String(eventData?.title));
       setValue('category', String(eventData?.className));
     }
-  }, [eventData]);
+  }, [eventData, setValue]);
+
   useEffect(() => {
     if (!open) reset();
-  }, [open]);
+  }, [open, reset]);
+
   const onSubmitEvent = data => {
     isEditable ? onUpdateEvent(data) : onAddEvent(data);
   };
-  return <Modal show={open} onHide={toggle} className="fade" tabIndex={-1}>
+
+  return (
+    <Modal show={open} onHide={toggle} className="fade" tabIndex={-1}>
       <div className="modal-content">
         <form onSubmit={handleSubmit(onSubmitEvent)} className="needs-validation" name="event-form">
           <ModalHeader className="modal-header p-3 border-bottom-0" closeButton>
@@ -55,38 +62,60 @@ const AddEditEvent = ({
           <ModalBody className="px-3 pb-3 pt-0">
             <Row>
               <Col xs={12}>
-                <TextFormInput control={control} name="title" containerClassName="mb-3" label="Event Name" placeholder="Insert Event Name" />
+                <TextFormInput
+                  control={control}
+                  name="title"
+                  containerClassName="mb-3"
+                  label="Event Name"
+                  placeholder="Insert Event Name"
+                />
               </Col>
               <Col xs={12}>
-                <SelectFormInput control={control} name="category" label="Category" containerClassName="mb-3" options={[{
-                value: 'bg-primary',
-                label: 'Blue'
-              }, {
-                value: 'bg-secondary',
-                label: 'Gray Dark'
-              }, {
-                value: 'bg-success',
-                label: 'Green'
-              }, {
-                value: 'bg-info',
-                label: 'Cyan'
-              }, {
-                value: 'bg-warning',
-                label: 'Yellow'
-              }, {
-                value: 'bg-danger',
-                label: 'Red'
-              }, {
-                value: 'bg-dark',
-                label: 'Dark'
-              }]} />
+                <SelectFormInput
+                  control={control}
+                  name="category"
+                  label="Category"
+                  containerClassName="mb-3"
+                  options={[
+                    {
+                      value: 'bg-primary',
+                      label: 'Blue'
+                    },
+                    {
+                      value: 'bg-secondary',
+                      label: 'Gray Dark'
+                    },
+                    {
+                      value: 'bg-success',
+                      label: 'Green'
+                    },
+                    {
+                      value: 'bg-info',
+                      label: 'Cyan'
+                    },
+                    {
+                      value: 'bg-warning',
+                      label: 'Yellow'
+                    },
+                    {
+                      value: 'bg-danger',
+                      label: 'Red'
+                    },
+                    {
+                      value: 'bg-dark',
+                      label: 'Dark'
+                    }
+                  ]}
+                />
               </Col>
             </Row>
             <Row>
               <Col xs={6}>
-                {isEditable && <button onClick={onRemoveEvent} type="button" className="btn btn-danger">
+                {isEditable && (
+                  <button onClick={onRemoveEvent} type="button" className="btn btn-danger">
                     Delete
-                  </button>}
+                  </button>
+                )}
               </Col>
               <Col xs={6} className="text-end">
                 <Button variant="light" type="button" className="me-1" onClick={toggle}>
@@ -100,6 +129,8 @@ const AddEditEvent = ({
           </ModalBody>
         </form>
       </div>
-    </Modal>;
+    </Modal>
+  );
 };
+
 export default AddEditEvent;

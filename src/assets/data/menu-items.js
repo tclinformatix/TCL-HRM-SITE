@@ -213,49 +213,6 @@ export const MENU_ITEMS = [
     }]
   },
   {
-    key: 'inventory',
-    label: 'Inventory',
-    icon: 'ri:shopping-cart-line',
-    children: [
-      {
-        key: 'store-management',
-        label: 'Store Management',
-        url: '/inventory/store-management',
-        parentKey: 'inventory'
-      },
-      {
-        key: 'category-management',
-        label: 'Category Management',
-        url: '/inventory/category-management',
-        parentKey: 'inventory'
-      },
-      {
-        key: 'item-management',
-        label: 'Item Management',
-        url: '/inventory/item-management',
-        parentKey: 'inventory'
-      },
-      {
-        key: 'item-request',
-        label: 'Item Request',
-        url: '/inventory/item-request',
-        parentKey: 'inventory'
-      }, {
-        key: 'item-request-approval',
-        label: 'Item Request Approval',
-        url: '/inventory/item-request-approval',
-        parentKey: 'inventory'
-      },
-      {
-        key: 'item-assignment',
-        label: 'Item Assignment',
-        url: '/inventory/item-assignment',
-        parentKey: 'inventory'
-      },
-
-    ]
-  },
-  {
     key: 'payroll',
     label: 'Payroll',
     icon: 'ri:bank-card-2-line',

@@ -3,7 +3,7 @@
 import PageTitle from '@/components/PageTitle';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { Button, Card, CardBody, CardFooter, CardHeader, CardTitle, Col, Row, Form, Modal, InputGroup, Alert, Badge, Spinner, Dropdown, ProgressBar } from 'react-bootstrap';
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useCallback } from 'react';
 import BaseURL from '@/components/BaseURL';
 import { usePagePermissions } from '@/hooks/usePermissions';
 import PageAccessGuard from '@/components/PageAccessGuard';
@@ -103,24 +103,35 @@ const EmployeeLoanPage = () => {
         canProcess: hasAnyPermission(['approve', 'reject']),
         isReadOnly: hasPermission('view') && !hasAnyPermission(['create', 'update', 'delete', 'approve', 'reject']),
         isSuperUser: isSuperUser
-    }), [permissions, isSuperUser]);
+    }), [hasPermission, hasAnyPermission, isSuperUser]);
 
-    useEffect(() => {
-        if (!permissionsLoading && uiPermissions.canView) {
-            const loadData = async () => {
-                await fetchRelatedData();
-                await fetchLoans();
-                await fetchSummary();
-            };
-            loadData();
-        } else if (!permissionsLoading && !uiPermissions.canView) {
-            setLoading(false);
-        }
-    }, [permissionsLoading, uiPermissions.canView]);
+    const showAlert = useCallback((message, type) => {
+        setAlert({ show: true, message, type });
+        setTimeout(() => setAlert({ show: false, message: '', type: '' }), 4000);
+    }, []);
 
     // ==================== API FUNCTIONS ====================
 
-    const fetchLoans = async () => {
+    const fetchLoanTypes = useCallback(async (companyId) => {
+        try {
+            const response = await fetch(`${API_BASE_URL}/api/service_payroll/loan-types/fetch-all/`, {
+                headers: {
+                    'Authorization': `Bearer ${API_TOKEN}`,
+                    'Content-Type': 'application/json',
+                },
+            });
+            if (response.ok) {
+                const data = await response.json();
+                // Filter loan types by company - use the correct field name
+                const filteredTypes = data.filter(type => type.company?.toString() === companyId.toString());
+                setLoanTypes(filteredTypes);
+            }
+        } catch (error) {
+            // console.error('Error fetching loan types:', error);
+        }
+    }, [API_BASE_URL, API_TOKEN]);
+
+    const fetchLoans = useCallback(async () => {
         try {
             setLoading(true);
             const response = await fetch(`${API_BASE_URL}/api/service_payroll/employee-loans/fetch-all/`, {
@@ -143,9 +154,9 @@ const EmployeeLoanPage = () => {
         } finally {
             setLoading(false);
         }
-    };
+    }, [API_BASE_URL, API_TOKEN, showAlert]);
 
-    const fetchRelatedData = async () => {
+    const fetchRelatedData = useCallback(async () => {
         try {
             // Fetch companies
             const companiesResponse = await fetch(`${API_BASE_URL}/api/business_company/company/fetch-all/`, {
@@ -180,53 +191,9 @@ const EmployeeLoanPage = () => {
         } catch (error) {
             // console.error('Error fetching related data:', error);
         }
-    };
+    }, [API_BASE_URL, API_TOKEN, fetchLoanTypes]);
 
-    const fetchLoanTypes = async (companyId) => {
-        try {
-            const response = await fetch(`${API_BASE_URL}/api/service_payroll/loan-types/fetch-all/`, {
-                headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
-                    'Content-Type': 'application/json',
-                },
-            });
-            if (response.ok) {
-                const data = await response.json();
-                // Filter loan types by company - use the correct field name
-                const filteredTypes = data.filter(type => type.company?.toString() === companyId.toString());
-                setLoanTypes(filteredTypes);
-            }
-        } catch (error) {
-            // console.error('Error fetching loan types:', error);
-        }
-    };
-
-    // Add these useEffects for company filtering
-    useEffect(() => {
-        if (companyFilter) {
-            fetchLoanTypes(companyFilter);
-        }
-    }, [companyFilter]);
-
-    useEffect(() => {
-        if (bulkFormCompany) {
-            fetchLoanTypes(bulkFormCompany);
-            // Clear all employee and loan type selections when company changes
-            setBulkFormData(prev => prev.map(item => ({
-                ...item,
-                employee: '',
-                loan_type: ''
-            })));
-        }
-    }, [bulkFormCompany]);
-
-    useEffect(() => {
-        if (formData.company) {
-            fetchLoanTypes(formData.company);
-        }
-    }, [formData.company]);
-
-    const fetchSummary = async () => {
+    const fetchSummary = useCallback(async () => {
         try {
             const response = await fetch(`${API_BASE_URL}/api/service_payroll/employee-loans/summary/`, {
                 method: 'GET',
@@ -243,7 +210,46 @@ const EmployeeLoanPage = () => {
         } catch (error) {
             // console.error('Error fetching summary:', error);
         }
-    };
+    }, [API_BASE_URL, API_TOKEN]);
+
+    useEffect(() => {
+        if (!permissionsLoading && uiPermissions.canView) {
+            const loadData = async () => {
+                await fetchRelatedData();
+                await fetchLoans();
+                await fetchSummary();
+            };
+            loadData();
+        } else if (!permissionsLoading && !uiPermissions.canView) {
+            setLoading(false);
+        }
+    }, [permissionsLoading, uiPermissions.canView, fetchRelatedData, fetchLoans, fetchSummary]);
+
+    useEffect(() => {
+        if (companyFilter) {
+            fetchLoanTypes(companyFilter);
+        }
+    }, [companyFilter, fetchLoanTypes]);
+
+    useEffect(() => {
+        if (bulkFormCompany) {
+            fetchLoanTypes(bulkFormCompany);
+            // Clear all employee and loan type selections when company changes
+            setBulkFormData(prev => prev.map(item => ({
+                ...item,
+                employee: '',
+                loan_type: ''
+            })));
+        }
+    }, [bulkFormCompany, fetchLoanTypes]);
+
+    useEffect(() => {
+        if (formData.company) {
+            fetchLoanTypes(formData.company);
+        }
+    }, [formData.company, fetchLoanTypes]);
+
+
 
     const fetchLoanDetail = async (id) => {
         try {
@@ -398,11 +404,6 @@ const EmployeeLoanPage = () => {
             `${employee.employee_first_name} ${employee.employee_last_name}`.toLowerCase().includes(searchLower) ||
             employee.employee_id.toLowerCase().includes(searchLower)
         );
-    };
-
-    const showAlert = (message, type) => {
-        setAlert({ show: true, message, type });
-        setTimeout(() => setAlert({ show: false, message: '', type: '' }), 5000);
     };
 
     // Updated reset form to match backend fields
@@ -1039,7 +1040,7 @@ const EmployeeLoanPage = () => {
                                     <div className="mt-3">
                                         <small className="text-muted">
                                             Showing {filteredLoans.length} of {loans.length} loans
-                                            {searchTerm && <span className="ms-1">• Search: "{searchTerm}"</span>}
+                                            {searchTerm && <span className="ms-1">• Search: &quot;{searchTerm}&quot;</span>}
                                             {employeeFilter && <span className="ms-1">• Employee: {employees.find(e => e.employee_id.toString() === employeeFilter)?.employee_first_name} {employees.find(e => e.employee_id.toString() === employeeFilter)?.employee_last_name}</span>}
                                             {statusFilter && <span className="ms-1">• Status: {statusFilter}</span>}
                                         </small>

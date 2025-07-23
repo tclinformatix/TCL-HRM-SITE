@@ -6,6 +6,7 @@ import NextTopLoader from 'nextjs-toploader';
 import '@/assets/scss/app.scss';
 import { DEFAULT_PAGE_TITLE } from '@/context/constants';
 import MenuAPIInitializer from '@/components/MenuAPIInitializer';
+import DynamicFaviconLoader from '@/components/DynamicFaviconLoader';
 
 const figtree = Figtree({
   subsets: ['latin'],
@@ -15,10 +16,15 @@ const figtree = Figtree({
 
 export const metadata = {
   title: {
-    template: '%s | Tanvir Construction Limited HRM System',
+    template: '%s | HRM System',
     default: DEFAULT_PAGE_TITLE
   },
-  description: 'A fully responsive HRM Dashboard.'
+  description: 'A fully responsive HRM Dashboard.',
+  icons: {
+    icon: [
+      { url: '/favicon.ico' },
+    ],
+  },
 };
 
 const splashScreenStyles = `
@@ -57,6 +63,7 @@ export default function RootLayout({ children }) {
     <html lang="en">
       <head>
         <style suppressHydrationWarning>{splashScreenStyles}</style>
+        <DynamicFaviconLoader />
       </head>
       <body className={figtree.className}>
         <div id="splash-screen">

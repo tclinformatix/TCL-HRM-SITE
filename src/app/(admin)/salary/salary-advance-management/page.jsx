@@ -36,7 +36,7 @@ const SalaryAdvanceManagementPage = () => {
         canManage: hasAnyPermission(['create', 'update', 'delete']),
         isReadOnly: hasPermission('view') && !hasAnyPermission(['create', 'update', 'delete', 'approve', 'reject']),
         isSuperUser: isSuperUser
-    }), [permissions, isSuperUser]);
+    }), [hasPermission, hasAnyPermission, isSuperUser]);
 
     // States
     const [loading, setLoading] = useState(true);
@@ -111,26 +111,12 @@ const SalaryAdvanceManagementPage = () => {
     const [searchTerm, setSearchTerm] = useState('');
 
     // ==================== API FUNCTIONS ====================
+    const showAlert = useCallback((message, type) => {
+        setAlert({ show: true, message, type });
+        setTimeout(() => setAlert({ show: false, message: '', type: '' }), 4000);
+    }, []);
 
-    const fetchInitialData = async () => {
-        try {
-            setLoading(true);
-            await Promise.all([
-                fetchSalaryAdvances(),
-                fetchEmployees(),
-                fetchCompanies(),
-                fetchPayPeriods(),
-                fetchStatistics()
-            ]);
-        } catch (error) {
-            // console.error('Error fetching initial data:', error);
-            showAlert('Failed to load initial data', 'danger');
-        } finally {
-            setLoading(false);
-        }
-    };
-
-    const fetchSalaryAdvances = async () => {
+    const fetchSalaryAdvances = useCallback(async () => {
         try {
             const response = await fetch(`${API_BASE_URL}/api/service_payroll/salary-advances/fetch-all/`, {
                 method: 'GET',
@@ -147,9 +133,9 @@ const SalaryAdvanceManagementPage = () => {
         } catch (error) {
             // console.error('Error fetching salary advances:', error);
         }
-    };
+    }, [API_BASE_URL, API_TOKEN]);
 
-    const fetchEmployees = async () => {
+    const fetchEmployees = useCallback(async () => {
         try {
             const response = await fetch(`${API_BASE_URL}/api/employee/employees/fetch-all/`, {
                 method: 'GET',
@@ -166,9 +152,9 @@ const SalaryAdvanceManagementPage = () => {
         } catch (error) {
             // console.error('Error fetching employees:', error);
         }
-    };
+    }, [API_BASE_URL, API_TOKEN]);
 
-    const fetchCompanies = async () => {
+    const fetchCompanies = useCallback(async () => {
         try {
             const response = await fetch(`${API_BASE_URL}/api/business_company/company/fetch-all/`, {
                 method: 'GET',
@@ -185,9 +171,9 @@ const SalaryAdvanceManagementPage = () => {
         } catch (error) {
             // console.error('Error fetching companies:', error);
         }
-    };
+    }, [API_BASE_URL, API_TOKEN]);
 
-    const fetchPayPeriods = async () => {
+    const fetchPayPeriods = useCallback(async () => {
         try {
             const response = await fetch(`${API_BASE_URL}/api/service_payroll/pay-periods/fetch-all/`, {
                 method: 'GET',
@@ -204,9 +190,9 @@ const SalaryAdvanceManagementPage = () => {
         } catch (error) {
             // console.error('Error fetching pay periods:', error);
         }
-    };
+    }, [API_BASE_URL, API_TOKEN]);
 
-    const fetchStatistics = async () => {
+    const fetchStatistics = useCallback(async () => {
         try {
             const response = await fetch(`${API_BASE_URL}/api/service_payroll/salary-advances/statistics/`, {
                 method: 'GET',
@@ -223,7 +209,7 @@ const SalaryAdvanceManagementPage = () => {
         } catch (error) {
             // console.error('Error fetching statistics:', error);
         }
-    };
+    }, [API_BASE_URL, API_TOKEN]);
 
     const fetchAdvanceDetail = async (advanceId) => {
         try {
@@ -245,6 +231,24 @@ const SalaryAdvanceManagementPage = () => {
             showAlert('Failed to fetch advance details', 'danger');
         }
     };
+
+    const fetchInitialData = useCallback(async () => {
+        try {
+            setLoading(true);
+            await Promise.all([
+                fetchSalaryAdvances(),
+                fetchEmployees(),
+                fetchCompanies(),
+                fetchPayPeriods(),
+                fetchStatistics()
+            ]);
+        } catch (error) {
+            // console.error('Error fetching initial data:', error);
+            showAlert('Failed to load initial data', 'danger');
+        } finally {
+            setLoading(false);
+        }
+    }, [fetchSalaryAdvances, fetchEmployees, fetchCompanies, fetchPayPeriods, fetchStatistics, showAlert]);
 
     const createSalaryAdvance = async () => {
         if (!uiPermissions.canCreate) {
@@ -527,11 +531,6 @@ const SalaryAdvanceManagementPage = () => {
 
     // ==================== HELPER FUNCTIONS ====================
 
-    const showAlert = useCallback((message, type) => {
-        setAlert({ show: true, message, type });
-        setTimeout(() => setAlert({ show: false, message: '', type: '' }), 5000);
-    }, []);
-
     const resetForm = () => {
         setFormData({
             employee: '',
@@ -668,7 +667,7 @@ const SalaryAdvanceManagementPage = () => {
         } else if (!permissionsLoading && !uiPermissions.canView) {
             setLoading(false);
         }
-    }, [permissionsLoading, uiPermissions.canView]);
+    }, [permissionsLoading, uiPermissions.canView, fetchInitialData]);
 
     // Loading states
     if (permissionsLoading) {

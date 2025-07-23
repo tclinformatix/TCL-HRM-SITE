@@ -3,7 +3,7 @@
 import PageTitle from '@/components/PageTitle';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { Button, Card, CardBody, CardFooter, CardHeader, CardTitle, Col, Row, Form, Modal, InputGroup, Alert, Badge, Spinner, Dropdown } from 'react-bootstrap';
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useCallback } from 'react';
 import BaseURL from '@/components/BaseURL';
 import { usePagePermissions } from '@/hooks/usePermissions';
 import PageAccessGuard from '@/components/PageAccessGuard';
@@ -79,16 +79,7 @@ const TaxBracketPage = () => {
         canManage: hasAnyPermission(['create', 'update', 'delete']),
         isReadOnly: hasPermission('view') && !hasAnyPermission(['create', 'update', 'delete']),
         isSuperUser: isSuperUser
-    }), [permissions, isSuperUser]);
-
-    useEffect(() => {
-        if (!permissionsLoading && uiPermissions.canView) {
-            fetchTaxBrackets();
-            fetchCompanies();
-        } else if (!permissionsLoading && !uiPermissions.canView) {
-            setLoading(false);
-        }
-    }, [permissionsLoading, uiPermissions.canView]);
+    }), [hasPermission, hasAnyPermission, isSuperUser]);
 
     // ==================== HELPER FUNCTIONS ====================
 
@@ -118,9 +109,14 @@ const TaxBracketPage = () => {
         return { min: 0, max: null };
     };
 
+    const showAlert = useCallback((message, type) => {
+        setAlert({ show: true, message, type });
+        setTimeout(() => setAlert({ show: false, message: '', type: '' }), 5000);
+    }, []);
+
     // ==================== API FUNCTIONS ====================
 
-    const fetchTaxBrackets = async () => {
+    const fetchTaxBrackets = useCallback(async () => {
         try {
             setLoading(true);
             const response = await fetch(`${API_BASE_URL}/api/service_payroll/tax-brackets/fetch-all/`, {
@@ -143,9 +139,9 @@ const TaxBracketPage = () => {
         } finally {
             setLoading(false);
         }
-    };
+    }, [API_BASE_URL, API_TOKEN, showAlert]);
 
-    const fetchCompanies = async () => {
+    const fetchCompanies = useCallback(async () => {
         try {
             const response = await fetch(`${API_BASE_URL}/api/business_company/company/fetch-all/`, {
                 method: 'GET',
@@ -162,7 +158,16 @@ const TaxBracketPage = () => {
         } catch (error) {
             // console.error('Error fetching companies:', error);
         }
-    };
+    }, [API_BASE_URL, API_TOKEN]);
+
+    useEffect(() => {
+        if (!permissionsLoading && uiPermissions.canView) {
+            fetchTaxBrackets();
+            fetchCompanies();
+        } else if (!permissionsLoading && !uiPermissions.canView) {
+            setLoading(false);
+        }
+    }, [permissionsLoading, uiPermissions.canView, fetchTaxBrackets, fetchCompanies]);
 
     const createTaxBracket = async (bracketData) => {
         const response = await fetch(`${API_BASE_URL}/api/service_payroll/tax-brackets/create/`, {
@@ -249,11 +254,6 @@ const TaxBracketPage = () => {
     };
 
     // ==================== HELPER FUNCTIONS ====================
-
-    const showAlert = (message, type) => {
-        setAlert({ show: true, message, type });
-        setTimeout(() => setAlert({ show: false, message: '', type: '' }), 5000);
-    };
 
     const resetForm = () => {
         setFormData({
@@ -751,7 +751,7 @@ const TaxBracketPage = () => {
                                     <div className="mt-3">
                                         <small className="text-muted">
                                             Showing {filteredTaxBrackets.length} of {taxBrackets.length} tax brackets
-                                            {searchTerm && <span className="ms-1">• Search: "{searchTerm}"</span>}
+                                            {searchTerm && <span className="ms-1">• Search: &quot;{searchTerm}&quot;</span>}
                                             {companyFilter && <span className="ms-1">• Company: {companies.find(c => c.id.toString() === companyFilter)?.name}</span>}
                                             {statusFilter && <span className="ms-1">• Status: {statusFilter}</span>}
                                         </small>
@@ -1416,7 +1416,7 @@ const TaxBracketPage = () => {
                                     <IconifyIcon icon="solar:danger-triangle-broken" className="text-warning fs-48 mb-3" />
                                     <h5>Are you sure?</h5>
                                     <p className="text-muted">
-                                        This action will permanently delete the tax bracket "{selectedTaxBracket.bracket_name}".
+                                        This action will permanently delete the tax bracket &quot;{selectedTaxBracket.bracket_name}&quot;.
                                         This action cannot be undone.
                                     </p>
                                 </div>

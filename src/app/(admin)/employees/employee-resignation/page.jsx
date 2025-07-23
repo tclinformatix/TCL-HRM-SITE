@@ -45,7 +45,7 @@ const EmployeeResignationPage = () => {
         canManage: hasAnyPermission(['create', 'update', 'delete']),
         isReadOnly: hasPermission('view') && !hasAnyPermission(['create', 'update', 'delete']),
         isSuperUser: isSuperUser
-    }), [permissions, isSuperUser]);
+    }), [hasPermission, hasAnyPermission, isSuperUser]);
 
     // States
     const [resignations, setResignations] = useState([]);
@@ -231,7 +231,7 @@ const EmployeeResignationPage = () => {
                 // console.error('❌ No employee ID available from user data');
             }
         }
-    }, [showCreateModal, CURRENT_USER]);
+    }, [showCreateModal, CURRENT_USER, formData.employee]);
 
     const refreshResignations = useCallback(async () => {
         await fetchResignations();
@@ -1016,7 +1016,7 @@ const EmployeeResignationPage = () => {
                                         />
                                         <Form.Control.Feedback type="invalid">{formErrors.notice_period_start_date}</Form.Control.Feedback>
                                         <Form.Text className="text-muted">
-                                            Cannot be in the past. Defaults to today's date.
+                                            Cannot be in the past. Defaults to today&apos;s date.
                                         </Form.Text>
                                     </Form.Group>
                                 </Col>
@@ -1214,7 +1214,7 @@ const EmployeeResignationPage = () => {
                                         />
                                         <Form.Control.Feedback type="invalid">{formErrors.notice_period_start_date}</Form.Control.Feedback>
                                         <Form.Text className="text-muted">
-                                            Cannot be in the past. Defaults to today's date.
+                                            Cannot be in the past. Defaults to today&apos;s date.
                                         </Form.Text>
                                     </Form.Group>
                                 </Col>

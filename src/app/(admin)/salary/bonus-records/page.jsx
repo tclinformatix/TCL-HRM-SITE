@@ -3,7 +3,7 @@
 import PageTitle from '@/components/PageTitle';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { Button, Card, CardBody, CardFooter, CardHeader, CardTitle, Col, Row, Form, Modal, InputGroup, Alert, Badge, Spinner, Dropdown } from 'react-bootstrap';
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useCallback } from 'react';
 import BaseURL from '@/components/BaseURL';
 import { usePagePermissions } from '@/hooks/usePermissions';
 import PageAccessGuard from '@/components/PageAccessGuard';
@@ -88,16 +88,7 @@ const BonusRecordPage = () => {
         canManage: hasAnyPermission(['create', 'update', 'delete']),
         isReadOnly: hasPermission('view') && !hasAnyPermission(['create', 'update', 'delete']),
         isSuperUser: isSuperUser
-    }), [permissions, isSuperUser]);
-
-    useEffect(() => {
-        if (!permissionsLoading && uiPermissions.canView) {
-            fetchBonusRecords();
-            fetchRelatedData();
-        } else if (!permissionsLoading && !uiPermissions.canView) {
-            setLoading(false);
-        }
-    }, [permissionsLoading, uiPermissions.canView]);
+    }), [hasPermission, hasAnyPermission, isSuperUser]);
 
     useEffect(() => {
         const handleClickOutside = (event) => {
@@ -116,7 +107,12 @@ const BonusRecordPage = () => {
 
     // ==================== API FUNCTIONS ====================
 
-    const fetchBonusRecords = async () => {
+    const showAlert = useCallback((message, type) => {
+        setAlert({ show: true, message, type });
+        setTimeout(() => setAlert({ show: false, message: '', type: '' }), 4000);
+    }, []);
+
+    const fetchBonusRecords = useCallback(async () => {
         try {
             setLoading(true);
             const response = await fetch(`${API_BASE_URL}/api/service_payroll/bonus-records/fetch-all/`, {
@@ -139,9 +135,9 @@ const BonusRecordPage = () => {
         } finally {
             setLoading(false);
         }
-    };
+    }, [API_BASE_URL, API_TOKEN, showAlert]);
 
-    const fetchRelatedData = async () => {
+    const fetchRelatedData = useCallback(async () => {
         try {
             // Fetch employees
             const employeesResponse = await fetch(`${API_BASE_URL}/api/employee/employees/fetch-all/`, {
@@ -184,7 +180,16 @@ const BonusRecordPage = () => {
         } catch (error) {
             // console.error('Error fetching related data:', error);
         }
-    };
+    }, [API_BASE_URL, API_TOKEN]);
+
+    useEffect(() => {
+        if (!permissionsLoading && uiPermissions.canView) {
+            fetchBonusRecords();
+            fetchRelatedData();
+        } else if (!permissionsLoading && !uiPermissions.canView) {
+            setLoading(false);
+        }
+    }, [permissionsLoading, uiPermissions.canView, fetchBonusRecords, fetchRelatedData]);
 
     const createBonusRecord = async (recordData) => {
         const response = await fetch(`${API_BASE_URL}/api/service_payroll/bonus-records/create/`, {
@@ -317,11 +322,6 @@ const BonusRecordPage = () => {
             `${employee.employee_first_name} ${employee.employee_last_name}`.toLowerCase().includes(searchLower) ||
             employee.employee_id.toLowerCase().includes(searchLower)
         );
-    };
-
-    const showAlert = (message, type) => {
-        setAlert({ show: true, message, type });
-        setTimeout(() => setAlert({ show: false, message: '', type: '' }), 5000);
     };
 
     const resetForm = () => {
@@ -800,7 +800,7 @@ const BonusRecordPage = () => {
                                     <div className="mt-3">
                                         <small className="text-muted">
                                             Showing {filteredBonusRecords.length} of {bonusRecords.length} bonus records
-                                            {searchTerm && <span className="ms-1">• Search: "{searchTerm}"</span>}
+                                            {searchTerm && <span className="ms-1">• Search: &quot;{searchTerm}&quot;</span>}
                                             {employeeFilter && <span className="ms-1">• Employee: {employees.find(e => e.employee_id === employeeFilter)?.employee_first_name} {employees.find(e => e.employee_id === employeeFilter)?.employee_last_name}</span>}
                                             {bonusTypeFilter && <span className="ms-1">• Bonus Type: {bonusTypes.find(bt => bt.id.toString() === bonusTypeFilter)?.bonus_name}</span>}
                                             {statusFilter && <span className="ms-1">• Status: {STATUS_CHOICES.find(s => s.value === statusFilter)?.label}</span>}
@@ -1563,7 +1563,7 @@ const BonusRecordPage = () => {
                                     <IconifyIcon icon="solar:danger-triangle-broken" className="fs-48 text-danger mb-3" />
                                     <h5>Are you sure you want to delete this bonus record?</h5>
                                     <p className="text-muted">
-                                        This action cannot be undone. The bonus record for "<strong>{selectedBonusRecord.employee_name}</strong>" will be permanently deleted.
+                                        This action cannot be undone. The bonus record for &quot;<strong>{selectedBonusRecord.employee_name}</strong>&quot; will be permanently deleted.
                                     </p>
                                 </div>
 

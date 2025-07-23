@@ -3,7 +3,7 @@
 import PageTitle from '@/components/PageTitle';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { Button, Card, CardBody, CardFooter, CardHeader, CardTitle, Col, Row, Form, Modal, InputGroup, Alert, Badge, Nav, Tab, ProgressBar, Table } from 'react-bootstrap';
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useCallback } from 'react';
 import BaseURL from '@/components/BaseURL';
 import { usePagePermissions } from '@/hooks/usePermissions';
 import PageAccessGuard from '@/components/PageAccessGuard';
@@ -65,30 +65,17 @@ const SalaryStructureAllowanceDeductionPage = () => {
         canManage: hasAnyPermission(['create', 'update', 'delete']),
         isReadOnly: hasPermission('view') && !hasAnyPermission(['create', 'update', 'delete']),
         isSuperUser: isSuperUser
-    }), [permissions, isSuperUser]);
+    }), [hasPermission, hasAnyPermission, isSuperUser]);
 
-    useEffect(() => {
-        if (!permissionsLoading && uiPermissions.canView) {
-            fetchSalaryStructures();
-            fetchCompanies();
-        } else if (!permissionsLoading && !uiPermissions.canView) {
-            setLoading(false);
-        }
-    }, [permissionsLoading, uiPermissions.canView]);
 
-    useEffect(() => {
-        if (selectedStructure) {
-            fetchStructureAllowances();
-            fetchStructureDeductions();
-            fetchAvailableAllowances();
-            fetchAvailableDeductions();
-            fetchStructureDetails();
-        }
-    }, [selectedStructure]);
+    const showAlert = useCallback((message, type) => {
+        setAlert({ show: true, message, type });
+        setTimeout(() => setAlert({ show: false, message: '', type: '' }), 4000);
+    }, []);
 
     // ==================== API FUNCTIONS ====================
 
-    const fetchSalaryStructures = async () => {
+    const fetchSalaryStructures = useCallback(async () => {
         try {
             setLoading(true);
             const response = await fetch(`${API_BASE_URL}/api/service_payroll/salary-structures/fetch-all/`, {
@@ -112,9 +99,9 @@ const SalaryStructureAllowanceDeductionPage = () => {
         } finally {
             setLoading(false);
         }
-    };
+    }, [API_BASE_URL, API_TOKEN, showAlert, selectedStructure]);
 
-    const fetchCompanies = async () => {
+    const fetchCompanies = useCallback(async () => {
         try {
             const response = await fetch(`${API_BASE_URL}/api/business_company/company/fetch-all/`, {
                 method: 'GET',
@@ -131,9 +118,9 @@ const SalaryStructureAllowanceDeductionPage = () => {
         } catch (error) {
             // console.error('Error fetching companies:', error);
         }
-    };
+    }, [API_BASE_URL, API_TOKEN]);
 
-    const fetchStructureDetails = async () => {
+    const fetchStructureDetails = useCallback(async () => {
         if (!selectedStructure) return;
 
         try {
@@ -152,9 +139,9 @@ const SalaryStructureAllowanceDeductionPage = () => {
         } catch (error) {
             // console.error('Error fetching structure details:', error);
         }
-    };
+    }, [API_BASE_URL, API_TOKEN, selectedStructure]);
 
-    const fetchStructureAllowances = async () => {
+    const fetchStructureAllowances = useCallback(async () => {
         if (!selectedStructure) return;
 
         try {
@@ -173,9 +160,9 @@ const SalaryStructureAllowanceDeductionPage = () => {
         } catch (error) {
             // console.error('Error fetching structure allowances:', error);
         }
-    };
+    }, [API_BASE_URL, API_TOKEN, selectedStructure]);
 
-    const fetchStructureDeductions = async () => {
+    const fetchStructureDeductions = useCallback(async () => {
         if (!selectedStructure) return;
 
         try {
@@ -194,9 +181,9 @@ const SalaryStructureAllowanceDeductionPage = () => {
         } catch (error) {
             // console.error('Error fetching structure deductions:', error);
         }
-    };
+    }, [API_BASE_URL, API_TOKEN, selectedStructure]);
 
-    const fetchAvailableAllowances = async () => {
+    const fetchAvailableAllowances = useCallback(async () => {
         if (!selectedStructure) return;
 
         try {
@@ -215,9 +202,9 @@ const SalaryStructureAllowanceDeductionPage = () => {
         } catch (error) {
             // console.error('Error fetching available allowances:', error);
         }
-    };
+    }, [API_BASE_URL, API_TOKEN, selectedStructure]);
 
-    const fetchAvailableDeductions = async () => {
+    const fetchAvailableDeductions = useCallback(async () => {
         if (!selectedStructure) return;
 
         try {
@@ -236,7 +223,26 @@ const SalaryStructureAllowanceDeductionPage = () => {
         } catch (error) {
             // console.error('Error fetching available deductions:', error);
         }
-    };
+    }, [API_BASE_URL, API_TOKEN, selectedStructure]);
+
+    useEffect(() => {
+        if (!permissionsLoading && uiPermissions.canView) {
+            fetchSalaryStructures();
+            fetchCompanies();
+        } else if (!permissionsLoading && !uiPermissions.canView) {
+            setLoading(false);
+        }
+    }, [permissionsLoading, uiPermissions.canView, fetchSalaryStructures, fetchCompanies]);
+
+    useEffect(() => {
+        if (selectedStructure) {
+            fetchStructureAllowances();
+            fetchStructureDeductions();
+            fetchAvailableAllowances();
+            fetchAvailableDeductions();
+            fetchStructureDetails();
+        }
+    }, [selectedStructure, fetchStructureDetails, fetchStructureAllowances, fetchStructureDeductions, fetchAvailableAllowances, fetchAvailableDeductions]);
 
     const fetchStructureSummary = async () => {
         if (!selectedStructure) return;
@@ -416,11 +422,6 @@ const SalaryStructureAllowanceDeductionPage = () => {
     };
 
     // ==================== HELPER FUNCTIONS ====================
-
-    const showAlert = (message, type) => {
-        setAlert({ show: true, message, type });
-        setTimeout(() => setAlert({ show: false, message: '', type: '' }), 5000);
-    };
 
     const resetSelections = () => {
         setSelectedAllowanceIds([]);
@@ -907,7 +908,7 @@ const SalaryStructureAllowanceDeductionPage = () => {
                                                     <IconifyIcon icon="solar:add-circle-broken" className="fs-48 text-muted mb-3" />
                                                     <h5 className="text-muted">No Allowances Configured</h5>
                                                     <p className="text-muted mb-3">
-                                                        This salary structure doesn't have any allowances configured yet.
+                                                        This salary structure doesn&apos;t have any allowances configured yet.
                                                     </p>
                                                     {uiPermissions.canUpdate && availableAllowances.length > 0 && (
                                                         <Button
@@ -1043,7 +1044,7 @@ const SalaryStructureAllowanceDeductionPage = () => {
                                                     <IconifyIcon icon="solar:minus-circle-broken" className="fs-48 text-muted mb-3" />
                                                     <h5 className="text-muted">No Deductions Configured</h5>
                                                     <p className="text-muted mb-3">
-                                                        This salary structure doesn't have any deductions configured yet.
+                                                        This salary structure doesn&apos;t have any deductions configured yet.
                                                     </p>
                                                     {uiPermissions.canUpdate && availableDeductions.length > 0 && (
                                                         <Button

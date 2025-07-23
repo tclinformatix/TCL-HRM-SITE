@@ -34,7 +34,7 @@ const UserRoleAssignmentPage = () => {
         canManage: hasAnyPermission(['create', 'update', 'delete']),
         isReadOnly: hasPermission('view') && !hasAnyPermission(['create', 'update', 'delete']),
         isSuperUser: isSuperUser
-    }), [permissions, isSuperUser]);
+    }), [hasPermission, hasAnyPermission, isSuperUser]);
 
     // Cache refs for API data
     const companiesCache = useRef(null);
@@ -869,7 +869,7 @@ const UserRoleAssignmentPage = () => {
         setAssignedEmployees(assigned);
         setUnassignedEmployees(unassigned);
         setShowRoleAssignmentModal(true);
-    }, [buildEmployeeRoleMap, uiPermissions.canManage]);
+    }, [buildEmployeeRoleMap, uiPermissions.canManage, showAlert]);
 
     // Initial data fetching
     const fetchInitialData = useCallback(async () => {
@@ -906,7 +906,7 @@ const UserRoleAssignmentPage = () => {
             // console.log('❌ User does not have view permission, skipping data load');
             setLoading(false);
         }
-    }, [permissionsLoading, uiPermissions.canView]);
+    }, [permissionsLoading, uiPermissions.canView, fetchInitialData]);
 
     // Effect to build employee-role mapping when data changes
     useEffect(() => {

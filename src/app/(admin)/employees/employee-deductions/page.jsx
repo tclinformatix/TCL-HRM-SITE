@@ -3,7 +3,7 @@
 import PageTitle from '@/components/PageTitle';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { Button, Card, CardBody, CardFooter, CardHeader, CardTitle, Col, Row, Form, Modal, InputGroup, Alert, Badge, Spinner, Dropdown } from 'react-bootstrap';
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useCallback } from 'react';
 import BaseURL from '@/components/BaseURL';
 import { usePagePermissions } from '@/hooks/usePermissions';
 import PageAccessGuard from '@/components/PageAccessGuard';
@@ -99,53 +99,35 @@ const EmployeeDeductionPage = () => {
         canManage: hasAnyPermission(['create', 'update', 'delete']),
         isReadOnly: hasPermission('view') && !hasAnyPermission(['create', 'update', 'delete']),
         isSuperUser: isSuperUser
-    }), [permissions, isSuperUser]);
+    }), [hasPermission, hasAnyPermission, isSuperUser]);
 
-    useEffect(() => {
-        if (!permissionsLoading && uiPermissions.canView) {
-            const loadData = async () => {
-                await fetchRelatedData(); // Wait for related data to load first
-                await fetchDeductions(); // Then load deductions (for deduction page)
-            };
-            loadData();
-        } else if (!permissionsLoading && !uiPermissions.canView) {
-            setLoading(false);
-        }
-    }, [permissionsLoading, uiPermissions.canView]);
-
-    useEffect(() => {
-        if (companyFilter) {
-            fetchDeductionTypes(companyFilter);
-        }
-    }, [companyFilter]);
-
-    useEffect(() => {
-        if (bulkFormCompany) {
-            fetchDeductionTypes(bulkFormCompany);
-            // Clear all employee and deduction type selections when company changes
-            setBulkFormData(prev => prev.map(item => ({
-                ...item,
-                employee: '',
-                deduction_type: ''
-            })));
-        }
-    }, [bulkFormCompany]);
-
-    useEffect(() => {
-        if (formData.company) {
-            fetchDeductionTypes(formData.company);
-        }
-    }, [formData.company]);
-
-    useEffect(() => {
-        if (formData.company && showEditModal) {
-            fetchDeductionTypes(formData.company);
-        }
-    }, [formData.company, showEditModal]);
+    const showAlert = useCallback((message, type) => {
+        setAlert({ show: true, message, type });
+        setTimeout(() => setAlert({ show: false, message: '', type: '' }), 4000);
+    }, []);
 
     // ==================== API FUNCTIONS ====================
 
-    const fetchDeductions = async () => {
+    const fetchDeductionTypes = useCallback(async (companyId) => {
+        try {
+            const response = await fetch(`${API_BASE_URL}/api/service_payroll/employee-deductions/deduction-types/?company_id=${companyId}`, {
+                method: 'GET',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${API_TOKEN}`,
+                },
+            });
+
+            if (response.ok) {
+                const data = await response.json();
+                setDeductionTypes(data);
+            }
+        } catch (error) {
+            // console.error('Error fetching deduction types:', error);
+        }
+    }, [API_BASE_URL, API_TOKEN]);
+
+    const fetchDeductions = useCallback(async () => {
         try {
             setLoading(true);
             const response = await fetch(`${API_BASE_URL}/api/service_payroll/employee-deductions/fetch-all/`, {
@@ -168,9 +150,9 @@ const EmployeeDeductionPage = () => {
         } finally {
             setLoading(false);
         }
-    };
+    }, [API_BASE_URL, API_TOKEN, showAlert]);
 
-    const fetchRelatedData = async () => {
+    const fetchRelatedData = useCallback(async () => {
         try {
             // Fetch companies first
             const companiesResponse = await fetch(`${API_BASE_URL}/api/business_company/company/fetch-all/`, {
@@ -204,26 +186,49 @@ const EmployeeDeductionPage = () => {
         } catch (error) {
             // console.error('Error fetching related data:', error);
         }
-    };
+    }, [API_BASE_URL, API_TOKEN, fetchDeductionTypes]);
 
-    const fetchDeductionTypes = async (companyId) => {
-        try {
-            const response = await fetch(`${API_BASE_URL}/api/service_payroll/employee-deductions/deduction-types/?company_id=${companyId}`, {
-                method: 'GET',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${API_TOKEN}`,
-                },
-            });
-
-            if (response.ok) {
-                const data = await response.json();
-                setDeductionTypes(data);
-            }
-        } catch (error) {
-            // console.error('Error fetching deduction types:', error);
+    useEffect(() => {
+        if (!permissionsLoading && uiPermissions.canView) {
+            const loadData = async () => {
+                await fetchRelatedData(); // Wait for related data to load first
+                await fetchDeductions(); // Then load deductions (for deduction page)
+            };
+            loadData();
+        } else if (!permissionsLoading && !uiPermissions.canView) {
+            setLoading(false);
         }
-    };
+    }, [permissionsLoading, uiPermissions.canView, fetchRelatedData, fetchDeductions]);
+
+    useEffect(() => {
+        if (companyFilter) {
+            fetchDeductionTypes(companyFilter);
+        }
+    }, [companyFilter, fetchDeductionTypes]);
+
+    useEffect(() => {
+        if (bulkFormCompany) {
+            fetchDeductionTypes(bulkFormCompany);
+            // Clear all employee and deduction type selections when company changes
+            setBulkFormData(prev => prev.map(item => ({
+                ...item,
+                employee: '',
+                deduction_type: ''
+            })));
+        }
+    }, [bulkFormCompany, fetchDeductionTypes]);
+
+    useEffect(() => {
+        if (formData.company) {
+            fetchDeductionTypes(formData.company);
+        }
+    }, [formData.company, fetchDeductionTypes]);
+
+    useEffect(() => {
+        if (formData.company && showEditModal) {
+            fetchDeductionTypes(formData.company);
+        }
+    }, [formData.company, showEditModal, fetchDeductionTypes]);
 
     const createDeduction = async (deductionData) => {
         const response = await fetch(`${API_BASE_URL}/api/service_payroll/employee-deductions/create/`, {
@@ -349,11 +354,6 @@ const EmployeeDeductionPage = () => {
             `${employee.employee_first_name} ${employee.employee_last_name}`.toLowerCase().includes(searchLower) ||
             employee.employee_id.toLowerCase().includes(searchLower)
         );
-    };
-
-    const showAlert = (message, type) => {
-        setAlert({ show: true, message, type });
-        setTimeout(() => setAlert({ show: false, message: '', type: '' }), 5000);
     };
 
     const resetForm = () => {
@@ -604,7 +604,7 @@ const EmployeeDeductionPage = () => {
 
             return matchesSearch && matchesEmployee && matchesType && matchesCategory && matchesCompany;
         });
-    }, [deductions, searchTerm, employeeFilter, typeFilter, categoryFilter, companyFilter, statusFilter, employees]);
+    }, [deductions, searchTerm, employeeFilter, typeFilter, categoryFilter, companyFilter, employees]);
 
 
     const getFilteredEmployeesForPage = (searchTerm) => {
@@ -953,7 +953,7 @@ const EmployeeDeductionPage = () => {
                                     <div className="mt-3">
                                         <small className="text-muted">
                                             Showing {filteredDeductions.length} of {deductions.length} deductions
-                                            {searchTerm && <span className="ms-1">• Search: "{searchTerm}"</span>}
+                                            {searchTerm && <span className="ms-1">• Search: &quot;{searchTerm}&quot;</span>}
                                             {employeeFilter && <span className="ms-1">• Employee: {employees.find(e => e.employee_id.toString() === employeeFilter)?.employee_first_name} {employees.find(e => e.employee_id.toString() === employeeFilter)?.employee_last_name}</span>}
                                             {categoryFilter && <span className="ms-1">• Category: {categoryFilter}</span>}
                                             {typeFilter && <span className="ms-1">• Type: {deductionTypes.find(t => t.id.toString() === typeFilter)?.deduction_name}</span>}

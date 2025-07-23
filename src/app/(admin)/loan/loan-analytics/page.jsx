@@ -3,7 +3,7 @@
 import PageTitle from '@/components/PageTitle';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { Button, Card, CardBody, CardFooter, CardHeader, CardTitle, Col, Row, Form, Modal, InputGroup, Alert, Badge, Spinner, Dropdown, Nav, Table, ProgressBar } from 'react-bootstrap';
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useCallback } from 'react';
 import BaseURL from '@/components/BaseURL';
 import { usePagePermissions } from '@/hooks/usePermissions';
 import PageAccessGuard from '@/components/PageAccessGuard';
@@ -76,7 +76,229 @@ const LoanAnalyticsPage = () => {
         canAnalysis: hasPermission('analysis'),
         isReadOnly: hasPermission('view') && !hasPermission('analysis'),
         isSuperUser: isSuperUser
-    }), [permissions, isSuperUser]);
+    }), [hasPermission, isSuperUser]);
+
+    const showAlert = useCallback((message, type) => {
+        setAlert({ show: true, message, type });
+        setTimeout(() => setAlert({ show: false, message: '', type: '' }), 5000);
+    }, []);
+
+    // ==================== API FUNCTIONS ====================
+
+    const fetchPortfolioSummary = useCallback(async () => {
+        try {
+            const params = new URLSearchParams();
+            if (filters.companyId) params.append('company_id', filters.companyId);
+            if (filters.employeeId) params.append('employee_id', filters.employeeId);
+
+            const response = await fetch(
+                `${API_BASE_URL}/api/service_payroll/analytics/portfolio-summary/?${params}`,
+                {
+                    method: 'GET',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${API_TOKEN}`,
+                    },
+                }
+            );
+
+            if (response.ok) {
+                const data = await response.json();
+                setAnalyticsData(prev => ({ ...prev, portfolioSummary: data }));
+            }
+        } catch (error) {
+            // console.error('Error fetching portfolio summary:', error);
+        }
+    }, [filters.companyId, filters.employeeId, API_BASE_URL, API_TOKEN]);
+
+    const fetchDisbursementTrend = useCallback(async () => {
+        try {
+            const params = new URLSearchParams();
+            if (filters.companyId) params.append('company_id', filters.companyId);
+            if (filters.employeeId) params.append('employee_id', filters.employeeId);
+            params.append('months', filters.months.toString());
+
+            const response = await fetch(
+                `${API_BASE_URL}/api/service_payroll/analytics/disbursement-trend/?${params}`,
+                {
+                    method: 'GET',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${API_TOKEN}`,
+                    },
+                }
+            );
+
+            if (response.ok) {
+                const data = await response.json();
+                setAnalyticsData(prev => ({ ...prev, disbursementTrend: data.trend_data || [] }));
+            }
+        } catch (error) {
+            // console.error('Error fetching disbursement trend:', error);
+        }
+    }, [filters.companyId, filters.employeeId, filters.months, API_BASE_URL, API_TOKEN]);
+
+    const fetchRepaymentPerformance = useCallback(async () => {
+        try {
+            const params = new URLSearchParams();
+            if (filters.companyId) params.append('company_id', filters.companyId);
+            if (filters.employeeId) params.append('employee_id', filters.employeeId);
+
+            const response = await fetch(
+                `${API_BASE_URL}/api/service_payroll/analytics/repayment-performance/?${params}`,
+                {
+                    method: 'GET',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${API_TOKEN}`,
+                    },
+                }
+            );
+
+            if (response.ok) {
+                const data = await response.json();
+                setAnalyticsData(prev => ({ ...prev, repaymentPerformance: data }));
+            }
+        } catch (error) {
+            // console.error('Error fetching repayment performance:', error);
+        }
+    }, [filters.companyId, filters.employeeId, API_BASE_URL, API_TOKEN]);
+
+    const fetchLoanTypeAnalysis = useCallback(async () => {
+        try {
+            const params = new URLSearchParams();
+            if (filters.companyId) params.append('company_id', filters.companyId);
+            if (filters.employeeId) params.append('employee_id', filters.employeeId);
+
+            const response = await fetch(
+                `${API_BASE_URL}/api/service_payroll/analytics/loan-type-analysis/?${params}`,
+                {
+                    method: 'GET',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${API_TOKEN}`,
+                    },
+                }
+            );
+
+            if (response.ok) {
+                const data = await response.json();
+                setAnalyticsData(prev => ({ ...prev, loanTypeAnalysis: data }));
+            }
+        } catch (error) {
+            // console.error('Error fetching loan type analysis:', error);
+        }
+    }, [filters.companyId, filters.employeeId, API_BASE_URL, API_TOKEN]);
+
+    const fetchOverduePayments = useCallback(async () => {
+        try {
+            const params = new URLSearchParams();
+            params.append('days_overdue', filters.daysOverdue.toString());
+            if (filters.employeeId) params.append('employee_id', filters.employeeId);
+
+            const response = await fetch(
+                `${API_BASE_URL}/api/service_payroll/analytics/overdue-payments/?${params}`,
+                {
+                    method: 'GET',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${API_TOKEN}`,
+                    },
+                }
+            );
+
+            if (response.ok) {
+                const data = await response.json();
+                setAnalyticsData(prev => ({ ...prev, overduePayments: data.overdue_loans || [] }));
+            }
+        } catch (error) {
+            // console.error('Error fetching overdue payments:', error);
+        }
+    }, [filters.daysOverdue, filters.employeeId, API_BASE_URL, API_TOKEN]);
+
+    const fetchMonthlyCollections = useCallback(async () => {
+        try {
+            const params = new URLSearchParams();
+            if (filters.companyId) params.append('company_id', filters.companyId);
+            if (filters.employeeId) params.append('employee_id', filters.employeeId);
+            params.append('months', filters.months.toString());
+
+            const response = await fetch(
+                `${API_BASE_URL}/api/service_payroll/analytics/monthly-collections/?${params}`,
+                {
+                    method: 'GET',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${API_TOKEN}`,
+                    },
+                }
+            );
+
+            if (response.ok) {
+                const data = await response.json();
+                setAnalyticsData(prev => ({ ...prev, monthlyCollections: data.collections_data || [] }));
+            }
+        } catch (error) {
+            // console.error('Error fetching monthly collections:', error);
+        }
+    }, [filters.companyId, filters.employeeId, filters.months, API_BASE_URL, API_TOKEN]);
+
+    const fetchEmployees = useCallback(async () => {
+        try {
+            const response = await fetch(`${API_BASE_URL}/api/employee/employees/fetch-all/`, {
+                method: 'GET',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${API_TOKEN}`,
+                },
+            });
+
+            if (response.ok) {
+                const data = await response.json();
+                setEmployees(data || []);
+            }
+        } catch (error) {
+            // console.error('Error fetching employees:', error);
+        }
+    }, [API_BASE_URL, API_TOKEN]);
+
+    const fetchCompanies = useCallback(async () => {
+        try {
+            const response = await fetch(`${API_BASE_URL}/api/business_company/company/fetch-all/`, {
+                method: 'GET',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${API_TOKEN}`,
+                },
+            });
+
+            if (response.ok) {
+                const data = await response.json();
+                setCompanies(data || []);
+            }
+        } catch (error) {
+            // console.error('Error fetching companies:', error);
+        }
+    }, [API_BASE_URL, API_TOKEN]);
+
+    const fetchAllAnalytics = useCallback(async () => {
+        try {
+            setLoading(true);
+            await Promise.all([
+                fetchPortfolioSummary(),
+                fetchDisbursementTrend(),
+                fetchRepaymentPerformance(),
+                fetchLoanTypeAnalysis(),
+                fetchOverduePayments(),
+                fetchMonthlyCollections()
+            ]);
+        } catch (error) {
+            // console.error('Error fetching analytics:', error);
+            showAlert('Failed to fetch analytics data', 'danger');
+        } finally {
+            setLoading(false);
+        }
+    }, [fetchPortfolioSummary, fetchDisbursementTrend, fetchRepaymentPerformance, fetchLoanTypeAnalysis, fetchOverduePayments, fetchMonthlyCollections, showAlert]);
 
     useEffect(() => {
         if (!permissionsLoading && uiPermissions.canView) {
@@ -86,7 +308,7 @@ const LoanAnalyticsPage = () => {
         } else if (!permissionsLoading && !uiPermissions.canView) {
             setLoading(false);
         }
-    }, [permissionsLoading, uiPermissions.canView]);
+    }, [permissionsLoading, uiPermissions.canView, fetchCompanies, fetchEmployees, fetchAllAnalytics]);
 
     useEffect(() => {
         const handleClickOutside = (event) => {
@@ -122,224 +344,6 @@ const LoanAnalyticsPage = () => {
         }
     }, [filters.companyId, filteredEmployees, filters.employeeId]);
 
-    // ==================== API FUNCTIONS ====================
-
-
-    const fetchEmployees = async () => {
-        try {
-            const response = await fetch(`${API_BASE_URL}/api/employee/employees/fetch-all/`, {
-                method: 'GET',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${API_TOKEN}`,
-                },
-            });
-
-            if (response.ok) {
-                const data = await response.json();
-                setEmployees(data || []);
-            }
-        } catch (error) {
-            // console.error('Error fetching employees:', error);
-        }
-    };
-
-    const fetchCompanies = async () => {
-        try {
-            const response = await fetch(`${API_BASE_URL}/api/business_company/company/fetch-all/`, {
-                method: 'GET',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${API_TOKEN}`,
-                },
-            });
-
-            if (response.ok) {
-                const data = await response.json();
-                setCompanies(data || []);
-            }
-        } catch (error) {
-            // console.error('Error fetching companies:', error);
-        }
-    };
-
-    const fetchAllAnalytics = async () => {
-        try {
-            setLoading(true);
-            await Promise.all([
-                fetchPortfolioSummary(),
-                fetchDisbursementTrend(),
-                fetchRepaymentPerformance(),
-                fetchLoanTypeAnalysis(),
-                fetchOverduePayments(),
-                fetchMonthlyCollections()
-            ]);
-        } catch (error) {
-            // console.error('Error fetching analytics:', error);
-            showAlert('Failed to fetch analytics data', 'danger');
-        } finally {
-            setLoading(false);
-        }
-    };
-
-    const fetchPortfolioSummary = async () => {
-        try {
-            const params = new URLSearchParams();
-            if (filters.companyId) params.append('company_id', filters.companyId);
-            if (filters.employeeId) params.append('employee_id', filters.employeeId);
-
-            const response = await fetch(
-                `${API_BASE_URL}/api/service_payroll/analytics/portfolio-summary/?${params}`,
-                {
-                    method: 'GET',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'Authorization': `Bearer ${API_TOKEN}`,
-                    },
-                }
-            );
-
-            if (response.ok) {
-                const data = await response.json();
-                setAnalyticsData(prev => ({ ...prev, portfolioSummary: data }));
-            }
-        } catch (error) {
-            // console.error('Error fetching portfolio summary:', error);
-        }
-    };
-
-    const fetchDisbursementTrend = async () => {
-        try {
-            const params = new URLSearchParams();
-            if (filters.companyId) params.append('company_id', filters.companyId);
-            if (filters.employeeId) params.append('employee_id', filters.employeeId);
-            params.append('months', filters.months.toString());
-
-            const response = await fetch(
-                `${API_BASE_URL}/api/service_payroll/analytics/disbursement-trend/?${params}`,
-                {
-                    method: 'GET',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'Authorization': `Bearer ${API_TOKEN}`,
-                    },
-                }
-            );
-
-            if (response.ok) {
-                const data = await response.json();
-                setAnalyticsData(prev => ({ ...prev, disbursementTrend: data.trend_data || [] }));
-            }
-        } catch (error) {
-            // console.error('Error fetching disbursement trend:', error);
-        }
-    };
-
-    const fetchRepaymentPerformance = async () => {
-        try {
-            const params = new URLSearchParams();
-            if (filters.companyId) params.append('company_id', filters.companyId);
-            if (filters.employeeId) params.append('employee_id', filters.employeeId);
-
-            const response = await fetch(
-                `${API_BASE_URL}/api/service_payroll/analytics/repayment-performance/?${params}`,
-                {
-                    method: 'GET',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'Authorization': `Bearer ${API_TOKEN}`,
-                    },
-                }
-            );
-
-            if (response.ok) {
-                const data = await response.json();
-                setAnalyticsData(prev => ({ ...prev, repaymentPerformance: data }));
-            }
-        } catch (error) {
-            // console.error('Error fetching repayment performance:', error);
-        }
-    };
-
-    const fetchLoanTypeAnalysis = async () => {
-        try {
-            const params = new URLSearchParams();
-            if (filters.companyId) params.append('company_id', filters.companyId);
-            if (filters.employeeId) params.append('employee_id', filters.employeeId);
-
-            const response = await fetch(
-                `${API_BASE_URL}/api/service_payroll/analytics/loan-type-analysis/?${params}`,
-                {
-                    method: 'GET',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'Authorization': `Bearer ${API_TOKEN}`,
-                    },
-                }
-            );
-
-            if (response.ok) {
-                const data = await response.json();
-                setAnalyticsData(prev => ({ ...prev, loanTypeAnalysis: data }));
-            }
-        } catch (error) {
-            // console.error('Error fetching loan type analysis:', error);
-        }
-    };
-
-    const fetchOverduePayments = async () => {
-        try {
-            const params = new URLSearchParams();
-            params.append('days_overdue', filters.daysOverdue.toString());
-            if (filters.employeeId) params.append('employee_id', filters.employeeId);
-
-            const response = await fetch(
-                `${API_BASE_URL}/api/service_payroll/analytics/overdue-payments/?${params}`,
-                {
-                    method: 'GET',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'Authorization': `Bearer ${API_TOKEN}`,
-                    },
-                }
-            );
-
-            if (response.ok) {
-                const data = await response.json();
-                setAnalyticsData(prev => ({ ...prev, overduePayments: data.overdue_loans || [] }));
-            }
-        } catch (error) {
-            // console.error('Error fetching overdue payments:', error);
-        }
-    };
-
-    const fetchMonthlyCollections = async () => {
-        try {
-            const params = new URLSearchParams();
-            if (filters.companyId) params.append('company_id', filters.companyId);
-            if (filters.employeeId) params.append('employee_id', filters.employeeId);
-            params.append('months', filters.months.toString());
-
-            const response = await fetch(
-                `${API_BASE_URL}/api/service_payroll/analytics/monthly-collections/?${params}`,
-                {
-                    method: 'GET',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'Authorization': `Bearer ${API_TOKEN}`,
-                    },
-                }
-            );
-
-            if (response.ok) {
-                const data = await response.json();
-                setAnalyticsData(prev => ({ ...prev, monthlyCollections: data.collections_data || [] }));
-            }
-        } catch (error) {
-            // console.error('Error fetching monthly collections:', error);
-        }
-    };
-
     // ==================== HELPER FUNCTIONS ====================
 
     const getEmployeeNameForFilter = (employeeId) => {
@@ -362,11 +366,6 @@ const LoanAnalyticsPage = () => {
             employee.employee_first_name?.toLowerCase().includes(searchLower) ||
             employee.employee_last_name?.toLowerCase().includes(searchLower)
         );
-    };
-
-    const showAlert = (message, type) => {
-        setAlert({ show: true, message, type });
-        setTimeout(() => setAlert({ show: false, message: '', type: '' }), 5000);
     };
 
     const formatCurrency = (amount) => {

@@ -3,7 +3,7 @@
 import PageTitle from '@/components/PageTitle';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { Button, Card, CardBody, CardFooter, CardHeader, CardTitle, Col, Row, Form, Modal, InputGroup, Alert, Badge } from 'react-bootstrap';
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useCallback } from 'react';
 import BaseURL from '@/components/BaseURL';
 import { usePagePermissions } from '@/hooks/usePermissions';
 import PageAccessGuard from '@/components/PageAccessGuard';
@@ -156,18 +156,7 @@ const CompanyDepartmentManagementPage = () => {
         canManage: hasAnyPermission(['create', 'update', 'delete']),
         isReadOnly: hasPermission('view') && !hasAnyPermission(['create', 'update', 'delete', 'assign']),
         isSuperUser: isSuperUser
-    }), [permissions, isSuperUser]);
-
-    useEffect(() => {
-        if (!permissionsLoading && uiPermissions.canView) {
-            fetchDepartments();
-            fetchCompanies();
-            fetchLocations();
-            fetchDepartmentTypes();
-        } else if (!permissionsLoading && !uiPermissions.canView) {
-            setLoading(false);
-        }
-    }, [permissionsLoading, uiPermissions.canView]);
+    }), [hasPermission, hasAnyPermission, isSuperUser]);
 
     // Filter locations when company changes
     useEffect(() => {
@@ -191,7 +180,12 @@ const CompanyDepartmentManagementPage = () => {
 
     // ==================== API FUNCTIONS ====================
 
-    const fetchDepartments = async () => {
+    const showAlert = useCallback((message, type) => {
+        setAlert({ show: true, message, type });
+        setTimeout(() => setAlert({ show: false, message: '', type: '' }), 4000);
+    }, []);
+
+    const fetchDepartments = useCallback(async () => {
         try {
             setLoading(true);
             const response = await fetch(`${API_BASE_URL}/api/business_company/company-department/fetch-all/`, {
@@ -214,9 +208,9 @@ const CompanyDepartmentManagementPage = () => {
         } finally {
             setLoading(false);
         }
-    };
+    }, [API_BASE_URL, API_TOKEN, showAlert]);
 
-    const fetchCompanies = async () => {
+    const fetchCompanies = useCallback(async () => {
         try {
             const response = await fetch(`${API_BASE_URL}/api/business_company/company/fetch-all/`, {
                 method: 'GET',
@@ -233,9 +227,9 @@ const CompanyDepartmentManagementPage = () => {
         } catch (error) {
             // console.error('Error fetching companies:', error);
         }
-    };
+    }, [API_BASE_URL, API_TOKEN]);
 
-    const fetchLocations = async () => {
+    const fetchLocations = useCallback(async () => {
         try {
             const response = await fetch(`${API_BASE_URL}/api/business_company/company-location/fetch-all/`, {
                 method: 'GET',
@@ -252,9 +246,9 @@ const CompanyDepartmentManagementPage = () => {
         } catch (error) {
             // console.error('Error fetching locations:', error);
         }
-    };
+    }, [API_BASE_URL, API_TOKEN]);
 
-    const fetchDepartmentTypes = async () => {
+    const fetchDepartmentTypes = useCallback(async () => {
         try {
             const response = await fetch(`${API_BASE_URL}/api/business_company/company-department-type/fetch-all/`, {
                 method: 'GET',
@@ -271,7 +265,18 @@ const CompanyDepartmentManagementPage = () => {
         } catch (error) {
             // console.error('Error fetching department types:', error);
         }
-    };
+    }, [API_BASE_URL, API_TOKEN]);
+
+    useEffect(() => {
+        if (!permissionsLoading && uiPermissions.canView) {
+            fetchDepartments();
+            fetchCompanies();
+            fetchLocations();
+            fetchDepartmentTypes();
+        } else if (!permissionsLoading && !uiPermissions.canView) {
+            setLoading(false);
+        }
+    }, [permissionsLoading, uiPermissions.canView, fetchDepartments, fetchCompanies, fetchLocations, fetchDepartmentTypes]);
 
     const fetchEmployeesForCompany = async (companyId) => {
         try {
@@ -1516,11 +1521,6 @@ const CompanyDepartmentManagementPage = () => {
 
     // ==================== HELPER FUNCTIONS ====================
 
-    const showAlert = (message, type) => {
-        setAlert({ show: true, message, type });
-        setTimeout(() => setAlert({ show: false, message: '', type: '' }), 5000);
-    };
-
     const resetForm = () => {
         setFormData({
             company: '',
@@ -2495,7 +2495,7 @@ const CompanyDepartmentManagementPage = () => {
                                     <div className="mt-3">
                                         <small className="text-muted">
                                             Showing {filteredDepartments.length} of {departments.length} departments
-                                            {searchTerm && <span className="ms-1">• Search: "{searchTerm}"</span>}
+                                            {searchTerm && <span className="ms-1">• Search: &quot;{searchTerm}&quot;</span>}
                                             {companyFilter && <span className="ms-1">• Company: {companyFilter}</span>}
                                             {locationFilter && <span className="ms-1">• Location: {locationFilter}</span>}
                                         </small>
@@ -2858,7 +2858,7 @@ const CompanyDepartmentManagementPage = () => {
                                             <div className="text-center py-3">
                                                 <IconifyIcon icon="solar:user-cross-broken" className="fs-32 text-warning mb-2" />
                                                 <p className="text-muted mb-2">Manager position exists but no employee assigned</p>
-                                                <small className="text-muted">Click "Assign Manager" to select an employee for this role</small>
+                                                <small className="text-muted">Click &quot;Assign Manager&quot; to select an employee for this role</small>
                                             </div>
                                         ) : (
                                             <div className="d-flex align-items-center gap-3">

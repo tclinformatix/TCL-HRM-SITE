@@ -31,7 +31,7 @@ const EmployeePermissionPage = () => {
         canManage: hasAnyPermission(['create', 'delete']),
         isReadOnly: hasPermission('view') && !hasAnyPermission(['create', 'delete']),
         isSuperUser: isSuperUser
-    }), [pagePermissions, isSuperUser]);
+    }), [hasPermission, hasAnyPermission, isSuperUser]);
 
     // Cache refs for API data
     const companiesCache = useRef(null);
@@ -407,7 +407,7 @@ const EmployeePermissionPage = () => {
             // console.log('❌ User does not have view permission, skipping data load');
             updateLoadingState('initial', false);
         }
-    }, [fetchInitialData, permissionsLoading, uiPermissions.canView]);
+    }, [fetchInitialData, permissionsLoading, uiPermissions.canView, updateLoadingState]);
 
     //Effect for fectching permissions
     useEffect(() => {

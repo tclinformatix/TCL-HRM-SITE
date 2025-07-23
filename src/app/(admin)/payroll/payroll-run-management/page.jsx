@@ -37,7 +37,7 @@ const PayrollRunManagementPage = () => {
         canManage: hasAnyPermission(['create', 'update', 'delete']),
         isReadOnly: hasPermission('view') && !hasAnyPermission(['create', 'update', 'delete', 'approve']),
         isSuperUser: isSuperUser
-    }), [permissions, isSuperUser]);
+    }), [hasPermission, hasAnyPermission, isSuperUser]);
 
     // States
     const [loading, setLoading] = useState(true);
@@ -123,25 +123,12 @@ const PayrollRunManagementPage = () => {
     const [currentPage, setCurrentPage] = useState(1);
     const [itemsPerPage] = useState(10);
 
-    // ==================== API FUNCTIONS ====================
+    const showAlert = useCallback((message, type) => {
+        setAlert({ show: true, message, type });
+        setTimeout(() => setAlert({ show: false, message: '', type: '' }), 5000);
+    }, []);
 
-    const fetchInitialData = async () => {
-        try {
-            setLoading(true);
-            // Fetch all data once, filtering will be done client-side
-            await Promise.all([
-                fetchPayrollRuns(), // This now fetches ALL payroll runs
-                fetchCompanies(),
-                fetchPayPeriods(),
-                fetchLocations()
-            ]);
-        } catch (error) {
-            // console.error('Error fetching initial data:', error);
-            showAlert('Failed to load initial data', 'danger');
-        } finally {
-            setLoading(false);
-        }
-    };
+    // ==================== API FUNCTIONS ====================
 
     const fetchPayrollRunDetails = async (payrollRunId) => {
         try {
@@ -164,7 +151,7 @@ const PayrollRunManagementPage = () => {
         }
     };
 
-    const fetchPayrollRuns = async () => {
+    const fetchPayrollRuns = useCallback(async () => {
         try {
             const response = await fetch(`${API_BASE_URL}/api/service_payroll/payroll-runs/fetch-all/`, {
                 method: 'GET',
@@ -181,9 +168,9 @@ const PayrollRunManagementPage = () => {
         } catch (error) {
             // console.error('Error fetching payroll runs:', error);
         }
-    };
+    }, [API_BASE_URL, API_TOKEN]);
 
-    const fetchCompanies = async () => {
+    const fetchCompanies = useCallback(async () => {
         try {
             const response = await fetch(`${API_BASE_URL}/api/business_company/company/fetch-all/`, {
                 method: 'GET',
@@ -200,9 +187,9 @@ const PayrollRunManagementPage = () => {
         } catch (error) {
             // console.error('Error fetching companies:', error);
         }
-    };
+    }, [API_BASE_URL, API_TOKEN]);
 
-    const fetchLocations = async () => {
+    const fetchLocations = useCallback(async () => {
         try {
             const response = await fetch(`${API_BASE_URL}/api/business_company/company-location/fetch-all/`, {
                 method: 'GET',
@@ -219,9 +206,9 @@ const PayrollRunManagementPage = () => {
         } catch (error) {
             // console.error('Error fetching locations:', error);
         }
-    };
+    }, [API_BASE_URL, API_TOKEN]);
 
-    const fetchPayPeriods = async () => {
+    const fetchPayPeriods = useCallback(async () => {
         try {
             const response = await fetch(`${API_BASE_URL}/api/service_payroll/pay-periods/fetch-all/`, {
                 method: 'GET',
@@ -238,9 +225,9 @@ const PayrollRunManagementPage = () => {
         } catch (error) {
             // console.error('Error fetching pay periods:', error);
         }
-    };
+    }, [API_BASE_URL, API_TOKEN]);
 
-    const fetchEmployees = async (companyId) => {
+    const fetchEmployees = useCallback(async (companyId) => {
         try {
             const response = await fetch(`${API_BASE_URL}/api/employee/employees/fetch-all/?company_id=${companyId}`, {
                 method: 'GET',
@@ -257,7 +244,25 @@ const PayrollRunManagementPage = () => {
         } catch (error) {
             // console.error('Error fetching employees:', error);
         }
-    };
+    }, [API_BASE_URL, API_TOKEN]);
+
+    const fetchInitialData = useCallback(async () => {
+        try {
+            setLoading(true);
+            // Fetch all data once, filtering will be done client-side
+            await Promise.all([
+                fetchPayrollRuns(), // This now fetches ALL payroll runs
+                fetchCompanies(),
+                fetchPayPeriods(),
+                fetchLocations()
+            ]);
+        } catch (error) {
+            // console.error('Error fetching initial data:', error);
+            showAlert('Failed to load initial data', 'danger');
+        } finally {
+            setLoading(false);
+        }
+    }, [fetchCompanies, fetchLocations, fetchPayPeriods, fetchPayrollRuns, showAlert]);
 
     const createPayrollRun = async () => {
         if (!uiPermissions.canCreate && !selectedPayrollRun) {
@@ -315,7 +320,7 @@ const PayrollRunManagementPage = () => {
             setExporting(true);
 
             const params = new URLSearchParams({
-                format: exportFormat,
+                type: exportFormat,
                 company: exportPayrollRun.company.toString(),
                 locations: exportLocations.join(','),
                 payroll_run: exportPayrollRun.id.toString()
@@ -702,11 +707,6 @@ const PayrollRunManagementPage = () => {
     };
 
     // ==================== HELPER FUNCTIONS ====================
-
-    const showAlert = useCallback((message, type) => {
-        setAlert({ show: true, message, type });
-        setTimeout(() => setAlert({ show: false, message: '', type: '' }), 5000);
-    }, []);
 
     const resetForm = () => {
         setFormData({
@@ -1124,7 +1124,7 @@ const PayrollRunManagementPage = () => {
         } else if (!permissionsLoading && !uiPermissions.canView) {
             setLoading(false);
         }
-    }, [permissionsLoading, uiPermissions.canView]);
+    }, [permissionsLoading, uiPermissions.canView, fetchInitialData]);
 
     useEffect(() => {
         if (formData.company) {
@@ -1137,7 +1137,7 @@ const PayrollRunManagementPage = () => {
                 }));
             }
         }
-    }, [formData.company]);
+    }, [formData.company, fetchEmployees, formData.location]);
 
     useEffect(() => {
         if (selectedPayrollRun && showCreateModal) {
@@ -1393,8 +1393,6 @@ const PayrollRunManagementPage = () => {
                                                     }}>Employee</th>
                                                     <th style={{
                                                         width: columnWidths.employee_working_location,
-                                                        position: 'sticky',
-                                                        left: 0,
 
                                                         padding: '12px 8px',
                                                         fontSize: '13px',

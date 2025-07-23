@@ -3,7 +3,7 @@
 import PageTitle from '@/components/PageTitle';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { Button, Card, CardBody, CardFooter, CardHeader, CardTitle, Col, Row, Form, Modal, InputGroup, Alert, Badge, Spinner, Dropdown } from 'react-bootstrap';
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useCallback } from 'react';
 import BaseURL from '@/components/BaseURL';
 import { usePagePermissions } from '@/hooks/usePermissions';
 import PageAccessGuard from '@/components/PageAccessGuard';
@@ -65,21 +65,16 @@ const LoanRepaymentPage = () => {
         canManage: hasAnyPermission(['create', 'update', 'delete']),
         isReadOnly: hasPermission('view') && !hasAnyPermission(['create', 'update', 'delete']),
         isSuperUser: isSuperUser
-    }), [permissions, isSuperUser]);
+    }), [hasPermission, hasAnyPermission, isSuperUser]);
 
-    useEffect(() => {
-        if (!permissionsLoading && uiPermissions.canView) {
-            fetchRepayments();
-            fetchLoans();
-            fetchPayPeriods();
-        } else if (!permissionsLoading && !uiPermissions.canView) {
-            setLoading(false);
-        }
-    }, [permissionsLoading, uiPermissions.canView]);
+    const showAlert = useCallback((message, type) => {
+        setAlert({ show: true, message, type });
+        setTimeout(() => setAlert({ show: false, message: '', type: '' }), 5000);
+    }, []);
 
     // ==================== API FUNCTIONS ====================
 
-    const fetchRepayments = async () => {
+    const fetchRepayments = useCallback(async () => {
         try {
             setLoading(true);
             const response = await fetch(`${API_BASE_URL}/api/service_payroll/loan-repayments/fetch-all/`, {
@@ -102,9 +97,9 @@ const LoanRepaymentPage = () => {
         } finally {
             setLoading(false);
         }
-    };
+    }, [API_BASE_URL, API_TOKEN, showAlert]);
 
-    const fetchLoans = async () => {
+    const fetchLoans = useCallback(async () => {
         try {
             const response = await fetch(`${API_BASE_URL}/api/service_payroll/employee-loans/fetch-all/`, {
                 method: 'GET',
@@ -121,9 +116,9 @@ const LoanRepaymentPage = () => {
         } catch (error) {
             // console.error('Error fetching loans:', error);
         }
-    };
+    }, [API_BASE_URL, API_TOKEN]);
 
-    const fetchPayPeriods = async () => {
+    const fetchPayPeriods = useCallback(async () => {
         try {
             const response = await fetch(`${API_BASE_URL}/api/service_payroll/pay-periods/fetch-all/`, {
                 method: 'GET',
@@ -140,7 +135,17 @@ const LoanRepaymentPage = () => {
         } catch (error) {
             // console.error('Error fetching pay periods:', error);
         }
-    };
+    }, [API_BASE_URL, API_TOKEN]);
+
+    useEffect(() => {
+        if (!permissionsLoading && uiPermissions.canView) {
+            fetchRepayments();
+            fetchLoans();
+            fetchPayPeriods();
+        } else if (!permissionsLoading && !uiPermissions.canView) {
+            setLoading(false);
+        }
+    }, [permissionsLoading, uiPermissions.canView, fetchRepayments, fetchLoans, fetchPayPeriods]);
 
     const createRepayment = async (repaymentData) => {
         const response = await fetch(`${API_BASE_URL}/api/service_payroll/loan-repayments/create/`, {
@@ -193,11 +198,6 @@ const LoanRepaymentPage = () => {
     };
 
     // ==================== HELPER FUNCTIONS ====================
-
-    const showAlert = (message, type) => {
-        setAlert({ show: true, message, type });
-        setTimeout(() => setAlert({ show: false, message: '', type: '' }), 5000);
-    };
 
     const resetForm = () => {
         setFormData({
@@ -590,7 +590,7 @@ const LoanRepaymentPage = () => {
                                     <div className="mt-3">
                                         <small className="text-muted">
                                             Showing {filteredRepayments.length} of {repayments.length} repayments
-                                            {searchTerm && <span className="ms-1">• Search: "{searchTerm}"</span>}
+                                            {searchTerm && <span className="ms-1">• Search: &quot;{searchTerm}&quot;</span>}
                                             {loanFilter && <span className="ms-1">• Loan: {loans.find(l => l.id.toString() === loanFilter)?.employee_name}</span>}
                                             {dateFromFilter && <span className="ms-1">• From: {dateFromFilter}</span>}
                                             {dateToFilter && <span className="ms-1">• To: {dateToFilter}</span>}
@@ -1229,7 +1229,7 @@ const LoanRepaymentPage = () => {
                                     <IconifyIcon icon="solar:danger-triangle-broken" className="fs-48 text-danger mb-3" />
                                     <h5>Are you sure you want to delete this repayment?</h5>
                                     <p className="text-muted">
-                                        This action cannot be undone. The repayment of "<strong>৳{formatCurrency(selectedRepayment.amount_paid)}</strong>" will be permanently deleted.
+                                        This action cannot be undone. The repayment of &quot;<strong>৳{formatCurrency(selectedRepayment.amount_paid)}</strong>&quot; will be permanently deleted.
                                     </p>
                                 </div>
 

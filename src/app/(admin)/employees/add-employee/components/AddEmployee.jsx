@@ -1,7 +1,7 @@
 'use client';
 
 import { useForm, Controller } from 'react-hook-form';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import TextAreaFormInput from '@/components/from/TextAreaFormInput';
 import TextFormInput from '@/components/from/TextFormInput';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
@@ -193,7 +193,7 @@ const AddEmployee = ({
   };
 
   // Employee ID generation function
-  const generateEmployeeID = async (locationId, departmentId = '') => {
+  const generateEmployeeID = useCallback(async (locationId, departmentId = '') => {
     try {
       const response = await fetch(`${API_BASE_URL}/api/business_company/company-employeeID-settings/generate-employee-id/`, {
         method: 'POST',
@@ -218,10 +218,10 @@ const AddEmployee = ({
       // console.error('Error generating employee ID:', error);
       throw error;
     }
-  };
+  }, [API_BASE_URL, API_TOKEN]);
 
   // Auto-generate employee ID when company and location are selected
-  const handleAutoGenerateEmployeeId = async (companyId, locationId, departmentId = '') => {
+  const handleAutoGenerateEmployeeId = useCallback(async (companyId, locationId, departmentId = '') => {
     if (!companyId || !locationId || isIdManuallyChanged) {
       return;
     }
@@ -241,7 +241,7 @@ const AddEmployee = ({
     } finally {
       setIsGeneratingId(false);
     }
-  };
+  }, [isIdManuallyChanged, setValue, generateEmployeeID]);
 
   // ✅ PERMISSIONS: Manual regenerate employee ID with permission check
   const handleManualGenerateEmployeeId = async () => {
@@ -373,7 +373,7 @@ const AddEmployee = ({
     if (selectedCompany && primaryLocation && !isIdManuallyChanged && !uiPermissions.isReadOnly) {
       handleAutoGenerateEmployeeId(selectedCompany, primaryLocation, selectedDepartment);
     }
-  }, [selectedCompany, selectedAppointmentLocation, selectedWorkingLocation, selectedDepartment, uiPermissions.isReadOnly]);
+  }, [selectedCompany, selectedAppointmentLocation, selectedWorkingLocation, selectedDepartment, uiPermissions.isReadOnly, isIdManuallyChanged, handleAutoGenerateEmployeeId]);
 
   // Company selection handler - filters locations only
   useEffect(() => {

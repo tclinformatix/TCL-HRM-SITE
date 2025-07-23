@@ -3,7 +3,7 @@
 import PageTitle from '@/components/PageTitle';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { Button, Card, CardBody, CardFooter, CardHeader, CardTitle, Col, Row, Form, Modal, InputGroup, Alert, Badge } from 'react-bootstrap';
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useCallback } from 'react';
 import BaseURL from '@/components/BaseURL';
 import { usePagePermissions } from '@/hooks/usePermissions';
 import PageAccessGuard from '@/components/PageAccessGuard';
@@ -102,32 +102,15 @@ const DesignationManagementPage = () => {
         canManage: hasAnyPermission(['create', 'update', 'delete', 'assign']),
         isReadOnly: hasPermission('view') && !hasAnyPermission(['create', 'update', 'delete', 'assign']),
         isSuperUser: isSuperUser
-    }), [permissions, isSuperUser]);
+    }), [hasPermission, hasAnyPermission, isSuperUser]);
 
-    useEffect(() => {
-        if (!permissionsLoading && uiPermissions.canView) {
-            // console.log('✅ User has view permission, loading designations...');
-            fetchDesignations();
-            fetchCompanies();
-            fetchDepartments();
-        } else if (!permissionsLoading && !uiPermissions.canView) {
-            // console.log('❌ User does not have view permission, skipping data load');
-            setLoading(false);
-        }
-    }, [permissionsLoading, uiPermissions.canView]);
-
-    // Filter departments when company changes
-    useEffect(() => {
-        if (formData.company) {
-            const companyDepartments = departments.filter(dept => dept.company == formData.company);
-            setFilteredDepartments(companyDepartments);
-        } else {
-            setFilteredDepartments([]);
-        }
-    }, [formData.company, departments]);
+    const showAlert = useCallback((message, type) => {
+        setAlert({ show: true, message, type });
+        setTimeout(() => setAlert({ show: false, message: '', type: '' }), 4000);
+    }, []);
 
     // API Functions
-    const fetchDesignations = async () => {
+    const fetchDesignations = useCallback(async () => {
         try {
             setLoading(true);
             const response = await fetch(`${API_BASE_URL}/api/business_company/company-designation/fetch-all/`, {
@@ -150,9 +133,9 @@ const DesignationManagementPage = () => {
         } finally {
             setLoading(false);
         }
-    };
+    }, [API_BASE_URL, API_TOKEN, showAlert]);
 
-    const fetchCompanies = async () => {
+    const fetchCompanies = useCallback(async () => {
         try {
             const response = await fetch(`${API_BASE_URL}/api/business_company/company/fetch-all/`, {
                 method: 'GET',
@@ -169,9 +152,9 @@ const DesignationManagementPage = () => {
         } catch (error) {
             // console.error('Error fetching companies:', error);
         }
-    };
+    }, [API_BASE_URL, API_TOKEN]);
 
-    const fetchDepartments = async () => {
+    const fetchDepartments = useCallback(async () => {
         try {
             const response = await fetch(`${API_BASE_URL}/api/business_company/company-department/fetch-all/`, {
                 method: 'GET',
@@ -188,7 +171,29 @@ const DesignationManagementPage = () => {
         } catch (error) {
             // console.error('Error fetching departments:', error);
         }
-    };
+    }, [API_BASE_URL, API_TOKEN]);
+
+    useEffect(() => {
+        if (!permissionsLoading && uiPermissions.canView) {
+            // console.log('✅ User has view permission, loading designations...');
+            fetchDesignations();
+            fetchCompanies();
+            fetchDepartments();
+        } else if (!permissionsLoading && !uiPermissions.canView) {
+            // console.log('❌ User does not have view permission, skipping data load');
+            setLoading(false);
+        }
+    }, [permissionsLoading, uiPermissions.canView, fetchDesignations, fetchCompanies, fetchDepartments]);
+
+    // Filter departments when company changes
+    useEffect(() => {
+        if (formData.company) {
+            const companyDepartments = departments.filter(dept => dept.company == formData.company);
+            setFilteredDepartments(companyDepartments);
+        } else {
+            setFilteredDepartments([]);
+        }
+    }, [formData.company, departments]);
 
     const createDesignation = async (designationData) => {
         const response = await fetch(`${API_BASE_URL}/api/business_company/company-designation/create/`, {
@@ -238,66 +243,6 @@ const DesignationManagementPage = () => {
             const errorData = await response.json();
             throw new Error(errorData.error || 'Failed to delete designation');
         }
-    };
-
-    const fetchDesignationAnalysis = async () => {
-        setAnalysisLoading(true);
-        try {
-            const totalDesignations = designations.length;
-            
-            // Group by level
-            const byLevel = designations.reduce((acc, des) => {
-                const level = getDesignationLevel(des);
-                acc[level] = (acc[level] || 0) + 1;
-                return acc;
-            }, {});
-            
-            // Group by company
-            const byCompany = designations.reduce((acc, des) => {
-                const company = des.company_name || 'Unknown';
-                acc[company] = (acc[company] || 0) + 1;
-                return acc;
-            }, {});
-            
-            // Group by department
-            const byDepartment = designations.reduce((acc, des) => {
-                const dept = des.department_name || 'Company-wide';
-                acc[dept] = (acc[dept] || 0) + 1;
-                return acc;
-            }, {});
-            
-            // Create hierarchy tree structure
-            const hierarchyTree = createDesignationHierarchy(designations);
-            
-            // Create flat hierarchy data sorted by weight for linear view
-            const hierarchyData = designations
-                .sort((a, b) => (b.designation_weight || 0) - (a.designation_weight || 0))
-                .map(des => ({
-                    ...des,
-                    level: getDesignationLevel(des),
-                    employeeCount: 0 // This would come from API in real implementation
-                }));
-            
-            setAnalysisData({
-                totalDesignations,
-                designationsByLevel: byLevel,
-                designationsByCompany: byCompany,
-                designationsByDepartment: byDepartment,
-                hierarchyData,
-                hierarchyTree // New tree structure
-            });
-        } catch (error) {
-            console.error('Error fetching designation analysis:', error);
-            showAlert('Failed to load designation analysis', 'danger');
-        } finally {
-            setAnalysisLoading(false);
-        }
-    };
-
-    // Helper Functions
-    const showAlert = (message, type) => {
-        setAlert({ show: true, message, type });
-        setTimeout(() => setAlert({ show: false, message: '', type: '' }), 5000);
     };
 
     const resetForm = () => {
@@ -1120,7 +1065,7 @@ const DesignationManagementPage = () => {
                                     <div className="mt-3">
                                         <small className="text-muted">
                                             Showing {filteredDesignations.length} of {designations.length} designations
-                                            {searchTerm && <span className="ms-1">• Search: "{searchTerm}"</span>}
+                                            {searchTerm && <span className="ms-1">• Search: &quot;{searchTerm}&quot;</span>}
                                             {companyFilter && <span className="ms-1">• Company: {companyFilter}</span>}
                                             {departmentFilter && <span className="ms-1">• Department: {departmentFilter}</span>}
                                             {levelFilter && <span className="ms-1">• Level: {levelFilter}</span>}

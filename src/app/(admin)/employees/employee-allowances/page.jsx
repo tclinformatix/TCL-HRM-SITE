@@ -3,7 +3,7 @@
 import PageTitle from '@/components/PageTitle';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { Button, Card, CardBody, CardFooter, CardHeader, CardTitle, Col, Row, Form, Modal, InputGroup, Alert, Badge, Spinner, Dropdown } from 'react-bootstrap';
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useCallback } from 'react';
 import BaseURL from '@/components/BaseURL';
 import { usePagePermissions } from '@/hooks/usePermissions';
 import PageAccessGuard from '@/components/PageAccessGuard';
@@ -97,23 +97,35 @@ const EmployeeAllowancePage = () => {
         canManage: hasAnyPermission(['create', 'update', 'delete']),
         isReadOnly: hasPermission('view') && !hasAnyPermission(['create', 'update', 'delete']),
         isSuperUser: isSuperUser
-    }), [permissions, isSuperUser]);
-
-    useEffect(() => {
-        if (!permissionsLoading && uiPermissions.canView) {
-            const loadData = async () => {
-                await fetchRelatedData(); // Wait for related data to load first
-                await fetchAllowances(); // Then load allowances
-            };
-            loadData();
-        } else if (!permissionsLoading && !uiPermissions.canView) {
-            setLoading(false);
-        }
-    }, [permissionsLoading, uiPermissions.canView]);
+    }), [hasPermission, hasAnyPermission, isSuperUser]);
 
     // ==================== API FUNCTIONS ====================
 
-    const fetchAllowances = async () => {
+    const showAlert = useCallback((message, type) => {
+        setAlert({ show: true, message, type });
+        setTimeout(() => setAlert({ show: false, message: '', type: '' }), 4000);
+    }, []);
+
+    const fetchAllowanceTypes = useCallback(async (companyId) => {
+        try {
+            const response = await fetch(`${API_BASE_URL}/api/service_payroll/employee-allowances/allowance-types/?company_id=${companyId}`, {
+                method: 'GET',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${API_TOKEN}`,
+                },
+            });
+
+            if (response.ok) {
+                const data = await response.json();
+                setAllowanceTypes(data);
+            }
+        } catch (error) {
+            // console.error('Error fetching allowance types:', error);
+        }
+    }, [API_BASE_URL, API_TOKEN]);
+
+    const fetchAllowances = useCallback(async () => {
         try {
             setLoading(true);
             const response = await fetch(`${API_BASE_URL}/api/service_payroll/employee-allowances/fetch-all/`, {
@@ -136,9 +148,9 @@ const EmployeeAllowancePage = () => {
         } finally {
             setLoading(false);
         }
-    };
+    }, [API_BASE_URL, API_TOKEN, showAlert]);
 
-    const fetchRelatedData = async () => {
+    const fetchRelatedData = useCallback(async () => {
         try {
             // Fetch companies first
             const companiesResponse = await fetch(`${API_BASE_URL}/api/business_company/company/fetch-all/`, {
@@ -173,32 +185,25 @@ const EmployeeAllowancePage = () => {
         } catch (error) {
             // console.error('Error fetching related data:', error);
         }
-    };
+    }, [API_BASE_URL, API_TOKEN, fetchAllowanceTypes]);
 
-    const fetchAllowanceTypes = async (companyId) => {
-        try {
-            const response = await fetch(`${API_BASE_URL}/api/service_payroll/employee-allowances/allowance-types/?company_id=${companyId}`, {
-                method: 'GET',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${API_TOKEN}`,
-                },
-            });
-
-            if (response.ok) {
-                const data = await response.json();
-                setAllowanceTypes(data);
-            }
-        } catch (error) {
-            // console.error('Error fetching allowance types:', error);
+    useEffect(() => {
+        if (!permissionsLoading && uiPermissions.canView) {
+            const loadData = async () => {
+                await fetchRelatedData(); // Wait for related data to load first
+                await fetchAllowances(); // Then load allowances
+            };
+            loadData();
+        } else if (!permissionsLoading && !uiPermissions.canView) {
+            setLoading(false);
         }
-    };
+    }, [permissionsLoading, uiPermissions.canView, fetchRelatedData, fetchAllowances]);
 
     useEffect(() => {
         if (companyFilter) {
             fetchAllowanceTypes(companyFilter);
         }
-    }, [companyFilter]);
+    }, [companyFilter, fetchAllowanceTypes]);
 
     useEffect(() => {
         if (bulkFormCompany) {
@@ -210,7 +215,7 @@ const EmployeeAllowancePage = () => {
                 allowance_type: ''
             })));
         }
-    }, [bulkFormCompany]);
+    }, [bulkFormCompany, fetchAllowanceTypes]);
 
     const fetchEmployeeAllowances = async (employeeId, activeOnly = false) => {
         try {
@@ -332,11 +337,6 @@ const EmployeeAllowancePage = () => {
         );
     };
 
-    const showAlert = (message, type) => {
-        setAlert({ show: true, message, type });
-        setTimeout(() => setAlert({ show: false, message: '', type: '' }), 5000);
-    };
-
     const resetForm = () => {
         setFormData({
             company: companyFilter || '', // Set default company
@@ -354,6 +354,10 @@ const EmployeeAllowancePage = () => {
         setEditEmployeeSearchTerm('');
     };
 
+    const getSelectedAllowanceType = () => {
+        return allowanceTypes.find(type => type.id.toString() === formData.allowance_type);
+    };
+
     const validateForm = () => {
         const errors = {};
 
@@ -366,7 +370,8 @@ const EmployeeAllowancePage = () => {
         if (!formData.allowance_type) {
             errors.allowance_type = 'Allowance type is required';
         }
-        if (!formData.amount || formData.amount <= 0) {
+        // Remove amount validation - make it optional
+        if (formData.amount && formData.amount <= 0) {
             errors.amount = 'Amount must be greater than zero';
         }
         if (!formData.effective_from) {
@@ -512,14 +517,19 @@ const EmployeeAllowancePage = () => {
         }
     };
 
+    const getBulkSelectedAllowanceType = (allowanceTypeId) => {
+        return allowanceTypes.find(type => type.id.toString() === allowanceTypeId);
+    };
+
+
     const handleBulkSubmit = async () => {
-        // Validate bulk data
+        // Validate bulk data - amount is optional, will use default if empty
         const validData = bulkFormData.filter(item =>
-            item.employee && item.allowance_type && item.amount
+            item.employee && item.allowance_type
         );
 
         if (validData.length === 0) {
-            showAlert('Please fill at least one complete row with employee, allowance type, and amount', 'warning');
+            showAlert('Please fill at least one complete row with employee and allowance type', 'warning');
             return;
         }
 
@@ -620,7 +630,7 @@ const EmployeeAllowancePage = () => {
         if (formData.company) {
             fetchAllowanceTypes(formData.company);
         }
-    }, [formData.company]);
+    }, [formData.company, fetchAllowanceTypes]);
 
     const clearFilters = () => {
         setSearchTerm('');
@@ -924,7 +934,7 @@ const EmployeeAllowancePage = () => {
                                     <div className="mt-3">
                                         <small className="text-muted">
                                             Showing {filteredAllowances.length} of {allowances.length} allowances
-                                            {searchTerm && <span className="ms-1">• Search: "{searchTerm}"</span>}
+                                            {searchTerm && <span className="ms-1">• Search: &quot;{searchTerm}&quot;</span>}
                                             {employeeFilter && <span className="ms-1">• Employee: {employees.find(e => e.employee_id.toString() === employeeFilter)?.employee_first_name} {employees.find(e => e.employee_id.toString() === employeeFilter)?.employee_last_name}</span>}
                                             {typeFilter && <span className="ms-1">• Type: {allowanceTypes.find(t => t.id.toString() === typeFilter)?.allowance_name}</span>}
                                             {statusFilter && statusFilter !== 'active' && <span className="ms-1">• Status: {statusFilter}</span>}
@@ -1264,13 +1274,16 @@ const EmployeeAllowancePage = () => {
                                     </Col>
                                     <Col md={6}>
                                         <Form.Group className="mb-3">
-                                            <Form.Label>Amount <span className="text-danger">*</span></Form.Label>
+                                            <Form.Label>
+                                                Amount
+                                                <small className="text-muted ms-1">(Optional - uses default if empty)</small>
+                                            </Form.Label>
                                             <Form.Control
                                                 type="number"
                                                 name="amount"
                                                 value={formData.amount}
                                                 onChange={handleInputChange}
-                                                placeholder="Enter custom amount or leave blank for default"
+                                                placeholder={getSelectedAllowanceType() ? `Default: ৳${formatCurrency(getSelectedAllowanceType().default_amount)}` : "Enter custom amount"}
                                                 step="0.01"
                                                 min="0"
                                                 isInvalid={!!formErrors.amount}
@@ -1278,9 +1291,18 @@ const EmployeeAllowancePage = () => {
                                             <Form.Control.Feedback type="invalid">
                                                 {formErrors.amount}
                                             </Form.Control.Feedback>
-                                            <Form.Text className="text-muted">
-                                                Leave blank to use default amount from allowance type
-                                            </Form.Text>
+                                            {getSelectedAllowanceType() && (
+                                                <Form.Text className="text-info">
+                                                    <IconifyIcon icon="solar:info-circle-broken" className="me-1" />
+                                                    Default amount: ৳{formatCurrency(getSelectedAllowanceType().default_amount)}
+                                                    {formData.amount && formData.amount !== getSelectedAllowanceType().default_amount.toString() &&
+                                                        <span className="text-warning ms-2">
+                                                            <IconifyIcon icon="solar:danger-triangle-broken" className="me-1" />
+                                                            Using custom amount
+                                                        </span>
+                                                    }
+                                                </Form.Text>
+                                            )}
                                         </Form.Group>
                                     </Col>
                                 </Row>
@@ -1445,13 +1467,16 @@ const EmployeeAllowancePage = () => {
                             </Col>
                             <Col md={6}>
                                 <Form.Group className="mb-3">
-                                    <Form.Label>Amount <span className="text-danger">*</span></Form.Label>
+                                    <Form.Label>
+                                        Amount
+                                        <small className="text-muted ms-1">(Optional - uses default if empty)</small>
+                                    </Form.Label>
                                     <Form.Control
                                         type="number"
                                         name="amount"
                                         value={formData.amount}
                                         onChange={handleInputChange}
-                                        placeholder="Enter custom amount"
+                                        placeholder={getSelectedAllowanceType() ? `Default: ৳${formatCurrency(getSelectedAllowanceType().default_amount)}` : "Enter custom amount"}
                                         step="0.01"
                                         min="0"
                                         isInvalid={!!formErrors.amount}
@@ -1459,6 +1484,18 @@ const EmployeeAllowancePage = () => {
                                     <Form.Control.Feedback type="invalid">
                                         {formErrors.amount}
                                     </Form.Control.Feedback>
+                                    {getSelectedAllowanceType() && (
+                                        <Form.Text className="text-info">
+                                            <IconifyIcon icon="solar:info-circle-broken" className="me-1" />
+                                            Default amount: ৳{formatCurrency(getSelectedAllowanceType().default_amount)}
+                                            {formData.amount && formData.amount !== getSelectedAllowanceType().default_amount.toString() &&
+                                                <span className="text-warning ms-2">
+                                                    <IconifyIcon icon="solar:danger-triangle-broken" className="me-1" />
+                                                    Using custom amount
+                                                </span>
+                                            }
+                                        </Form.Text>
+                                    )}
                                 </Form.Group>
                             </Col>
                         </Row>
@@ -1660,6 +1697,28 @@ const EmployeeAllowancePage = () => {
                             </div>
                         )}
                     </Modal.Body>
+                    <Modal.Footer>
+                        <Button variant="secondary" onClick={() => setShowDeleteModal(false)} disabled={submitLoading}>
+                            Cancel
+                        </Button>
+                        <Button
+                            variant="danger"
+                            onClick={handleDeleteConfirm}
+                            disabled={submitLoading}
+                        >
+                            {submitLoading ? (
+                                <>
+                                    <Spinner animation="border" size="sm" className="me-2" />
+                                    Deleting...
+                                </>
+                            ) : (
+                                <>
+                                    <IconifyIcon icon="solar:trash-bin-trash-broken" className="me-1" />
+                                    Delete Allowance
+                                </>
+                            )}
+                        </Button>
+                    </Modal.Footer>
                 </Modal>
 
                 {/* Bulk Add Allowances Modal */}
@@ -1706,7 +1765,7 @@ const EmployeeAllowancePage = () => {
                                             <tr>
                                                 <th style={{ width: '200px' }}>Employee <span className="text-danger">*</span></th>
                                                 <th style={{ width: '180px' }}>Allowance Type <span className="text-danger">*</span></th>
-                                                <th style={{ width: '120px' }}>Amount <span className="text-danger">*</span></th>
+                                                <th style={{ width: '120px' }}>Amount <small className="text-muted">(Optional)</small></th>
                                                 <th style={{ width: '120px' }}>Effective From</th>
                                                 <th style={{ width: '120px' }}>Effective To</th>
                                                 <th style={{ width: '80px' }}>Active</th>
@@ -1753,9 +1812,16 @@ const EmployeeAllowancePage = () => {
                                                             size="sm"
                                                             value={item.amount}
                                                             onChange={(e) => handleBulkInputChange(index, 'amount', e.target.value)}
-                                                            placeholder="0.00"
+                                                            placeholder={getBulkSelectedAllowanceType(item.allowance_type) ?
+                                                                `Default: ${formatCurrency(getBulkSelectedAllowanceType(item.allowance_type).default_amount)}` :
+                                                                "Optional"
+                                                            }
                                                             step="0.01"
                                                             min="0"
+                                                            title={getBulkSelectedAllowanceType(item.allowance_type) ?
+                                                                `Default amount: ৳${formatCurrency(getBulkSelectedAllowanceType(item.allowance_type).default_amount)}` :
+                                                                "Enter custom amount or leave empty for default"
+                                                            }
                                                         />
                                                     </td>
                                                     <td>
@@ -1813,7 +1879,7 @@ const EmployeeAllowancePage = () => {
                                         Add Row
                                     </Button>
                                     <small className="text-muted">
-                                        {bulkFormData.filter(item => item.employee && item.allowance_type && item.amount).length} of {bulkFormData.length} rows are complete
+                                        {bulkFormData.filter(item => item.employee && item.allowance_type).length} of {bulkFormData.length} rows are complete
                                     </small>
                                 </div>
                             </>
@@ -1832,7 +1898,7 @@ const EmployeeAllowancePage = () => {
                         <Button
                             variant="primary"
                             onClick={handleBulkSubmit}
-                            disabled={submitLoading || !bulkFormCompany || bulkFormData.filter(item => item.employee && item.allowance_type && item.amount).length === 0}
+                            disabled={submitLoading || !bulkFormCompany || bulkFormData.filter(item => item.employee && item.allowance_type).length === 0}
                         >
                             {submitLoading ? (
                                 <>
@@ -1842,7 +1908,7 @@ const EmployeeAllowancePage = () => {
                             ) : (
                                 <>
                                     <IconifyIcon icon="solar:check-circle-broken" className="me-1" />
-                                    Create Allowances ({bulkFormData.filter(item => item.employee && item.allowance_type && item.amount).length})
+                                    Create Allowances ({bulkFormData.filter(item => item.employee && item.allowance_type).length})
                                 </>
                             )}
                         </Button>

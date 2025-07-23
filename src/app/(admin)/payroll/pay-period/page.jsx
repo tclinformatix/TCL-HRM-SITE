@@ -3,7 +3,7 @@
 import PageTitle from '@/components/PageTitle';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { Button, Card, CardBody, CardFooter, CardHeader, CardTitle, Col, Row, Form, Modal, InputGroup, Alert, Badge, ProgressBar } from 'react-bootstrap';
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useCallback } from 'react';
 import BaseURL from '@/components/BaseURL';
 import { usePagePermissions } from '@/hooks/usePermissions';
 import PageAccessGuard from '@/components/PageAccessGuard';
@@ -79,21 +79,16 @@ const PayPeriodManagementPage = () => {
         canManage: hasAnyPermission(['create', 'update', 'delete']),
         isReadOnly: hasPermission('view') && !hasAnyPermission(['create', 'update', 'delete']),
         isSuperUser: isSuperUser
-    }), [permissions, isSuperUser]);
+    }), [hasPermission, hasAnyPermission, isSuperUser]);
 
-    useEffect(() => {
-        if (!permissionsLoading && uiPermissions.canView) {
-            fetchPayPeriods();
-            fetchCompanies();
-            fetchStatusChoices();
-        } else if (!permissionsLoading && !uiPermissions.canView) {
-            setLoading(false);
-        }
-    }, [permissionsLoading, uiPermissions.canView]);
+    const showAlert = useCallback((message, type) => {
+        setAlert({ show: true, message, type });
+        setTimeout(() => setAlert({ show: false, message: '', type: '' }), 5000);
+    }, []);
 
     // ==================== API FUNCTIONS ====================
 
-    const fetchPayPeriods = async () => {
+    const fetchPayPeriods = useCallback(async () => {
         try {
             setLoading(true);
             const response = await fetch(`${API_BASE_URL}/api/service_payroll/pay-periods/fetch-all/`, {
@@ -116,7 +111,7 @@ const PayPeriodManagementPage = () => {
         } finally {
             setLoading(false);
         }
-    };
+    }, [API_BASE_URL, API_TOKEN, showAlert]);
 
     const fetchPayPeriodById = async (id) => {
         try {
@@ -138,7 +133,6 @@ const PayPeriodManagementPage = () => {
             throw error;
         }
     };
-
 
     const fetchActivePeriods = async (companyId = null) => {
         try {
@@ -191,7 +185,7 @@ const PayPeriodManagementPage = () => {
         }
     };
 
-    const fetchCompanies = async () => {
+    const fetchCompanies = useCallback(async () => {
         try {
             const response = await fetch(`${API_BASE_URL}/api/business_company/company/fetch-all/`, {
                 method: 'GET',
@@ -208,9 +202,9 @@ const PayPeriodManagementPage = () => {
         } catch (error) {
             // console.error('Error fetching companies:', error);
         }
-    };
+    }, [API_BASE_URL, API_TOKEN]);
 
-    const fetchStatusChoices = async () => {
+    const fetchStatusChoices = useCallback(async () => {
         try {
             const response = await fetch(`${API_BASE_URL}/api/service_payroll/pay-periods/status-choices/`, {
                 method: 'GET',
@@ -227,7 +221,17 @@ const PayPeriodManagementPage = () => {
         } catch (error) {
             // console.error('Error fetching status choices:', error);
         }
-    };
+    }, [API_BASE_URL, API_TOKEN]);
+
+    useEffect(() => {
+        if (!permissionsLoading && uiPermissions.canView) {
+            fetchPayPeriods();
+            fetchCompanies();
+            fetchStatusChoices();
+        } else if (!permissionsLoading && !uiPermissions.canView) {
+            setLoading(false);
+        }
+    }, [permissionsLoading, uiPermissions.canView, fetchPayPeriods, fetchCompanies, fetchStatusChoices]);
 
     const createPayPeriod = async (periodData) => {
         const response = await fetch(`${API_BASE_URL}/api/service_payroll/pay-periods/create/`, {
@@ -355,11 +359,6 @@ const PayPeriodManagementPage = () => {
     };
 
     // ==================== HELPER FUNCTIONS ====================
-
-    const showAlert = (message, type) => {
-        setAlert({ show: true, message, type });
-        setTimeout(() => setAlert({ show: false, message: '', type: '' }), 5000);
-    };
 
     const resetForm = () => {
         setFormData({
@@ -855,7 +854,7 @@ const PayPeriodManagementPage = () => {
                                     <div className="mt-3">
                                         <small className="text-muted">
                                             Showing {filteredPeriods.length} of {payPeriods.length} pay periods
-                                            {searchTerm && <span className="ms-1">• Search: "{searchTerm}"</span>}
+                                            {searchTerm && <span className="ms-1">• Search: &quot;{searchTerm}&quot;</span>}
                                             {companyFilter && <span className="ms-1">• Company: {companies.find(c => c.id == companyFilter)?.name || companyFilter}</span>}
                                             {statusFilter && <span className="ms-1">• Status: {statusChoices.find(s => s.value === statusFilter)?.label || statusFilter}</span>}
                                         </small>
@@ -1732,7 +1731,7 @@ const PayPeriodManagementPage = () => {
 
                         <div className="alert alert-info">
                             <small>
-                                <strong>Note:</strong> Periods will be generated based on the company's payroll frequency settings.
+                                <strong>Note:</strong> Periods will be generated based on the company&apos;s payroll frequency settings.
                             </small>
                         </div>
                     </Modal.Body>

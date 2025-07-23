@@ -15,7 +15,7 @@ const LeaveBalancesPage = () => {
     const API_BASE_URL = BaseURL;
     const API_TOKEN = localStorage.getItem('access_token') || '';
 
-    // ✅ PERMISSIONS: Hook for leave-balance permissions
+    //  PERMISSIONS: Hook for leave-balance permissions
     const {
         permissions,
         loading: permissionsLoading,
@@ -24,7 +24,7 @@ const LeaveBalancesPage = () => {
         isSuperUser
     } = usePagePermissions('leave-balance', ['view', 'create', 'update']);
 
-    // ✅ PERMISSIONS: UI permissions object
+    //  PERMISSIONS: UI permissions object
     const uiPermissions = useMemo(() => ({
         canView: hasPermission('view'),
         canCreate: hasPermission('create'),
@@ -32,7 +32,7 @@ const LeaveBalancesPage = () => {
         canManage: hasAnyPermission(['create', 'update']),
         isReadOnly: hasPermission('view') && !hasAnyPermission(['create', 'update']),
         isSuperUser: isSuperUser
-    }), [permissions, isSuperUser]);
+    }), [hasPermission, hasAnyPermission, isSuperUser]);
 
     // State Management
     const [companies, setCompanies] = useState([]);
@@ -72,6 +72,12 @@ const LeaveBalancesPage = () => {
     // Alert State
     const [alert, setAlert] = useState({ show: false, message: '', type: '' });
 
+    // Helper Functions
+    const showAlert = useCallback((message, type) => {
+        setAlert({ show: true, message, type });
+        setTimeout(() => setAlert({ show: false, message: '', type: '' }), 5000);
+    }, []);
+
     // Year options (current year ± 5 years)
     const yearOptions = useMemo(() => {
         const currentYear = new Date().getFullYear();
@@ -82,8 +88,8 @@ const LeaveBalancesPage = () => {
         return years;
     }, []);
 
-    // ✅ FIXED: API Functions - Remove filtering from API calls
-    const fetchCompanies = async () => {
+    //  FIXED: API Functions - Remove filtering from API calls
+    const fetchCompanies = useCallback(async () => {
         try {
             const response = await fetch(`${API_BASE_URL}/api/business_company/company/fetch-all/`, {
                 headers: {
@@ -102,9 +108,9 @@ const LeaveBalancesPage = () => {
             showAlert('Failed to load companies', 'danger');
             setCompanies([]);
         }
-    };
+    }, [API_BASE_URL, API_TOKEN, showAlert]);
 
-    const fetchEmployees = async () => {
+    const fetchEmployees = useCallback(async () => {
         try {
             const response = await fetch(`${API_BASE_URL}/api/employee/employees/fetch-all/`, {
                 headers: {
@@ -123,9 +129,9 @@ const LeaveBalancesPage = () => {
             showAlert('Failed to load employees', 'danger');
             setEmployees([]);
         }
-    };
+    }, [API_BASE_URL, API_TOKEN, showAlert]);
 
-    const fetchLeavePolicies = async () => {
+    const fetchLeavePolicies = useCallback(async () => {
         try {
             const response = await fetch(`${API_BASE_URL}/api/service_leave_management/policies/fetch-all/`, {
                 headers: {
@@ -144,10 +150,10 @@ const LeaveBalancesPage = () => {
             showAlert('Failed to load leave policies', 'danger');
             setLeavePolicies([]);
         }
-    };
+    }, [API_BASE_URL, API_TOKEN, showAlert]);
 
-    // ✅ FIXED: Fetch all balances without filtering
-    const fetchAllBalances = async () => {
+    //  FIXED: Fetch all balances without filtering
+    const fetchAllBalances = useCallback(async () => {
         try {
             const response = await fetch(`${API_BASE_URL}/api/service_leave_management/balances/fetch-all/`, {
                 headers: {
@@ -166,7 +172,7 @@ const LeaveBalancesPage = () => {
             showAlert('Failed to load leave balances', 'danger');
             setAllBalances([]);
         }
-    };
+    }, [API_BASE_URL, API_TOKEN, showAlert]);
 
     const createBalance = async () => {
         if (!uiPermissions.canCreate) {
@@ -307,7 +313,7 @@ const LeaveBalancesPage = () => {
         }
     };
 
-    // ✅ FIXED: Modal Handlers with better company dependency
+    //  FIXED: Modal Handlers with better company dependency
     const handleShowModal = (mode, balance = null) => {
         if (mode === 'create' && !uiPermissions.canCreate) {
             showAlert('You do not have permission to create leave balances', 'warning');
@@ -342,7 +348,7 @@ const LeaveBalancesPage = () => {
         setShowModal(true);
     };
 
-    // ✅ NEW: View modal handler
+    //  NEW: View modal handler
     const handleViewClick = (balance) => {
         setSelectedBalance(balance);
         setShowViewModal(true);
@@ -368,13 +374,7 @@ const LeaveBalancesPage = () => {
         }
     };
 
-    // Helper Functions
-    const showAlert = useCallback((message, type) => {
-        setAlert({ show: true, message, type });
-        setTimeout(() => setAlert({ show: false, message: '', type: '' }), 5000);
-    }, []);
-
-    // ✅ NEW: Clear filters function
+    //  NEW: Clear filters function
     const clearFilters = () => {
         setSearchTerm('');
         setSelectedEmployee('');
@@ -403,7 +403,7 @@ const LeaveBalancesPage = () => {
         return 'danger';
     };
 
-    // ✅ FIXED: Client-side filtering using useMemo
+    //  FIXED: Client-side filtering using useMemo
     const filteredBalances = useMemo(() => {
         if (!Array.isArray(allBalances)) {
             return [];
@@ -437,7 +437,7 @@ const LeaveBalancesPage = () => {
         });
     }, [allBalances, selectedCompany, selectedEmployee, selectedPolicy, selectedYear, searchTerm, employees]);
 
-    // ✅ NEW: Pagination logic
+    //  NEW: Pagination logic
     const totalPages = Math.ceil(filteredBalances.length / itemsPerPage);
     const startIndex = (currentPage - 1) * itemsPerPage;
     const endIndex = startIndex + itemsPerPage;
@@ -448,22 +448,22 @@ const LeaveBalancesPage = () => {
         setCurrentPage(1);
     }, [searchTerm, selectedCompany, selectedEmployee, selectedPolicy, selectedYear]);
 
-    // ✅ FIXED: Get employees for selected company only
+    //  FIXED: Get employees for selected company only
     const companyEmployees = useMemo(() => {
         if (!selectedCompany) return [];
         return employees.filter(emp => emp.employee_company?.toString() === selectedCompany);
     }, [employees, selectedCompany]);
 
-    // ✅ FIXED: Get policies for selected company only
+    //  FIXED: Get policies for selected company only
     const companyPolicies = useMemo(() => {
         if (!selectedCompany) return [];
         return leavePolicies.filter(policy => policy.company?.toString() === selectedCompany);
     }, [leavePolicies, selectedCompany]);
 
-    // ✅ PERMISSIONS: Modified initial data loading
+    //  PERMISSIONS: Modified initial data loading
     useEffect(() => {
         if (!permissionsLoading && uiPermissions.canView) {
-            // console.log('✅ User has view permission, loading data...');
+            // console.log(' User has view permission, loading data...');
             const loadData = async () => {
                 setLoading(true);
                 await Promise.all([
@@ -479,9 +479,9 @@ const LeaveBalancesPage = () => {
             // console.log('❌ User does not have view permission');
             setLoading(false);
         }
-    }, [permissionsLoading, uiPermissions.canView]);
+    }, [permissionsLoading, uiPermissions.canView, fetchCompanies, fetchEmployees, fetchLeavePolicies, fetchAllBalances]);
 
-    // ✅ PERMISSIONS: Permission loading check
+    //  PERMISSIONS: Permission loading check
     if (permissionsLoading) {
         return (
             <>
@@ -685,7 +685,7 @@ const LeaveBalancesPage = () => {
                                             {selectedCompany && <span className="ms-1">• Company: {companies.find(c => c.id.toString() === selectedCompany)?.name}</span>}
                                             {selectedEmployee && <span className="ms-1">• Employee: {getEmployeeName(selectedEmployee)}</span>}
                                             {selectedPolicy && <span className="ms-1">• Leave Type: {getPolicyName(parseInt(selectedPolicy))}</span>}
-                                            {searchTerm && <span className="ms-1">• Search: "{searchTerm}"</span>}
+                                            {searchTerm && <span className="ms-1">• Search: &quot;{searchTerm}&quot;</span>}
                                         </small>
                                     </div>
                                 )}
@@ -915,7 +915,7 @@ const LeaveBalancesPage = () => {
                     </Modal.Header>
                     <Modal.Body>
                         <Form>
-                            {/* ✅ Company Selection First */}
+                            {/*  Company Selection First */}
                             {modalMode === 'create' && (
                                 <Row>
                                     <Col md={12}>
@@ -1084,7 +1084,7 @@ const LeaveBalancesPage = () => {
                     </Modal.Footer>
                 </Modal>
 
-                {/* ✅ NEW: View Balance Modal */}
+                {/*  NEW: View Balance Modal */}
                 <Modal show={showViewModal} onHide={() => setShowViewModal(false)} size="lg" centered>
                     <Modal.Header closeButton>
                         <Modal.Title>
