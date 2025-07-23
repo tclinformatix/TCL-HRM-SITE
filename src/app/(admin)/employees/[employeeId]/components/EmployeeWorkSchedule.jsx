@@ -133,7 +133,7 @@ const EmployeeWorkSchedule = ({ employeeId, scheduleData, hasSchedule }) => {
                     <div className="text-center py-4">
                         <IconifyIcon icon="solar:calendar-broken" className="fs-48 text-muted mb-3" />
                         <h6 className="text-muted">No Schedule Assigned</h6>
-                        <p className="text-muted mb-3">This employee doesn't have a work schedule assigned.</p>
+                        <p className="text-muted mb-3">This employee doesn&apos;t have a work schedule assigned.</p>
                         {/* <Button variant="primary" size="sm">
                             <IconifyIcon icon="solar:calendar-add-broken" className="me-1" />
                             Assign Schedule

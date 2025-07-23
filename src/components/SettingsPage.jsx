@@ -227,7 +227,7 @@ const SettingsPage = () => {
                             </Card.Header>
                             <Card.Body>
                                 <p className="text-muted mb-2">
-                                    These settings will be saved in your browser's local storage and will persist across sessions.
+                                    These settings will be saved in your browser&apos;s local storage and will persist across sessions.
                                 </p>
                                 <p className="text-muted mb-0">
                                     Note: Some theme options are only available in light mode.

@@ -3,7 +3,7 @@
 import PageTitle from '@/components/PageTitle';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { Button, Card, CardBody, CardFooter, CardHeader, CardTitle, Col, Row, Form, Modal, InputGroup, Alert, Badge, Spinner, Dropdown } from 'react-bootstrap';
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useCallback } from 'react';
 import BaseURL from '@/components/BaseURL';
 import { usePagePermissions } from '@/hooks/usePermissions';
 import PageAccessGuard from '@/components/PageAccessGuard';
@@ -84,20 +84,11 @@ const OvertimeRecordPage = () => {
         canManage: hasAnyPermission(['create', 'update', 'delete']),
         isReadOnly: hasPermission('view') && !hasAnyPermission(['create', 'update', 'delete']),
         isSuperUser: isSuperUser
-    }), [permissions, isSuperUser]);
-
-    useEffect(() => {
-        if (!permissionsLoading && uiPermissions.canView) {
-            fetchOvertimeRecords();
-            fetchRelatedData();
-        } else if (!permissionsLoading && !uiPermissions.canView) {
-            setLoading(false);
-        }
-    }, [permissionsLoading, uiPermissions.canView]);
+    }), [hasPermission, hasAnyPermission, isSuperUser]);
 
     // ==================== API FUNCTIONS ====================
 
-    const fetchOvertimeRecords = async () => {
+    const fetchOvertimeRecords = useCallback(async () => {
         try {
             setLoading(true);
             const response = await fetch(`${API_BASE_URL}/api/service_payroll/overtime-records/fetch-all/`, {
@@ -115,14 +106,14 @@ const OvertimeRecordPage = () => {
                 throw new Error('Failed to fetch overtime records');
             }
         } catch (error) {
-            console.error('Error fetching overtime records:', error);
+            // console.error('Error fetching overtime records:', error);
             showAlert('Failed to fetch overtime records', 'danger');
         } finally {
             setLoading(false);
         }
-    };
+    }, [API_BASE_URL, API_TOKEN]);
 
-    const fetchRelatedData = async () => {
+    const fetchRelatedData = useCallback(async () => {
         try {
             // Fetch employees
             const employeesResponse = await fetch(`${API_BASE_URL}/api/employee/employees/fetch-all/`, {
@@ -160,9 +151,18 @@ const OvertimeRecordPage = () => {
                 setPayPeriods(payPeriodsData || []);
             }
         } catch (error) {
-            console.error('Error fetching related data:', error);
+            // console.error('Error fetching related data:', error);
         }
-    };
+    }, [API_BASE_URL, API_TOKEN]);
+
+    useEffect(() => {
+        if (!permissionsLoading && uiPermissions.canView) {
+            fetchOvertimeRecords();
+            fetchRelatedData();
+        } else if (!permissionsLoading && !uiPermissions.canView) {
+            setLoading(false);
+        }
+    }, [permissionsLoading, uiPermissions.canView, fetchOvertimeRecords, fetchRelatedData]);
 
     const createOvertimeRecord = async (recordData) => {
         const response = await fetch(`${API_BASE_URL}/api/service_payroll/overtime-records/create/`, {
@@ -732,7 +732,7 @@ const OvertimeRecordPage = () => {
                                     <div className="mt-3">
                                         <small className="text-muted">
                                             Showing {filteredOvertimeRecords.length} of {overtimeRecords.length} overtime records
-                                            {searchTerm && <span className="ms-1">• Search: "{searchTerm}"</span>}
+                                            {searchTerm && <span className="ms-1">• Search: &quot;{searchTerm}&quot;</span>}
                                             {employeeFilter && <span className="ms-1">• Employee: {employees.find(e => e.employee_id.toString() === employeeFilter)?.employee_full_name}</span>}
                                             {companyFilter && <span className="ms-1">• Company: {companies.find(c => c.id.toString() === companyFilter)?.name}</span>}
                                             {statusFilter && <span className="ms-1">• Status: {STATUS_CHOICES.find(s => s.value === statusFilter)?.label}</span>}

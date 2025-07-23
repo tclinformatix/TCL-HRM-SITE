@@ -3,7 +3,7 @@
 import PageTitle from '@/components/PageTitle';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { Button, Card, CardBody, CardFooter, CardHeader, CardTitle, Col, Row, Form, Modal, InputGroup, Alert, Badge } from 'react-bootstrap';
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useCallback } from 'react';
 import BaseURL from '@/components/BaseURL';
 import { usePagePermissions } from '@/hooks/usePermissions';
 import PageAccessGuard from '@/components/PageAccessGuard';
@@ -35,34 +35,34 @@ const CompanyDepartmentManagementPage = () => {
     const [showAssignModal, setShowAssignModal] = useState(false);
     const [showBulkAssignModal, setShowBulkAssignModal] = useState(false);
     const [bulkDepartments, setBulkDepartments] = useState([
-        { 
-            name: '', 
-            description: '', 
+        {
+            name: '',
+            description: '',
             department_id_prefix: '0',
             parent_department: '',
             department_type: []
         }
     ]);
 
-   
+
     const [uploadedFile, setUploadedFile] = useState(null);
     const [showExcelUploadModal, setShowExcelUploadModal] = useState(false);
     const [excelData, setExcelData] = useState([]);
     const [excelPreview, setExcelPreview] = useState([]);
     const [uploadLoading, setUploadLoading] = useState(false);
     const [parseErrors, setParseErrors] = useState([]);
-    const [bulkInputMethod, setBulkInputMethod] = useState('individual'); 
+    const [bulkInputMethod, setBulkInputMethod] = useState('individual');
 
-    const [commonData,setCommonData]=useState({
-        company:'',
-        location:'',
-        parent_department:'',
-        department_type:[]
+    const [commonData, setCommonData] = useState({
+        company: '',
+        location: '',
+        parent_department: '',
+        department_type: []
     })
 
-    const [bulkErrors,setBulkErrors]=useState({});
-    const [inputMode, setInputMode]=useState('individual');
-    const [bulkSubmitLoading,setBulkSubmitLoading]=useState(false);
+    const [bulkErrors, setBulkErrors] = useState({});
+    const [inputMode, setInputMode] = useState('individual');
+    const [bulkSubmitLoading, setBulkSubmitLoading] = useState(false);
 
     // Manager-related states
     const [showManagerModal, setShowManagerModal] = useState(false);
@@ -80,7 +80,10 @@ const CompanyDepartmentManagementPage = () => {
     const [availableEmployeesForManager, setAvailableEmployeesForManager] = useState([]);
     const [selectedManagerEmployee, setSelectedManagerEmployee] = useState('');
     const [managerSearchTerm, setManagerSearchTerm] = useState('');
-    
+
+    const [showRemoveEmployeeModal, setShowRemoveEmployeeModal] = useState(false);
+    const [employeeToRemove, setEmployeeToRemove] = useState(null);
+    const [previousModal, setPreviousModal] = useState(null);
 
     // Form states
     const [selectedDepartment, setSelectedDepartment] = useState(null);
@@ -126,7 +129,7 @@ const CompanyDepartmentManagementPage = () => {
     const [bulkSearchTerm, setBulkSearchTerm] = useState('');
     const [bulkStatusFilter, setBulkStatusFilter] = useState('Active');
     const [selectedCompanyForBulk, setSelectedCompanyForBulk] = useState('');
-    const[showBulkAddModal, setShowBulkAddModal]=useState();
+    const [showBulkAddModal, setShowBulkAddModal] = useState();
     const [csvData, setCsvData] = useState([]);
     const [csvPreview, setCsvPreview] = useState([]);
 
@@ -153,18 +156,7 @@ const CompanyDepartmentManagementPage = () => {
         canManage: hasAnyPermission(['create', 'update', 'delete']),
         isReadOnly: hasPermission('view') && !hasAnyPermission(['create', 'update', 'delete', 'assign']),
         isSuperUser: isSuperUser
-    }), [permissions, isSuperUser]);
-
-    useEffect(() => {
-        if (!permissionsLoading && uiPermissions.canView) {
-            fetchDepartments();
-            fetchCompanies();
-            fetchLocations();
-            fetchDepartmentTypes();
-        } else if (!permissionsLoading && !uiPermissions.canView) {
-            setLoading(false);
-        }
-    }, [permissionsLoading, uiPermissions.canView]);
+    }), [hasPermission, hasAnyPermission, isSuperUser]);
 
     // Filter locations when company changes
     useEffect(() => {
@@ -188,7 +180,12 @@ const CompanyDepartmentManagementPage = () => {
 
     // ==================== API FUNCTIONS ====================
 
-    const fetchDepartments = async () => {
+    const showAlert = useCallback((message, type) => {
+        setAlert({ show: true, message, type });
+        setTimeout(() => setAlert({ show: false, message: '', type: '' }), 4000);
+    }, []);
+
+    const fetchDepartments = useCallback(async () => {
         try {
             setLoading(true);
             const response = await fetch(`${API_BASE_URL}/api/business_company/company-department/fetch-all/`, {
@@ -206,14 +203,14 @@ const CompanyDepartmentManagementPage = () => {
                 throw new Error('Failed to fetch departments');
             }
         } catch (error) {
-            console.error('Error fetching departments:', error);
+            // console.error('Error fetching departments:', error);
             showAlert('Failed to fetch departments', 'danger');
         } finally {
             setLoading(false);
         }
-    };
+    }, [API_BASE_URL, API_TOKEN, showAlert]);
 
-    const fetchCompanies = async () => {
+    const fetchCompanies = useCallback(async () => {
         try {
             const response = await fetch(`${API_BASE_URL}/api/business_company/company/fetch-all/`, {
                 method: 'GET',
@@ -228,11 +225,11 @@ const CompanyDepartmentManagementPage = () => {
                 setCompanies(data);
             }
         } catch (error) {
-            console.error('Error fetching companies:', error);
+            // console.error('Error fetching companies:', error);
         }
-    };
+    }, [API_BASE_URL, API_TOKEN]);
 
-    const fetchLocations = async () => {
+    const fetchLocations = useCallback(async () => {
         try {
             const response = await fetch(`${API_BASE_URL}/api/business_company/company-location/fetch-all/`, {
                 method: 'GET',
@@ -247,11 +244,11 @@ const CompanyDepartmentManagementPage = () => {
                 setLocations(data);
             }
         } catch (error) {
-            console.error('Error fetching locations:', error);
+            // console.error('Error fetching locations:', error);
         }
-    };
+    }, [API_BASE_URL, API_TOKEN]);
 
-    const fetchDepartmentTypes = async () => {
+    const fetchDepartmentTypes = useCallback(async () => {
         try {
             const response = await fetch(`${API_BASE_URL}/api/business_company/company-department-type/fetch-all/`, {
                 method: 'GET',
@@ -266,9 +263,20 @@ const CompanyDepartmentManagementPage = () => {
                 setDepartmentTypes(data);
             }
         } catch (error) {
-            console.error('Error fetching department types:', error);
+            // console.error('Error fetching department types:', error);
         }
-    };
+    }, [API_BASE_URL, API_TOKEN]);
+
+    useEffect(() => {
+        if (!permissionsLoading && uiPermissions.canView) {
+            fetchDepartments();
+            fetchCompanies();
+            fetchLocations();
+            fetchDepartmentTypes();
+        } else if (!permissionsLoading && !uiPermissions.canView) {
+            setLoading(false);
+        }
+    }, [permissionsLoading, uiPermissions.canView, fetchDepartments, fetchCompanies, fetchLocations, fetchDepartmentTypes]);
 
     const fetchEmployeesForCompany = async (companyId) => {
         try {
@@ -284,10 +292,10 @@ const CompanyDepartmentManagementPage = () => {
             if (response.ok) {
                 const data = await response.json();
                 setEmployees(data);
-                console.log('Employees loaded for company:', data.length);
+                // console.log('Employees loaded for company:', data.length);
             }
         } catch (error) {
-            console.error('Error fetching employees for company:', error);
+            // console.error('Error fetching employees for company:', error);
             setEmployees([]);
         } finally {
             setEmployeesLoading(false);
@@ -312,7 +320,7 @@ const CompanyDepartmentManagementPage = () => {
                 setSelectedEmployees(prev => [...new Set([...prev, ...assignedIds])]);
             }
         } catch (error) {
-            console.error('Error fetching department employees:', error);
+            // console.error('Error fetching department employees:', error);
             setAlreadyAssignedEmployees([]);
         } finally {
             setLoadingDepartmentEmployees(false);
@@ -334,7 +342,7 @@ const CompanyDepartmentManagementPage = () => {
                 setDepartmentEmployees(data.employees || []);
             }
         } catch (error) {
-            console.error('Error fetching detailed department employees:', error);
+            // console.error('Error fetching detailed department employees:', error);
             setDepartmentEmployees([]);
         }
     };
@@ -355,7 +363,7 @@ const CompanyDepartmentManagementPage = () => {
                 setDepartmentHierarchy(data);
             }
         } catch (error) {
-            console.error('Error fetching department hierarchy:', error);
+            // console.error('Error fetching department hierarchy:', error);
         } finally {
             setHierarchyLoading(false);
         }
@@ -384,7 +392,7 @@ const CompanyDepartmentManagementPage = () => {
                 }
             }
         } catch (error) {
-            console.error('Error checking manager designation:', error);
+            // console.error('Error checking manager designation:', error);
             setManagerDesignation(null);
             setCurrentManager(null);
         }
@@ -409,7 +417,7 @@ const CompanyDepartmentManagementPage = () => {
                 }
             }
         } catch (error) {
-            console.error('Error fetching manager employee:', error);
+            // console.error('Error fetching manager employee:', error);
             setCurrentManager(null);
         }
     };
@@ -473,7 +481,7 @@ const CompanyDepartmentManagementPage = () => {
                 setAvailableEmployeesForManager(activeEmployees);
             }
         } catch (error) {
-            console.error('Error fetching available employees for manager:', error);
+            // console.error('Error fetching available employees for manager:', error);
             setAvailableEmployeesForManager([]);
         }
     };
@@ -559,10 +567,104 @@ const CompanyDepartmentManagementPage = () => {
         return response.json();
     };
 
+    const removeEmployeeFromDepartment = async (employeeId, departmentId) => {
+        const response = await fetch(`${API_BASE_URL}/api/business_company/company-department/remove-employee-from-department/`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${API_TOKEN}`,
+            },
+            body: JSON.stringify({
+                employee_id: employeeId,
+                department_id: departmentId
+            }),
+        });
+
+        if (!response.ok) {
+            const errorData = await response.json();
+            throw new Error(errorData.error || 'Failed to remove employee from department');
+        }
+
+        return response.json();
+    };
+
+    // Add this handler function after the existing handlers (around line 1200-1300)
+    const handleRemoveEmployeeFromDepartment = async () => {
+        if (!employeeToRemove) return;
+
+        setLoadingDepartmentEmployees(true);
+        try {
+            await removeEmployeeFromDepartment(employeeToRemove.employee_id, employeeToRemove.department_id);
+
+            // Update departmentEmployees state immediately
+            setDepartmentEmployees(prev => prev.filter(emp => emp.employee_id !== employeeToRemove.employee_id));
+
+            // Update alreadyAssignedEmployees state
+            setAlreadyAssignedEmployees(prev => prev.filter(id => id !== employeeToRemove.employee_id));
+
+            // Update selectedEmployees state
+            setSelectedEmployees(prev => prev.filter(id => id !== employeeToRemove.employee_id));
+
+            // Refresh the detailed department employees data
+            await fetchDetailedDepartmentEmployees(employeeToRemove.department_id);
+
+            showAlert('Employee removed from department successfully!', 'success');
+
+            // Close remove modal and return to previous modal
+            setShowRemoveEmployeeModal(false);
+            setEmployeeToRemove(null);
+
+            // Return to previous modal
+            if (previousModal === 'view') {
+                setShowViewModal(true);
+            } else if (previousModal === 'assign') {
+                setShowAssignModal(true);
+            }
+            setPreviousModal(null);
+
+        } catch (error) {
+            showAlert(error.message, 'danger');
+        } finally {
+            setLoadingDepartmentEmployees(false);
+        }
+    };
+
+    const openRemoveEmployeeModal = (employee, departmentId, fromModal = 'view') => {
+        setEmployeeToRemove({
+            employee_id: employee.employee_id,
+            employee_name: employee.full_name,
+            department_id: departmentId,
+            department_name: selectedDepartment?.name
+        });
+        setPreviousModal(fromModal);
+
+        // Close current modal
+        if (fromModal === 'view') {
+            setShowViewModal(false);
+        } else if (fromModal === 'assign') {
+            setShowAssignModal(false);
+        }
+
+        setShowRemoveEmployeeModal(true);
+    };
+
+    const cancelRemoveEmployee = () => {
+        setShowRemoveEmployeeModal(false);
+        setEmployeeToRemove(null);
+
+        // Return to previous modal
+        if (previousModal === 'view') {
+            setShowViewModal(true);
+        } else if (previousModal === 'assign') {
+            setShowAssignModal(true);
+        }
+        setPreviousModal(null);
+    };
+
     const resetBulkForm = () => {
-        setBulkDepartments([{ 
-            name: '', 
-            description: '', 
+        setBulkDepartments([{
+            name: '',
+            description: '',
             department_id_prefix: '0',
             parent_department: '',
             department_type: []
@@ -575,17 +677,17 @@ const CompanyDepartmentManagementPage = () => {
         });
         setBulkErrors({});
         setBulkInputMethod('individual'); // Set default method
-        
+
         // Reset Excel data
         setExcelData([]);
         setExcelPreview([]);
         setParseErrors([]);
         setUploadLoading(false);
-        
+
         // Reset file input
         const fileInput = document.getElementById('excel-file-input');
         if (fileInput) fileInput.value = '';
-        
+
         // Reset CSV data if you're using it
         setCsvData([]);
         setCsvPreview([]);
@@ -613,7 +715,7 @@ const CompanyDepartmentManagementPage = () => {
                 throw new Error(errorData.error || 'Failed to create departments');
             } else {
                 const text = await response.text();
-                console.error('Unexpected server response:', text);
+                // console.error('Unexpected server response:', text);
                 throw new Error('Server returned non-JSON response');
             }
         }
@@ -655,7 +757,7 @@ const CompanyDepartmentManagementPage = () => {
                 parent_department: '',
                 department_type: []
             }));
-            
+
             // Clear Excel data if company changes
             if (bulkInputMethod === 'excel') {
                 setExcelData([]);
@@ -698,55 +800,55 @@ const CompanyDepartmentManagementPage = () => {
     const handleFileUpload = async (event) => {
         const file = event.target.files[0];
         if (!file) {
-            console.log('No file selected');
+            // console.log('No file selected');
             return;
         }
-        
-        console.log('Starting file upload:', file.name);
+
+        // console.log('Starting file upload:', file.name);
         setUploadLoading(true);
         setParseErrors([]);
         setExcelData([]);
         setExcelPreview([]);
-        
+
         try {
             const text = await file.text();
-            console.log('File content length:', text.length);
-            
+            // console.log('File content length:', text.length);
+
             // Parse CSV
             const results = Papa.parse(text, {
                 header: true,
                 skipEmptyLines: true,
                 transformHeader: (header) => header.trim()
             });
-            
-            console.log('Parse results:', {
-                data: results.data.length,
-                errors: results.errors.length,
-                meta: results.meta
-            });
-            
+
+            // console.log('Parse results:', {
+            //     data: results.data.length,
+            //     errors: results.errors.length,
+            //     meta: results.meta
+            // });
+
             if (results.errors.length > 0) {
-                console.error('Parse errors:', results.errors);
+                // console.error('Parse errors:', results.errors);
             }
-            
+
             // Validate and process data
             const validatedData = await validateExcelData(results.data);
-            
+
             setExcelData(validatedData.valid);
             setParseErrors(validatedData.errors);
             setExcelPreview(validatedData.valid.slice(0, 10));
-            
-            console.log('Validation complete:', {
-                validRows: validatedData.valid.length,
-                errorCount: validatedData.errors.length
-            });
-            
+
+            // console.log('Validation complete:', {
+            //     validRows: validatedData.valid.length,
+            //     errorCount: validatedData.errors.length
+            // });
+
         } catch (error) {
-            console.error('Error processing file:', error);
+            // console.error('Error processing file:', error);
             setParseErrors([`File processing error: ${error.message}`]);
         } finally {
             setUploadLoading(false);
-            console.log('Upload loading set to false');
+            // console.log('Upload loading set to false');
         }
     };
 
@@ -768,10 +870,10 @@ const CompanyDepartmentManagementPage = () => {
         let departmentTypeNames = [];
         if (departmentTypeName && departmentTypeName !== 'N/A') {
             departmentTypeNames = departmentTypeName.split(';').map(t => t.trim()).filter(t => t);
-            
+
             // Validate types exist for the selected company
             for (const typeName of departmentTypeNames) {
-                const typeExists = departmentTypes.some(dt => 
+                const typeExists = departmentTypes.some(dt =>
                     dt.department_type.toLowerCase() === typeName.toLowerCase() &&
                     dt.company == commonData.company
                 );
@@ -784,7 +886,7 @@ const CompanyDepartmentManagementPage = () => {
         // Process parent department as name
         let parentDepartmentNameFinal = null;
         if (parentDepartmentName && parentDepartmentName !== 'N/A') {
-            const parentDept = departments.find(d => 
+            const parentDept = departments.find(d =>
                 d.name.toLowerCase() === parentDepartmentName.toLowerCase() &&
                 d.company == commonData.company
             );
@@ -812,34 +914,34 @@ const CompanyDepartmentManagementPage = () => {
         if (!file) {
             return;
         }
-        
+
         try {
             // Validate file
             validateExcelFile(file);
-            
+
             // Check if company is selected
             if (!commonData.company) {
                 showAlert('Please select a company first before uploading Excel file', 'warning');
                 event.target.value = ''; // Clear file input
                 return;
             }
-            
+
         } catch (error) {
             showAlert(error.message, 'danger');
             event.target.value = ''; // Clear file input
             return;
         }
-        
-        console.log('Starting Excel upload:', file.name);
+
+        // console.log('Starting Excel upload:', file.name);
         setUploadLoading(true);
         setParseErrors([]);
         setExcelData([]);
         setExcelPreview([]);
-        
+
         try {
             // Read the file as array buffer
             const arrayBuffer = await file.arrayBuffer();
-            
+
             // Parse Excel file
             const workbook = XLSX.read(arrayBuffer, {
                 cellStyles: true,
@@ -848,45 +950,45 @@ const CompanyDepartmentManagementPage = () => {
                 cellNF: true,
                 sheetStubs: true
             });
-            
-            console.log('Workbook parsed:', workbook.SheetNames);
-            
+
+            // console.log('Workbook parsed:', workbook.SheetNames);
+
             // Get first sheet
             const sheetName = workbook.SheetNames[0];
             const worksheet = workbook.Sheets[sheetName];
-            
+
             // Convert to JSON
             const jsonData = XLSX.utils.sheet_to_json(worksheet, {
                 header: 1, // Use array of arrays format first
                 defval: '', // Default value for empty cells
                 blankrows: false
             });
-            
-            console.log('Raw data:', jsonData);
-            
+
+            // console.log('Raw data:', jsonData);
+
             if (jsonData.length < 2) {
                 setParseErrors(['Excel file must contain at least a header row and one data row']);
                 return;
             }
-            
+
             // Get headers
             const headers = jsonData[0];
-            console.log('Headers:', headers);
-            
+            // console.log('Headers:', headers);
+
             // Validate headers
             const requiredHeaders = ['Department Name'];
             const optionalHeaders = ['Department Type', 'Parent Department', 'Description', 'Department ID Prefix'];
             const allExpectedHeaders = [...requiredHeaders, ...optionalHeaders];
-            
-            const missingRequired = requiredHeaders.filter(header => 
+
+            const missingRequired = requiredHeaders.filter(header =>
                 !headers.some(h => h && h.toString().trim().toLowerCase() === header.toLowerCase())
             );
-            
+
             if (missingRequired.length > 0) {
                 setParseErrors([`Missing required headers: ${missingRequired.join(', ')}`]);
                 return;
             }
-            
+
             // Convert to object format
             const dataRows = jsonData.slice(1).map((row, index) => {
                 const obj = {};
@@ -898,34 +1000,34 @@ const CompanyDepartmentManagementPage = () => {
                 obj._rowNumber = index + 2; // +2 because we start from row 1 and skip header
                 return obj;
             }).filter(row => row['Department Name']); // Filter out empty rows
-            
-            console.log('Converted data:', dataRows);
-            
+
+            // console.log('Converted data:', dataRows);
+
             // Validate and process data
             const validatedData = await validateExcelData(dataRows);
-            
+
             setExcelData(validatedData.valid);
             setParseErrors(validatedData.errors);
             setExcelPreview(validatedData.valid.slice(0, 10));
-            
-            console.log('Validation complete:', {
-                validRows: validatedData.valid.length,
-                errorCount: validatedData.errors.length
-            });
-            
+
+            // console.log('Validation complete:', {
+            //     validRows: validatedData.valid.length,
+            //     errorCount: validatedData.errors.length
+            // });
+
         } catch (error) {
-            console.error('Error processing Excel file:', error);
+            // console.error('Error processing Excel file:', error);
             setParseErrors([`File processing error: ${error.message}`]);
         } finally {
             setUploadLoading(false);
-            console.log('Upload loading set to false');
+            // console.log('Upload loading set to false');
         }
     };
 
     const clearFileInputs = () => {
         const fileInput = document.getElementById('excel-file-input');
         if (fileInput) fileInput.value = '';
-        
+
         setExcelData([]);
         setExcelPreview([]);
         setParseErrors([]);
@@ -943,7 +1045,7 @@ const CompanyDepartmentManagementPage = () => {
     const checkDuplicateDepartmentNames = (departments) => {
         const errors = [];
         const nameMap = new Map();
-        
+
         departments.forEach((dept, index) => {
             const name = dept.name.trim().toLowerCase();
             if (nameMap.has(name)) {
@@ -952,19 +1054,19 @@ const CompanyDepartmentManagementPage = () => {
                 nameMap.set(name, index);
             }
         });
-        
+
         return errors;
     };
 
     const isSubmitDisabled = () => {
         if (bulkSubmitLoading) return true;
         if (!commonData.company || !commonData.location) return true;
-        
+
         switch (bulkInputMethod) {
             case 'excel':
                 return excelData.length === 0;
             case 'individual':
-                return bulkDepartments.length === 0 || 
+                return bulkDepartments.length === 0 ||
                     bulkDepartments.some(dept => !dept.name.trim());
             case 'textarea':
                 // Add validation for textarea method if implemented
@@ -995,7 +1097,7 @@ const CompanyDepartmentManagementPage = () => {
 
     const ErrorDisplay = ({ errors, title }) => {
         if (!errors || errors.length === 0) return null;
-        
+
         return (
             <Alert variant="danger" className="mb-3">
                 <Alert.Heading className="h6">
@@ -1016,7 +1118,7 @@ const CompanyDepartmentManagementPage = () => {
 
     const SuccessPreview = ({ data, title }) => {
         if (!data || data.length === 0) return null;
-        
+
         return (
             <Alert variant="success" className="mb-3">
                 <Alert.Heading className="h6">
@@ -1067,10 +1169,10 @@ const CompanyDepartmentManagementPage = () => {
                 let departmentTypeNames = [];
                 if (departmentTypeName && departmentTypeName !== 'N/A') {
                     departmentTypeNames = departmentTypeName.split(';').map(t => t.trim()).filter(t => t);
-                    
+
                     // Validate that department types exist
                     for (const typeName of departmentTypeNames) {
-                        const typeExists = departmentTypes.some(dt => 
+                        const typeExists = departmentTypes.some(dt =>
                             dt.department_type.toLowerCase() === typeName.toLowerCase() &&
                             dt.company == commonData.company
                         );
@@ -1150,11 +1252,11 @@ const CompanyDepartmentManagementPage = () => {
         setUploadLoading(true);
         try {
             await bulkCreateDepartment(finalData);
-            
+
             setShowExcelUploadModal(false);
             resetExcelUpload();
             await fetchDepartments();
-            
+
             showAlert(`Successfully created ${finalData.length} departments from Excel file!`, 'success');
         } catch (error) {
             showAlert(error.message, 'danger');
@@ -1195,7 +1297,7 @@ const CompanyDepartmentManagementPage = () => {
         setBulkDepartments(prev => {
             const updated = [...prev];
             const currentTypes = updated[deptIndex].department_type || [];
-            
+
             updated[deptIndex] = {
                 ...updated[deptIndex],
                 department_type: isChecked
@@ -1221,9 +1323,9 @@ const CompanyDepartmentManagementPage = () => {
     };
 
     const addDepartmentRow = () => {
-        setBulkDepartments(prev => [...prev, { 
-            name: '', 
-            description: '', 
+        setBulkDepartments(prev => [...prev, {
+            name: '',
+            description: '',
             department_id_prefix: '0',
             parent_department: '',
             department_type: []
@@ -1236,10 +1338,10 @@ const CompanyDepartmentManagementPage = () => {
         }
     };
     const getDepartmentTypeNames = (typeIds) => {
-    return typeIds.map(typeId => {
-        const foundType = getBulkFilteredDepartmentTypes().find(dt => dt.id === typeId);
-        return foundType ? foundType.department_type : null;
-    }).filter(name => name !== null);
+        return typeIds.map(typeId => {
+            const foundType = getBulkFilteredDepartmentTypes().find(dt => dt.id === typeId);
+            return foundType ? foundType.department_type : null;
+        }).filter(name => name !== null);
     };
 
     // 9. Add helper function to get parent department name
@@ -1266,9 +1368,9 @@ const CompanyDepartmentManagementPage = () => {
             if (!dept.name.trim()) {
                 errors[`${index}_name`] = 'Department name is required';
             }
-            
+
             // Check for duplicate names in the same batch
-            const duplicateIndex = bulkDepartments.findIndex((d, i) => 
+            const duplicateIndex = bulkDepartments.findIndex((d, i) =>
                 i !== index && d.name.trim().toLowerCase() === dept.name.trim().toLowerCase()
             );
             if (duplicateIndex !== -1) {
@@ -1319,7 +1421,7 @@ const CompanyDepartmentManagementPage = () => {
 
         // Add instructions as a separate sheet
         const instructionWs = XLSX.utils.aoa_to_sheet(instructions.map(line => [line]));
-        
+
         const wb = XLSX.utils.book_new();
         XLSX.utils.book_append_sheet(wb, ws, 'Department Template');
         XLSX.utils.book_append_sheet(wb, instructionWs, 'Instructions');
@@ -1367,7 +1469,7 @@ const CompanyDepartmentManagementPage = () => {
             departmentsToCreate = excelData;
         } else if (bulkInputMethod === 'individual') {
             if (!validateBulkForm()) return;
-            
+
             // Process individual forms - convert IDs to names for department_type and parent_department
             departmentsToCreate = bulkDepartments.map(dept => {
                 // Convert department_type IDs to names
@@ -1395,20 +1497,20 @@ const CompanyDepartmentManagementPage = () => {
 
         setBulkSubmitLoading(true);
         try {
-            console.log('Departments to create:', departmentsToCreate);
+            // console.log('Departments to create:', departmentsToCreate);
             const result = await bulkCreateDepartment(departmentsToCreate, commonData.company, commonData.location);
-            
+
             setShowBulkAddModal(false);
             resetBulkForm();
             await fetchDepartments();
-            
+
             if (result.validation_errors && result.validation_errors.length > 0) {
                 showAlert(`Partially successful: ${result.total_created || 0} departments created. ${result.validation_errors.length} had errors.`, 'warning');
             } else {
                 showAlert(`Successfully created ${departmentsToCreate.length} departments!`, 'success');
             }
         } catch (error) {
-            console.error('Bulk creation error:', error);
+            // console.error('Bulk creation error:', error);
             showAlert(error.message, 'danger');
         } finally {
             setBulkSubmitLoading(false);
@@ -1418,11 +1520,6 @@ const CompanyDepartmentManagementPage = () => {
 
 
     // ==================== HELPER FUNCTIONS ====================
-
-    const showAlert = (message, type) => {
-        setAlert({ show: true, message, type });
-        setTimeout(() => setAlert({ show: false, message: '', type: '' }), 5000);
-    };
 
     const resetForm = () => {
         setFormData({
@@ -1785,17 +1882,26 @@ const CompanyDepartmentManagementPage = () => {
 
         resetAssignmentForm();
         setSelectedDepartment(department);
-        setShowAssignModal(true);
 
-        const promises = [
-            fetchDepartmentEmployees(department.id)
-        ];
+        // First fetch detailed department employees to get current assignments
+        try {
+            setLoadingDepartmentEmployees(true);
+            await fetchDetailedDepartmentEmployees(department.id);
 
-        if (department.company) {
-            promises.push(fetchEmployeesForCompany(department.company));
+            // Then fetch department employee IDs for assignment logic
+            await fetchDepartmentEmployees(department.id);
+
+            // Finally fetch all company employees
+            if (department.company) {
+                await fetchEmployeesForCompany(department.company);
+            }
+
+        } catch (error) {
+            showAlert('Error loading employee data', 'danger');
+        } finally {
+            setLoadingDepartmentEmployees(false);
+            setShowAssignModal(true);
         }
-
-        await Promise.all(promises);
     };
 
     const handleBulkAssignClick = () => {
@@ -1927,7 +2033,7 @@ const CompanyDepartmentManagementPage = () => {
                 setBulkEmployeesData(data);
             }
         } catch (error) {
-            console.error('Error fetching employees for bulk assignment:', error);
+            // console.error('Error fetching employees for bulk assignment:', error);
             setBulkEmployeesData([]);
         } finally {
             setBulkAssignmentLoading(false);
@@ -2193,9 +2299,14 @@ const CompanyDepartmentManagementPage = () => {
             const departmentCompany = selectedDepartment.company;
             const matchesCompany = employeeCompany === departmentCompany;
 
-            return matchesSearch && matchesStatus && matchesCompany;
+            // IMPORTANT: Exclude employees who are already assigned to this department
+            const isAlreadyInDepartment = departmentEmployees.some(deptEmp =>
+                deptEmp.employee_id === employee.employee_id
+            );
+
+            return matchesSearch && matchesStatus && matchesCompany && !isAlreadyInDepartment;
         });
-    }, [employees, employeeSearchTerm, employeeStatusFilter, selectedDepartment]);
+    }, [employees, employeeSearchTerm, employeeStatusFilter, selectedDepartment, departmentEmployees]);
 
     const filteredManagerEmployees = useMemo(() => {
         if (!availableEmployeesForManager.length) return [];
@@ -2307,26 +2418,26 @@ const CompanyDepartmentManagementPage = () => {
                             <CardHeader className="border-bottom">
                                 <div className="d-flex justify-content-between align-items-center mb-3">
                                     <CardTitle as={'h4'} className="mb-0">Company Department List</CardTitle>
-                                   <div className="d-flex gap-2">
-                                            {uiPermissions.canAssign && (
-                                                <Button variant="success" size="sm" onClick={handleBulkAssignClick}>
-                                                    <IconifyIcon icon="solar:users-group-rounded-broken" className="me-1" />
-                                                    Bulk Assign Employee
+                                    <div className="d-flex gap-2">
+                                        {uiPermissions.canAssign && (
+                                            <Button variant="success" size="sm" onClick={handleBulkAssignClick}>
+                                                <IconifyIcon icon="solar:users-group-rounded-broken" className="me-1" />
+                                                Bulk Assign Employee
+                                            </Button>
+                                        )}
+                                        {uiPermissions.canCreate && (
+                                            <>
+                                                <Button variant="info" size="sm" onClick={handleBulkAddClick}>
+                                                    <IconifyIcon icon="solar:add-square-broken" className="me-1" />
+                                                    Bulk Add Department
                                                 </Button>
-                                            )}
-                                            {uiPermissions.canCreate && (
-                                                <>
-                                                    <Button variant="info" size="sm" onClick={handleBulkAddClick}>
-                                                        <IconifyIcon icon="solar:add-square-broken" className="me-1" />
-                                                        Bulk Add Department
-                                                    </Button>
-                                                    <Button variant="primary" size="sm" onClick={handleAddClick}>
-                                                        <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
-                                                        Add Department
-                                                    </Button>
-                                                </>
-                                            )}
-                                        </div>
+                                                <Button variant="primary" size="sm" onClick={handleAddClick}>
+                                                    <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
+                                                    Add Department
+                                                </Button>
+                                            </>
+                                        )}
+                                    </div>
                                 </div>
 
                                 {/* Search and Filters */}
@@ -2384,7 +2495,7 @@ const CompanyDepartmentManagementPage = () => {
                                     <div className="mt-3">
                                         <small className="text-muted">
                                             Showing {filteredDepartments.length} of {departments.length} departments
-                                            {searchTerm && <span className="ms-1">• Search: "{searchTerm}"</span>}
+                                            {searchTerm && <span className="ms-1">• Search: &quot;{searchTerm}&quot;</span>}
                                             {companyFilter && <span className="ms-1">• Company: {companyFilter}</span>}
                                             {locationFilter && <span className="ms-1">• Location: {locationFilter}</span>}
                                         </small>
@@ -2747,7 +2858,7 @@ const CompanyDepartmentManagementPage = () => {
                                             <div className="text-center py-3">
                                                 <IconifyIcon icon="solar:user-cross-broken" className="fs-32 text-warning mb-2" />
                                                 <p className="text-muted mb-2">Manager position exists but no employee assigned</p>
-                                                <small className="text-muted">Click "Assign Manager" to select an employee for this role</small>
+                                                <small className="text-muted">Click &quot;Assign Manager&quot; to select an employee for this role</small>
                                             </div>
                                         ) : (
                                             <div className="d-flex align-items-center gap-3">
@@ -2820,7 +2931,14 @@ const CompanyDepartmentManagementPage = () => {
                                         )}
                                     </CardHeader>
                                     <CardBody>
-                                        {departmentEmployees.length > 0 ? (
+                                        {loadingDepartmentEmployees ? (
+                                            <div className="text-center py-4">
+                                                <div className="spinner-border text-primary" role="status">
+                                                    <span className="visually-hidden">Loading...</span>
+                                                </div>
+                                                <p className="text-muted mt-2">Loading employees...</p>
+                                            </div>
+                                        ) : departmentEmployees.length > 0 ? (
                                             <div className="table-responsive">
                                                 <table className="table table-sm table-hover">
                                                     <thead className="table-light">
@@ -2830,7 +2948,7 @@ const CompanyDepartmentManagementPage = () => {
                                                             <th>Designation</th>
                                                             <th>Status</th>
                                                             <th>Joining Date</th>
-                                                            <th>Actions</th>
+                                                            <th style={{ width: '120px' }}>Actions</th>
                                                         </tr>
                                                     </thead>
                                                     <tbody>
@@ -2873,13 +2991,18 @@ const CompanyDepartmentManagementPage = () => {
                                                                     </span>
                                                                 </td>
                                                                 <td>
-                                                                    <Button
-                                                                        variant="outline-secondary"
-                                                                        size="sm"
-                                                                        title="View Employee Details"
-                                                                    >
-                                                                        <IconifyIcon icon="solar:eye-broken" className="fs-12" />
-                                                                    </Button>
+                                                                    <div className="d-flex gap-1">
+                                                                        {uiPermissions.canAssign && (
+                                                                            <Button
+                                                                                variant="outline-danger"
+                                                                                size="sm"
+                                                                                title="Remove from Department"
+                                                                                onClick={() => openRemoveEmployeeModal(emp, selectedDepartment.id, 'view')}
+                                                                            >
+                                                                                <IconifyIcon icon="solar:minus-circle-broken" className="fs-12" />
+                                                                            </Button>
+                                                                        )}
+                                                                    </div>
                                                                 </td>
                                                             </tr>
                                                         ))}
@@ -3267,6 +3390,115 @@ const CompanyDepartmentManagementPage = () => {
                             </div>
                         </div>
 
+                        {/* Assigned Employees Section - Show at Top */}
+                        {departmentEmployees.length > 0 && (
+                            <>
+                                <Alert variant="success" className="mb-3">
+                                    <div className="d-flex justify-content-between align-items-center">
+                                        <div>
+                                            <h6 className="mb-1">
+                                                <IconifyIcon icon="solar:users-group-check-broken" className="me-2" />
+                                                Currently Assigned Employees ({departmentEmployees.length})
+                                            </h6>
+                                            <small>These employees are currently assigned to {selectedDepartment?.name}</small>
+                                        </div>
+                                        <Badge bg="success" className="fs-12">
+                                            {departmentEmployees.length} Assigned
+                                        </Badge>
+                                    </div>
+                                </Alert>
+
+                                <Card className="mb-4 border-success">
+                                    <CardHeader className="bg-success bg-opacity-10">
+                                        <h6 className="mb-0 text-success">
+                                            <IconifyIcon icon="solar:check-circle-broken" className="me-2" />
+                                            Employees in {selectedDepartment?.name} Department
+                                        </h6>
+                                    </CardHeader>
+                                    <CardBody>
+                                        {loadingDepartmentEmployees ? (
+                                            <div className="text-center py-3">
+                                                <div className="spinner-border text-success" role="status">
+                                                    <span className="visually-hidden">Loading...</span>
+                                                </div>
+                                                <p className="text-muted mt-2">Loading assigned employees...</p>
+                                            </div>
+                                        ) : (
+                                            <div className="table-responsive">
+                                                <table className="table table-sm mb-0">
+                                                    <thead className="table-success">
+                                                        <tr>
+                                                            <th>Employee ID</th>
+                                                            <th>Name</th>
+                                                            <th>Designation</th>
+                                                            <th>Status</th>
+                                                            <th>Actions</th>
+                                                        </tr>
+                                                    </thead>
+                                                    <tbody>
+                                                        {departmentEmployees.map((emp, idx) => (
+                                                            <tr key={idx}>
+                                                                <td>
+                                                                    <span className="font-monospace">{emp.employee_id}</span>
+                                                                </td>
+                                                                <td>
+                                                                    <div className="d-flex align-items-center gap-2">
+                                                                        <div className="avatar-xs bg-success bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center">
+                                                                            <IconifyIcon icon="solar:user-check-broken" className="text-success fs-12" />
+                                                                        </div>
+                                                                        {emp.full_name}
+                                                                    </div>
+                                                                </td>
+                                                                <td>
+                                                                    {emp.designation ? (
+                                                                        <Badge bg="info" className="fs-11">{emp.designation.title}</Badge>
+                                                                    ) : (
+                                                                        <span className="text-muted">Not assigned</span>
+                                                                    )}
+                                                                </td>
+                                                                <td>
+                                                                    <Badge bg={emp.status === 'Active' ? 'success' : 'secondary'} className="fs-11">
+                                                                        {emp.status}
+                                                                    </Badge>
+                                                                </td>
+                                                                <td>
+                                                                    <div className="d-flex gap-1">
+                                                                        {uiPermissions.canAssign && (
+                                                                            <Button
+                                                                                variant="outline-danger"
+                                                                                size="sm"
+                                                                                title="Remove from Department"
+                                                                                onClick={() => openRemoveEmployeeModal(emp, selectedDepartment.id, 'assign')}
+                                                                            >
+                                                                                <IconifyIcon icon="solar:trash-bin-minimalistic-2-broken" className="fs-12" />
+                                                                            </Button>
+                                                                        )}
+                                                                    </div>
+                                                                </td>
+                                                            </tr>
+                                                        ))}
+                                                    </tbody>
+                                                </table>
+                                            </div>
+                                        )}
+                                    </CardBody>
+                                </Card>
+
+                                <div className="border-bottom mb-4"></div>
+                            </>
+                        )}
+
+                        {/* Available Employees Section Header */}
+                        <div className="d-flex justify-content-between align-items-center mb-3">
+                            <h6 className="mb-0">
+                                <IconifyIcon icon="solar:users-group-rounded-broken" className="me-2" />
+                                Available Employees for Assignment
+                            </h6>
+                            <small className="text-muted">
+                                Select employees to assign to {selectedDepartment?.name}
+                            </small>
+                        </div>
+
                         {/* Employees Table */}
                         {(employeesLoading || loadingDepartmentEmployees) ? (
                             <div className="text-center py-4">
@@ -3594,7 +3826,7 @@ const CompanyDepartmentManagementPage = () => {
                         </Button>
                     </Modal.Footer>
                 </Modal>
-                
+
                 {/* Edit Department Modal */}
                 <Modal show={showEditModal} onHide={() => setShowEditModal(false)} size="lg" centered>
                     <Modal.Header closeButton>
@@ -3895,31 +4127,46 @@ const CompanyDepartmentManagementPage = () => {
 
                                 {/* Assignment Summary */}
                                 <div className="alert alert-info mb-3">
-                                    <div className="d-flex justify-content-between align-items-center">
-                                        <span>
-                                            <strong>Selected:</strong> {bulkSelectedEmployees.length} employees
-                                            {bulkSelectedEmployees.length > 0 && (
-                                                <span className="ms-2">
-                                                    | <strong>Assigned:</strong> {Object.keys(bulkEmployeeAssignments).length} departments
-                                                </span>
-                                            )}
-                                        </span>
-                                        {filteredBulkEmployees.length > 0 && (
-                                            <Button
-                                                variant="outline-primary"
-                                                size="sm"
-                                                onClick={() => {
-                                                    if (bulkSelectedEmployees.length === filteredBulkEmployees.length) {
-                                                        setBulkSelectedEmployees([]);
-                                                        setBulkEmployeeAssignments({});
-                                                    } else {
-                                                        setBulkSelectedEmployees(filteredBulkEmployees.map(emp => emp.employee_id));
+                                    <div className="row align-items-center">
+                                        <div className="col-md-8">
+                                            <div className="d-flex align-items-center gap-3">
+                                                <div>
+                                                    <strong>Selected for Assignment:</strong>
+                                                    <span className="text-primary ms-1">
+                                                        {selectedEmployees.filter(id => !alreadyAssignedEmployees.includes(id)).length} new employees
+                                                    </span>
+                                                </div>
+                                                {alreadyAssignedEmployees.length > 0 && (
+                                                    <div>
+                                                        <strong>Currently Assigned:</strong>
+                                                        <span className="text-success ms-1">
+                                                            {alreadyAssignedEmployees.length} employees
+                                                        </span>
+                                                    </div>
+                                                )}
+                                                <div>
+                                                    <strong>Total in Department:</strong>
+                                                    <span className="text-info ms-1">
+                                                        {alreadyAssignedEmployees.length + selectedEmployees.filter(id => !alreadyAssignedEmployees.includes(id)).length} employees
+                                                    </span>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div className="col-md-4 text-end">
+                                            {filteredEmployeesForAssignment.length > 0 && (
+                                                <Button
+                                                    variant="outline-primary"
+                                                    size="sm"
+                                                    onClick={() => handleSelectAllEmployees(filteredEmployeesForAssignment)}
+                                                >
+                                                    {filteredEmployeesForAssignment
+                                                        .filter(emp => !alreadyAssignedEmployees.includes(emp.employee_id))
+                                                        .every(emp => selectedEmployees.includes(emp.employee_id))
+                                                        ? 'Deselect All Available' : 'Select All Available'
                                                     }
-                                                }}
-                                            >
-                                                {bulkSelectedEmployees.length === filteredBulkEmployees.length ? 'Deselect All' : 'Select All'}
-                                            </Button>
-                                        )}
+                                                </Button>
+                                            )}
+                                        </div>
                                     </div>
                                 </div>
 
@@ -4054,14 +4301,14 @@ const CompanyDepartmentManagementPage = () => {
                             )}
                         </Button>
                     </Modal.Footer>
-                </Modal>                 
+                </Modal>
 
                 {/* Bulk Assignment Modal */}
                 <Modal show={showBulkAddModal} onHide={handleBulkModalClose} size="xl" centered>
                     <Modal.Header closeButton>
                         <Modal.Title>
                             <IconifyIcon icon="solar:file-upload-broken" className="me-2" />
-                            Bulk Add Departments 
+                            Bulk Add Departments
                         </Modal.Title>
                     </Modal.Header>
                     <Modal.Body style={{ maxHeight: '80vh', overflowY: 'auto' }}>
@@ -4228,8 +4475,8 @@ const CompanyDepartmentManagementPage = () => {
                                                     className="form-control-lg"
                                                 />
                                                 <Form.Text className="text-muted">
-                                                    {!commonData.company 
-                                                        ? 'Please select a company first' 
+                                                    {!commonData.company
+                                                        ? 'Please select a company first'
                                                         : 'Upload an Excel file (.xlsx or .xls) containing department data. Maximum file size: 10MB'
                                                     }
                                                 </Form.Text>
@@ -4249,7 +4496,7 @@ const CompanyDepartmentManagementPage = () => {
 
                                     {/* Use the new error display component */}
                                     <ErrorDisplay errors={parseErrors} title="Validation Errors" />
-                                    
+
                                     {/* Use the new success preview component */}
                                     <SuccessPreview data={excelData} title="Data Preview" />
 
@@ -4300,8 +4547,8 @@ const CompanyDepartmentManagementPage = () => {
                                                                     </td>
                                                                     <td>
                                                                         <small className="text-muted">
-                                                                            {dept.description.length > 30 
-                                                                                ? dept.description.substring(0, 30) + '...' 
+                                                                            {dept.description.length > 30
+                                                                                ? dept.description.substring(0, 30) + '...'
                                                                                 : dept.description || 'No description'
                                                                             }
                                                                         </small>
@@ -4332,7 +4579,7 @@ const CompanyDepartmentManagementPage = () => {
                             {/* Individual Forms Section - Keep your existing code but add this validation */}
                             {bulkInputMethod === 'individual' && (
                                 <Card>
-                                    
+
                                     <CardBody>
                                         {!commonData.company ? (
                                             <Alert variant="warning">
@@ -4343,7 +4590,7 @@ const CompanyDepartmentManagementPage = () => {
                                             <>
                                                 <div className="mb-3">
                                                     <span className="text-muted">
-                                                        Adding {bulkDepartments.length} department{bulkDepartments.length !== 1 ? 's' : ''} 
+                                                        Adding {bulkDepartments.length} department{bulkDepartments.length !== 1 ? 's' : ''}
                                                         to <strong>{companies.find(c => c.id == commonData.company)?.name}</strong>
                                                         {commonData.location && (
                                                             <> at <strong>{getBulkFilteredLocations().find(l => l.id == commonData.location)?.name}</strong></>
@@ -4502,8 +4749,8 @@ const CompanyDepartmentManagementPage = () => {
                                                                 size="sm"
                                                                 onClick={() => {
                                                                     setBulkDepartments([{
-                                                                        name: '', 
-                                                                        description: '', 
+                                                                        name: '',
+                                                                        description: '',
                                                                         department_id_prefix: '0',
                                                                         parent_department: '',
                                                                         department_type: []
@@ -4545,7 +4792,7 @@ const CompanyDepartmentManagementPage = () => {
                                         </Col>
                                         <Col md={3}>
                                             <small className="text-muted">
-                                                <strong>Departments:</strong> 
+                                                <strong>Departments:</strong>
                                                 <span className={getSubmissionSummary().count > 0 ? 'text-success' : 'text-muted'}>
                                                     {getSubmissionSummary().count}
                                                 </span>
@@ -4586,6 +4833,69 @@ const CompanyDepartmentManagementPage = () => {
                                 <>
                                     <IconifyIcon icon="solar:check-circle-broken" className="me-1" />
                                     Create {getSubmissionSummary().count} Department{getSubmissionSummary().count !== 1 ? 's' : ''}
+                                </>
+                            )}
+                        </Button>
+                    </Modal.Footer>
+                </Modal>
+
+                <Modal show={showRemoveEmployeeModal} onHide={cancelRemoveEmployee} centered>
+                    <Modal.Header closeButton>
+                        <Modal.Title className="text-danger">
+                            <IconifyIcon icon="solar:danger-circle-broken" className="me-2" />
+                            Remove Employee from Department
+                        </Modal.Title>
+                    </Modal.Header>
+                    <Modal.Body>
+                        {employeeToRemove && (
+                            <div>
+                                <p className="mb-3">
+                                    Are you sure you want to remove this employee from the department?
+                                    This action will unassign them from the department but will not delete the employee.
+                                </p>
+                                <div className="bg-light p-3 rounded">
+                                    <div className="d-flex align-items-center gap-3">
+                                        <div className="avatar-md bg-danger bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center">
+                                            <IconifyIcon icon="solar:user-minus-broken" className="text-danger fs-24" />
+                                        </div>
+                                        <div>
+                                            <h6 className="mb-1">{employeeToRemove.employee_name}</h6>
+                                            <p className="text-muted mb-0">
+                                                Will be removed from: <strong>{employeeToRemove.department_name}</strong>
+                                            </p>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div className="mt-3">
+                                    <small className="text-muted">
+                                        <IconifyIcon icon="solar:info-circle-broken" className="me-1" />
+                                        The employee will still exist in the system and can be reassigned to other departments.
+                                    </small>
+                                </div>
+                            </div>
+                        )}
+                    </Modal.Body>
+                    <Modal.Footer>
+                        <Button variant="secondary" onClick={cancelRemoveEmployee}>
+                            <IconifyIcon icon="solar:close-circle-broken" className="me-1" />
+                            Cancel
+                        </Button>
+                        <Button
+                            variant="danger"
+                            onClick={handleRemoveEmployeeFromDepartment}
+                            disabled={loadingDepartmentEmployees}
+                        >
+                            {loadingDepartmentEmployees ? (
+                                <>
+                                    <div className="spinner-border spinner-border-sm me-2" role="status">
+                                        <span className="visually-hidden">Loading...</span>
+                                    </div>
+                                    Removing...
+                                </>
+                            ) : (
+                                <>
+                                    <IconifyIcon icon="solar:trash-bin-minimalistic-2-broken" className="me-1" />
+                                    Remove from Department
                                 </>
                             )}
                         </Button>
@@ -4921,6 +5231,48 @@ const CompanyDepartmentManagementPage = () => {
         filter: blur(2px);
         opacity: 0.7;
     }
+
+.assigned-employees-section {
+    background: linear-gradient(135deg, #d1edff 0%, #e8f8f5 100%);
+    border-radius: 0.5rem;
+    padding: 1rem;
+    margin-bottom: 1.5rem;
+}
+
+.available-employees-section {
+    background: #f8f9fa;
+    border-radius: 0.5rem;
+    padding: 1rem;
+}
+
+.employee-row-assigned {
+    background-color: rgba(25, 135, 84, 0.05) !important;
+    border-left: 3px solid #198754;
+}
+
+.employee-row-selected {
+    background-color: rgba(13, 110, 253, 0.05) !important;
+    border-left: 3px solid #0d6efd;
+}
+
+.employee-row-available:hover {
+    background-color: rgba(0, 0, 0, 0.02);
+    transform: translateY(-1px);
+    transition: all 0.2s ease;
+}
+
+.remove-btn-hover:hover {
+    transform: scale(1.1);
+    transition: transform 0.2s ease;
+}
+
+.section-divider {
+    border: none;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, #dee2e6, transparent);
+    margin: 2rem 0;
+}
+
                 `}</style>
             </>
         </PageAccessGuard>

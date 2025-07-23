@@ -3,7 +3,7 @@
 import PageTitle from '@/components/PageTitle';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { Button, Card, CardBody, CardFooter, CardHeader, CardTitle, Col, Row, Form, Modal, InputGroup, Alert } from 'react-bootstrap';
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useCallback } from 'react';
 import BaseURL from '@/components/BaseURL';
 import { usePagePermissions } from '@/hooks/usePermissions';
 import PageAccessGuard from '@/components/PageAccessGuard';
@@ -54,7 +54,7 @@ const IndustryManagementPage = () => {
         canManage: hasAnyPermission(['create', 'update', 'delete']),
         isReadOnly: hasPermission('view') && !hasAnyPermission(['create', 'update', 'delete']),
         isSuperUser: isSuperUser
-    }), [permissions, isSuperUser]);
+    }), [hasPermission, hasAnyPermission, isSuperUser]);
 
     // Industry type options
     const INDUSTRY_TYPES = [
@@ -79,18 +79,13 @@ const IndustryManagementPage = () => {
         { value: 'Other', label: 'Other' }
     ];
 
-    useEffect(() => {
-        if (!permissionsLoading && uiPermissions.canView) {
-            console.log('✅ User has view permission, loading industries...');
-            fetchIndustries();
-        } else if (!permissionsLoading && !uiPermissions.canView) {
-            console.log('❌ User does not have view permission, skipping data load');
-            setLoading(false);
-        }
-    }, [permissionsLoading, uiPermissions.canView]);
+    const showAlert = useCallback((message, type) => {
+        setAlert({ show: true, message, type });
+        setTimeout(() => setAlert({ show: false, message: '', type: '' }), 4000);
+    }, []);
 
     // API Functions
-    const fetchIndustries = async () => {
+    const fetchIndustries = useCallback(async () => {
         try {
             setLoading(true);
             const response = await fetch(`${API_BASE_URL}/api/business_company/industry/fetch-all/`, {
@@ -108,12 +103,22 @@ const IndustryManagementPage = () => {
                 throw new Error('Failed to fetch industries');
             }
         } catch (error) {
-            console.error('Error fetching industries:', error);
+            // console.error('Error fetching industries:', error);
             showAlert('Failed to fetch industries', 'danger');
         } finally {
             setLoading(false);
         }
-    };
+    }, [API_BASE_URL, API_TOKEN, showAlert]);
+
+    useEffect(() => {
+        if (!permissionsLoading && uiPermissions.canView) {
+            // console.log('✅ User has view permission, loading industries...');
+            fetchIndustries();
+        } else if (!permissionsLoading && !uiPermissions.canView) {
+            // console.log('❌ User does not have view permission, skipping data load');
+            setLoading(false);
+        }
+    }, [permissionsLoading, uiPermissions.canView, fetchIndustries]);
 
     const createIndustry = async (industryData) => {
         const response = await fetch(`${API_BASE_URL}/api/business_company/industry/create/`, {
@@ -163,12 +168,6 @@ const IndustryManagementPage = () => {
             const errorData = await response.json();
             throw new Error(errorData.error || 'Failed to delete industry');
         }
-    };
-
-    // Helper Functions
-    const showAlert = (message, type) => {
-        setAlert({ show: true, message, type });
-        setTimeout(() => setAlert({ show: false, message: '', type: '' }), 5000);
     };
 
     const resetForm = () => {
@@ -459,7 +458,7 @@ const IndustryManagementPage = () => {
                                     <div className="mt-3">
                                         <small className="text-muted">
                                             Showing {filteredIndustries.length} of {industries.length} industries
-                                            {searchTerm && <span className="ms-1">• Search: "{searchTerm}"</span>}
+                                            {searchTerm && <span className="ms-1">• Search: &quot;{searchTerm}&quot;</span>}
                                             {typeFilter && <span className="ms-1">• Type: {INDUSTRY_TYPES.find(t => t.value === typeFilter)?.label || typeFilter}</span>}
                                         </small>
                                     </div>

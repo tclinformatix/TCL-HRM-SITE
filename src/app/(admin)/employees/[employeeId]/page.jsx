@@ -8,7 +8,7 @@ import EmployeeInformationTabs from './components/EmployeeInformationTabs';
 import EmployeeWorkSchedule from './components/EmployeeWorkSchedule';
 import EmployeeDocuments from './components/EmployeeDocuments';
 import { Card, CardBody, Col, Row, Alert, Button } from 'react-bootstrap';
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useCallback } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { usePagePermissions } from '@/hooks/usePermissions';
@@ -36,7 +36,7 @@ const EmployeeDetailsPage = () => {
         canDelete: hasPermission('delete'),
         isReadOnly: hasPermission('view') && !hasPermission('update') && !hasPermission('delete'),
         isSuperUser: isSuperUser
-    }), [permissions, isSuperUser]);
+    }), [hasPermission, isSuperUser]);
 
     // Main state
     const [employeeData, setEmployeeData] = useState(null);
@@ -68,16 +68,7 @@ const EmployeeDetailsPage = () => {
     const API_BASE_URL = BaseURL;
     const API_TOKEN = localStorage.getItem('access_token') || '';
 
-    useEffect(() => {
-        // ✅ PERMISSIONS: Only fetch data if user has view permission
-        if (employeeId && !permissionsLoading && uiPermissions.canView) {
-            fetchEmployeeDetails();
-        } else if (!permissionsLoading && !uiPermissions.canView) {
-            setLoading(false);
-        }
-    }, [employeeId, permissionsLoading, uiPermissions.canView]);
-
-    const fetchEmployeeDetails = async () => {
+    const fetchEmployeeDetails = useCallback(async () => {
         try {
             setLoading(true);
             setError(null);
@@ -102,43 +93,43 @@ const EmployeeDetailsPage = () => {
                 fetch(`${API_BASE_URL}/api/business_company/company-location/fetch-all/`, { headers })
             ]);
 
-            console.log('Fetched employee data:', employeeResponse);
+            // console.log('Fetched employee data:', employeeResponse);
             setEmployeeData(employeeResponse);
 
             // Process companies
             if (companiesRes.ok) {
                 const companiesData = await companiesRes.json();
-                console.log('Fetched companies:', companiesData);
+                // console.log('Fetched companies:', companiesData);
                 setCompanies(Array.isArray(companiesData) ? companiesData : []);
             } else {
-                console.error('Failed to fetch companies:', companiesRes.status, companiesRes.statusText);
+                // console.error('Failed to fetch companies:', companiesRes.status, companiesRes.statusText);
             }
 
             // Process departments
             if (departmentsRes.ok) {
                 const departmentsData = await departmentsRes.json();
-                console.log('Fetched departments:', departmentsData);
+                // console.log('Fetched departments:', departmentsData);
                 setDepartments(Array.isArray(departmentsData) ? departmentsData : []);
             } else {
-                console.error('Failed to fetch departments:', departmentsRes.status, departmentsRes.statusText);
+                // console.error('Failed to fetch departments:', departmentsRes.status, departmentsRes.statusText);
             }
 
             // Process designations
             if (designationsRes.ok) {
                 const designationsData = await designationsRes.json();
-                console.log('Fetched designations:', designationsData);
+                // console.log('Fetched designations:', designationsData);
                 setDesignations(Array.isArray(designationsData) ? designationsData : []);
             } else {
-                console.error('Failed to fetch designations:', designationsRes.status, designationsRes.statusText);
+                // console.error('Failed to fetch designations:', designationsRes.status, designationsRes.statusText);
             }
 
             // Process locations
             if (locationsRes.ok) {
                 const locationsData = await locationsRes.json();
-                console.log('Fetched locations:', locationsData);
+                // console.log('Fetched locations:', locationsData);
                 setLocations(Array.isArray(locationsData) ? locationsData : []);
             } else {
-                console.error('Failed to fetch locations:', locationsRes.status, locationsRes.statusText);
+                // console.error('Failed to fetch locations:', locationsRes.status, locationsRes.statusText);
             }
 
             // Check data availability
@@ -161,19 +152,28 @@ const EmployeeDetailsPage = () => {
                 setWorkScheduleData(scheduleResponse);
                 availability.work_schedule = !!scheduleResponse;
             } catch (scheduleError) {
-                console.log('No work schedule found for employee:', scheduleError.message);
+                // console.log('No work schedule found for employee:', scheduleError.message);
                 setWorkScheduleData(null);
             }
 
             setDataAvailability(availability);
 
         } catch (error) {
-            console.error('Error fetching employee details:', error);
+            // console.error('Error fetching employee details:', error);
             setError(error.message);
         } finally {
             setLoading(false);
         }
-    };
+    }, [API_BASE_URL, API_TOKEN, employeeId]);
+
+    useEffect(() => {
+        // ✅ PERMISSIONS: Only fetch data if user has view permission
+        if (employeeId && !permissionsLoading && uiPermissions.canView) {
+            fetchEmployeeDetails();
+        } else if (!permissionsLoading && !uiPermissions.canView) {
+            setLoading(false);
+        }
+    }, [employeeId, permissionsLoading, uiPermissions.canView, fetchEmployeeDetails]);
 
     const handleRetry = () => {
         fetchEmployeeDetails();
@@ -297,7 +297,7 @@ const EmployeeDetailsPage = () => {
                                 <CardBody className="text-center py-5">
                                     <IconifyIcon icon="solar:user-broken" className="fs-48 text-muted mb-3" />
                                     <h5 className="text-muted">Employee Not Found</h5>
-                                    <p className="text-muted mb-3">The employee with ID "{employeeId}" could not be found.</p>
+                                    <p className="text-muted mb-3">The employee with ID &quot;{employeeId}&quot; could not be found.</p>
                                     <Button variant="outline-secondary" onClick={handleBackToList}>
                                         <IconifyIcon icon="solar:arrow-left-broken" className="me-1" />
                                         Back to List
@@ -327,7 +327,7 @@ const EmployeeDetailsPage = () => {
                             <Alert variant="warning" className="d-flex justify-content-between align-items-center">
                                 <div>
                                     <IconifyIcon icon="solar:info-circle-broken" className="me-2" />
-                                    <strong>Profile Incomplete:</strong> This employee's profile is {completionStats.completionPercentage}% complete.
+                                    <strong>Profile Incomplete:</strong> This employee&apos;s profile is {completionStats.completionPercentage}% complete.
                                     {completionStats.missingSections.length > 0 && (
                                         <span> Missing: {completionStats.missingSections.join(', ')}</span>
                                     )}

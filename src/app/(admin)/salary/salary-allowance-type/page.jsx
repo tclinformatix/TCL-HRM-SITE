@@ -3,7 +3,7 @@
 import PageTitle from '@/components/PageTitle';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { Button, Card, CardBody, CardFooter, CardHeader, CardTitle, Col, Row, Form, Modal, InputGroup, Alert, Badge, ProgressBar } from 'react-bootstrap';
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useCallback } from 'react';
 import BaseURL from '@/components/BaseURL';
 import { usePagePermissions } from '@/hooks/usePermissions';
 import PageAccessGuard from '@/components/PageAccessGuard';
@@ -74,7 +74,7 @@ const AllowanceTypeManagementPage = () => {
         hasPermission,
         hasAnyPermission,
         isSuperUser
-    } = usePagePermissions('allowance-types', ['view', 'create', 'update', 'delete']);
+    } = usePagePermissions('salary-allowance-type', ['view', 'create', 'update', 'delete']);
 
     const uiPermissions = useMemo(() => ({
         canView: hasPermission('view'),
@@ -84,20 +84,16 @@ const AllowanceTypeManagementPage = () => {
         canManage: hasAnyPermission(['create', 'update', 'delete']),
         isReadOnly: hasPermission('view') && !hasAnyPermission(['create', 'update', 'delete']),
         isSuperUser: isSuperUser
-    }), [permissions, isSuperUser]);
+    }), [hasPermission, hasAnyPermission, isSuperUser]);
 
-    useEffect(() => {
-        if (!permissionsLoading && uiPermissions.canView) {
-            fetchAllowanceTypes();
-            fetchCompanies();
-        } else if (!permissionsLoading && !uiPermissions.canView) {
-            setLoading(false);
-        }
-    }, [permissionsLoading, uiPermissions.canView]);
+    const showAlert = useCallback((message, type) => {
+        setAlert({ show: true, message, type });
+        setTimeout(() => setAlert({ show: false, message: '', type: '' }), 4000);
+    }, []);
 
     // ==================== API FUNCTIONS ====================
 
-    const fetchAllowanceTypes = async () => {
+    const fetchAllowanceTypes = useCallback(async () => {
         try {
             setLoading(true);
             const response = await fetch(`${API_BASE_URL}/api/service_payroll/allowance-types/fetch-all/`, {
@@ -115,12 +111,41 @@ const AllowanceTypeManagementPage = () => {
                 throw new Error('Failed to fetch allowance types');
             }
         } catch (error) {
-            console.error('Error fetching allowance types:', error);
+            // console.error('Error fetching allowance types:', error);
             showAlert('Failed to fetch allowance types', 'danger');
         } finally {
             setLoading(false);
         }
-    };
+    }, [API_BASE_URL, API_TOKEN, showAlert]);
+
+    const fetchCompanies = useCallback(async () => {
+        try {
+            const response = await fetch(`${API_BASE_URL}/api/business_company/company/fetch-all/`, {
+                method: 'GET',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${API_TOKEN}`,
+                },
+            });
+
+            if (response.ok) {
+                const data = await response.json();
+                setCompanies(data);
+            }
+        } catch (error) {
+            // console.error('Error fetching companies:', error);
+        }
+    }, [API_BASE_URL, API_TOKEN]);
+
+    useEffect(() => {
+        if (!permissionsLoading && uiPermissions.canView) {
+            fetchAllowanceTypes();
+            fetchCompanies();
+        } else if (!permissionsLoading && !uiPermissions.canView) {
+            setLoading(false);
+        }
+    }, [permissionsLoading, uiPermissions.canView, fetchCompanies, fetchAllowanceTypes]);
+
 
     const fetchAllowanceTypesByCompany = async (companyId) => {
         try {
@@ -138,7 +163,7 @@ const AllowanceTypeManagementPage = () => {
                 throw new Error('Failed to fetch allowance types by company');
             }
         } catch (error) {
-            console.error('Error fetching allowance types by company:', error);
+            // console.error('Error fetching allowance types by company:', error);
             throw error;
         }
     };
@@ -159,27 +184,8 @@ const AllowanceTypeManagementPage = () => {
                 throw new Error('Failed to fetch active allowance types');
             }
         } catch (error) {
-            console.error('Error fetching active allowance types:', error);
+            // console.error('Error fetching active allowance types:', error);
             throw error;
-        }
-    };
-
-    const fetchCompanies = async () => {
-        try {
-            const response = await fetch(`${API_BASE_URL}/api/business_company/company/fetch-all/`, {
-                method: 'GET',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${API_TOKEN}`,
-                },
-            });
-
-            if (response.ok) {
-                const data = await response.json();
-                setCompanies(data);
-            }
-        } catch (error) {
-            console.error('Error fetching companies:', error);
         }
     };
 
@@ -312,11 +318,6 @@ const AllowanceTypeManagementPage = () => {
     };
 
     // ==================== HELPER FUNCTIONS ====================
-
-    const showAlert = (message, type) => {
-        setAlert({ show: true, message, type });
-        setTimeout(() => setAlert({ show: false, message: '', type: '' }), 5000);
-    };
 
     const resetForm = () => {
         setFormData({
@@ -696,7 +697,7 @@ const AllowanceTypeManagementPage = () => {
     }
 
     return (
-        <PageAccessGuard featureName="allowance-types" requiredAction="view">
+        <PageAccessGuard featureName="salary-allowance-type" requiredAction="view">
             <>
                 <PageTitle subName="Payroll Management" title="Allowance Type Management" />
 
@@ -741,7 +742,7 @@ const AllowanceTypeManagementPage = () => {
 
                                 {/* Search and Filters */}
                                 <Row className="g-3">
-                                    <Col md={3}>
+                                    <Col md={4}>
                                         <InputGroup>
                                             <InputGroup.Text>
                                                 <IconifyIcon icon="solar:magnifer-broken" />
@@ -786,24 +787,15 @@ const AllowanceTypeManagementPage = () => {
                                             ))}
                                         </Form.Select>
                                     </Col>
-                                    <Col md={1}>
+                                    <Col md={2}>
                                         <Button
                                             variant="outline-secondary"
                                             className="w-100"
                                             onClick={clearFilters}
                                             disabled={!searchTerm && !companyFilter && !statusFilter && !calculationTypeFilter}
                                         >
-                                            <IconifyIcon icon="solar:refresh-broken" />
-                                        </Button>
-                                    </Col>
-                                    <Col md={2}>
-                                        <Button
-                                            variant="outline-dark"
-                                            className="w-100"
-                                            onClick={fetchAllowanceTypes}
-                                        >
-                                            <IconifyIcon icon="solar:refresh-circle-broken" className="me-1" />
-                                            Refresh
+                                            <IconifyIcon icon="solar:refresh-broken" className="me-1" />
+                                            Clear
                                         </Button>
                                     </Col>
                                 </Row>
@@ -813,7 +805,7 @@ const AllowanceTypeManagementPage = () => {
                                     <div className="mt-3">
                                         <small className="text-muted">
                                             Showing {filteredAllowances.length} of {allowanceTypes.length} allowance types
-                                            {searchTerm && <span className="ms-1">• Search: "{searchTerm}"</span>}
+                                            {searchTerm && <span className="ms-1">• Search: &quot;{searchTerm}&quot;</span>}
                                             {companyFilter && <span className="ms-1">• Company: {companies.find(c => c.id == companyFilter)?.name}</span>}
                                             {statusFilter && <span className="ms-1">• Status: {statusFilter}</span>}
                                             {calculationTypeFilter && <span className="ms-1">• Type: {calculationTypeChoices.find(c => c.value === calculationTypeFilter)?.label}</span>}
@@ -952,7 +944,6 @@ const AllowanceTypeManagementPage = () => {
                                                             <div className="d-flex gap-1">
                                                                 <Button
                                                                     variant="light"
-                                                                    size="sm"
                                                                     title="View Type"
                                                                     onClick={() => handleViewClick(allowance)}
                                                                 >
@@ -961,7 +952,6 @@ const AllowanceTypeManagementPage = () => {
                                                                 {uiPermissions.canUpdate && (
                                                                     <Button
                                                                         variant="soft-primary"
-                                                                        size="sm"
                                                                         title="Edit Type"
                                                                         onClick={() => handleEditClick(allowance)}
                                                                     >
@@ -971,7 +961,6 @@ const AllowanceTypeManagementPage = () => {
                                                                 {uiPermissions.canDelete && (
                                                                     <Button
                                                                         variant="soft-danger"
-                                                                        size="sm"
                                                                         title="Delete Type"
                                                                         onClick={() => handleDeleteClick(allowance)}
                                                                     >

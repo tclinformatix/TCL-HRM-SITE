@@ -3,7 +3,7 @@
 import PageTitle from '@/components/PageTitle';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { Button, Card, CardBody, CardFooter, CardHeader, CardTitle, Col, Row, Form, Modal, InputGroup, Alert, Badge, Spinner, Dropdown } from 'react-bootstrap';
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useCallback } from 'react';
 import BaseURL from '@/components/BaseURL';
 import { usePagePermissions } from '@/hooks/usePermissions';
 import PageAccessGuard from '@/components/PageAccessGuard';
@@ -76,20 +76,16 @@ const BonusTypePage = () => {
         canManage: hasAnyPermission(['create', 'update', 'delete']),
         isReadOnly: hasPermission('view') && !hasAnyPermission(['create', 'update', 'delete']),
         isSuperUser: isSuperUser
-    }), [permissions, isSuperUser]);
+    }), [hasPermission, hasAnyPermission, isSuperUser]);
 
-    useEffect(() => {
-        if (!permissionsLoading && uiPermissions.canView) {
-            fetchBonusTypes();
-            fetchCompanies();
-        } else if (!permissionsLoading && !uiPermissions.canView) {
-            setLoading(false);
-        }
-    }, [permissionsLoading, uiPermissions.canView]);
+    const showAlert = useCallback((message, type) => {
+        setAlert({ show: true, message, type });
+        setTimeout(() => setAlert({ show: false, message: '', type: '' }), 4000);
+    }, []);
 
     // ==================== API FUNCTIONS ====================
 
-    const fetchBonusTypes = async () => {
+    const fetchBonusTypes = useCallback(async () => {
         try {
             setLoading(true);
             const response = await fetch(`${API_BASE_URL}/api/service_payroll/bonus-types/fetch-all/`, {
@@ -107,16 +103,16 @@ const BonusTypePage = () => {
                 throw new Error('Failed to fetch bonus types');
             }
         } catch (error) {
-            console.error('Error fetching bonus types:', error);
+            // console.error('Error fetching bonus types:', error);
             showAlert('Failed to fetch bonus types', 'danger');
         } finally {
             setLoading(false);
         }
-    };
+    }, [API_BASE_URL, API_TOKEN, showAlert]);
 
-    const fetchCompanies = async () => {
+    const fetchCompanies = useCallback(async () => {
         try {
-            const response = await fetch(`${API_BASE_URL}/api/business_company/companies/fetch-all/`, {
+            const response = await fetch(`${API_BASE_URL}/api/business_company/company/fetch-all/`, {
                 method: 'GET',
                 headers: {
                     'Content-Type': 'application/json',
@@ -129,9 +125,18 @@ const BonusTypePage = () => {
                 setCompanies(data || []);
             }
         } catch (error) {
-            console.error('Error fetching companies:', error);
+            // console.error('Error fetching companies:', error);
         }
-    };
+    }, [API_BASE_URL, API_TOKEN]);
+
+    useEffect(() => {
+        if (!permissionsLoading && uiPermissions.canView) {
+            fetchBonusTypes();
+            fetchCompanies();
+        } else if (!permissionsLoading && !uiPermissions.canView) {
+            setLoading(false);
+        }
+    }, [permissionsLoading, uiPermissions.canView, fetchBonusTypes, fetchCompanies]);
 
     const createBonusType = async (bonusTypeData) => {
         const response = await fetch(`${API_BASE_URL}/api/service_payroll/bonus-types/create/`, {
@@ -200,11 +205,6 @@ const BonusTypePage = () => {
     };
 
     // ==================== HELPER FUNCTIONS ====================
-
-    const showAlert = (message, type) => {
-        setAlert({ show: true, message, type });
-        setTimeout(() => setAlert({ show: false, message: '', type: '' }), 5000);
-    };
 
     const resetForm = () => {
         setFormData({
@@ -536,12 +536,6 @@ const BonusTypePage = () => {
                                 <div className="d-flex justify-content-between align-items-center mb-3">
                                     <CardTitle as={'h4'} className="mb-0">
                                         Bonus Types
-                                        {uiPermissions.isReadOnly && (
-                                            <Badge bg="secondary" className="ms-2">
-                                                <IconifyIcon icon="solar:eye-broken" className="me-1" />
-                                                Read Only
-                                            </Badge>
-                                        )}
                                     </CardTitle>
                                     <div className="d-flex gap-2">
                                         {uiPermissions.canCreate && (
@@ -622,7 +616,7 @@ const BonusTypePage = () => {
                                     <div className="mt-3">
                                         <small className="text-muted">
                                             Showing {filteredBonusTypes.length} of {bonusTypes.length} bonus types
-                                            {searchTerm && <span className="ms-1">• Search: "{searchTerm}"</span>}
+                                            {searchTerm && <span className="ms-1">• Search: &quot;{searchTerm}&quot;</span>}
                                             {companyFilter && <span className="ms-1">• Company: {companies.find(c => c.id.toString() === companyFilter)?.name}</span>}
                                             {calculationTypeFilter && <span className="ms-1">• Type: {CALCULATION_TYPE_CHOICES.find(c => c.value === calculationTypeFilter)?.label}</span>}
                                             {statusFilter && <span className="ms-1">• Status: {statusFilter}</span>}
@@ -694,7 +688,7 @@ const BonusTypePage = () => {
                                                         </td>
                                                         <td>
                                                             <span className="fw-medium text-dark">
-                                                                {bonusType.company_details?.name || 'N/A'}
+                                                                {bonusType.company_name || 'N/A'}
                                                             </span>
                                                         </td>
                                                         <td>
@@ -722,53 +716,46 @@ const BonusTypePage = () => {
                                                             {getStatusBadge(bonusType.is_active)}
                                                         </td>
                                                         <td>
-                                                            <div className="d-flex gap-1 flex-wrap align-items-center">
+                                                            <div className="d-flex gap-1">
                                                                 <Button
-                                                                    variant="outline-primary"
-                                                                    size="sm"
+                                                                    variant="light"
                                                                     onClick={() => handleViewClick(bonusType)}
-                                                                    className="d-flex align-items-center"
                                                                     title="View bonus type details"
                                                                 >
-                                                                    <IconifyIcon icon="solar:eye-broken" className="me-1" />
-                                                                    <span className="d-none d-xl-inline">View</span>
+                                                                    <IconifyIcon icon="solar:eye-broken" />
                                                                 </Button>
 
-                                                                <Dropdown>
-                                                                    <Dropdown.Toggle
-                                                                        variant="outline-secondary"
-                                                                        size="sm"
-                                                                        className="d-flex align-items-center"
-                                                                    >
-                                                                        <IconifyIcon icon="solar:menu-dots-broken" className="me-1" />
-                                                                        <span className="d-none d-xl-inline">More</span>
-                                                                    </Dropdown.Toggle>
+                                                                {uiPermissions.canUpdate && (
+                                                                    <>
+                                                                        <Button
+                                                                            variant="soft-primary"
+                                                                            onClick={() => handleEditClick(bonusType)}
+                                                                            title="Edit Bonus Type"
+                                                                        >
+                                                                            <IconifyIcon icon="solar:pen-2-broken" />
+                                                                        </Button>
 
-                                                                    <Dropdown.Menu align="end">
-                                                                        {uiPermissions.canUpdate && (
-                                                                            <>
-                                                                                <Dropdown.Item onClick={() => handleEditClick(bonusType)}>
-                                                                                    <IconifyIcon icon="solar:pen-2-broken" className="me-2 text-primary" />
-                                                                                    Edit Bonus Type
-                                                                                </Dropdown.Item>
-                                                                                <Dropdown.Item onClick={() => handleToggleStatus(bonusType)}>
-                                                                                    <IconifyIcon icon={bonusType.is_active ? "solar:pause-broken" : "solar:play-broken"} className="me-2 text-warning" />
-                                                                                    {bonusType.is_active ? 'Deactivate' : 'Activate'}
-                                                                                </Dropdown.Item>
-                                                                                <Dropdown.Divider />
-                                                                            </>
-                                                                        )}
-                                                                        {uiPermissions.canDelete && (
-                                                                            <Dropdown.Item
-                                                                                onClick={() => handleDeleteClick(bonusType)}
-                                                                                className="text-danger"
-                                                                            >
-                                                                                <IconifyIcon icon="solar:trash-bin-minimalistic-2-broken" className="me-2" />
-                                                                                Delete Bonus Type
-                                                                            </Dropdown.Item>
-                                                                        )}
-                                                                    </Dropdown.Menu>
-                                                                </Dropdown>
+                                                                        <Button
+                                                                            variant="soft-warning"
+                                                                            onClick={() => handleToggleStatus(bonusType)}
+                                                                            title={bonusType.is_active ? 'Deactivate' : 'Activate'}
+                                                                        >
+                                                                            <IconifyIcon icon={bonusType.is_active ? "solar:pause-broken" : "solar:play-broken"} />
+
+                                                                        </Button>
+                                                                    </>
+                                                                )}
+
+                                                                {uiPermissions.canDelete && (
+
+                                                                    <Button
+                                                                        variant="soft-danger"
+                                                                        onClick={() => handleDeleteClick(bonusType)}
+                                                                        title="Delete Bonus Type"
+                                                                    >
+                                                                        <IconifyIcon icon="solar:trash-bin-minimalistic-2-broken" />
+                                                                    </Button>
+                                                                )}
                                                             </div>
                                                         </td>
                                                     </tr>
@@ -1312,7 +1299,7 @@ const BonusTypePage = () => {
                                     <IconifyIcon icon="solar:danger-triangle-broken" className="fs-48 text-danger mb-3" />
                                     <h5>Are you sure you want to delete this bonus type?</h5>
                                     <p className="text-muted">
-                                        This action cannot be undone. The bonus type "<strong>{selectedBonusType.bonus_name}</strong>" will be permanently deleted.
+                                        This action cannot be undone. The bonus type &quot;<strong>{selectedBonusType.bonus_name}</strong>&quot; will be permanently deleted.
                                     </p>
                                 </div>
 

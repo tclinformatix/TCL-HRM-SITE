@@ -33,7 +33,7 @@ const LeavePoliciesPage = () => {
         canManage: hasAnyPermission(['create', 'update', 'delete']),
         isReadOnly: hasPermission('view') && !hasAnyPermission(['create', 'update', 'delete']),
         isSuperUser: isSuperUser
-    }), [permissions, isSuperUser]);
+    }), [hasPermission, hasAnyPermission, isSuperUser]);
 
     // State Management
     const [companies, setCompanies] = useState([]);
@@ -71,8 +71,14 @@ const LeavePoliciesPage = () => {
     // Alert State
     const [alert, setAlert] = useState({ show: false, message: '', type: '' });
 
+    // Helper Functions
+    const showAlert = useCallback((message, type) => {
+        setAlert({ show: true, message, type });
+        setTimeout(() => setAlert({ show: false, message: '', type: '' }), 5000);
+    }, []);
+
     // API Functions
-    const fetchCompanies = async () => {
+    const fetchCompanies = useCallback(async () => {
         try {
             const response = await fetch(`${API_BASE_URL}/api/business_company/company/fetch-all/`, {
                 headers: {
@@ -85,13 +91,13 @@ const LeavePoliciesPage = () => {
                 setCompanies(data);
             }
         } catch (error) {
-            console.error('Error fetching companies:', error);
+            // console.error('Error fetching companies:', error);
             showAlert('Failed to load companies', 'danger');
         }
-    };
+    }, [API_BASE_URL, API_TOKEN, showAlert]);
 
     // ✅ FIXED: Fetch all policies without filtering - filter client-side instead
-    const fetchPolicies = async () => {
+    const fetchPolicies = useCallback(async () => {
         try {
             const response = await fetch(`${API_BASE_URL}/api/service_leave_management/policies/fetch-all/`, {
                 headers: {
@@ -104,10 +110,10 @@ const LeavePoliciesPage = () => {
                 setPolicies(data);
             }
         } catch (error) {
-            console.error('Error fetching policies:', error);
+            // console.error('Error fetching policies:', error);
             showAlert('Failed to load leave policies', 'danger');
         }
-    };
+    }, [API_BASE_URL, API_TOKEN, showAlert]);
 
     const createPolicy = async () => {
         if (!uiPermissions.canCreate) {
@@ -135,7 +141,7 @@ const LeavePoliciesPage = () => {
                 showAlert(`Failed to create policy: ${error.detail || 'Unknown error'}`, 'danger');
             }
         } catch (error) {
-            console.error('Error creating policy:', error);
+            // console.error('Error creating policy:', error);
             showAlert('Failed to create leave policy', 'danger');
         } finally {
             setSubmitting(false);
@@ -168,7 +174,7 @@ const LeavePoliciesPage = () => {
                 showAlert(`Failed to update policy: ${error.detail || 'Unknown error'}`, 'danger');
             }
         } catch (error) {
-            console.error('Error updating policy:', error);
+            // console.error('Error updating policy:', error);
             showAlert('Failed to update leave policy', 'danger');
         } finally {
             setSubmitting(false);
@@ -202,7 +208,7 @@ const LeavePoliciesPage = () => {
                 showAlert(`Failed to delete policy: ${error.detail || 'Unknown error'}`, 'danger');
             }
         } catch (error) {
-            console.error('Error deleting policy:', error);
+            // console.error('Error deleting policy:', error);
             showAlert('Failed to delete leave policy', 'danger');
         } finally {
             setSubmitting(false);
@@ -289,12 +295,6 @@ const LeavePoliciesPage = () => {
         }
     };
 
-    // Helper Functions
-    const showAlert = useCallback((message, type) => {
-        setAlert({ show: true, message, type });
-        setTimeout(() => setAlert({ show: false, message: '', type: '' }), 5000);
-    }, []);
-
     // ✅ NEW: Clear filters function
     const clearFilters = () => {
         setSearchTerm('');
@@ -305,7 +305,7 @@ const LeavePoliciesPage = () => {
     // ✅ PERMISSIONS: Modified initial data loading
     useEffect(() => {
         if (!permissionsLoading && uiPermissions.canView) {
-            console.log('✅ User has view permission, loading data...');
+            // console.log('✅ User has view permission, loading data...');
             const loadData = async () => {
                 setLoading(true);
                 await Promise.all([fetchCompanies(), fetchPolicies()]);
@@ -313,10 +313,10 @@ const LeavePoliciesPage = () => {
             };
             loadData();
         } else if (!permissionsLoading && !uiPermissions.canView) {
-            console.log('❌ User does not have view permission');
+            // console.log('❌ User does not have view permission');
             setLoading(false);
         }
-    }, [permissionsLoading, uiPermissions.canView]);
+    }, [permissionsLoading, uiPermissions.canView, fetchCompanies, fetchPolicies]);
 
     // ✅ FIXED: Client-side filtering using useMemo
     const filteredPolicies = useMemo(() => {
@@ -475,7 +475,7 @@ const LeavePoliciesPage = () => {
                                     <div className="mt-3">
                                         <small className="text-muted">
                                             Showing {filteredPolicies.length} of {policies.length} policies
-                                            {searchTerm && <span className="ms-1">• Search: "{searchTerm}"</span>}
+                                            {searchTerm && <span className="ms-1">• Search: &quot;{searchTerm}&quot;</span>}
                                             {selectedCompany && <span className="ms-1">• Company: {companies.find(c => c.id.toString() === selectedCompany)?.name}</span>}
                                         </small>
                                     </div>

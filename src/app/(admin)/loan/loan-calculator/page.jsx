@@ -3,7 +3,7 @@
 import PageTitle from '@/components/PageTitle';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { Button, Card, CardBody, CardFooter, CardHeader, CardTitle, Col, Row, Form, Modal, InputGroup, Alert, Badge, Spinner, Dropdown, Nav, Table, ProgressBar } from 'react-bootstrap';
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useCallback } from 'react';
 import BaseURL from '@/components/BaseURL';
 import { usePagePermissions } from '@/hooks/usePermissions';
 import PageAccessGuard from '@/components/PageAccessGuard';
@@ -44,6 +44,9 @@ const LoanCalculatorPage = () => {
     const [employees, setEmployees] = useState([]);
     const [loanTypes, setLoanTypes] = useState([]);
 
+    const [showEligibilityEmployeeDropdown, setShowEligibilityEmployeeDropdown] = useState(false);
+    const [eligibilityEmployeeSearchTerm, setEligibilityEmployeeSearchTerm] = useState('');
+
     // Calculator states
     const [installmentData, setInstallmentData] = useState({
         loan_amount: '',
@@ -72,6 +75,13 @@ const LoanCalculatorPage = () => {
         penalty_rate: '0'
     });
 
+    const [validationErrors, setValidationErrors] = useState({
+        installment: {},
+        schedule: {},
+        eligibility: {},
+        settlement: {}
+    });
+
     // Results states
     const [installmentResult, setInstallmentResult] = useState(null);
     const [scheduleResult, setScheduleResult] = useState(null);
@@ -96,21 +106,24 @@ const LoanCalculatorPage = () => {
         canCalculate: hasPermission('calculate'),
         isReadOnly: hasPermission('view') && !hasPermission('calculate'),
         isSuperUser: isSuperUser
-    }), [permissions, isSuperUser]);
+    }), [hasPermission, isSuperUser]);
 
     useEffect(() => {
-        if (!permissionsLoading && uiPermissions.canView) {
-            fetchLoans();
-            fetchEmployees();
-            fetchLoanTypes();
-        } else if (!permissionsLoading && !uiPermissions.canView) {
-            setLoading(false);
-        }
-    }, [permissionsLoading, uiPermissions.canView]);
+        const handleClickOutside = (event) => {
+            if (!event.target.closest('.position-relative')) {
+                setShowEligibilityEmployeeDropdown(false);
+            }
+        };
+
+        document.addEventListener('mousedown', handleClickOutside);
+        return () => {
+            document.removeEventListener('mousedown', handleClickOutside);
+        };
+    }, []);
 
     // ==================== API FUNCTIONS ====================
 
-    const fetchLoans = async () => {
+    const fetchLoans = useCallback(async () => {
         try {
             const response = await fetch(`${API_BASE_URL}/api/service_payroll/employee-loans/fetch-all/`, {
                 method: 'GET',
@@ -125,11 +138,11 @@ const LoanCalculatorPage = () => {
                 setLoans(data.filter(loan => loan.status === 'ACTIVE'));
             }
         } catch (error) {
-            console.error('Error fetching loans:', error);
+            // console.error('Error fetching loans:', error);
         }
-    };
+    }, [API_BASE_URL, API_TOKEN]);
 
-    const fetchEmployees = async () => {
+    const fetchEmployees = useCallback(async () => {
         try {
             const response = await fetch(`${API_BASE_URL}/api/employee/employees/fetch-all/`, {
                 method: 'GET',
@@ -144,11 +157,11 @@ const LoanCalculatorPage = () => {
                 setEmployees(data || []);
             }
         } catch (error) {
-            console.error('Error fetching employees:', error);
+            // console.error('Error fetching employees:', error);
         }
-    };
+    }, [API_BASE_URL, API_TOKEN]);
 
-    const fetchLoanTypes = async () => {
+    const fetchLoanTypes = useCallback(async () => {
         try {
             const response = await fetch(`${API_BASE_URL}/api/service_payroll/loan-types/fetch-all/`, {
                 method: 'GET',
@@ -163,13 +176,29 @@ const LoanCalculatorPage = () => {
                 setLoanTypes(data.filter(type => type.is_active));
             }
         } catch (error) {
-            console.error('Error fetching loan types:', error);
+            // console.error('Error fetching loan types:', error);
         }
-    };
+    }, [API_BASE_URL, API_TOKEN]);
+
+    useEffect(() => {
+        if (!permissionsLoading && uiPermissions.canView) {
+            fetchLoans();
+            fetchEmployees();
+            fetchLoanTypes();
+        } else if (!permissionsLoading && !uiPermissions.canView) {
+            setLoading(false);
+        }
+    }, [permissionsLoading, uiPermissions.canView, fetchLoans, fetchEmployees, fetchLoanTypes]);
 
     const calculateInstallment = async () => {
         if (!uiPermissions.canCalculate) {
             showAlert('You do not have permission to perform calculations', 'warning');
+            return;
+        }
+
+        // Add validation check
+        if (!validateInstallmentForm()) {
+            showAlert('Please fill in all required fields correctly', 'danger');
             return;
         }
 
@@ -193,7 +222,7 @@ const LoanCalculatorPage = () => {
                 throw new Error(errorData.error || 'Failed to calculate installment');
             }
         } catch (error) {
-            console.error('Error calculating installment:', error);
+            // console.error('Error calculating installment:', error);
             showAlert(error.message, 'danger');
         } finally {
             setLoading(false);
@@ -203,6 +232,12 @@ const LoanCalculatorPage = () => {
     const generateSchedule = async () => {
         if (!uiPermissions.canCalculate) {
             showAlert('You do not have permission to perform calculations', 'warning');
+            return;
+        }
+
+        // Add validation check
+        if (!validateScheduleForm()) {
+            showAlert('Please fill in all required fields correctly', 'danger');
             return;
         }
 
@@ -226,7 +261,7 @@ const LoanCalculatorPage = () => {
                 throw new Error(errorData.error || 'Failed to generate schedule');
             }
         } catch (error) {
-            console.error('Error generating schedule:', error);
+            // console.error('Error generating schedule:', error);
             showAlert(error.message, 'danger');
         } finally {
             setLoading(false);
@@ -236,6 +271,12 @@ const LoanCalculatorPage = () => {
     const checkEligibility = async () => {
         if (!uiPermissions.canCalculate) {
             showAlert('You do not have permission to perform calculations', 'warning');
+            return;
+        }
+
+        // Add validation check
+        if (!validateEligibilityForm()) {
+            showAlert('Please fill in all required fields correctly', 'danger');
             return;
         }
 
@@ -259,7 +300,7 @@ const LoanCalculatorPage = () => {
                 throw new Error(errorData.error || 'Failed to check eligibility');
             }
         } catch (error) {
-            console.error('Error checking eligibility:', error);
+            // console.error('Error checking eligibility:', error);
             showAlert(error.message, 'danger');
         } finally {
             setLoading(false);
@@ -269,6 +310,12 @@ const LoanCalculatorPage = () => {
     const calculateEarlySettlement = async () => {
         if (!uiPermissions.canCalculate) {
             showAlert('You do not have permission to perform calculations', 'warning');
+            return;
+        }
+
+        // Add validation check
+        if (!validateSettlementForm()) {
+            showAlert('Please fill in all required fields correctly', 'danger');
             return;
         }
 
@@ -295,14 +342,110 @@ const LoanCalculatorPage = () => {
                 throw new Error(errorData.error || 'Failed to calculate early settlement');
             }
         } catch (error) {
-            console.error('Error calculating early settlement:', error);
+            // console.error('Error calculating early settlement:', error);
             showAlert(error.message, 'danger');
         } finally {
             setLoading(false);
         }
     };
 
+    const validateInstallmentForm = () => {
+        const errors = {};
+
+        if (!installmentData.loan_amount || parseFloat(installmentData.loan_amount) <= 0) {
+            errors.loan_amount = 'Loan amount is required and must be greater than 0';
+        }
+
+        if (!installmentData.interest_rate || parseFloat(installmentData.interest_rate) < 0) {
+            errors.interest_rate = 'Interest rate is required and must be 0 or greater';
+        }
+
+        if (!installmentData.total_installments || parseInt(installmentData.total_installments) <= 0) {
+            errors.total_installments = 'Total installments is required and must be greater than 0';
+        }
+
+        setValidationErrors(prev => ({ ...prev, installment: errors }));
+        return Object.keys(errors).length === 0;
+    };
+
+    const validateScheduleForm = () => {
+        const errors = {};
+
+        if (!scheduleData.loan_amount || parseFloat(scheduleData.loan_amount) <= 0) {
+            errors.loan_amount = 'Loan amount is required and must be greater than 0';
+        }
+
+        if (!scheduleData.interest_rate || parseFloat(scheduleData.interest_rate) < 0) {
+            errors.interest_rate = 'Interest rate is required and must be 0 or greater';
+        }
+
+        if (!scheduleData.total_installments || parseInt(scheduleData.total_installments) <= 0) {
+            errors.total_installments = 'Total installments is required and must be greater than 0';
+        }
+
+        if (!scheduleData.start_date) {
+            errors.start_date = 'Start date is required';
+        }
+
+        setValidationErrors(prev => ({ ...prev, schedule: errors }));
+        return Object.keys(errors).length === 0;
+    };
+
+    const validateEligibilityForm = () => {
+        const errors = {};
+
+        if (!eligibilityData.employee_id) {
+            errors.employee_id = 'Employee selection is required';
+        }
+
+        if (!eligibilityData.loan_type_id) {
+            errors.loan_type_id = 'Loan type selection is required';
+        }
+
+        if (!eligibilityData.requested_amount || parseFloat(eligibilityData.requested_amount) <= 0) {
+            errors.requested_amount = 'Requested amount is required and must be greater than 0';
+        }
+
+        setValidationErrors(prev => ({ ...prev, eligibility: errors }));
+        return Object.keys(errors).length === 0;
+    };
+
+    const validateSettlementForm = () => {
+        const errors = {};
+
+        if (!settlementData.loan_id) {
+            errors.loan_id = 'Loan selection is required';
+        }
+
+        if (!settlementData.settlement_date) {
+            errors.settlement_date = 'Settlement date is required';
+        }
+
+        setValidationErrors(prev => ({ ...prev, settlement: errors }));
+        return Object.keys(errors).length === 0;
+    };
+
     // ==================== HELPER FUNCTIONS ====================
+
+    const getEmployeeNameForEligibility = (employeeId) => {
+        const employee = employees.find(emp => emp.employee_id === employeeId);
+        return employee ? `${employee.employee_first_name} ${employee.employee_last_name} (${employee.employee_id})` : '';
+    };
+
+    const handleEmployeeSelectForEligibility = (employeeId) => {
+        setEligibilityData(prev => ({ ...prev, employee_id: employeeId }));
+        setEligibilityEmployeeSearchTerm('');
+        setShowEligibilityEmployeeDropdown(false);
+    };
+
+    const getFilteredEmployeesForEligibility = (searchTerm) => {
+        if (!searchTerm.trim()) return employees;
+        const searchLower = searchTerm.toLowerCase();
+        return employees.filter(employee =>
+            `${employee.employee_first_name} ${employee.employee_last_name}`.toLowerCase().includes(searchLower) ||
+            employee.employee_id.toLowerCase().includes(searchLower)
+        );
+    };
 
     const showAlert = (message, type) => {
         setAlert({ show: true, message, type });
@@ -356,6 +499,7 @@ const LoanCalculatorPage = () => {
                     calculation_method: 'simple'
                 });
                 setInstallmentResult(null);
+                setValidationErrors(prev => ({ ...prev, installment: {} }));
                 break;
             case 'schedule':
                 setScheduleData({
@@ -366,6 +510,7 @@ const LoanCalculatorPage = () => {
                     calculation_method: 'simple'
                 });
                 setScheduleResult(null);
+                setValidationErrors(prev => ({ ...prev, schedule: {} }));
                 break;
             case 'eligibility':
                 setEligibilityData({
@@ -374,6 +519,8 @@ const LoanCalculatorPage = () => {
                     requested_amount: ''
                 });
                 setEligibilityResult(null);
+                setEligibilityEmployeeSearchTerm('');
+                setValidationErrors(prev => ({ ...prev, eligibility: {} }));
                 break;
             case 'settlement':
                 setSettlementData({
@@ -382,7 +529,68 @@ const LoanCalculatorPage = () => {
                     penalty_rate: '0'
                 });
                 setSettlementResult(null);
+                setValidationErrors(prev => ({ ...prev, settlement: {} }));
                 break;
+        }
+    };
+
+    // Helper function to render form field with validation
+    const renderFormField = (formType, fieldName, label, type = 'text', options = {}) => {
+        const errors = validationErrors[formType];
+        const hasError = errors && errors[fieldName];
+
+        return (
+            <Form.Group className="mb-3">
+                <Form.Label>
+                    {label}
+                    {options.required && <span className="text-danger"> *</span>}
+                </Form.Label>
+                <Form.Control
+                    type={type}
+                    name={fieldName}
+                    value={getData(formType)[fieldName]}
+                    onChange={(e) => {
+                        handleInputChange(formType, e);
+                        // Clear validation error when user starts typing
+                        if (hasError) {
+                            setValidationErrors(prev => ({
+                                ...prev,
+                                [formType]: {
+                                    ...prev[formType],
+                                    [fieldName]: ''
+                                }
+                            }));
+                        }
+                    }}
+                    placeholder={options.placeholder}
+                    step={options.step}
+                    min={options.min}
+                    max={options.max}
+                    isInvalid={hasError}
+                    {...(options.additionalProps || {})}
+                />
+                {hasError && (
+                    <Form.Control.Feedback type="invalid">
+                        {errors[fieldName]}
+                    </Form.Control.Feedback>
+                )}
+            </Form.Group>
+        );
+    };
+
+    // Helper function to get data based on form type
+    const getData = (formType) => {
+        switch (formType) {
+            case 'installment':
+                return installmentData;
+            case 'schedule':
+                return scheduleData;
+            case 'eligibility':
+                return eligibilityData;
+            case 'settlement':
+                return settlementData;
+            default:
+                return {};
         }
     };
 
@@ -492,11 +700,29 @@ const LoanCalculatorPage = () => {
                                                     type="number"
                                                     name="loan_amount"
                                                     value={installmentData.loan_amount}
-                                                    onChange={(e) => handleInputChange('installment', e)}
+                                                    onChange={(e) => {
+                                                        handleInputChange('installment', e);
+                                                        // Clear validation error when user starts typing
+                                                        if (validationErrors.installment?.loan_amount) {
+                                                            setValidationErrors(prev => ({
+                                                                ...prev,
+                                                                installment: {
+                                                                    ...prev.installment,
+                                                                    loan_amount: ''
+                                                                }
+                                                            }));
+                                                        }
+                                                    }}
                                                     placeholder="Enter loan amount"
                                                     step="0.01"
                                                     min="0"
+                                                    isInvalid={!!validationErrors.installment?.loan_amount}
                                                 />
+                                                {validationErrors.installment?.loan_amount && (
+                                                    <Form.Control.Feedback type="invalid">
+                                                        {validationErrors.installment.loan_amount}
+                                                    </Form.Control.Feedback>
+                                                )}
                                             </Form.Group>
                                         </Col>
                                         <Col md={6}>
@@ -506,12 +732,29 @@ const LoanCalculatorPage = () => {
                                                     type="number"
                                                     name="interest_rate"
                                                     value={installmentData.interest_rate}
-                                                    onChange={(e) => handleInputChange('installment', e)}
+                                                    onChange={(e) => {
+                                                        handleInputChange('installment', e);
+                                                        if (validationErrors.installment?.interest_rate) {
+                                                            setValidationErrors(prev => ({
+                                                                ...prev,
+                                                                installment: {
+                                                                    ...prev.installment,
+                                                                    interest_rate: ''
+                                                                }
+                                                            }));
+                                                        }
+                                                    }}
                                                     placeholder="Enter interest rate"
                                                     step="0.01"
                                                     min="0"
                                                     max="100"
+                                                    isInvalid={!!validationErrors.installment?.interest_rate}
                                                 />
+                                                {validationErrors.installment?.interest_rate && (
+                                                    <Form.Control.Feedback type="invalid">
+                                                        {validationErrors.installment.interest_rate}
+                                                    </Form.Control.Feedback>
+                                                )}
                                             </Form.Group>
                                         </Col>
                                     </Row>
@@ -524,10 +767,27 @@ const LoanCalculatorPage = () => {
                                                     type="number"
                                                     name="total_installments"
                                                     value={installmentData.total_installments}
-                                                    onChange={(e) => handleInputChange('installment', e)}
+                                                    onChange={(e) => {
+                                                        handleInputChange('installment', e);
+                                                        if (validationErrors.installment?.total_installments) {
+                                                            setValidationErrors(prev => ({
+                                                                ...prev,
+                                                                installment: {
+                                                                    ...prev.installment,
+                                                                    total_installments: ''
+                                                                }
+                                                            }));
+                                                        }
+                                                    }}
                                                     placeholder="Enter total installments"
                                                     min="1"
+                                                    isInvalid={!!validationErrors.installment?.total_installments}
                                                 />
+                                                {validationErrors.installment?.total_installments && (
+                                                    <Form.Control.Feedback type="invalid">
+                                                        {validationErrors.installment.total_installments}
+                                                    </Form.Control.Feedback>
+                                                )}
                                             </Form.Group>
                                         </Col>
                                         <Col md={6}>
@@ -673,11 +933,28 @@ const LoanCalculatorPage = () => {
                                             type="number"
                                             name="loan_amount"
                                             value={scheduleData.loan_amount}
-                                            onChange={(e) => handleInputChange('schedule', e)}
+                                            onChange={(e) => {
+                                                handleInputChange('schedule', e);
+                                                if (validationErrors.schedule?.loan_amount) {
+                                                    setValidationErrors(prev => ({
+                                                        ...prev,
+                                                        schedule: {
+                                                            ...prev.schedule,
+                                                            loan_amount: ''
+                                                        }
+                                                    }));
+                                                }
+                                            }}
                                             placeholder="Enter loan amount"
                                             step="0.01"
                                             min="0"
+                                            isInvalid={!!validationErrors.schedule?.loan_amount}
                                         />
+                                        {validationErrors.schedule?.loan_amount && (
+                                            <Form.Control.Feedback type="invalid">
+                                                {validationErrors.schedule.loan_amount}
+                                            </Form.Control.Feedback>
+                                        )}
                                     </Form.Group>
 
                                     <Form.Group className="mb-3">
@@ -686,12 +963,29 @@ const LoanCalculatorPage = () => {
                                             type="number"
                                             name="interest_rate"
                                             value={scheduleData.interest_rate}
-                                            onChange={(e) => handleInputChange('schedule', e)}
+                                            onChange={(e) => {
+                                                handleInputChange('schedule', e);
+                                                if (validationErrors.schedule?.interest_rate) {
+                                                    setValidationErrors(prev => ({
+                                                        ...prev,
+                                                        schedule: {
+                                                            ...prev.schedule,
+                                                            interest_rate: ''
+                                                        }
+                                                    }));
+                                                }
+                                            }}
                                             placeholder="Enter interest rate"
                                             step="0.01"
                                             min="0"
                                             max="100"
+                                            isInvalid={!!validationErrors.schedule?.interest_rate}
                                         />
+                                        {validationErrors.schedule?.interest_rate && (
+                                            <Form.Control.Feedback type="invalid">
+                                                {validationErrors.schedule.interest_rate}
+                                            </Form.Control.Feedback>
+                                        )}
                                     </Form.Group>
 
                                     <Form.Group className="mb-3">
@@ -700,20 +994,54 @@ const LoanCalculatorPage = () => {
                                             type="number"
                                             name="total_installments"
                                             value={scheduleData.total_installments}
-                                            onChange={(e) => handleInputChange('schedule', e)}
+                                            onChange={(e) => {
+                                                handleInputChange('schedule', e);
+                                                if (validationErrors.schedule?.total_installments) {
+                                                    setValidationErrors(prev => ({
+                                                        ...prev,
+                                                        schedule: {
+                                                            ...prev.schedule,
+                                                            total_installments: ''
+                                                        }
+                                                    }));
+                                                }
+                                            }}
                                             placeholder="Enter total installments"
                                             min="1"
+                                            isInvalid={!!validationErrors.schedule?.total_installments}
                                         />
+                                        {validationErrors.schedule?.total_installments && (
+                                            <Form.Control.Feedback type="invalid">
+                                                {validationErrors.schedule.total_installments}
+                                            </Form.Control.Feedback>
+                                        )}
                                     </Form.Group>
 
                                     <Form.Group className="mb-3">
-                                        <Form.Label>Start Date</Form.Label>
+                                        <Form.Label>Start Date <span className="text-danger">*</span></Form.Label>
                                         <Form.Control
                                             type="date"
                                             name="start_date"
                                             value={scheduleData.start_date}
-                                            onChange={(e) => handleInputChange('schedule', e)}
+                                            onChange={(e) => {
+                                                handleInputChange('schedule', e);
+                                                if (validationErrors.schedule?.start_date) {
+                                                    setValidationErrors(prev => ({
+                                                        ...prev,
+                                                        schedule: {
+                                                            ...prev.schedule,
+                                                            start_date: ''
+                                                        }
+                                                    }));
+                                                }
+                                            }}
+                                            isInvalid={!!validationErrors.schedule?.start_date}
                                         />
+                                        {validationErrors.schedule?.start_date && (
+                                            <Form.Control.Feedback type="invalid">
+                                                {validationErrors.schedule.start_date}
+                                            </Form.Control.Feedback>
+                                        )}
                                     </Form.Group>
 
                                     <Form.Group className="mb-3">
@@ -854,18 +1182,62 @@ const LoanCalculatorPage = () => {
                                 <CardBody>
                                     <Form.Group className="mb-3">
                                         <Form.Label>Employee <span className="text-danger">*</span></Form.Label>
-                                        <Form.Select
-                                            name="employee_id"
-                                            value={eligibilityData.employee_id}
-                                            onChange={(e) => handleInputChange('eligibility', e)}
-                                        >
-                                            <option value="">Select Employee</option>
-                                            {employees.map(employee => (
-                                                <option key={employee.employee_id} value={employee.employee_id}>
-                                                    {employee.employee_first_name} {employee.employee_last_name} ({employee.employee_id})
-                                                </option>
-                                            ))}
-                                        </Form.Select>
+                                        <div className="position-relative">
+                                            <InputGroup>
+                                                <Form.Control
+                                                    type="text"
+                                                    placeholder="Search and select employee..."
+                                                    value={eligibilityData.employee_id ? getEmployeeNameForEligibility(eligibilityData.employee_id) : eligibilityEmployeeSearchTerm}
+                                                    onChange={(e) => {
+                                                        setEligibilityEmployeeSearchTerm(e.target.value);
+                                                        if (eligibilityData.employee_id) {
+                                                            setEligibilityData(prev => ({ ...prev, employee_id: '' }));
+                                                        }
+                                                        // Clear validation error when user starts typing
+                                                        if (validationErrors.eligibility?.employee_id) {
+                                                            setValidationErrors(prev => ({
+                                                                ...prev,
+                                                                eligibility: {
+                                                                    ...prev.eligibility,
+                                                                    employee_id: ''
+                                                                }
+                                                            }));
+                                                        }
+                                                    }}
+                                                    onFocus={() => setShowEligibilityEmployeeDropdown(true)}
+                                                    onBlur={() => setTimeout(() => setShowEligibilityEmployeeDropdown(false), 200)}
+                                                    className={validationErrors.eligibility?.employee_id ? 'is-invalid' : ''}
+                                                />
+                                                <InputGroup.Text>
+                                                    <IconifyIcon icon="solar:magnifer-broken" />
+                                                </InputGroup.Text>
+                                            </InputGroup>
+                                            {showEligibilityEmployeeDropdown && (
+                                                <div className="position-absolute w-100 bg-white border rounded shadow-sm mt-1" style={{ zIndex: 1050, maxHeight: '200px', overflowY: 'auto' }}>
+                                                    <div className="p-2">
+                                                        {getFilteredEmployeesForEligibility(eligibilityEmployeeSearchTerm).map(employee => (
+                                                            <div
+                                                                key={employee.employee_id}
+                                                                className="py-2 px-3 cursor-pointer hover-bg-light"
+                                                                onClick={() => handleEmployeeSelectForEligibility(employee.employee_id)}
+                                                            >
+                                                                {employee.employee_first_name} {employee.employee_last_name} ({employee.employee_id})
+                                                            </div>
+                                                        ))}
+                                                        {getFilteredEmployeesForEligibility(eligibilityEmployeeSearchTerm).length === 0 && (
+                                                            <div className="py-2 px-3 text-muted">
+                                                                <em>No employees found</em>
+                                                            </div>
+                                                        )}
+                                                    </div>
+                                                </div>
+                                            )}
+                                            {validationErrors.eligibility?.employee_id && (
+                                                <div className="invalid-feedback d-block">
+                                                    {validationErrors.eligibility.employee_id}
+                                                </div>
+                                            )}
+                                        </div>
                                     </Form.Group>
 
                                     <Form.Group className="mb-3">
@@ -873,7 +1245,19 @@ const LoanCalculatorPage = () => {
                                         <Form.Select
                                             name="loan_type_id"
                                             value={eligibilityData.loan_type_id}
-                                            onChange={(e) => handleInputChange('eligibility', e)}
+                                            onChange={(e) => {
+                                                handleInputChange('eligibility', e);
+                                                if (validationErrors.eligibility?.loan_type_id) {
+                                                    setValidationErrors(prev => ({
+                                                        ...prev,
+                                                        eligibility: {
+                                                            ...prev.eligibility,
+                                                            loan_type_id: ''
+                                                        }
+                                                    }));
+                                                }
+                                            }}
+                                            isInvalid={!!validationErrors.eligibility?.loan_type_id}
                                         >
                                             <option value="">Select Loan Type</option>
                                             {loanTypes.map(loanType => (
@@ -882,6 +1266,11 @@ const LoanCalculatorPage = () => {
                                                 </option>
                                             ))}
                                         </Form.Select>
+                                        {validationErrors.eligibility?.loan_type_id && (
+                                            <Form.Control.Feedback type="invalid">
+                                                {validationErrors.eligibility.loan_type_id}
+                                            </Form.Control.Feedback>
+                                        )}
                                     </Form.Group>
 
                                     <Form.Group className="mb-3">
@@ -890,11 +1279,28 @@ const LoanCalculatorPage = () => {
                                             type="number"
                                             name="requested_amount"
                                             value={eligibilityData.requested_amount}
-                                            onChange={(e) => handleInputChange('eligibility', e)}
+                                            onChange={(e) => {
+                                                handleInputChange('eligibility', e);
+                                                if (validationErrors.eligibility?.requested_amount) {
+                                                    setValidationErrors(prev => ({
+                                                        ...prev,
+                                                        eligibility: {
+                                                            ...prev.eligibility,
+                                                            requested_amount: ''
+                                                        }
+                                                    }));
+                                                }
+                                            }}
                                             placeholder="Enter requested amount"
                                             step="0.01"
                                             min="0"
+                                            isInvalid={!!validationErrors.eligibility?.requested_amount}
                                         />
+                                        {validationErrors.eligibility?.requested_amount && (
+                                            <Form.Control.Feedback type="invalid">
+                                                {validationErrors.eligibility.requested_amount}
+                                            </Form.Control.Feedback>
+                                        )}
                                     </Form.Group>
 
                                     <div className="d-flex gap-2">
@@ -1000,7 +1406,19 @@ const LoanCalculatorPage = () => {
                                         <Form.Select
                                             name="loan_id"
                                             value={settlementData.loan_id}
-                                            onChange={(e) => handleInputChange('settlement', e)}
+                                            onChange={(e) => {
+                                                handleInputChange('settlement', e);
+                                                if (validationErrors.settlement?.loan_id) {
+                                                    setValidationErrors(prev => ({
+                                                        ...prev,
+                                                        settlement: {
+                                                            ...prev.settlement,
+                                                            loan_id: ''
+                                                        }
+                                                    }));
+                                                }
+                                            }}
+                                            isInvalid={!!validationErrors.settlement?.loan_id}
                                         >
                                             <option value="">Select Active Loan</option>
                                             {loans.map(loan => (
@@ -1009,16 +1427,38 @@ const LoanCalculatorPage = () => {
                                                 </option>
                                             ))}
                                         </Form.Select>
+                                        {validationErrors.settlement?.loan_id && (
+                                            <Form.Control.Feedback type="invalid">
+                                                {validationErrors.settlement.loan_id}
+                                            </Form.Control.Feedback>
+                                        )}
                                     </Form.Group>
 
                                     <Form.Group className="mb-3">
-                                        <Form.Label>Settlement Date</Form.Label>
+                                        <Form.Label>Settlement Date <span className="text-danger">*</span></Form.Label>
                                         <Form.Control
                                             type="date"
                                             name="settlement_date"
                                             value={settlementData.settlement_date}
-                                            onChange={(e) => handleInputChange('settlement', e)}
+                                            onChange={(e) => {
+                                                handleInputChange('settlement', e);
+                                                if (validationErrors.settlement?.settlement_date) {
+                                                    setValidationErrors(prev => ({
+                                                        ...prev,
+                                                        settlement: {
+                                                            ...prev.settlement,
+                                                            settlement_date: ''
+                                                        }
+                                                    }));
+                                                }
+                                            }}
+                                            isInvalid={!!validationErrors.settlement?.settlement_date}
                                         />
+                                        {validationErrors.settlement?.settlement_date && (
+                                            <Form.Control.Feedback type="invalid">
+                                                {validationErrors.settlement.settlement_date}
+                                            </Form.Control.Feedback>
+                                        )}
                                     </Form.Group>
 
                                     <Form.Group className="mb-3">
@@ -1134,6 +1574,10 @@ const LoanCalculatorPage = () => {
                 <style jsx>{`
                     .cursor-pointer {
                         cursor: pointer;
+                    }
+
+                    .hover-bg-light:hover {
+                        background-color: #f8f9fa;
                     }
 
                     .fs-12 {

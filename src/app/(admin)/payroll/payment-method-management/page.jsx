@@ -35,7 +35,7 @@ const PaymentMethodManagementPage = () => {
         canManage: hasAnyPermission(['create', 'update', 'delete']),
         isReadOnly: hasPermission('view') && !hasAnyPermission(['create', 'update', 'delete']),
         isSuperUser: isSuperUser
-    }), [permissions, isSuperUser]);
+    }), [hasPermission, hasAnyPermission, isSuperUser]);
 
     // States
     const [loading, setLoading] = useState(true);
@@ -114,23 +114,13 @@ const PaymentMethodManagementPage = () => {
 
     // ==================== API FUNCTIONS ====================
 
-    const fetchInitialData = async () => {
-        try {
-            setLoading(true);
-            await Promise.all([
-                fetchPaymentMethods(),
-                fetchEmployees(),
-                fetchCompanies()
-            ]);
-        } catch (error) {
-            console.error('Error fetching initial data:', error);
-            showAlert('Failed to load initial data', 'danger');
-        } finally {
-            setLoading(false);
-        }
-    };
+    const showAlert = useCallback((message, type) => {
+        setAlert({ show: true, message, type });
+        setTimeout(() => setAlert({ show: false, message: '', type: '' }), 5000);
+    }, []);
 
-    const fetchPaymentMethods = async () => {
+
+    const fetchPaymentMethods = useCallback(async () => {
         try {
             const params = new URLSearchParams();
             if (filters.employeeId) params.append('employee_id', filters.employeeId);
@@ -148,13 +138,13 @@ const PaymentMethodManagementPage = () => {
                 setPaymentMethods(data || []);
             }
         } catch (error) {
-            console.error('Error fetching payment methods:', error);
+            // console.error('Error fetching payment methods:', error);
         }
-    };
+    }, [API_BASE_URL, API_TOKEN, filters]);
 
-    const fetchEmployees = async () => {
+    const fetchEmployees = useCallback(async () => {
         try {
-            const response = await fetch(`${API_BASE_URL}/api/employee/employee-basic-information/fetch-all/`, {
+            const response = await fetch(`${API_BASE_URL}/api/employee/employees/fetch-all/`, {
                 method: 'GET',
                 headers: {
                     'Content-Type': 'application/json',
@@ -167,11 +157,11 @@ const PaymentMethodManagementPage = () => {
                 setEmployees(data || []);
             }
         } catch (error) {
-            console.error('Error fetching employees:', error);
+            // console.error('Error fetching employees:', error);
         }
-    };
+    }, [API_BASE_URL, API_TOKEN]);
 
-    const fetchCompanies = async () => {
+    const fetchCompanies = useCallback(async () => {
         try {
             const response = await fetch(`${API_BASE_URL}/api/business_company/company/fetch-all/`, {
                 method: 'GET',
@@ -186,9 +176,25 @@ const PaymentMethodManagementPage = () => {
                 setCompanies(data || []);
             }
         } catch (error) {
-            console.error('Error fetching companies:', error);
+            // console.error('Error fetching companies:', error);
         }
-    };
+    }, [API_BASE_URL, API_TOKEN]);
+
+    const fetchInitialData = useCallback(async () => {
+        try {
+            setLoading(true);
+            await Promise.all([
+                fetchPaymentMethods(),
+                fetchEmployees(),
+                fetchCompanies()
+            ]);
+        } catch (error) {
+            // console.error('Error fetching initial data:', error);
+            showAlert('Failed to load initial data', 'danger');
+        } finally {
+            setLoading(false);
+        }
+    }, [fetchPaymentMethods, fetchEmployees, fetchCompanies, showAlert]);
 
     const createPaymentMethod = async () => {
         if (!uiPermissions.canCreate) {
@@ -233,7 +239,7 @@ const PaymentMethodManagementPage = () => {
                 showAlert(error.error || 'Failed to create payment method', 'danger');
             }
         } catch (error) {
-            console.error('Error creating payment method:', error);
+            // console.error('Error creating payment method:', error);
             showAlert('Failed to create payment method', 'danger');
         } finally {
             setSubmitting(false);
@@ -283,7 +289,7 @@ const PaymentMethodManagementPage = () => {
                 showAlert(error.error || 'Failed to update payment method', 'danger');
             }
         } catch (error) {
-            console.error('Error updating payment method:', error);
+            // console.error('Error updating payment method:', error);
             showAlert('Failed to update payment method', 'danger');
         } finally {
             setSubmitting(false);
@@ -317,7 +323,7 @@ const PaymentMethodManagementPage = () => {
                 showAlert(error.error || 'Failed to delete payment method', 'danger');
             }
         } catch (error) {
-            console.error('Error deleting payment method:', error);
+            // console.error('Error deleting payment method:', error);
             showAlert('Failed to delete payment method', 'danger');
         }
     };
@@ -345,17 +351,12 @@ const PaymentMethodManagementPage = () => {
                 showAlert(error.error || 'Failed to set primary payment method', 'danger');
             }
         } catch (error) {
-            console.error('Error setting primary payment method:', error);
+            // console.error('Error setting primary payment method:', error);
             showAlert('Failed to set primary payment method', 'danger');
         }
     };
 
     // ==================== HELPER FUNCTIONS ====================
-
-    const showAlert = useCallback((message, type) => {
-        setAlert({ show: true, message, type });
-        setTimeout(() => setAlert({ show: false, message: '', type: '' }), 5000);
-    }, []);
 
     const resetForm = () => {
         setFormData({
@@ -675,13 +676,13 @@ const PaymentMethodManagementPage = () => {
         } else if (!permissionsLoading && !uiPermissions.canView) {
             setLoading(false);
         }
-    }, [permissionsLoading, uiPermissions.canView]);
+    }, [permissionsLoading, uiPermissions.canView, fetchInitialData]);
 
     useEffect(() => {
         if (filters.employeeId) {
             fetchPaymentMethods();
         }
-    }, [filters.employeeId]);
+    }, [filters.employeeId, fetchPaymentMethods]);
 
     // Loading states
     if (permissionsLoading) {

@@ -4,7 +4,7 @@ import PageTitle from '@/components/PageTitle';
 import EmployeeAddCard from './components/EmployeeAddCard';
 import AddEmployee from './components/AddEmployee';
 import { Col, Row, Alert } from 'react-bootstrap';
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useCallback } from 'react';
 import { usePagePermissions } from '@/hooks/usePermissions';
 import PageAccessGuard from '@/components/PageAccessGuard';
 import BaseURL from '@/components/BaseURL';
@@ -25,7 +25,7 @@ const EmployeeAddPage = () => {
     canCreate: hasPermission('create'),
     isReadOnly: hasPermission('view') && !hasPermission('create'),
     isSuperUser: isSuperUser
-  }), [permissions, isSuperUser]);
+  }), [hasPermission, isSuperUser]);
 
   const [formData, setFormData] = useState({});
   const [photoPreview, setPhotoPreview] = useState('');
@@ -43,18 +43,7 @@ const EmployeeAddPage = () => {
   const API_BASE_URL = BaseURL;
   const API_TOKEN = localStorage.getItem('access_token') || '';
 
-  // ✅ PERMISSIONS: Modified initial data loading with permission check
-  useEffect(() => {
-    if (!permissionsLoading && uiPermissions.canView) {
-      console.log('✅ User has view permission, loading form data...');
-      fetchDropdownData();
-    } else if (!permissionsLoading && !uiPermissions.canView) {
-      console.log('❌ User does not have view permission, skipping data load');
-      setIsLoading(false);
-    }
-  }, [permissionsLoading, uiPermissions.canView]);
-
-  const fetchDropdownData = async () => {
+  const fetchDropdownData = useCallback(async () => {
     try {
       setIsLoading(true);
       setError('');
@@ -75,50 +64,61 @@ const EmployeeAddPage = () => {
       // Process companies
       if (companiesRes.ok) {
         const companiesData = await companiesRes.json();
-        console.log('Fetched companies:', companiesData);
+        // console.log('Fetched companies:', companiesData);
         setCompanies(Array.isArray(companiesData) ? companiesData : []);
       } else {
-        console.error('Failed to fetch companies:', companiesRes.status, companiesRes.statusText);
+        // console.error('Failed to fetch companies:', companiesRes.status, companiesRes.statusText);
         throw new Error(`Failed to fetch companies: ${companiesRes.status}`);
       }
 
       // Process departments
       if (departmentsRes.ok) {
         const departmentsData = await departmentsRes.json();
-        console.log('Fetched departments:', departmentsData);
+        // console.log('Fetched departments:', departmentsData);
         setDepartments(Array.isArray(departmentsData) ? departmentsData : []);
       } else {
-        console.error('Failed to fetch departments:', departmentsRes.status, departmentsRes.statusText);
+        // console.error('Failed to fetch departments:', departmentsRes.status, departmentsRes.statusText);
         throw new Error(`Failed to fetch departments: ${departmentsRes.status}`);
       }
 
       // Process designations
       if (designationsRes.ok) {
         const designationsData = await designationsRes.json();
-        console.log('Fetched designations:', designationsData);
+        // console.log('Fetched designations:', designationsData);
         setDesignations(Array.isArray(designationsData) ? designationsData : []);
       } else {
-        console.error('Failed to fetch designations:', designationsRes.status, designationsRes.statusText);
+        // console.error('Failed to fetch designations:', designationsRes.status, designationsRes.statusText);
         throw new Error(`Failed to fetch designations: ${designationsRes.status}`);
       }
 
       // Process locations
       if (locationsRes.ok) {
         const locationsData = await locationsRes.json();
-        console.log('Fetched locations:', locationsData);
+        // console.log('Fetched locations:', locationsData);
         setLocations(Array.isArray(locationsData) ? locationsData : []);
       } else {
-        console.error('Failed to fetch locations:', locationsRes.status, locationsRes.statusText);
+        // console.error('Failed to fetch locations:', locationsRes.status, locationsRes.statusText);
         throw new Error(`Failed to fetch locations: ${locationsRes.status}`);
       }
 
     } catch (error) {
-      console.error('Error fetching dropdown data:', error);
+      // console.error('Error fetching dropdown data:', error);
       setError(`Failed to load form data: ${error.message}. Please check your connection and try refreshing the page.`);
     } finally {
       setIsLoading(false);
     }
-  };
+  }, [API_BASE_URL, API_TOKEN]);
+
+  // ✅ PERMISSIONS: Modified initial data loading with permission check
+  useEffect(() => {
+    if (!permissionsLoading && uiPermissions.canView) {
+      // console.log('✅ User has view permission, loading form data...');
+      fetchDropdownData();
+    } else if (!permissionsLoading && !uiPermissions.canView) {
+      // console.log('❌ User does not have view permission, skipping data load');
+      setIsLoading(false);
+    }
+  }, [permissionsLoading, uiPermissions.canView, fetchDropdownData]);
 
   // Retry function for failed requests
   const handleRetry = () => {

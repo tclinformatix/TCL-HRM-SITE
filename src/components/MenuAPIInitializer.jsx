@@ -1,7 +1,7 @@
 'use client';
 
-import { useEffect, useState, useRef } from 'react';
-import { initializeMenuAPI } from '@/utils/secureMenuApiService'; // Use secure service
+import { useEffect, useState, useRef, useCallback } from 'react';
+import { initializeMenuAPI } from '@/utils/secureMenuApiService';
 
 // Global flag to prevent multiple simultaneous calls
 let isInitializing = false;
@@ -12,7 +12,7 @@ const MenuAPIInitializer = ({ children, onError = null }) => {
     const [error, setError] = useState(null);
     const hasInitialized = useRef(false);
 
-    const initialize = async () => {
+    const initialize = useCallback(async () => {
         // Prevent multiple simultaneous calls
         if (isInitializing) {
             return initializationPromise;
@@ -25,7 +25,6 @@ const MenuAPIInitializer = ({ children, onError = null }) => {
 
         // Check if menu API initialization is enabled
         if (process.env.NEXT_PUBLIC_ENABLE_MENU_API_INIT === 'false') {
-            console.log('🔧 Menu API initialization is disabled');
             setInitialized(true);
             hasInitialized.current = true;
             return true;
@@ -34,14 +33,11 @@ const MenuAPIInitializer = ({ children, onError = null }) => {
         isInitializing = true;
 
         try {
-            console.log('🚀 Initializing secure menu API...');
-
             // Create promise for this initialization
             initializationPromise = initializeMenuAPI();
             const result = await initializationPromise;
 
             if (result && result.success) {
-                console.log('✅ Secure Menu API Status: Ready');
                 setInitialized(true);
                 setError(null);
                 hasInitialized.current = true;
@@ -50,7 +46,6 @@ const MenuAPIInitializer = ({ children, onError = null }) => {
                 throw new Error(result?.message || 'Secure Menu API initialization failed');
             }
         } catch (error) {
-            console.error('❌ Secure Menu API initialization failed:', error);
             setError(error.message);
             hasInitialized.current = false;
 
@@ -64,18 +59,18 @@ const MenuAPIInitializer = ({ children, onError = null }) => {
             isInitializing = false;
             initializationPromise = null;
         }
-    };
+    }, [onError]); // Added onError as dependency
 
     useEffect(() => {
         // Only initialize once
         if (!hasInitialized.current && !isInitializing) {
             initialize();
         }
-    }, []); // Empty dependency array to run only once
+    }, [initialize]); // Added initialize as dependency
 
     // Don't block the app - always render children
     if (error) {
-        console.warn('⚠️ Secure Menu API initialization failed, proceeding anyway...', error);
+        // console.warn('⚠️ Secure Menu API initialization failed, proceeding anyway...', error);
     }
 
     return children;

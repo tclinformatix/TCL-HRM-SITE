@@ -3,7 +3,7 @@
 import PageTitle from '@/components/PageTitle';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { Button, Card, CardBody, CardFooter, CardHeader, CardTitle, Col, Row, Form, Modal, InputGroup, Alert, Badge, Spinner, Dropdown, Nav, Table, ProgressBar } from 'react-bootstrap';
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useCallback } from 'react';
 import BaseURL from '@/components/BaseURL';
 import { usePagePermissions } from '@/hooks/usePermissions';
 import PageAccessGuard from '@/components/PageAccessGuard';
@@ -90,27 +90,18 @@ const LoanReportingPage = () => {
         canExport: hasPermission('export'),
         isReadOnly: hasPermission('view') && !hasPermission('export'),
         isSuperUser: isSuperUser
-    }), [permissions, isSuperUser]);
+    }), [hasPermission, isSuperUser]);
 
-    useEffect(() => {
-        if (!permissionsLoading && uiPermissions.canView) {
-            fetchCompanies();
-            fetchLoanTypes();
-            if (activeTab === 'detailed') {
-                fetchDetailedReport();
-            } else if (activeTab === 'schedule') {
-                fetchScheduleReport();
-            }
-        } else if (!permissionsLoading && !uiPermissions.canView) {
-            setLoading(false);
-        }
-    }, [activeTab, permissionsLoading, uiPermissions.canView]);
+    const showAlert = useCallback((message, type) => {
+        setAlert({ show: true, message, type });
+        setTimeout(() => setAlert({ show: false, message: '', type: '' }), 5000);
+    }, []);
 
     // ==================== API FUNCTIONS ====================
 
-    const fetchCompanies = async () => {
+    const fetchCompanies = useCallback(async () => {
         try {
-            const response = await fetch(`${API_BASE_URL}/api/business_company/companies/fetch-all/`, {
+            const response = await fetch(`${API_BASE_URL}/api/business_company/company/fetch-all/`, {
                 method: 'GET',
                 headers: {
                     'Content-Type': 'application/json',
@@ -123,11 +114,11 @@ const LoanReportingPage = () => {
                 setCompanies(data || []);
             }
         } catch (error) {
-            console.error('Error fetching companies:', error);
+            // console.error('Error fetching companies:', error);
         }
-    };
+    }, [API_BASE_URL, API_TOKEN]);
 
-    const fetchLoanTypes = async () => {
+    const fetchLoanTypes = useCallback(async () => {
         try {
             const response = await fetch(`${API_BASE_URL}/api/service_payroll/loan-types/fetch-all/`, {
                 method: 'GET',
@@ -142,11 +133,11 @@ const LoanReportingPage = () => {
                 setLoanTypes(data || []);
             }
         } catch (error) {
-            console.error('Error fetching loan types:', error);
+            // console.error('Error fetching loan types:', error);
         }
-    };
+    }, [API_BASE_URL, API_TOKEN]);
 
-    const fetchDetailedReport = async () => {
+    const fetchDetailedReport = useCallback(async () => {
         try {
             setLoading(true);
             const params = new URLSearchParams();
@@ -174,14 +165,14 @@ const LoanReportingPage = () => {
                 throw new Error('Failed to fetch detailed report');
             }
         } catch (error) {
-            console.error('Error fetching detailed report:', error);
+            // console.error('Error fetching detailed report:', error);
             showAlert('Failed to fetch detailed report', 'danger');
         } finally {
             setLoading(false);
         }
-    };
+    }, [filters, API_BASE_URL, API_TOKEN, showAlert]);
 
-    const fetchScheduleReport = async () => {
+    const fetchScheduleReport = useCallback(async () => {
         try {
             setLoading(true);
             const params = new URLSearchParams();
@@ -208,19 +199,28 @@ const LoanReportingPage = () => {
                 throw new Error('Failed to fetch schedule report');
             }
         } catch (error) {
-            console.error('Error fetching schedule report:', error);
+            // console.error('Error fetching schedule report:', error);
             showAlert('Failed to fetch schedule report', 'danger');
         } finally {
             setLoading(false);
         }
-    };
+    }, [filters, API_BASE_URL, API_TOKEN, showAlert]);
+
+    useEffect(() => {
+        if (!permissionsLoading && uiPermissions.canView) {
+            fetchCompanies();
+            fetchLoanTypes();
+            if (activeTab === 'detailed') {
+                fetchDetailedReport();
+            } else if (activeTab === 'schedule') {
+                fetchScheduleReport();
+            }
+        } else if (!permissionsLoading && !uiPermissions.canView) {
+            setLoading(false);
+        }
+    }, [activeTab, permissionsLoading, uiPermissions.canView, fetchCompanies, fetchLoanTypes, fetchDetailedReport, fetchScheduleReport]);
 
     // ==================== HELPER FUNCTIONS ====================
-
-    const showAlert = (message, type) => {
-        setAlert({ show: true, message, type });
-        setTimeout(() => setAlert({ show: false, message: '', type: '' }), 5000);
-    };
 
     const formatCurrency = (amount) => {
         if (!amount) return '0';
@@ -528,7 +528,7 @@ const LoanReportingPage = () => {
                         {/* Summary Cards */}
                         {reportData.detailedReport.summary && Object.keys(reportData.detailedReport.summary).length > 0 && (
                             <Row className="mb-4">
-                                <Col md={2}>
+                                <Col md={3}>
                                     <Card className="border-0 bg-primary bg-opacity-10">
                                         <CardBody className="text-center">
                                             <IconifyIcon icon="solar:banknote-2-broken" className="text-primary fs-24 mb-2" />
@@ -555,16 +555,16 @@ const LoanReportingPage = () => {
                                         </CardBody>
                                     </Card>
                                 </Col>
-                                <Col md={2}>
+                                <Col md={3}>
                                     <Card className="border-0 bg-info bg-opacity-10">
                                         <CardBody className="text-center">
-                                            <IconifyIcon icon="solar:percent-broken" className="text-info fs-24 mb-2" />
+                                            <IconifyIcon icon="solar:diagram-up-broken" className="text-info fs-24 mb-2" />
                                             <h4 className="mb-1 text-info">{formatPercentage(reportData.detailedReport.summary.collection_rate)}</h4>
                                             <p className="text-muted mb-0 fs-12">Collection Rate</p>
                                         </CardBody>
                                     </Card>
                                 </Col>
-                                <Col md={2}>
+                                {/* <Col md={2}>
                                     <Card className="border-0 bg-secondary bg-opacity-10">
                                         <CardBody className="text-center p-2">
                                             {uiPermissions.canExport && (
@@ -580,7 +580,7 @@ const LoanReportingPage = () => {
                                             )}
                                         </CardBody>
                                     </Card>
-                                </Col>
+                                </Col> */}
                             </Row>
                         )}
 

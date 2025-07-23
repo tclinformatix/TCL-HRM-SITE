@@ -35,7 +35,7 @@ const HRLeaveRequestsPage = () => {
         canManage: hasAnyPermission(['create', 'update', 'delete', 'approve', 'reject']),
         isReadOnly: hasPermission('view') && !hasAnyPermission(['create', 'update', 'delete', 'approve', 'reject']),
         isSuperUser: isSuperUser
-    }), [permissions, isSuperUser]);
+    }), [hasPermission, hasAnyPermission, isSuperUser]);
 
     // State Management
     const [companies, setCompanies] = useState([]);
@@ -83,8 +83,14 @@ const HRLeaveRequestsPage = () => {
         { value: 'Cancelled', label: 'Cancelled' }
     ];
 
+    // Helper Functions
+    const showAlert = useCallback((message, type) => {
+        setAlert({ show: true, message, type });
+        setTimeout(() => setAlert({ show: false, message: '', type: '' }), 5000);
+    }, []);
+
     // API Functions
-    const fetchCompanies = async () => {
+    const fetchCompanies = useCallback(async () => {
         try {
             const response = await fetch(`${API_BASE_URL}/api/business_company/company/fetch-all/`, {
                 headers: {
@@ -100,12 +106,12 @@ const HRLeaveRequestsPage = () => {
                 }
             }
         } catch (error) {
-            console.error('Error fetching companies:', error);
+            // console.error('Error fetching companies:', error);
             showAlert('Failed to load companies', 'danger');
         }
-    };
+    }, [API_BASE_URL, API_TOKEN, showAlert]);
 
-    const fetchEmployees = async () => {
+    const fetchEmployees = useCallback(async () => {
         try {
             const response = await fetch(`${API_BASE_URL}/api/employee/employees/fetch-all/`, {
                 headers: {
@@ -118,12 +124,12 @@ const HRLeaveRequestsPage = () => {
                 setEmployees(data);
             }
         } catch (error) {
-            console.error('Error fetching employees:', error);
+            // console.error('Error fetching employees:', error);
             showAlert('Failed to load employees', 'danger');
         }
-    };
+    }, [API_BASE_URL, API_TOKEN, showAlert]);
 
-    const fetchLeavePolicies = async () => {
+    const fetchLeavePolicies = useCallback(async () => {
         try {
             const response = await fetch(`${API_BASE_URL}/api/service_leave_management/policies/fetch-all/`, {
                 headers: {
@@ -136,12 +142,12 @@ const HRLeaveRequestsPage = () => {
                 setLeavePolicies(data);
             }
         } catch (error) {
-            console.error('Error fetching leave policies:', error);
+            // console.error('Error fetching leave policies:', error);
             showAlert('Failed to load leave policies', 'danger');
         }
-    };
+    }, [API_BASE_URL, API_TOKEN, showAlert]);
 
-    const fetchLeaveRequests = async () => {
+    const fetchLeaveRequests = useCallback(async () => {
         try {
             const params = new URLSearchParams();
             if (selectedCompany) params.append('company_id', selectedCompany);
@@ -161,10 +167,10 @@ const HRLeaveRequestsPage = () => {
                 setLeaveRequests(data);
             }
         } catch (error) {
-            console.error('Error fetching leave requests:', error);
+            // console.error('Error fetching leave requests:', error);
             showAlert('Failed to load leave requests', 'danger');
         }
-    };
+    }, [API_BASE_URL, API_TOKEN, selectedCompany, selectedStatus, selectedEmployee, dateRange, showAlert]);
 
     const createRequest = async () => {
         if (!uiPermissions.canCreate) {
@@ -192,7 +198,7 @@ const HRLeaveRequestsPage = () => {
                 showAlert(`Failed to create request: ${error.detail || 'Unknown error'}`, 'danger');
             }
         } catch (error) {
-            console.error('Error creating request:', error);
+            // console.error('Error creating request:', error);
             showAlert('Failed to create leave request', 'danger');
         } finally {
             setSubmitting(false);
@@ -225,7 +231,7 @@ const HRLeaveRequestsPage = () => {
                 showAlert(`Failed to update request: ${error.detail || 'Unknown error'}`, 'danger');
             }
         } catch (error) {
-            console.error('Error updating request:', error);
+            // console.error('Error updating request:', error);
             showAlert('Failed to update leave request', 'danger');
         } finally {
             setSubmitting(false);
@@ -260,7 +266,7 @@ const HRLeaveRequestsPage = () => {
                 showAlert(`Failed to delete request: ${error.detail || 'Unknown error'}`, 'danger');
             }
         } catch (error) {
-            console.error('Error deleting request:', error);
+            // console.error('Error deleting request:', error);
             showAlert('Failed to delete leave request', 'danger');
         } finally {
             setSubmitting(false);
@@ -291,7 +297,7 @@ const HRLeaveRequestsPage = () => {
                 showAlert(`Failed to approve request: ${error.detail || 'Unknown error'}`, 'danger');
             }
         } catch (error) {
-            console.error('Error approving request:', error);
+            // console.error('Error approving request:', error);
             showAlert('Failed to approve leave request', 'danger');
         } finally {
             setSubmitting(false);
@@ -323,7 +329,7 @@ const HRLeaveRequestsPage = () => {
                 showAlert(`Failed to reject request: ${error.detail || 'Unknown error'}`, 'danger');
             }
         } catch (error) {
-            console.error('Error rejecting request:', error);
+            // console.error('Error rejecting request:', error);
             showAlert('Failed to reject leave request', 'danger');
         } finally {
             setSubmitting(false);
@@ -381,7 +387,7 @@ const HRLeaveRequestsPage = () => {
                 setShowDetailsModal(true);
             }
         } catch (error) {
-            console.error('Error fetching request details:', error);
+            // console.error('Error fetching request details:', error);
             showAlert('Failed to load request details', 'danger');
         }
     };
@@ -407,12 +413,6 @@ const HRLeaveRequestsPage = () => {
         }
     };
 
-    // Helper Functions
-    const showAlert = useCallback((message, type) => {
-        setAlert({ show: true, message, type });
-        setTimeout(() => setAlert({ show: false, message: '', type: '' }), 5000);
-    }, []);
-
     const getStatusBadge = (status) => {
         const statusMap = {
             'Pending': 'warning',
@@ -436,7 +436,7 @@ const HRLeaveRequestsPage = () => {
     // ✅ PERMISSIONS: Modified initial data loading
     useEffect(() => {
         if (!permissionsLoading && uiPermissions.canView) {
-            console.log('✅ User has view permission, loading data...');
+            // console.log('✅ User has view permission, loading data...');
             const loadData = async () => {
                 setLoading(true);
                 await Promise.all([
@@ -448,17 +448,17 @@ const HRLeaveRequestsPage = () => {
             };
             loadData();
         } else if (!permissionsLoading && !uiPermissions.canView) {
-            console.log('❌ User does not have view permission');
+            // console.log('❌ User does not have view permission');
             setLoading(false);
         }
-    }, [permissionsLoading, uiPermissions.canView]);
+    }, [permissionsLoading, uiPermissions.canView, fetchCompanies, fetchEmployees, fetchLeavePolicies]);
 
     // Load requests when filters change
     useEffect(() => {
         if (selectedCompany && uiPermissions.canView) {
             fetchLeaveRequests();
         }
-    }, [selectedCompany, selectedStatus, selectedEmployee, dateRange, uiPermissions.canView]);
+    }, [selectedCompany, uiPermissions.canView, fetchLeaveRequests]);
 
     // Filter requests
     useEffect(() => {

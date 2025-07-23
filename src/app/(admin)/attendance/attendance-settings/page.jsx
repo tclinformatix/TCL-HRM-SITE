@@ -3,7 +3,7 @@
 import PageTitle from '@/components/PageTitle';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { Button, Card, CardBody, CardFooter, CardHeader, CardTitle, Col, Row, Form, Modal, InputGroup, Alert, Badge, Tab, Tabs } from 'react-bootstrap';
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useCallback } from 'react';
 import { usePagePermissions } from '@/hooks/usePermissions';
 import PageAccessGuard from '@/components/PageAccessGuard';
 import BaseURL from '@/components/BaseURL';
@@ -30,7 +30,7 @@ const AttendanceSettingsPage = () => {
         canManage: hasAnyPermission(),
         isReadOnly: hasPermission('view') && !hasAnyPermission(['create', 'update', 'delete']),
         isSuperUser: isSuperUser
-    }), [permissions, isSuperUser]); // ✅ Only depend on permissions object and isSuperUser flag
+    }), [hasPermission, hasAnyPermission, isSuperUser]); // ✅ Only depend on permissions object and isSuperUser flag
 
     const [settings, setSettings] = useState([]);
     const [companies, setCompanies] = useState([]);
@@ -83,29 +83,9 @@ const AttendanceSettingsPage = () => {
     ];
 
     // ✅ OPTIMIZED: Only fetch data after permissions are loaded and user has access
-    useEffect(() => {
-        // Wait for permissions to load completely
-        if (!permissionsLoading && uiPermissions.canView) {
-            console.log('✅ User has view permission, loading data...');
-            fetchSettings();
-            fetchCompanies();
-        } else if (!permissionsLoading && !uiPermissions.canView) {
-            console.log('❌ User does not have view permission, skipping data load');
-            setLoading(false);
-        }
-    }, [permissionsLoading, uiPermissions.canView]); // ✅ Only depend on loading state and view permission
-
-    const getCompanyName = (companyId) => {
-        const company = companies.find(comp => comp.id === companyId);
-        return company ? company.name : 'Unknown Company';
-    };
-
-    // API Functions
-    const fetchSettings = async () => {
+    const fetchSettings = useCallback(async () => {
         try {
             setLoading(true);
-            console.log('📡 Fetching attendance settings...');
-
             const response = await fetch(`${API_BASE_URL}/api/service_attendance/attendance-settings/get-attendance-settings/`, {
                 method: 'GET',
                 headers: {
@@ -117,22 +97,18 @@ const AttendanceSettingsPage = () => {
             if (response.ok) {
                 const data = await response.json();
                 setSettings(Array.isArray(data) ? data : []);
-                console.log('✅ Settings loaded:', data.length, 'items');
             } else {
                 throw new Error('Failed to fetch attendance settings');
             }
         } catch (error) {
-            console.error('Error fetching settings:', error);
             showAlert('Failed to fetch attendance settings', 'danger');
         } finally {
             setLoading(false);
         }
-    };
+    }, [API_BASE_URL, API_TOKEN]);
 
-    const fetchCompanies = async () => {
+    const fetchCompanies = useCallback(async () => {
         try {
-            console.log('📡 Fetching companies...');
-
             const response = await fetch(`${API_BASE_URL}/api/business_company/company/fetch-all/`, {
                 method: 'GET',
                 headers: {
@@ -144,10 +120,8 @@ const AttendanceSettingsPage = () => {
             if (response.ok) {
                 const data = await response.json();
                 setCompanies(data);
-                console.log('✅ Companies loaded:', data.length, 'items');
             }
         } catch (error) {
-            console.error('Error fetching companies:', error);
             // Fallback data for demo
             setCompanies([
                 { id: 1, name: 'TechCorp Ltd' },
@@ -155,7 +129,23 @@ const AttendanceSettingsPage = () => {
                 { id: 3, name: 'DataFlow Solutions' }
             ]);
         }
-    };
+    }, [API_BASE_URL, API_TOKEN]);
+
+    const getCompanyName = useCallback((companyId) => {
+        const company = companies.find(comp => comp.id === companyId);
+        return company ? company.name : 'Unknown Company';
+    }, [companies]);
+
+    // Fix useEffect dependencies (line 96)
+    useEffect(() => {
+        if (!permissionsLoading && uiPermissions.canView) {
+            fetchSettings();
+            fetchCompanies();
+        } else if (!permissionsLoading && !uiPermissions.canView) {
+            setLoading(false);
+        }
+    }, [permissionsLoading, uiPermissions.canView, fetchSettings, fetchCompanies]); // ✅ Only depend on loading state and view permission
+
 
     const createSettings = async (settingsData) => {
         const response = await fetch(`${API_BASE_URL}/api/service_attendance/attendance-settings/create-attendance-settings/`, {
@@ -262,7 +252,7 @@ const AttendanceSettingsPage = () => {
             showAlert('You do not have permission to create attendance settings', 'warning');
             return;
         }
-        console.log('🆕 Opening create modal...');
+        // console.log('🆕 Opening create modal...');
         resetForm();
         setShowAddModal(true);
     };
@@ -272,7 +262,7 @@ const AttendanceSettingsPage = () => {
             showAlert('You do not have permission to edit attendance settings', 'warning');
             return;
         }
-        console.log('✏️ Opening edit modal for setting:', setting.id);
+        // console.log('✏️ Opening edit modal for setting:', setting.id);
         setSelectedSettings(setting);
         setFormData({
             company: setting.company || '',
@@ -290,7 +280,7 @@ const AttendanceSettingsPage = () => {
     };
 
     const handleViewClick = (setting) => {
-        console.log('👁️ Opening view modal for setting:', setting.id);
+        // console.log('👁️ Opening view modal for setting:', setting.id);
         setSelectedSettings(setting);
         setShowViewModal(true);
     };
@@ -300,7 +290,7 @@ const AttendanceSettingsPage = () => {
             showAlert('You do not have permission to delete attendance settings', 'warning');
             return;
         }
-        console.log('🗑️ Opening delete confirmation for setting:', setting.id);
+        // console.log('🗑️ Opening delete confirmation for setting:', setting.id);
         setSelectedSettings(setting);
         setShowDeleteModal(true);
     };
@@ -427,7 +417,7 @@ const AttendanceSettingsPage = () => {
 
             return matchesSearch && matchesCompany && matchesStatus;
         });
-    }, [settings, companies, searchTerm, companyFilter, statusFilter]);
+    }, [settings, searchTerm, companyFilter, statusFilter, getCompanyName]);
 
     // Pagination
     const totalPages = Math.ceil(filteredSettings.length / itemsPerPage);
@@ -452,7 +442,7 @@ const AttendanceSettingsPage = () => {
     const filterOptions = useMemo(() => {
         const companyNames = [...new Set(settings.map(setting => getCompanyName(setting.company)).filter(Boolean))];
         return { companyNames };
-    }, [settings, companies]);
+    }, [settings, getCompanyName]);
 
     // ✅ LOADING STATE: Show loading while checking permissions
     if (permissionsLoading) {
@@ -565,7 +555,7 @@ const AttendanceSettingsPage = () => {
                                     <div className="mt-3">
                                         <small className="text-muted">
                                             Showing {filteredSettings.length} of {settings.length} settings
-                                            {searchTerm && <span className="ms-1">• Search: "{searchTerm}"</span>}
+                                            {searchTerm && <span className="ms-1">• Search: &quot;{searchTerm}&quot;</span>}
                                             {companyFilter && <span className="ms-1">• Company: {companyFilter}</span>}
                                             {statusFilter && <span className="ms-1">• Status: {statusFilter}</span>}
                                         </small>
@@ -963,7 +953,7 @@ const AttendanceSettingsPage = () => {
                                                 {formErrors.lock_day_of_month}
                                             </Form.Control.Feedback>
                                             <Form.Text className="text-muted">
-                                                Previous month's attendance will be locked on this day each month
+                                                Previous month&apos;s attendance will be locked on this day each month
                                             </Form.Text>
                                         </Form.Group>
                                     </div>

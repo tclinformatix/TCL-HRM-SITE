@@ -21,11 +21,11 @@ export const initializeMenuAPI = async () => {
             clientCache.lastInitTime &&
             (now - clientCache.lastInitTime) < CACHE_DURATION) {
 
-            console.log('🔄 Using cached client menu API result');
+            // console.log('🔄 Using cached client menu API result');
             return clientCache.result;
         }
 
-        console.log('🚀 Initializing Menu API through server...');
+        // console.log('🚀 Initializing Menu API through server...');
 
         const response = await fetch('/api/menu-initialize', {
             method: 'POST',
@@ -50,14 +50,14 @@ export const initializeMenuAPI = async () => {
                 result: result
             };
 
-            console.log('✅ Menu API initialized successfully through server');
+            // console.log('✅ Menu API initialized successfully through server');
             return result;
         } else {
             throw new Error(result.error || 'Server-side initialization failed');
         }
 
     } catch (error) {
-        console.error('❌ Menu API initialization failed:', error);
+        // console.error('❌ Menu API initialization failed:', error);
 
         return {
             success: false,
@@ -94,7 +94,7 @@ export const getMenuApiCacheStatus = async () => {
             throw new Error('Failed to get server cache status');
         }
     } catch (error) {
-        console.error('Error getting cache status:', error);
+        // console.error('Error getting cache status:', error);
         return {
             client: {
                 ...clientCache,
@@ -116,7 +116,7 @@ export const resetMenuApiCache = () => {
         lastInitTime: null,
         result: null
     };
-    console.log('🔄 Client menu API cache reset');
+    // console.log('🔄 Client menu API cache reset');
 };
 
 /**
@@ -225,13 +225,13 @@ export const debugMenuStructure = () => {
     const allKeys = getAllMenuKeys();
     const leafKeys = getLeafMenuKeys();
     const parentKeys = getParentMenuKeys();
-    console.log('📊 Menu Structure Analysis:');
-    console.log('  All keys:', allKeys);
-    console.log('  Leaf keys (features):', leafKeys);
-    console.log('  Parent keys:', parentKeys);
-    console.log('  Total items:', allKeys.length);
-    console.log('  Features to check:', leafKeys.length);
-    console.log('  Container items:', parentKeys.length);
+    // console.log('📊 Menu Structure Analysis:');
+    // console.log('  All keys:', allKeys);
+    // console.log('  Leaf keys (features):', leafKeys);
+    // console.log('  Parent keys:', parentKeys);
+    // console.log('  Total items:', allKeys.length);
+    // console.log('  Features to check:', leafKeys.length);
+    // console.log('  Container items:', parentKeys.length);
     return {
         allKeys,
         leafKeys,

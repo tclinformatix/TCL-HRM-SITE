@@ -27,45 +27,43 @@ const LayoutProvider = ({ children }) => {
     queryParams.menu_size
   );
 
-  const INIT_STATE = {
+  const INIT_STATE = useMemo(() => ({
     theme: queryParams['layout_theme'] ? queryParams['layout_theme'] : getPreferredTheme(),
     topbarTheme: queryParams['topbar_theme'] ? queryParams['topbar_theme'] : 'light',
     menu: {
       theme: queryParams['menu_theme'] ? queryParams['menu_theme'] : 'light',
       size: queryParams['menu_size'] ? queryParams['menu_size'] : 'default'
     }
-  };
+  }), [queryParams]);
 
   const [settings, setSettings] = useLocalStorage('__REBACK_NEXT_CONFIG__', INIT_STATE, override);
   const [showBackdrop, setShowBackdrop] = useState(false);
 
   // Update settings
-  const updateSettings = (_newSettings) =>
-    setSettings({ ...settings, ..._newSettings });
+  const updateSettings = useCallback((_newSettings) =>
+    setSettings(prevSettings => ({ ...prevSettings, ..._newSettings })), [setSettings]);
+
 
   // Update theme mode
-  const changeTheme = (newTheme) => {
+  const changeTheme = useCallback((newTheme) => {
     updateSettings({ theme: newTheme });
-  };
+  }, [updateSettings]);
 
-  // Change topbar theme
-  const changeTopbarTheme = (newTheme) => {
+  const changeTopbarTheme = useCallback((newTheme) => {
     updateSettings({ topbarTheme: newTheme });
-  };
+  }, [updateSettings]);
 
-  // Change menu theme
-  const changeMenuTheme = (newTheme) => {
+  const changeMenuTheme = useCallback((newTheme) => {
     updateSettings({
       menu: { ...settings.menu, theme: newTheme }
     });
-  };
+  }, [updateSettings, settings.menu]);
 
-  // Change menu size
-  const changeMenuSize = (newSize) => {
+  const changeMenuSize = useCallback((newSize) => {
     updateSettings({
       menu: { ...settings.menu, size: newSize }
     });
-  };
+  }, [updateSettings, settings.menu]);
 
   // Toggle backdrop for mobile sidebar
   const toggleBackdrop = useCallback(() => {
@@ -94,7 +92,7 @@ const LayoutProvider = ({ children }) => {
   }, [settings]);
 
   // Reset settings to initial state
-  const resetSettings = () => updateSettings(INIT_STATE);
+  const resetSettings = useCallback(() => updateSettings(INIT_STATE), [updateSettings, INIT_STATE]);
 
   const contextValue = useMemo(
     () => ({
@@ -109,7 +107,7 @@ const LayoutProvider = ({ children }) => {
       toggleBackdrop,
       resetSettings
     }),
-    [settings, showBackdrop]
+    [settings, changeTheme, changeTopbarTheme, changeMenuTheme, changeMenuSize, toggleBackdrop, resetSettings]
   );
 
   return (

@@ -3,7 +3,7 @@
 import PageTitle from '@/components/PageTitle';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { Button, Card, CardBody, CardFooter, CardHeader, CardTitle, Col, Row, Form, Modal, InputGroup, Alert, Badge, Tab, Tabs } from 'react-bootstrap';
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useCallback } from 'react';
 import Image from 'next/image';
 import BaseURL from '@/components/BaseURL';
 import { usePagePermissions } from '@/hooks/usePermissions';
@@ -99,7 +99,7 @@ const CompanyManagementPage = () => {
         canManage: hasAnyPermission(['create', 'update', 'delete']),
         isReadOnly: hasPermission('view') && !hasAnyPermission(['create', 'update', 'delete']),
         isSuperUser: isSuperUser
-    }), [permissions, isSuperUser]);
+    }), [hasPermission, hasAnyPermission, isSuperUser]);
 
     // Company types
     const COMPANY_TYPES = [
@@ -146,18 +146,14 @@ const CompanyManagementPage = () => {
         // Add more countries as needed
     ];
 
-    useEffect(() => {
-        if (!permissionsLoading && uiPermissions.canView) {
-            fetchCompanies();
-            fetchIndustries();
-            fetchCompanyGroups();
-        } else if (!permissionsLoading && !uiPermissions.canView) {
-            setLoading(false);
-        }
-    }, [permissionsLoading, uiPermissions.canView]);
+    // Helper Functions
+    const showAlert = useCallback((message, type) => {
+        setAlert({ show: true, message, type });
+        setTimeout(() => setAlert({ show: false, message: '', type: '' }), 4000);
+    }, []);
 
     // API Functions
-    const fetchCompanies = async () => {
+    const fetchCompanies = useCallback(async () => {
         try {
             setLoading(true);
             const response = await fetch(`${API_BASE_URL}/api/business_company/company/fetch-all/`, {
@@ -175,14 +171,14 @@ const CompanyManagementPage = () => {
                 throw new Error('Failed to fetch companies');
             }
         } catch (error) {
-            console.error('Error fetching companies:', error);
+            // console.error('Error fetching companies:', error);
             showAlert('Failed to fetch companies', 'danger');
         } finally {
             setLoading(false);
         }
-    };
+    }, [API_BASE_URL, API_TOKEN, showAlert]);
 
-    const fetchIndustries = async () => {
+    const fetchIndustries = useCallback(async () => {
         try {
             const response = await fetch(`${API_BASE_URL}/api/business_company/industry/fetch-all/`, {
                 method: 'GET',
@@ -197,11 +193,11 @@ const CompanyManagementPage = () => {
                 setIndustries(data);
             }
         } catch (error) {
-            console.error('Error fetching industries:', error);
+            // console.error('Error fetching industries:', error);
         }
-    };
+    }, [API_BASE_URL, API_TOKEN]);
 
-    const fetchCompanyGroups = async () => {
+    const fetchCompanyGroups = useCallback(async () => {
         try {
             const response = await fetch(`${API_BASE_URL}/api/business_company/company-group/fetch-all/`, {
                 method: 'GET',
@@ -216,9 +212,19 @@ const CompanyManagementPage = () => {
                 setCompanyGroups(data);
             }
         } catch (error) {
-            console.error('Error fetching company groups:', error);
+            // console.error('Error fetching company groups:', error);
         }
-    };
+    }, [API_BASE_URL, API_TOKEN]);
+
+    useEffect(() => {
+        if (!permissionsLoading && uiPermissions.canView) {
+            fetchCompanies();
+            fetchIndustries();
+            fetchCompanyGroups();
+        } else if (!permissionsLoading && !uiPermissions.canView) {
+            setLoading(false);
+        }
+    }, [permissionsLoading, uiPermissions.canView, fetchCompanies, fetchIndustries, fetchCompanyGroups]);
 
     const createCompany = async (companyData) => {
         const formData = new FormData();
@@ -302,11 +308,7 @@ const CompanyManagementPage = () => {
         }
     };
 
-    // Helper Functions
-    const showAlert = (message, type) => {
-        setAlert({ show: true, message, type });
-        setTimeout(() => setAlert({ show: false, message: '', type: '' }), 5000);
-    };
+
 
     const resetForm = () => {
         setFormData({
@@ -855,7 +857,7 @@ const CompanyManagementPage = () => {
                                     <div className="mt-3">
                                         <small className="text-muted">
                                             Showing {filteredCompanies.length} of {companies.length} companies
-                                            {searchTerm && <span className="ms-1">• Search: "{searchTerm}"</span>}
+                                            {searchTerm && <span className="ms-1">• Search: &quot;{searchTerm}&quot;</span>}
                                             {statusFilter && <span className="ms-1">• Status: {STATUS_CHOICES.find(s => s.value === statusFilter)?.label || statusFilter}</span>}
                                             {typeFilter && <span className="ms-1">• Type: {COMPANY_TYPES.find(t => t.value === typeFilter)?.label || typeFilter}</span>}
                                         </small>
@@ -2479,7 +2481,7 @@ const CompanyManagementPage = () => {
                                         {selectedCompany.tag_line && (
                                             <div className="mb-3">
                                                 <label className="form-label fw-semibold">Tag Line</label>
-                                                <p className="text-muted mb-0 fst-italic">"{selectedCompany.tag_line}"</p>
+                                                <p className="text-muted mb-0 fst-italic">&quot;{selectedCompany.tag_line}&quot;</p>
                                             </div>
                                         )}
 

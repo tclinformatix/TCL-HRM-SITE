@@ -6,7 +6,7 @@ import { getAllEmployees, deleteEmployee } from '@/helpers/employeeData';
 import Image from 'next/image';
 import Link from 'next/link';
 import { Button, Card, CardBody, CardFooter, CardHeader, CardTitle, Col, Row, Form, Modal, InputGroup, Alert } from 'react-bootstrap';
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useCallback } from 'react';
 import { usePagePermissions } from '@/hooks/usePermissions';
 import PageAccessGuard from '@/components/PageAccessGuard';
 import BaseURL from '@/components/BaseURL';
@@ -29,7 +29,7 @@ const EmployeeListPage = () => {
         canDelete: hasPermission('delete'),
         isReadOnly: hasPermission('view') && !hasPermission('create') && !hasPermission('update') && !hasPermission('delete'),
         isSuperUser: isSuperUser
-    }), [permissions, isSuperUser]);
+    }), [hasPermission, isSuperUser]);
 
     const [employeeData, setEmployeeData] = useState([]);
     const [loading, setLoading] = useState(true);
@@ -63,17 +63,7 @@ const EmployeeListPage = () => {
         setTimeout(() => setDeleteError(''), 3000);
     };
 
-    useEffect(() => {
-        // ✅ PERMISSIONS: Only fetch data if user has view permission
-        if (!permissionsLoading && uiPermissions.canView) {
-            fetchEmployees();
-            fetchDropdownData(); // Add this line
-        } else if (!permissionsLoading && !uiPermissions.canView) {
-            setLoading(false);
-        }
-    }, [permissionsLoading, uiPermissions.canView]);
-
-    const fetchDropdownData = async () => {
+    const fetchDropdownData = useCallback(async () => {
         try {
             setDropdownLoading(true);
 
@@ -115,24 +105,33 @@ const EmployeeListPage = () => {
             }
 
         } catch (error) {
-            console.error('Error fetching dropdown data:', error);
+            // console.error('Error fetching dropdown data:', error);
         } finally {
             setDropdownLoading(false);
         }
-    };
+    }, [API_BASE_URL, API_TOKEN]);
 
-
-    const fetchEmployees = async () => {
+    const fetchEmployees = useCallback(async () => {
         try {
             setLoading(true);
             const data = await getAllEmployees();
             setEmployeeData(data);
         } catch (error) {
-            console.error('Error fetching employees:', error);
+            // console.error('Error fetching employees:', error);
         } finally {
             setLoading(false);
         }
-    };
+    }, []);
+
+    useEffect(() => {
+        // ✅ PERMISSIONS: Only fetch data if user has view permission
+        if (!permissionsLoading && uiPermissions.canView) {
+            fetchEmployees();
+            fetchDropdownData(); // Add this line
+        } else if (!permissionsLoading && !uiPermissions.canView) {
+            setLoading(false);
+        }
+    }, [permissionsLoading, uiPermissions.canView, fetchEmployees, fetchDropdownData]);
 
     // Get filtered dropdown options based on hierarchy
     const filterOptions = useMemo(() => {
@@ -288,9 +287,9 @@ const EmployeeListPage = () => {
             setShowDeleteModal(false);
             setEmployeeToDelete(null);
             setDeleteError('');
-            console.log('Employee deleted successfully');
+            // console.log('Employee deleted successfully');
         } catch (error) {
-            console.error('Error deleting employee:', error);
+            // console.error('Error deleting employee:', error);
             setDeleteError('Failed to delete employee. Please try again.');
         }
     };
@@ -473,7 +472,7 @@ const EmployeeListPage = () => {
                                     <div className="mt-3">
                                         <small className="text-muted">
                                             Showing {filteredEmployees.length} of {employeeData.length} employees
-                                            {searchTerm && <span className="ms-1">• Search: "{searchTerm}"</span>}
+                                            {searchTerm && <span className="ms-1">• Search: &quot;{searchTerm}&quot;</span>}
                                             {companyFilter && <span className="ms-1">• Company: {filterOptions.companies.find(c => c.id.toString() === companyFilter)?.name}</span>}
                                             {locationFilter && <span className="ms-1">• Location: {filterOptions.locations.find(l => l.id.toString() === locationFilter)?.name}</span>}
                                             {departmentFilter && <span className="ms-1">• Department: {filterOptions.departments.find(d => d.id.toString() === departmentFilter)?.name}</span>}

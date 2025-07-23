@@ -3,7 +3,7 @@
 import PageTitle from '@/components/PageTitle';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { Button, Card, CardBody, CardFooter, CardHeader, CardTitle, Col, Row, Form, Modal, InputGroup, Alert, Badge } from 'react-bootstrap';
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useCallback } from 'react';
 import BaseURL from '@/components/BaseURL';
 import { usePagePermissions } from '@/hooks/usePermissions';
 import PageAccessGuard from '@/components/PageAccessGuard';
@@ -60,7 +60,7 @@ const CompanyRelationshipManagementPage = () => {
         canManage: hasAnyPermission(['create', 'update', 'delete']),
         isReadOnly: hasPermission('view') && !hasAnyPermission(['create', 'update', 'delete']),
         isSuperUser: isSuperUser
-    }), [permissions, isSuperUser]);
+    }), [hasPermission, hasAnyPermission, isSuperUser]);
 
     // Relationship types
     const RELATIONSHIP_TYPES = [
@@ -73,19 +73,13 @@ const CompanyRelationshipManagementPage = () => {
         { value: 'OTHER', label: 'Other' }
     ];
 
-    useEffect(() => {
-        if (!permissionsLoading && uiPermissions.canView) {
-            console.log('✅ User has view permission, loading company relationships...');
-            fetchRelationships();
-            fetchCompanies();
-        } else if (!permissionsLoading && !uiPermissions.canView) {
-            console.log('❌ User does not have view permission, skipping data load');
-            setLoading(false);
-        }
-    }, [permissionsLoading, uiPermissions.canView]);
+    const showAlert = useCallback((message, type) => {
+        setAlert({ show: true, message, type });
+        setTimeout(() => setAlert({ show: false, message: '', type: '' }), 4000);
+    }, []);
 
     // API Functions
-    const fetchRelationships = async () => {
+    const fetchRelationships = useCallback(async () => {
         try {
             setLoading(true);
             const response = await fetch(`${API_BASE_URL}/api/business_company/company-relationship/fetch-all/`, {
@@ -103,14 +97,14 @@ const CompanyRelationshipManagementPage = () => {
                 throw new Error('Failed to fetch company relationships');
             }
         } catch (error) {
-            console.error('Error fetching relationships:', error);
+            // console.error('Error fetching relationships:', error);
             showAlert('Failed to fetch company relationships', 'danger');
         } finally {
             setLoading(false);
         }
-    };
+    }, [API_BASE_URL, API_TOKEN, showAlert]);
 
-    const fetchCompanies = async () => {
+    const fetchCompanies = useCallback(async () => {
         try {
             const response = await fetch(`${API_BASE_URL}/api/business_company/company/fetch-all/`, {
                 method: 'GET',
@@ -125,9 +119,20 @@ const CompanyRelationshipManagementPage = () => {
                 setCompanies(data);
             }
         } catch (error) {
-            console.error('Error fetching companies:', error);
+            // console.error('Error fetching companies:', error);
         }
-    };
+    }, [API_BASE_URL, API_TOKEN]);
+
+    useEffect(() => {
+        if (!permissionsLoading && uiPermissions.canView) {
+            // console.log('✅ User has view permission, loading company relationships...');
+            fetchRelationships();
+            fetchCompanies();
+        } else if (!permissionsLoading && !uiPermissions.canView) {
+            // console.log('❌ User does not have view permission, skipping data load');
+            setLoading(false);
+        }
+    }, [permissionsLoading, uiPermissions.canView, fetchRelationships, fetchCompanies]);
 
     const createRelationship = async (relationshipData) => {
         const response = await fetch(`${API_BASE_URL}/api/business_company/company-relationship/create/`, {
@@ -177,12 +182,6 @@ const CompanyRelationshipManagementPage = () => {
             const errorData = await response.json();
             throw new Error(errorData.error || 'Failed to delete company relationship');
         }
-    };
-
-    // Helper Functions
-    const showAlert = (message, type) => {
-        setAlert({ show: true, message, type });
-        setTimeout(() => setAlert({ show: false, message: '', type: '' }), 5000);
     };
 
     const resetForm = () => {
@@ -255,7 +254,7 @@ const CompanyRelationshipManagementPage = () => {
 
             return `${year}-${month}-${day}`;
         } catch (error) {
-            console.error('Error formatting date:', error);
+            // console.error('Error formatting date:', error);
             return '';
         }
     };
@@ -564,7 +563,7 @@ const CompanyRelationshipManagementPage = () => {
                                     <div className="mt-3">
                                         <small className="text-muted">
                                             Showing {filteredRelationships.length} of {relationships.length} relationships
-                                            {searchTerm && <span className="ms-1">• Search: "{searchTerm}"</span>}
+                                            {searchTerm && <span className="ms-1">• Search: &quot;{searchTerm}&quot;</span>}
                                             {typeFilter && <span className="ms-1">• Type: {RELATIONSHIP_TYPES.find(t => t.value === typeFilter)?.label || typeFilter}</span>}
                                             {companyFilter && <span className="ms-1">• Company: {companyFilter}</span>}
                                         </small>

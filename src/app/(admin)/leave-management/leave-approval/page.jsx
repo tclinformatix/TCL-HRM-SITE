@@ -32,7 +32,7 @@ const LeaveApprovalsPage = () => {
         canManage: hasAnyPermission(['approve', 'reject']),
         isReadOnly: hasPermission('view') && !hasAnyPermission(['approve', 'reject']),
         isSuperUser: isSuperUser
-    }), [permissions, isSuperUser]);
+    }), [hasPermission, hasAnyPermission, isSuperUser]);
 
     // State Management
     const [allApprovals, setAllApprovals] = useState([]);
@@ -67,8 +67,14 @@ const LeaveApprovalsPage = () => {
         { value: 'rejected', label: 'Rejected' }
     ];
 
+    // Helper Functions
+    const showAlert = useCallback((message, type) => {
+        setAlert({ show: true, message, type });
+        setTimeout(() => setAlert({ show: false, message: '', type: '' }), 5000);
+    }, []);
+
     // ✅ FIXED: API Functions - Remove filtering from API calls
-    const fetchAllApprovals = async () => {
+    const fetchAllApprovals = useCallback(async () => {
         try {
             const response = await fetch(`${API_BASE_URL}/api/service_leave_management/approvals/fetch-all/`, {
                 headers: {
@@ -84,13 +90,13 @@ const LeaveApprovalsPage = () => {
                 throw new Error('Failed to fetch all approvals');
             }
         } catch (error) {
-            console.error('Error fetching all approvals:', error);
+            // console.error('Error fetching all approvals:', error);
             showAlert('Failed to load all approvals', 'danger');
             setAllApprovals([]); // ✅ Ensure it's always an array
         }
-    };
+    }, [API_BASE_URL, API_TOKEN, showAlert]);
 
-    const fetchPendingApprovals = async () => {
+    const fetchPendingApprovals = useCallback(async () => {
         try {
             const response = await fetch(`${API_BASE_URL}/api/service_leave_management/approvals/pending-approvals/`, {
                 headers: {
@@ -106,11 +112,11 @@ const LeaveApprovalsPage = () => {
                 throw new Error('Failed to fetch pending approvals');
             }
         } catch (error) {
-            console.error('Error fetching pending approvals:', error);
+            // console.error('Error fetching pending approvals:', error);
             showAlert('Failed to load pending approvals', 'danger');
             setPendingApprovals([]); // ✅ Ensure it's always an array
         }
-    };
+    }, [API_BASE_URL, API_TOKEN, showAlert]);
 
     const approveRequest = async (approvalId, approvalComments) => {
         if (!uiPermissions.canApprove) {
@@ -140,7 +146,7 @@ const LeaveApprovalsPage = () => {
                 showAlert(`Failed to approve request: ${error.detail || 'Unknown error'}`, 'danger');
             }
         } catch (error) {
-            console.error('Error approving request:', error);
+            // console.error('Error approving request:', error);
             showAlert('Failed to approve leave request', 'danger');
         } finally {
             setSubmitting(false);
@@ -180,7 +186,7 @@ const LeaveApprovalsPage = () => {
                 showAlert(`Failed to reject request: ${error.detail || 'Unknown error'}`, 'danger');
             }
         } catch (error) {
-            console.error('Error rejecting request:', error);
+            // console.error('Error rejecting request:', error);
             showAlert('Failed to reject leave request', 'danger');
         } finally {
             setSubmitting(false);
@@ -220,7 +226,7 @@ const LeaveApprovalsPage = () => {
                 throw new Error('Failed to fetch approval details');
             }
         } catch (error) {
-            console.error('Error fetching approval details:', error);
+            // console.error('Error fetching approval details:', error);
             showAlert('Failed to load approval details', 'danger');
         }
     };
@@ -239,12 +245,6 @@ const LeaveApprovalsPage = () => {
             rejectRequest(selectedApproval.id, comments);
         }
     };
-
-    // Helper Functions
-    const showAlert = useCallback((message, type) => {
-        setAlert({ show: true, message, type });
-        setTimeout(() => setAlert({ show: false, message: '', type: '' }), 5000);
-    }, []);
 
     // ✅ NEW: Clear filters function
     const clearFilters = () => {
@@ -308,7 +308,7 @@ const LeaveApprovalsPage = () => {
     // ✅ PERMISSIONS: Modified initial data loading
     useEffect(() => {
         if (!permissionsLoading && uiPermissions.canView) {
-            console.log('✅ User has view permission, loading data...');
+            // console.log('✅ User has view permission, loading data...');
             const loadData = async () => {
                 setLoading(true);
                 await Promise.all([fetchAllApprovals(), fetchPendingApprovals()]);
@@ -316,10 +316,10 @@ const LeaveApprovalsPage = () => {
             };
             loadData();
         } else if (!permissionsLoading && !uiPermissions.canView) {
-            console.log('❌ User does not have view permission');
+            // console.log('❌ User does not have view permission');
             setLoading(false);
         }
-    }, [permissionsLoading, uiPermissions.canView]);
+    }, [permissionsLoading, uiPermissions.canView, fetchAllApprovals, fetchPendingApprovals]);
 
     // ✅ PERMISSIONS: Permission loading check
     if (permissionsLoading) {
@@ -476,7 +476,7 @@ const LeaveApprovalsPage = () => {
                                     <div className="mt-3">
                                         <small className="text-muted">
                                             Showing {filteredApprovals.length} of {showPendingOnly ? pendingApprovals.length : allApprovals.length} approvals
-                                            {searchTerm && <span className="ms-1">• Search: "{searchTerm}"</span>}
+                                            {searchTerm && <span className="ms-1">• Search: &quot;{searchTerm}&quot;</span>}
                                             {selectedStatus && <span className="ms-1">• Status: {statusOptions.find(s => s.value === selectedStatus)?.label}</span>}
                                         </small>
                                     </div>

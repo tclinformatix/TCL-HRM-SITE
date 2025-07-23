@@ -3,7 +3,7 @@
 import PageTitle from '@/components/PageTitle';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { Button, Card, CardBody, CardFooter, CardHeader, CardTitle, Col, Row, Form, Modal, InputGroup, Alert, Badge, Spinner, Dropdown, Table } from 'react-bootstrap';
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useCallback } from 'react';
 import BaseURL from '@/components/BaseURL';
 import { usePagePermissions } from '@/hooks/usePermissions';
 import PageAccessGuard from '@/components/PageAccessGuard';
@@ -23,6 +23,15 @@ const EmployeeSalaryManagementPage = () => {
     const [statusFilter, setStatusFilter] = useState('with_structure');
     const [currentPage, setCurrentPage] = useState(1);
     const [itemsPerPage] = useState(10);
+
+    const [companies, setCompanies] = useState([]);
+    const [locations, setLocations] = useState([]);
+    const [departments, setDepartments] = useState([]);
+    const [filteredLocations, setFilteredLocations] = useState([]);
+    const [filteredDepartments, setFilteredDepartments] = useState([]);
+
+    const [companyFilter, setCompanyFilter] = useState('');
+    const [locationFilter, setLocationFilter] = useState('');
 
     // Modal states
     const [showSalaryBreakdownModal, setShowSalaryBreakdownModal] = useState(false);
@@ -57,8 +66,8 @@ const EmployeeSalaryManagementPage = () => {
         hasAnyPermission,
         isSuperUser
     } = usePagePermissions('employee-salary-management', [
-        'view', 'create', 'update', 'delete', 'export', 'import',
-        'approve', 'reject', 'analysis', 'generate', 'preview'
+        'view', 'create', 'update', 'delete', 'import',
+        'approve', 'reject', 'generate', 'preview'
     ]);
 
     const uiPermissions = useMemo(() => ({
@@ -66,34 +75,83 @@ const EmployeeSalaryManagementPage = () => {
         canCreate: hasPermission('create'),
         canUpdate: hasPermission('update'),
         canDelete: hasPermission('delete'),
-        canExport: hasPermission('export'),
         canImport: hasPermission('import'),
         canApprove: hasPermission('approve'),
         canReject: hasPermission('reject'),
-        canAnalysis: hasPermission('analysis'),
         canGenerate: hasPermission('generate'),
         canPreview: hasPermission('preview'),
         canManage: hasAnyPermission(['create', 'update', 'delete']),
         isReadOnly: hasPermission('view') && !hasAnyPermission(['create', 'update', 'delete']),
         isSuperUser: isSuperUser
-    }), [permissions, isSuperUser]);
+    }), [hasPermission, hasAnyPermission, isSuperUser]);
 
-    useEffect(() => {
-        if (!permissionsLoading && uiPermissions.canView) {
-            fetchEmployees();
-            fetchRelatedData();
-            fetchEmployeesWithoutStructure();
-        } else if (!permissionsLoading && !uiPermissions.canView) {
-            setLoading(false);
+    const showAlert = useCallback((message, type) => {
+        setAlert({ show: true, message, type });
+        setTimeout(() => setAlert({ show: false, message: '', type: '' }), 4000);
+    }, []);
+
+    const fetchCompanies = useCallback(async () => {
+        try {
+            const response = await fetch(`${API_BASE_URL}/api/business_company/company/fetch-all/`, {
+                method: 'GET',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${API_TOKEN}`,
+                },
+            });
+
+            if (response.ok) {
+                const data = await response.json();
+                // console.log('Fetched companies:', data);
+                setCompanies(data);
+            }
+        } catch (error) {
+            // console.error('Error fetching companies:', error);
         }
-    }, [permissionsLoading, uiPermissions.canView]);
+    }, [API_BASE_URL, API_TOKEN]);
 
-    // ==================== API FUNCTIONS ====================
+    const fetchLocations = useCallback(async () => {
+        try {
+            const response = await fetch(`${API_BASE_URL}/api/business_company/company-location/fetch-all/`, {
+                method: 'GET',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${API_TOKEN}`,
+                },
+            });
 
-    const fetchEmployees = async () => {
+            if (response.ok) {
+                const data = await response.json();
+                setLocations(data);
+            }
+        } catch (error) {
+            // console.error('Error fetching locations:', error);
+        }
+    }, [API_BASE_URL, API_TOKEN]);
+
+    const fetchDepartments = useCallback(async () => {
+        try {
+            const response = await fetch(`${API_BASE_URL}/api/business_company/company-department/fetch-all/`, {
+                method: 'GET',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${API_TOKEN}`,
+                },
+            });
+
+            if (response.ok) {
+                const data = await response.json();
+                setDepartments(data);
+            }
+        } catch (error) {
+            // console.error('Error fetching departments:', error);
+        }
+    }, [API_BASE_URL, API_TOKEN]);
+
+    const fetchEmployees = useCallback(async () => {
         try {
             setLoading(true);
-            const response = await fetch(`${API_BASE_URL}/api/service_payroll/employee-basic-information/fetch-all/`, {
+            const response = await fetch(`${API_BASE_URL}/api/employee/employees/fetch-all/`, {
                 method: 'GET',
                 headers: {
                     'Content-Type': 'application/json',
@@ -108,14 +166,14 @@ const EmployeeSalaryManagementPage = () => {
                 throw new Error('Failed to fetch employees');
             }
         } catch (error) {
-            console.error('Error fetching employees:', error);
+            // console.error('Error fetching employees:', error);
             showAlert('Failed to fetch employees', 'danger');
         } finally {
             setLoading(false);
         }
-    };
+    }, [API_BASE_URL, API_TOKEN, showAlert]);
 
-    const fetchRelatedData = async () => {
+    const fetchRelatedData = useCallback(async () => {
         try {
             const response = await fetch(`${API_BASE_URL}/api/service_payroll/salary-structures/fetch-all/`, {
                 method: 'GET',
@@ -130,13 +188,13 @@ const EmployeeSalaryManagementPage = () => {
                 setSalaryStructures(data.filter(struct => struct.is_active));
             }
         } catch (error) {
-            console.error('Error fetching salary structures:', error);
+            // console.error('Error fetching salary structures:', error);
         }
-    };
+    }, [API_BASE_URL, API_TOKEN]);
 
-    const fetchEmployeesWithoutStructure = async () => {
+    const fetchEmployeesWithoutStructure = useCallback(async () => {
         try {
-            const response = await fetch(`${API_BASE_URL}/api/service_payroll/employee-salary-management/get_employees_without_salary_structure/`, {
+            const response = await fetch(`${API_BASE_URL}/api/service_payroll/employee-salary-management/employees-without-structure/`, {
                 method: 'GET',
                 headers: {
                     'Content-Type': 'application/json',
@@ -149,9 +207,78 @@ const EmployeeSalaryManagementPage = () => {
                 setEmployeesWithoutStructure(data.employees || []);
             }
         } catch (error) {
-            console.error('Error fetching employees without structure:', error);
+            // console.error('Error fetching employees without structure:', error);
         }
+    }, [API_BASE_URL, API_TOKEN]);
+
+    useEffect(() => {
+        if (!permissionsLoading && uiPermissions.canView) {
+            fetchEmployees();
+            fetchRelatedData();
+            fetchEmployeesWithoutStructure();
+            fetchCompanies();
+            fetchLocations();
+            fetchDepartments();
+        } else if (!permissionsLoading && !uiPermissions.canView) {
+            setLoading(false);
+        }
+    }, [permissionsLoading, uiPermissions.canView, fetchCompanies, fetchLocations, fetchDepartments, fetchEmployees, fetchRelatedData, fetchEmployeesWithoutStructure]);
+
+    // Filter locations based on selected company
+    useEffect(() => {
+        if (companyFilter) {
+            const filtered = locations.filter(location =>
+                location.company === parseInt(companyFilter)
+            );
+            setFilteredLocations(filtered);
+
+            // Reset location and department when company changes
+            setLocationFilter('');
+            setDepartmentFilter('');
+            setFilteredDepartments([]);
+        } else {
+            setFilteredLocations([]);
+            setLocationFilter('');
+            setDepartmentFilter('');
+            setFilteredDepartments([]);
+        }
+    }, [companyFilter, locations]);
+
+    // Filter departments based on selected company and location
+    useEffect(() => {
+        if (companyFilter && locationFilter) {
+            let filtered = departments.filter(dept => {
+                const companyMatch = dept.company === parseInt(companyFilter);
+                const locationMatch = dept.location === parseInt(locationFilter);
+                return companyMatch && locationMatch;
+            });
+            setFilteredDepartments(filtered);
+
+            // Reset department when location changes
+            setDepartmentFilter('');
+        } else {
+            setFilteredDepartments([]);
+            setDepartmentFilter('');
+        }
+    }, [companyFilter, locationFilter, departments]);
+
+    const handleCompanyFilterChange = (value) => {
+        setCompanyFilter(value);
     };
+
+    const handleLocationFilterChange = (value) => {
+        setLocationFilter(value);
+    };
+
+    const handleDepartmentFilterChange = (value) => {
+        setDepartmentFilter(value);
+    };
+
+    // ==================== API FUNCTIONS ====================
+
+
+
+
 
     const fetchEmployeeSalaryBreakdown = async (employeeId, date = null) => {
         try {
@@ -159,7 +286,7 @@ const EmployeeSalaryManagementPage = () => {
             const params = new URLSearchParams({ employee_id: employeeId });
             if (date) params.append('date', date);
 
-            const response = await fetch(`${API_BASE_URL}/api/service_payroll/employee-salary-management/get_employee_salary_breakdown/?${params}`, {
+            const response = await fetch(`${API_BASE_URL}/api/service_payroll/employee-salary-management/salary-breakdown/?${params}`, {
                 method: 'GET',
                 headers: {
                     'Content-Type': 'application/json',
@@ -176,7 +303,7 @@ const EmployeeSalaryManagementPage = () => {
                 throw new Error(errorData.error || 'Failed to fetch salary breakdown');
             }
         } catch (error) {
-            console.error('Error fetching salary breakdown:', error);
+            // console.error('Error fetching salary breakdown:', error);
             showAlert(error.message, 'danger');
         } finally {
             setSubmitLoading(false);
@@ -184,7 +311,7 @@ const EmployeeSalaryManagementPage = () => {
     };
 
     const bulkAssignStructures = async (assignmentData) => {
-        const response = await fetch(`${API_BASE_URL}/api/service_payroll/employee-salary-management/assign_salary_structure_to_employees/`, {
+        const response = await fetch(`${API_BASE_URL}/api/service_payroll/employee-salary-management/bulk-assign-structure/`, {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
@@ -201,46 +328,7 @@ const EmployeeSalaryManagementPage = () => {
         return response.json();
     };
 
-    const generateSalaryAnalysis = async () => {
-        try {
-            setSubmitLoading(true);
-
-            // Mock analysis data - in real implementation, this would be an API call
-            const analysisData = {
-                total_employees: employees.length,
-                employees_with_structure: employees.length - employeesWithoutStructure.length,
-                employees_without_structure: employeesWithoutStructure.length,
-                average_salary: 45000,
-                salary_distribution: [
-                    { range: '20k-30k', count: 15, percentage: 30 },
-                    { range: '30k-50k', count: 20, percentage: 40 },
-                    { range: '50k-70k', count: 10, percentage: 20 },
-                    { range: '70k+', count: 5, percentage: 10 }
-                ],
-                department_breakdown: [
-                    { department: 'Engineering', avg_salary: 65000, employees: 25 },
-                    { department: 'Sales', avg_salary: 45000, employees: 15 },
-                    { department: 'HR', avg_salary: 40000, employees: 8 },
-                    { department: 'Finance', avg_salary: 55000, employees: 12 }
-                ]
-            };
-
-            setSalaryAnalysis(analysisData);
-            setShowAnalysisModal(true);
-        } catch (error) {
-            console.error('Error generating analysis:', error);
-            showAlert('Failed to generate salary analysis', 'danger');
-        } finally {
-            setSubmitLoading(false);
-        }
-    };
-
     // ==================== HELPER FUNCTIONS ====================
-
-    const showAlert = (message, type) => {
-        setAlert({ show: true, message, type });
-        setTimeout(() => setAlert({ show: false, message: '', type: '' }), 5000);
-    };
 
     const resetBulkAssignForm = () => {
         setBulkAssignData({
@@ -291,22 +379,6 @@ const EmployeeSalaryManagementPage = () => {
         setShowBulkAssignModal(true);
     };
 
-    const handleAnalysisClick = () => {
-        if (!uiPermissions.canAnalysis) {
-            showAlert('You do not have permission to view salary analysis', 'warning');
-            return;
-        }
-        generateSalaryAnalysis();
-    };
-
-    const handleExportClick = () => {
-        if (!uiPermissions.canExport) {
-            showAlert('You do not have permission to export data', 'warning');
-            return;
-        }
-        setShowExportModal(true);
-    };
-
     // Form handlers
     const handleBulkAssignInputChange = (e) => {
         const { name, value, type, checked } = e.target;
@@ -348,8 +420,10 @@ const EmployeeSalaryManagementPage = () => {
             const result = await bulkAssignStructures(bulkAssignData);
             setShowBulkAssignModal(false);
             resetBulkAssignForm();
-            await fetchEmployeesWithoutStructure();
             showAlert(`Successfully assigned structure to ${result.assignments?.length || 0} employees`, 'success');
+            // await fetchEmployees();
+            await fetchRelatedData();
+            await fetchEmployeesWithoutStructure();
         } catch (error) {
             showAlert(error.message, 'danger');
         } finally {
@@ -378,16 +452,36 @@ const EmployeeSalaryManagementPage = () => {
         }
 
         return employeeList.filter(employee => {
+            // Search filter - search by name and employee ID
             const matchesSearch = searchTerm === '' ||
-                employee.full_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                employee.employee_id?.toString().includes(searchTerm.toLowerCase());
+                (employee.employee_full_name || employee.full_name || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
+                (employee.employee_id || '').toString().includes(searchTerm.toLowerCase());
 
+            // Company filter - try multiple possible field names
+            const matchesCompany = companyFilter === '' ||
+                (employee.employee_company_id || employee.company_id || employee.company) === parseInt(companyFilter) ||
+                (employee.employee_company_name || employee.company_name || '').toLowerCase().includes(
+                    companies.find(c => c.id === parseInt(companyFilter))?.name?.toLowerCase() || ''
+                );
+
+            // Location filter - try multiple possible field names
+            // const matchesLocation = locationFilter === '' ||
+            //     (employee.employee_location_id || employee.location_id || employee.location) === parseInt(locationFilter) ||
+            //     (employee.employee_location_name || employee.location_name || '').toLowerCase().includes(
+            //         filteredLocations.find(l => l.id === parseInt(locationFilter))?.name?.toLowerCase() || ''
+            //     );
+
+            // Department filter - try multiple possible field names
             const matchesDepartment = departmentFilter === '' ||
-                employee.department?.toLowerCase().includes(departmentFilter.toLowerCase());
+                (employee.employee_department_id || employee.department_id || employee.department) === parseInt(departmentFilter) ||
+                (employee.employee_department_name || employee.department_name || '').toLowerCase().includes(
+                    filteredDepartments.find(d => d.id === parseInt(departmentFilter))?.name?.toLowerCase() || ''
+                );
 
-            return matchesSearch && matchesDepartment;
+            return matchesSearch && matchesCompany && matchesDepartment;
         });
-    }, [employees, employeesWithoutStructure, searchTerm, departmentFilter, statusFilter]);
+    }, [employees, employeesWithoutStructure, searchTerm, companyFilter, departmentFilter, statusFilter, companies, filteredDepartments]);
+
 
     // Pagination
     const totalPages = Math.ceil(displayedEmployees.length / itemsPerPage);
@@ -398,10 +492,12 @@ const EmployeeSalaryManagementPage = () => {
     // Reset to first page when filters change
     useEffect(() => {
         setCurrentPage(1);
-    }, [searchTerm, departmentFilter, statusFilter]);
+    }, [searchTerm, companyFilter, locationFilter, departmentFilter, statusFilter]);
 
     const clearFilters = () => {
         setSearchTerm('');
+        setCompanyFilter('');
+        setLocationFilter('');
         setDepartmentFilter('');
         setStatusFilter('with_structure');
         setCurrentPage(1);
@@ -505,7 +601,7 @@ const EmployeeSalaryManagementPage = () => {
                     <Col md={3}>
                         <Card className="border-0 bg-info bg-opacity-10">
                             <CardBody className="text-center">
-                                <IconifyIcon icon="solar:hierarchy-square-broken" className="text-info fs-24 mb-2" />
+                                <IconifyIcon icon="solar:bookmark-circle-broken" className="text-info fs-24 mb-2" />
                                 <h4 className="mb-1 text-info">{salaryStructures.length}</h4>
                                 <p className="text-muted mb-0 fs-12">Available Structures</p>
                             </CardBody>
@@ -528,18 +624,6 @@ const EmployeeSalaryManagementPage = () => {
                                         )}
                                     </CardTitle>
                                     <div className="d-flex gap-2 flex-wrap">
-                                        {uiPermissions.canExport && (
-                                            <Button variant="outline-success" size="sm" onClick={handleExportClick}>
-                                                <IconifyIcon icon="solar:export-broken" className="me-1" />
-                                                Export
-                                            </Button>
-                                        )}
-                                        {uiPermissions.canAnalysis && (
-                                            <Button variant="outline-info" size="sm" onClick={handleAnalysisClick}>
-                                                <IconifyIcon icon="solar:chart-broken" className="me-1" />
-                                                Analysis
-                                            </Button>
-                                        )}
                                         {employeesWithoutStructure.length > 0 && uiPermissions.canCreate && (
                                             <Button variant="outline-warning" size="sm" onClick={handleBulkAssignClick}>
                                                 <IconifyIcon icon="solar:users-group-two-rounded-broken" className="me-1" />
@@ -551,28 +635,62 @@ const EmployeeSalaryManagementPage = () => {
 
                                 {/* Search and Filters */}
                                 <Row className="g-3">
-                                    <Col md={4}>
+                                    <Col md={3}>
                                         <InputGroup>
                                             <InputGroup.Text>
                                                 <IconifyIcon icon="solar:magnifer-broken" />
                                             </InputGroup.Text>
                                             <Form.Control
                                                 type="text"
-                                                placeholder="Search employees..."
+                                                placeholder="Search by name or ID..."
                                                 value={searchTerm}
                                                 onChange={(e) => setSearchTerm(e.target.value)}
                                             />
                                         </InputGroup>
                                     </Col>
-                                    <Col md={3}>
-                                        <Form.Control
-                                            type="text"
-                                            placeholder="Filter by department..."
-                                            value={departmentFilter}
-                                            onChange={(e) => setDepartmentFilter(e.target.value)}
-                                        />
+                                    <Col md={2}>
+                                        <Form.Select
+                                            value={companyFilter}
+                                            onChange={(e) => handleCompanyFilterChange(e.target.value)}
+                                            disabled={loading}
+                                        >
+                                            <option value="">All Companies</option>
+                                            {companies.map(company => (
+                                                <option key={company.id} value={company.id}>
+                                                    {company.name}
+                                                </option>
+                                            ))}
+                                        </Form.Select>
                                     </Col>
-                                    <Col md={3}>
+                                    <Col md={2}>
+                                        <Form.Select
+                                            value={locationFilter}
+                                            onChange={(e) => handleLocationFilterChange(e.target.value)}
+                                            disabled={!companyFilter || loading}
+                                        >
+                                            <option value="">All Locations</option>
+                                            {filteredLocations.map(location => (
+                                                <option key={location.id} value={location.id}>
+                                                    {location.name}
+                                                </option>
+                                            ))}
+                                        </Form.Select>
+                                    </Col>
+                                    <Col md={2}>
+                                        <Form.Select
+                                            value={departmentFilter}
+                                            onChange={(e) => handleDepartmentFilterChange(e.target.value)}
+                                            disabled={!companyFilter || !locationFilter || loading}
+                                        >
+                                            <option value="">All Departments</option>
+                                            {filteredDepartments.map(department => (
+                                                <option key={department.id} value={department.id}>
+                                                    {department.name}
+                                                </option>
+                                            ))}
+                                        </Form.Select>
+                                    </Col>
+                                    <Col md={2}>
                                         <Form.Select
                                             value={statusFilter}
                                             onChange={(e) => setStatusFilter(e.target.value)}
@@ -582,26 +700,27 @@ const EmployeeSalaryManagementPage = () => {
                                             <option value="all">All Employees</option>
                                         </Form.Select>
                                     </Col>
-                                    <Col md={2}>
+                                    <Col md={1}>
                                         <Button
                                             variant="outline-secondary"
                                             className="w-100"
                                             onClick={clearFilters}
-                                            disabled={!searchTerm && !departmentFilter && statusFilter === 'with_structure'}
+                                            disabled={!searchTerm && !companyFilter && !locationFilter && !departmentFilter && statusFilter === 'with_structure'}
                                         >
-                                            <IconifyIcon icon="solar:refresh-broken" className="me-1" />
-                                            Clear
+                                            <IconifyIcon icon="solar:refresh-broken" />
                                         </Button>
                                     </Col>
                                 </Row>
 
                                 {/* Filter Summary */}
-                                {(searchTerm || departmentFilter || statusFilter !== 'with_structure') && (
+                                {(searchTerm || companyFilter || locationFilter || departmentFilter || statusFilter !== 'with_structure') && (
                                     <div className="mt-3">
                                         <small className="text-muted">
                                             Showing {displayedEmployees.length} of {employees.length} employees
-                                            {searchTerm && <span className="ms-1">• Search: "{searchTerm}"</span>}
-                                            {departmentFilter && <span className="ms-1">• Department: "{departmentFilter}"</span>}
+                                            {searchTerm && <span className="ms-1">• Search: &quot;{searchTerm}&quot;</span>}
+                                            {companyFilter && <span className="ms-1">• Company: &quot;{companies.find(c => c.id === parseInt(companyFilter))?.name}&quot;</span>}
+                                            {locationFilter && <span className="ms-1">• Location: &quot;{filteredLocations.find(l => l.id === parseInt(locationFilter))?.name}&quot;</span>}
+                                            {departmentFilter && <span className="ms-1">• Department: &quot;{filteredDepartments.find(d => d.id === parseInt(departmentFilter))?.name}&quot;</span>}
                                             {statusFilter !== 'with_structure' && <span className="ms-1">• Status: {statusFilter.replace('_', ' ')}</span>}
                                         </small>
                                     </div>
@@ -633,10 +752,10 @@ const EmployeeSalaryManagementPage = () => {
                                                 <tr>
                                                     <th style={{ width: '50px' }}>#</th>
                                                     <th>Employee</th>
+                                                    <th>Company</th>
                                                     <th>Department</th>
                                                     <th>Position</th>
                                                     <th>Salary Status</th>
-                                                    <th>Joining Date</th>
                                                     <th style={{ width: '200px' }}>Actions</th>
                                                 </tr>
                                             </thead>
@@ -654,7 +773,7 @@ const EmployeeSalaryManagementPage = () => {
                                                                     </div>
                                                                     <div>
                                                                         <span className="text-dark fw-medium fs-15">
-                                                                            {employee.full_name}
+                                                                            {employee.employee_full_name || employee.full_name || 'N/A'}
                                                                         </span>
                                                                         <small className="text-muted d-block">
                                                                             ID: {employee.employee_id}
@@ -664,12 +783,22 @@ const EmployeeSalaryManagementPage = () => {
                                                             </td>
                                                             <td>
                                                                 <span className="text-dark">
-                                                                    {employee.department || 'N/A'}
+                                                                    {employee.employee_company_name || employee.company_name || 'N/A'}
+                                                                </span>
+                                                                {(employee.employee_location_name || employee.location_name) && (
+                                                                    <small className="text-muted d-block">
+                                                                        📍 {employee.employee_location_name || employee.location_name}
+                                                                    </small>
+                                                                )}
+                                                            </td>
+                                                            <td>
+                                                                <span className="text-dark">
+                                                                    {employee.employee_department_name || employee.department_name || 'N/A'}
                                                                 </span>
                                                             </td>
                                                             <td>
                                                                 <span className="text-dark">
-                                                                    {employee.designation || 'N/A'}
+                                                                    {employee.employee_designation_name || employee.designation_title || 'N/A'}
                                                                 </span>
                                                             </td>
                                                             <td>
@@ -686,11 +815,6 @@ const EmployeeSalaryManagementPage = () => {
                                                                 )}
                                                             </td>
                                                             <td>
-                                                                <span className="text-dark">
-                                                                    {employee.joining_date ? new Date(employee.joining_date).toLocaleDateString() : 'N/A'}
-                                                                </span>
-                                                            </td>
-                                                            <td>
                                                                 <div className="d-flex gap-1 flex-wrap align-items-center">
                                                                     {hasStructure && (
                                                                         <Button
@@ -705,40 +829,18 @@ const EmployeeSalaryManagementPage = () => {
                                                                         </Button>
                                                                     )}
 
-                                                                    <Dropdown>
-                                                                        <Dropdown.Toggle
-                                                                            variant="outline-secondary"
+                                                                    {!hasStructure && uiPermissions.canCreate && (
+                                                                        <Button
+                                                                            variant="outline-primary"
                                                                             size="sm"
+                                                                            onClick={() => setBulkAssignData(prev => ({ ...prev, employee_ids: [employee.employee_id] })) || setShowBulkAssignModal(true)}
                                                                             className="d-flex align-items-center"
+                                                                            title="Assign Structure"
                                                                         >
-                                                                            <IconifyIcon icon="solar:menu-dots-broken" className="me-1" />
-                                                                            <span className="d-none d-xl-inline">More</span>
-                                                                        </Dropdown.Toggle>
-
-                                                                        <Dropdown.Menu align="end">
-                                                                            {uiPermissions.canPreview && (
-                                                                                <Dropdown.Item onClick={() => handleSalaryBreakdownClick(employee.employee_id)}>
-                                                                                    <IconifyIcon icon="solar:eye-broken" className="me-2 text-primary" />
-                                                                                    View Details
-                                                                                </Dropdown.Item>
-                                                                            )}
-                                                                            {uiPermissions.canGenerate && hasStructure && (
-                                                                                <Dropdown.Item onClick={() => showAlert('Pay slip generation will be implemented', 'info')}>
-                                                                                    <IconifyIcon icon="solar:document-broken" className="me-2 text-success" />
-                                                                                    Generate Pay Slip
-                                                                                </Dropdown.Item>
-                                                                            )}
-                                                                            {!hasStructure && uiPermissions.canCreate && (
-                                                                                <>
-                                                                                    <Dropdown.Divider />
-                                                                                    <Dropdown.Item onClick={() => setBulkAssignData(prev => ({ ...prev, employee_ids: [employee.employee_id] })) || setShowBulkAssignModal(true)}>
-                                                                                        <IconifyIcon icon="solar:add-circle-broken" className="me-2 text-warning" />
-                                                                                        Assign Structure
-                                                                                    </Dropdown.Item>
-                                                                                </>
-                                                                            )}
-                                                                        </Dropdown.Menu>
-                                                                    </Dropdown>
+                                                                            <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
+                                                                            Assign Structure
+                                                                        </Button>
+                                                                    )}
                                                                 </div>
                                                             </td>
                                                         </tr>
@@ -1012,7 +1114,7 @@ const EmployeeSalaryManagementPage = () => {
                                                     </div>
                                                     <div>
                                                         <div className="fw-medium">{employee.full_name}</div>
-                                                        <small className="text-muted">ID: {employee.employee_id} • {employee.department || 'N/A'}</small>
+                                                        <small className="text-muted">ID: {employee.employee_id} • {employee.department_name || 'N/A'}</small>
                                                     </div>
                                                 </div>
                                             </label>
@@ -1153,12 +1255,6 @@ const EmployeeSalaryManagementPage = () => {
                         <Button variant="secondary" onClick={() => setShowAnalysisModal(false)}>
                             Close
                         </Button>
-                        {uiPermissions.canExport && salaryAnalysis && (
-                            <Button variant="primary" onClick={() => showAlert('Export analysis will be implemented', 'info')}>
-                                <IconifyIcon icon="solar:export-broken" className="me-1" />
-                                Export Report
-                            </Button>
-                        )}
                     </Modal.Footer>
                 </Modal>
 

@@ -1,22 +1,25 @@
+// components/ProfileDropdown.jsx (Updated)
 'use client';
 
-import avatar1 from '@/assets/images/users/avatar-1.jpg';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import Image from 'next/image';
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Dropdown, DropdownHeader, DropdownItem, DropdownMenu, DropdownToggle, Spinner } from 'react-bootstrap';
 import { authUtils } from '@/utils/api';
+import { useUnifiedUserSimple } from '@/hooks/useUnifiedUserSimple';
 
 const ProfileDropdown = () => {
-  const [user, setUser] = useState(null);
   const [loggingOut, setLoggingOut] = useState(false);
 
-  useEffect(() => {
-    // Get user information from JWT token
-    const userData = authUtils.getUserFromToken();
-    setUser(userData);
-  }, []);
+  const {
+    data,
+    computed,
+    loading,
+    displayName,
+    profileImageUrl,
+    designationTitle
+  } = useUnifiedUserSimple();
 
   const handleLogout = async () => {
     setLoggingOut(true);
@@ -24,7 +27,6 @@ const ProfileDropdown = () => {
     try {
       await authUtils.logout();
     } catch (error) {
-      console.error('Logout error:', error);
       // Even if logout API fails, clear local data and redirect
       authUtils.clearAuthData();
       window.location.href = '/auth/sign-in';
@@ -33,12 +35,25 @@ const ProfileDropdown = () => {
     }
   };
 
-  // Get user display name
+  // Get user display name with fallbacks
   const getUserDisplayName = () => {
-    if (!user) return 'User';
+    if (loading) return 'Loading...';
+    return displayName;
+  };
 
-    // Try to get name from different possible fields in JWT payload
-    return user.username || user.email || 'User';
+  // Get user designation
+  const getUserDesignation = () => {
+    return designationTitle;
+  };
+
+  // Get profile image
+  const getProfileImage = () => {
+    return profileImageUrl;
+  };
+
+  // Get employee ID
+  const getEmployeeId = () => {
+    return data?.employee_id;
   };
 
   return (
@@ -53,21 +68,40 @@ const ProfileDropdown = () => {
         aria-expanded="false"
       >
         <span className="d-flex align-items-center">
-          <Image
-            className="rounded-circle"
-            width={32}
-            // src={avatar1}
-            alt="avatar"
-          />
+          {getProfileImage() ? (
+            <Image
+              className="rounded-circle"
+              width={32}
+              height={32}
+              src={getProfileImage()}
+              alt="avatar"
+              style={{ objectFit: 'cover' }}
+            />
+          ) : (
+            <div
+              className="rounded-circle bg-primary d-flex align-items-center justify-content-center"
+              style={{ width: '32px', height: '32px' }}
+            >
+              <IconifyIcon icon="solar:user-broken" className="text-white" style={{ fontSize: '16px' }} />
+            </div>
+          )}
         </span>
       </DropdownToggle>
 
       <DropdownMenu className="dropdown-menu-end">
         <DropdownHeader as={'h6'} className="dropdown-header">
-          Welcome {getUserDisplayName()}!
+          <div className="d-flex flex-column">
+            <span className="fw-semibold">Welcome {getUserDisplayName()}!</span>
+            {getUserDesignation() && (
+              <small className="text-muted">{getUserDesignation()}</small>
+            )}
+            {getEmployeeId() && (
+              <small className="text-muted">ID: {getEmployeeId()}</small>
+            )}
+          </div>
         </DropdownHeader>
 
-        {/* <DropdownItem as={Link} href="/profile">
+        <DropdownItem as={Link} href="/profile">
           <IconifyIcon icon="solar:user-circle-broken" className="align-middle me-2 fs-18" />
           <span className="align-middle">My Profile</span>
         </DropdownItem>
@@ -90,7 +124,7 @@ const ProfileDropdown = () => {
         <DropdownItem as={Link} href="/auth/change-password">
           <IconifyIcon icon="solar:lock-keyhole-broken" className="align-middle me-2 fs-18" />
           <span className="align-middle">Change Password</span>
-        </DropdownItem> */}
+        </DropdownItem>
 
         <div className="dropdown-divider my-1" />
 

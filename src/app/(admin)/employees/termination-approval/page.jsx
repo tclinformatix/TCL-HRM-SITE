@@ -30,7 +30,7 @@ const TerminationApprovalAdminPage = () => {
         canManage: hasAnyPermission(['create', 'approve', 'reject', 'reverse']),
         isReadOnly: hasPermission('view') && !hasAnyPermission(['create', 'approve', 'reject', 'reverse']),
         isSuperUser: isSuperUser
-    }), [permissions, isSuperUser]);
+    }), [hasPermission, hasAnyPermission, isSuperUser]);
 
     // States
     const [activeTab, setActiveTab] = useState('pending-resignations');
@@ -167,7 +167,7 @@ const TerminationApprovalAdminPage = () => {
                 throw new Error('Failed to fetch pending resignations');
             }
         } catch (error) {
-            console.error('Error fetching pending resignations:', error);
+            // console.error('Error fetching pending resignations:', error);
             showAlert(error.message || 'Failed to fetch pending resignations', 'danger');
         }
     }, [API_BASE_URL, API_TOKEN, showAlert]);
@@ -192,7 +192,7 @@ const TerminationApprovalAdminPage = () => {
                 throw new Error('Failed to fetch pending terminations');
             }
         } catch (error) {
-            console.error('Error fetching pending terminations:', error);
+            // console.error('Error fetching pending terminations:', error);
             showAlert(error.message || 'Failed to fetch pending terminations', 'danger');
         }
     }, [API_BASE_URL, API_TOKEN, showAlert]);
@@ -222,7 +222,7 @@ const TerminationApprovalAdminPage = () => {
                 throw new Error('Failed to fetch approvals');
             }
         } catch (error) {
-            console.error('Error fetching approvals:', error);
+            // console.error('Error fetching approvals:', error);
             showAlert(error.message || 'Failed to fetch approvals', 'danger');
         }
     }, [API_BASE_URL, API_TOKEN, statusFilter, approvalTypeFilter, terminationTypeFilter, showAlert]);
@@ -247,7 +247,7 @@ const TerminationApprovalAdminPage = () => {
                 throw new Error('Failed to fetch statistics');
             }
         } catch (error) {
-            console.error('Error fetching statistics:', error);
+            // console.error('Error fetching statistics:', error);
             showAlert(error.message || 'Failed to fetch statistics', 'danger');
         }
     }, [API_BASE_URL, API_TOKEN, showAlert]);
@@ -255,7 +255,7 @@ const TerminationApprovalAdminPage = () => {
     useEffect(() => {
         const loadData = async () => {
             if (!permissionsLoading && uiPermissions.canView) {
-                console.log('✅ User has view permission, loading initial data...');
+                // console.log('✅ User has view permission, loading initial data...');
                 setLoading(true);
                 await Promise.all([
                     fetchPendingResignations(),
@@ -265,7 +265,7 @@ const TerminationApprovalAdminPage = () => {
                 ]);
                 setLoading(false);
             } else if (!permissionsLoading && !uiPermissions.canView) {
-                console.log('❌ User does not have view permission, skipping data load');
+                // console.log('❌ User does not have view permission, skipping data load');
                 setLoading(false);
             }
         };
@@ -359,7 +359,7 @@ const TerminationApprovalAdminPage = () => {
                 showAlert(responseData.message || 'Failed to create workflow', 'danger');
             }
         } catch (error) {
-            console.error('Create workflow error:', error);
+            // console.error('Create workflow error:', error);
             showAlert('Failed to create workflow', 'danger');
         } finally {
             setSubmitLoading(false);
@@ -406,7 +406,7 @@ const TerminationApprovalAdminPage = () => {
                 showAlert(responseData.message || `Failed to ${action} approval`, 'danger');
             }
         } catch (error) {
-            console.error('Approval action error:', error);
+            // console.error('Approval action error:', error);
             showAlert(`Failed to ${approvalFormData.action} approval`, 'danger');
         } finally {
             setSubmitLoading(false);
@@ -1029,7 +1029,7 @@ const TerminationApprovalAdminPage = () => {
                             </Form.Group>
                             <Alert variant="info">
                                 <IconifyIcon icon="solar:info-circle-broken" className="me-2" />
-                                This will create an approval workflow with the appropriate sequence based on the employee's role and the type of termination.
+                                This will create an approval workflow with the appropriate sequence based on the employee&apos;s role and the type of termination.
                             </Alert>
                         </Form>
                     </Modal.Body>

@@ -32,7 +32,7 @@ const LeaveReportsPage = () => {
         canManage: hasAnyPermission(['export', 'generate']),
         isReadOnly: hasPermission('view') && !hasAnyPermission(['export', 'generate']),
         isSuperUser: isSuperUser
-    }), [permissions, isSuperUser]);
+    }), [hasPermission, hasAnyPermission, isSuperUser]);
 
     // State Management
     const [activeTab, setActiveTab] = useState('employee');
@@ -64,8 +64,14 @@ const LeaveReportsPage = () => {
         return years;
     }, []);
 
+    // Helper Functions
+    const showAlert = useCallback((message, type) => {
+        setAlert({ show: true, message, type });
+        setTimeout(() => setAlert({ show: false, message: '', type: '' }), 5000);
+    }, []);
+
     // API Functions
-    const fetchCompanies = async () => {
+    const fetchCompanies = useCallback(async () => {
         try {
             const response = await fetch(`${API_BASE_URL}/api/business_company/company/fetch-all/`, {
                 headers: {
@@ -81,12 +87,12 @@ const LeaveReportsPage = () => {
                 }
             }
         } catch (error) {
-            console.error('Error fetching companies:', error);
+            // console.error('Error fetching companies:', error);
             showAlert('Failed to load companies', 'danger');
         }
-    };
+    }, [API_BASE_URL, API_TOKEN, showAlert]);
 
-    const fetchDepartments = async () => {
+    const fetchDepartments = useCallback(async () => {
         try {
             const response = await fetch(`${API_BASE_URL}/api/business_company/company-department/fetch-all/`, {
                 headers: {
@@ -99,12 +105,12 @@ const LeaveReportsPage = () => {
                 setDepartments(data);
             }
         } catch (error) {
-            console.error('Error fetching departments:', error);
+            // console.error('Error fetching departments:', error);
             showAlert('Failed to load departments', 'danger');
         }
-    };
+    }, [API_BASE_URL, API_TOKEN, showAlert]);
 
-    const fetchEmployees = async () => {
+    const fetchEmployees = useCallback(async () => {
         try {
             const response = await fetch(`${API_BASE_URL}/api/employee/employees/fetch-all/`, {
                 headers: {
@@ -117,10 +123,10 @@ const LeaveReportsPage = () => {
                 setEmployees(data);
             }
         } catch (error) {
-            console.error('Error fetching employees:', error);
+            // console.error('Error fetching employees:', error);
             showAlert('Failed to load employees', 'danger');
         }
-    };
+    }, [API_BASE_URL, API_TOKEN, showAlert]);
 
     const generateEmployeeReport = async () => {
         if (!selectedEmployee) {
@@ -151,7 +157,7 @@ const LeaveReportsPage = () => {
                 showAlert(`Failed to generate report: ${error.detail || 'Unknown error'}`, 'danger');
             }
         } catch (error) {
-            console.error('Error generating employee report:', error);
+            // console.error('Error generating employee report:', error);
             showAlert('Failed to generate employee report', 'danger');
         } finally {
             setGenerating(false);
@@ -187,7 +193,7 @@ const LeaveReportsPage = () => {
                 showAlert(`Failed to generate report: ${error.detail || 'Unknown error'}`, 'danger');
             }
         } catch (error) {
-            console.error('Error generating department report:', error);
+            // console.error('Error generating department report:', error);
             showAlert('Failed to generate department report', 'danger');
         } finally {
             setGenerating(false);
@@ -223,18 +229,12 @@ const LeaveReportsPage = () => {
                 showAlert(`Failed to generate report: ${error.detail || 'Unknown error'}`, 'danger');
             }
         } catch (error) {
-            console.error('Error generating company report:', error);
+            // console.error('Error generating company report:', error);
             showAlert('Failed to generate company report', 'danger');
         } finally {
             setGenerating(false);
         }
     };
-
-    // Helper Functions
-    const showAlert = useCallback((message, type) => {
-        setAlert({ show: true, message, type });
-        setTimeout(() => setAlert({ show: false, message: '', type: '' }), 5000);
-    }, []);
 
     const handleGenerateReport = () => {
         if (!uiPermissions.canGenerate) {
@@ -332,7 +332,7 @@ const LeaveReportsPage = () => {
     // ✅ PERMISSIONS: Modified initial data loading
     useEffect(() => {
         if (!permissionsLoading && uiPermissions.canView) {
-            console.log('✅ User has view permission, loading data...');
+            // console.log('✅ User has view permission, loading data...');
             const loadData = async () => {
                 setLoading(true);
                 await Promise.all([
@@ -344,10 +344,10 @@ const LeaveReportsPage = () => {
             };
             loadData();
         } else if (!permissionsLoading && !uiPermissions.canView) {
-            console.log('❌ User does not have view permission');
+            // console.log('❌ User does not have view permission');
             setLoading(false);
         }
-    }, [permissionsLoading, uiPermissions.canView]);
+    }, [permissionsLoading, uiPermissions.canView, fetchCompanies, fetchDepartments, fetchEmployees]);
 
     // Clear report data when tab changes
     useEffect(() => {
@@ -576,7 +576,7 @@ const LeaveReportsPage = () => {
                                         <IconifyIcon icon="solar:chart-broken" className="fs-48 text-muted mb-3" />
                                         <h5 className="text-muted">No Report Generated</h5>
                                         <p className="text-muted">
-                                            Select the required filters and click "Generate Report" to view the {activeTab} leave summary.
+                                            Select the required filters and click &quot;Generate Report&quot; to view the {activeTab} leave summary.
                                         </p>
                                     </div>
                                 ) : (

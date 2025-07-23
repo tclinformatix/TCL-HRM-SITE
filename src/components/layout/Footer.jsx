@@ -1,5 +1,4 @@
-import React from 'react';
-import IconifyIcon from '../wrappers/IconifyIcon';
+import Image from 'next/image';
 import { Col, Container, Row } from 'react-bootstrap';
 import Link from 'next/link';
 import { currentYear } from '@/context/constants';
@@ -11,10 +10,10 @@ const Footer = () => {
       <Container fluid>
         <Row>
           <Col xs={12} className="text-center">
-            {currentYear} © All rights reserved by TCL Informatix{' '}  
+            {currentYear} © All rights reserved by TCL Informatix{' '}
             <Link href="https://site.tclinformatix.com/" className="footer-logo-link" target="_blank">
-              <img 
-                src={companyLogo.src} 
+              <Image
+                src={companyLogo.src}
                 alt="TCL Informatix Logo"
                 className="footer-logo"
                 style={{
@@ -23,6 +22,8 @@ const Footer = () => {
                   verticalAlign: 'middle',
                   display: 'inline-block'
                 }}
+                width={"100"}
+                height={"45"}
               />
             </Link>
           </Col>

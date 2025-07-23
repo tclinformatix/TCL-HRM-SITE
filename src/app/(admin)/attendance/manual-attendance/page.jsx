@@ -10,12 +10,13 @@ import { useState, useEffect, useMemo, useCallback } from 'react';
 import { usePagePermissions } from '@/hooks/usePermissions';
 import PageAccessGuard from '@/components/PageAccessGuard';
 import BaseURL from '@/components/BaseURL';
+const STATUS_CYCLE = ['absent', 'present', 'late', 'half day', 'on leave'];
 
 const ManualAttendancePage = () => {
     const API_BASE_URL = BaseURL;
     const API_TOKEN = localStorage.getItem('access_token') || '';
 
-    // ✅ PERMISSIONS: Hook for manual-attendance permissions
+    // PERMISSIONS: Hook for manual-attendance permissions
     const {
         permissions,
         loading: permissionsLoading,
@@ -24,15 +25,21 @@ const ManualAttendancePage = () => {
         isSuperUser
     } = usePagePermissions('manual-attendance', ['view', 'create', 'update']);
 
-    // ✅ PERMISSIONS: UI permissions object
+    // PERMISSIONS: UI permissions object
     const uiPermissions = useMemo(() => ({
         canView: hasPermission('view'),
         canCreate: hasPermission('create'),
         canUpdate: hasPermission('update'),
         canManage: hasAnyPermission(['create', 'update']),
         isReadOnly: hasPermission('view') && !hasAnyPermission(['create', 'update']),
-        isSuperUser: isSuperUser
-    }), [permissions, isSuperUser]);
+        isSuperUser: isSuperUser,
+        // Add helper for current operation
+        canPerformCurrentOperation: (mode) => {
+            if (mode === 'create') return hasPermission('create');
+            if (mode === 'update') return hasPermission('update');
+            return false;
+        }
+    }), [hasPermission, hasAnyPermission, isSuperUser]);
 
     // State Management
     const [companies, setCompanies] = useState([]);
@@ -69,8 +76,6 @@ const ManualAttendancePage = () => {
     const [editingNotes, setEditingNotes] = useState('');
     const [editingEmployeeId, setEditingEmployeeId] = useState(null);
 
-    // UPDATED: Status cycle to include "on leave"
-    const statusCycle = ['absent', 'present', 'late', 'half day', 'on leave'];
 
     // Check if selected date is today
     const isToday = selectedDate === new Date().toISOString().split('T')[0];
@@ -92,26 +97,20 @@ const ManualAttendancePage = () => {
         return timeString;
     };
 
-    // API Functions
-    const fetchInitialData = async () => {
-        try {
-            setLoading(true);
-            // First fetch companies
-            await fetchCompanies();
-            // Then fetch all locations and departments for dropdowns
-            await Promise.all([
-                fetchAllLocations(),
-                fetchAllDepartments()
-            ]);
-        } catch (error) {
-            console.error('Error fetching initial data:', error);
-            showAlert('Failed to load initial data', 'danger');
-        } finally {
-            setLoading(false);
-        }
+    // Helper Functions
+    const showAlert = useCallback((message, type) => {
+        setAlert({ show: true, message, type });
+        setTimeout(() => setAlert({ show: false, message: '', type: '' }), 5000);
+    }, []);
+
+
+
+    const safeCompare = (value, compareWith) => {
+        if (value === null || value === undefined) return false;
+        return value.toString() === compareWith.toString();
     };
 
-    const fetchCompanies = async () => {
+    const fetchCompanies = useCallback(async () => {
         try {
             const response = await fetch(`${API_BASE_URL}/api/business_company/company/fetch-all/`, {
                 headers: {
@@ -127,11 +126,11 @@ const ManualAttendancePage = () => {
                 }
             }
         } catch (error) {
-            console.error('Error fetching companies:', error);
+            // console.error('Error fetching companies:', error);
         }
-    };
+    }, [API_BASE_URL, API_TOKEN]);
 
-    const fetchAllDepartments = async () => {
+    const fetchAllDepartments = useCallback(async () => {
         try {
             const response = await fetch(`${API_BASE_URL}/api/business_company/company-department/fetch-all/`, {
                 headers: {
@@ -144,12 +143,12 @@ const ManualAttendancePage = () => {
                 setDepartments(data);
             }
         } catch (error) {
-            console.error('Error fetching departments:', error);
+            // console.error('Error fetching departments:', error);
             setDepartments([]);
         }
-    };
+    }, [API_BASE_URL, API_TOKEN]);
 
-    const fetchAllLocations = async () => {
+    const fetchAllLocations = useCallback(async () => {
         try {
             const response = await fetch(`${API_BASE_URL}/api/business_company/company-location/fetch-all/`, {
                 headers: {
@@ -162,10 +161,27 @@ const ManualAttendancePage = () => {
                 setLocations(data);
             }
         } catch (error) {
-            console.error('Error fetching locations:', error);
+            // console.error('Error fetching locations:', error);
             setLocations([]);
         }
-    };
+    }, [API_BASE_URL, API_TOKEN]);
+
+    // API Functions
+    const fetchInitialData = useCallback(async () => {
+
+        try {
+            setLoading(true);
+            await fetchCompanies();
+            await Promise.all([
+                fetchAllLocations(),
+                fetchAllDepartments()
+            ]);
+        } catch (error) {
+            showAlert('Failed to load initial data', 'danger');
+        } finally {
+            setLoading(false);
+        }
+    }, [fetchCompanies, fetchAllDepartments, fetchAllLocations, showAlert]); // Add these dependencies
 
     // Fetch employees and their attendance data using list_employees endpoint
     const fetchEmployeesWithAttendance = useCallback(async () => {
@@ -277,19 +293,20 @@ const ManualAttendancePage = () => {
                 throw new Error('Failed to fetch employees and attendance data');
             }
         } catch (error) {
-            console.error('Error fetching employees with attendance:', error);
+            // console.error('Error fetching employees with attendance:', error);
             showAlert('Failed to fetch employees and attendance data', 'danger');
         } finally {
             setEmployeesLoading(false);
         }
-    }, [selectedCompany, selectedLocation, selectedDate, selectedDepartment, departments, API_BASE_URL, API_TOKEN]);
+    }, [selectedCompany, selectedLocation, selectedDate, selectedDepartment, departments, API_BASE_URL, API_TOKEN, showAlert]);
 
     const createManualAttendance = async () => {
         // ✅ PERMISSIONS: Check permissions based on operation mode
-        const hasAnyExistingRecords = attendanceData.some(emp => emp.existing_record);
-        const requiredPermission = hasAnyExistingRecords ? 'update' : 'create';
 
-        if (!uiPermissions[requiredPermission === 'create' ? 'canCreate' : 'canUpdate']) {
+        const requiredPermission = operationMode === 'create' ? 'create' : 'update';
+        const hasRequiredPermission = operationMode === 'create' ? uiPermissions.canCreate : uiPermissions.canUpdate;
+
+        if (!hasRequiredPermission) {
             showAlert(`You do not have permission to ${requiredPermission} attendance records`, 'warning');
             return;
         }
@@ -360,7 +377,7 @@ const ManualAttendancePage = () => {
                         errorCount += newRecords.length;
                     }
                 } catch (error) {
-                    console.error('Error creating new records:', error);
+                    // console.error('Error creating new records:', error);
                     allErrors.push({ error: `Bulk create failed: ${error.message}` });
                     errorCount += newRecords.length;
                 }
@@ -404,7 +421,7 @@ const ManualAttendancePage = () => {
                             errorCount++;
                         }
                     } catch (error) {
-                        console.error(`Error updating record for employee ${emp.employee_id}:`, error);
+                        // console.error(`Error updating record for employee ${emp.employee_id}:`, error);
                         allErrors.push({
                             employee_id: emp.employee_id,
                             error: error.message
@@ -432,17 +449,17 @@ const ManualAttendancePage = () => {
                 fetchEmployeesWithAttendance();
 
                 if (allErrors.length > 0) {
-                    console.warn('Some records had errors:', allErrors);
+                    // console.warn('Some records had errors:', allErrors);
                 }
             } else {
                 showAlert('No records were processed successfully. Check for errors.', 'danger');
                 if (allErrors.length > 0) {
-                    console.error('All operations failed:', allErrors);
+                    // console.error('All operations failed:', allErrors);
                 }
             }
 
         } catch (error) {
-            console.error('Error processing attendance:', error);
+            // console.error('Error processing attendance:', error);
             showAlert(`Failed to process attendance records: ${error.message}`, 'danger');
         } finally {
             setSubmitting(false);
@@ -465,9 +482,9 @@ const ManualAttendancePage = () => {
         setAttendanceData(prev => {
             const updated = prev.map(emp => {
                 if (emp.employee_id === employeeId) {
-                    const currentIndex = statusCycle.indexOf(emp.status);
-                    const nextIndex = (currentIndex + 1) % statusCycle.length;
-                    const newStatus = statusCycle[nextIndex];
+                    const currentIndex = STATUS_CYCLE.indexOf(emp.status);
+                    const nextIndex = (currentIndex + 1) % STATUS_CYCLE.length;
+                    const newStatus = STATUS_CYCLE[nextIndex];
 
                     return { ...emp, status: newStatus };
                 }
@@ -478,10 +495,12 @@ const ManualAttendancePage = () => {
             setHasChanges(true);
             return updated;
         });
-    }, [statusCycle, uiPermissions.canManage]);
+    }, [uiPermissions.canManage, showAlert]);
+
+
 
     // ✅ PERMISSIONS: Handle other attendance field updates with permission check
-    const handleAttendanceUpdate = (employeeId, field, value) => {
+    const handleAttendanceUpdate = useCallback((employeeId, field, value) => {
         if (!uiPermissions.canManage) {
             showAlert('You do not have permission to modify attendance records', 'warning');
             return;
@@ -492,7 +511,6 @@ const ManualAttendancePage = () => {
                 if (emp.employee_id === employeeId) {
                     const updatedEmp = { ...emp, [field]: value };
 
-                    // Calculate overtime when work hours are updated
                     if (field === 'check_in_time' || field === 'check_out_time') {
                         if (updatedEmp.check_in_time && updatedEmp.check_out_time) {
                             const checkIn = new Date(`2000-01-01T${updatedEmp.check_in_time}`);
@@ -512,11 +530,10 @@ const ManualAttendancePage = () => {
                 return emp;
             });
 
-            // Track changes
             setHasChanges(true);
             return updated;
         });
-    };
+    }, [uiPermissions.canManage, showAlert]);
 
     // Handle notes view modal
     const handleNotesView = useCallback((notes) => {
@@ -534,7 +551,7 @@ const ManualAttendancePage = () => {
         setEditingEmployeeId(employeeId);
         setEditingNotes(currentNotes || '');
         setShowEditNotesModal(true);
-    }, [uiPermissions.canManage]);
+    }, [uiPermissions.canManage, showAlert]);
 
     // Handle notes save
     const handleNotesSave = useCallback(() => {
@@ -553,22 +570,18 @@ const ManualAttendancePage = () => {
         setEditingNotes('');
     }, []);
 
-    // Helper Functions
-    const showAlert = useCallback((message, type) => {
-        setAlert({ show: true, message, type });
-        setTimeout(() => setAlert({ show: false, message: '', type: '' }), 5000);
-    }, []);
+
 
     // ✅ PERMISSIONS: Modified initial data loading with permission check
     useEffect(() => {
         if (!permissionsLoading && uiPermissions.canView) {
-            console.log('✅ User has view permission, loading initial data...');
+            // console.log('✅ User has view permission, loading initial data...');
             fetchInitialData();
         } else if (!permissionsLoading && !uiPermissions.canView) {
-            console.log('❌ User does not have view permission, skipping data load');
+            // console.log('❌ User does not have view permission, skipping data load');
             setLoading(false);
         }
-    }, [permissionsLoading, uiPermissions.canView]);
+    }, [permissionsLoading, uiPermissions.canView, fetchInitialData]);
 
     // Company change handler
     useEffect(() => {
@@ -578,9 +591,9 @@ const ManualAttendancePage = () => {
             setOriginalData([]);
             setHasChanges(false);
 
-            // Auto-select first location when company changes
+            // Auto-select first location when company changes - FIXED
             const companyLocations = locations.filter(location =>
-                location && location.company && location.company.toString() === selectedCompany
+                location && location.company && safeCompare(location.company, selectedCompany)
             );
             if (companyLocations.length > 0) {
                 setSelectedLocation(companyLocations[0].id.toString());
@@ -625,9 +638,10 @@ const ManualAttendancePage = () => {
 
         // Filter by department (employees are already filtered by location in backend)
         if (selectedDepartment) {
-            filtered = filtered.filter(emp =>
-                emp.department_id && emp.department_id.toString() === selectedDepartment
-            );
+            filtered = filtered.filter(emp => {
+                // Match department by ID
+                return emp.department_id && safeCompare(emp.department_id, selectedDepartment);
+            });
         }
 
         // Filter by search term
@@ -734,17 +748,6 @@ const ManualAttendancePage = () => {
                                                 Changes Pending
                                             </Badge>
                                         )}
-                                        {hasAnyExistingRecords && (
-                                            <Badge bg="info" className="ms-2">
-                                                Update Mode
-                                            </Badge>
-                                        )}
-                                        {/* ✅ PERMISSIONS: Read-only indicator */}
-                                        {uiPermissions.isReadOnly && (
-                                            <Badge bg="secondary" className="ms-2">
-                                                Read Only
-                                            </Badge>
-                                        )}
                                     </CardTitle>
                                 </div>
 
@@ -797,7 +800,7 @@ const ManualAttendancePage = () => {
                                                     {selectedCompany ? 'Select Location' : 'Select Company First'}
                                                 </option>
                                                 {locations
-                                                    .filter(location => !selectedCompany || location.company.toString() === selectedCompany)
+                                                    .filter(location => !selectedCompany || safeCompare(location.company, selectedCompany))
                                                     .map(location => (
                                                         <option key={location.id} value={location.id}>
                                                             {location.name}
@@ -822,7 +825,21 @@ const ManualAttendancePage = () => {
                                             >
                                                 <option value="">All Departments</option>
                                                 {departments
-                                                    .filter(dept => !selectedCompany || dept.company.toString() === selectedCompany)
+                                                    .filter(dept => {
+                                                        if (!selectedCompany) return false;
+
+                                                        // Check if department belongs to selected company
+                                                        const belongsToCompany = safeCompare(dept.company, selectedCompany);
+
+                                                        if (selectedLocation) {
+                                                            // If location is selected, check both company and location
+                                                            const belongsToLocation = safeCompare(dept.location, selectedLocation);
+                                                            return belongsToCompany && belongsToLocation;
+                                                        }
+
+                                                        // If no location selected, just check company
+                                                        return belongsToCompany;
+                                                    })
                                                     .map(dept => (
                                                         <option key={dept.id} value={dept.id}>
                                                             {dept.name}
@@ -853,12 +870,12 @@ const ManualAttendancePage = () => {
                                 {selectedCompany && selectedLocation && (
                                     <div className="mt-3">
                                         <small className="text-muted">
-                                            <strong>Selected:</strong> Company: {companies.find(c => c.id.toString() === selectedCompany)?.name || 'Unknown'}
-                                            {' • Location: '}{locations.find(l => l.id.toString() === selectedLocation)?.name || 'Unknown'}
+                                            <strong>Selected:</strong> Company: {companies.find(c => c && c.id && safeCompare(c.id, selectedCompany))?.name || 'Unknown'}
+                                            {' • Location: '}{locations.find(l => l && l.id && safeCompare(l.id, selectedLocation))?.name || 'Unknown'}
                                             {selectedDepartment && (
-                                                <span> • Department Filter: {departments.find(d => d.id.toString() === selectedDepartment)?.name || 'Unknown'}</span>
+                                                <span> • Department Filter: {departments.find(d => d && d.id && safeCompare(d.id, selectedDepartment))?.name || 'Unknown'}</span>
                                             )}
-                                            {searchTerm && <span> • Search: "{searchTerm}"</span>}
+                                            {searchTerm && <span> • Search: &quot;{searchTerm}&quot;</span>}
                                             <span> • Showing {allFilteredRecords.length} employee{allFilteredRecords.length !== 1 ? 's' : ''}</span>
                                         </small>
                                         {hasChanges && (
@@ -867,16 +884,6 @@ const ManualAttendancePage = () => {
                                                     <small>
                                                         <IconifyIcon icon="solar:danger-broken" className="me-1" />
                                                         You have unsaved changes. Filters are disabled until you save or cancel your changes.
-                                                    </small>
-                                                </Alert>
-                                            </div>
-                                        )}
-                                        {uiPermissions.isReadOnly && (
-                                            <div className="mt-2">
-                                                <Alert variant="info" className="py-2 mb-0">
-                                                    <small>
-                                                        <IconifyIcon icon="solar:eye-broken" className="me-1" />
-                                                        You have read-only access. You can view data but cannot make changes.
                                                     </small>
                                                 </Alert>
                                             </div>
@@ -896,8 +903,8 @@ const ManualAttendancePage = () => {
                                                 1. Use department filter and search to find specific employees<br />
                                                 2. Click on status buttons to cycle through: absent → present → late → half day → on leave → absent<br />
                                                 3. Edit attendance details directly in the table fields<br />
-                                                4. Review all entries before clicking "{operationMode === 'create' ? 'Create' : 'Update'} Attendance"<br />
-                                                5. Use "Cancel Changes" to reset all modifications
+                                                4. Review all entries before clicking &quot;{operationMode === 'create' ? 'Create' : 'Update'} Attendance&quot;<br />
+                                                5. Use &quot;Cancel Changes&quot; to reset all modifications
                                             </small>
                                         </div>
                                     </div>
@@ -1153,26 +1160,28 @@ const ManualAttendancePage = () => {
                                                 Cancel Changes
                                             </Button>
                                         )}
-                                        {/* ✅ PERMISSIONS: Only show save button if user can manage */}
-                                        {uiPermissions.canManage && (
-                                            <Button
-                                                variant="primary"
-                                                onClick={createManualAttendance}
-                                                disabled={submitting || allFilteredRecords.length === 0}
-                                            >
-                                                {submitting ? (
-                                                    <>
-                                                        <Spinner animation="border" size="sm" className="me-1" />
-                                                        {operationMode === 'create' ? 'Creating...' : 'Updating...'}
-                                                    </>
-                                                ) : (
-                                                    <>
-                                                        <IconifyIcon icon="solar:check-circle-broken" className="me-1" />
-                                                        {operationMode === 'create' ? 'Create Attendance' : 'Update Attendance'}
-                                                    </>
-                                                )}
-                                            </Button>
-                                        )}
+
+                                        {/* PERMISSIONS: Only show save button if user can manage */}
+                                        {((operationMode === 'create' && uiPermissions.canCreate) ||
+                                            (operationMode === 'update' && uiPermissions.canUpdate)) && (
+                                                <Button
+                                                    variant="primary"
+                                                    onClick={createManualAttendance}
+                                                    disabled={submitting || allFilteredRecords.length === 0}
+                                                >
+                                                    {submitting ? (
+                                                        <>
+                                                            <Spinner animation="border" size="sm" className="me-1" />
+                                                            {operationMode === 'create' ? 'Creating...' : 'Updating...'}
+                                                        </>
+                                                    ) : (
+                                                        <>
+                                                            <IconifyIcon icon="solar:check-circle-broken" className="me-1" />
+                                                            {operationMode === 'create' ? 'Create Attendance' : 'Update Attendance'}
+                                                        </>
+                                                    )}
+                                                </Button>
+                                            )}
                                     </div>
                                 </div>
                             </CardFooter>
@@ -1225,7 +1234,7 @@ const ManualAttendancePage = () => {
                                     disabled={submitting || uiPermissions.isReadOnly}
                                 />
                                 <Form.Text className="text-muted">
-                                    Add any relevant information about this employee's attendance.
+                                    Add any relevant information about this employee&apos;s attendance.
                                 </Form.Text>
                             </Form.Group>
                         </div>

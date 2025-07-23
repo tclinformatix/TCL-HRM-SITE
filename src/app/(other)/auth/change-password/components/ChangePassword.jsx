@@ -117,7 +117,7 @@ const ChangePassword = () => {
                 }
             }
         } catch (error) {
-            console.error('Change password error:', error);
+            // console.error('Change password error:', error);
             setApiError({
                 type: 'network',
                 message: 'Network error. Please check your connection and try again.'

@@ -3,7 +3,7 @@
 import PageTitle from '@/components/PageTitle';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { Button, Card, CardBody, CardFooter, CardHeader, CardTitle, Col, Row, Form, Modal, InputGroup, Alert, Badge, Spinner, Dropdown } from 'react-bootstrap';
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useCallback } from 'react';
 import BaseURL from '@/components/BaseURL';
 import { usePagePermissions } from '@/hooks/usePermissions';
 import PageAccessGuard from '@/components/PageAccessGuard';
@@ -76,20 +76,16 @@ const LoanTypePage = () => {
         canManage: hasAnyPermission(['create', 'update', 'delete']),
         isReadOnly: hasPermission('view') && !hasAnyPermission(['create', 'update', 'delete']),
         isSuperUser: isSuperUser
-    }), [permissions, isSuperUser]);
+    }), [hasPermission, hasAnyPermission, isSuperUser]);
 
-    useEffect(() => {
-        if (!permissionsLoading && uiPermissions.canView) {
-            fetchLoanTypes();
-            fetchCompanies();
-        } else if (!permissionsLoading && !uiPermissions.canView) {
-            setLoading(false);
-        }
-    }, [permissionsLoading, uiPermissions.canView]);
+    const showAlert = useCallback((message, type) => {
+        setAlert({ show: true, message, type });
+        setTimeout(() => setAlert({ show: false, message: '', type: '' }), 5000);
+    }, []);
 
     // ==================== API FUNCTIONS ====================
 
-    const fetchLoanTypes = async () => {
+    const fetchLoanTypes = useCallback(async () => {
         try {
             setLoading(true);
             const response = await fetch(`${API_BASE_URL}/api/service_payroll/loan-types/fetch-all/`, {
@@ -107,14 +103,14 @@ const LoanTypePage = () => {
                 throw new Error('Failed to fetch loan types');
             }
         } catch (error) {
-            console.error('Error fetching loan types:', error);
+            // console.error('Error fetching loan types:', error);
             showAlert('Failed to fetch loan types', 'danger');
         } finally {
             setLoading(false);
         }
-    };
+    }, [API_BASE_URL, API_TOKEN, showAlert]);
 
-    const fetchCompanies = async () => {
+    const fetchCompanies = useCallback(async () => {
         try {
             const response = await fetch(`${API_BASE_URL}/api/business_company/company/fetch-all/`, {
                 method: 'GET',
@@ -129,9 +125,18 @@ const LoanTypePage = () => {
                 setCompanies(data || []);
             }
         } catch (error) {
-            console.error('Error fetching companies:', error);
+            // console.error('Error fetching companies:', error);
         }
-    };
+    }, [API_BASE_URL, API_TOKEN]);
+
+    useEffect(() => {
+        if (!permissionsLoading && uiPermissions.canView) {
+            fetchLoanTypes();
+            fetchCompanies();
+        } else if (!permissionsLoading && !uiPermissions.canView) {
+            setLoading(false);
+        }
+    }, [permissionsLoading, uiPermissions.canView, fetchLoanTypes, fetchCompanies]);
 
     const createLoanType = async (loanTypeData) => {
         const response = await fetch(`${API_BASE_URL}/api/service_payroll/loan-types/create/`, {
@@ -184,11 +189,6 @@ const LoanTypePage = () => {
     };
 
     // ==================== HELPER FUNCTIONS ====================
-
-    const showAlert = (message, type) => {
-        setAlert({ show: true, message, type });
-        setTimeout(() => setAlert({ show: false, message: '', type: '' }), 5000);
-    };
 
     const resetForm = () => {
         setFormData({
@@ -496,7 +496,7 @@ const LoanTypePage = () => {
                     <Col md={3}>
                         <Card className="border-0 bg-info bg-opacity-10">
                             <CardBody className="text-center">
-                                <IconifyIcon icon="solar:percent-broken" className="text-info fs-24 mb-2" />
+                                <IconifyIcon icon="solar:diagram-up-broken" className="text-info fs-24 mb-2" />
                                 <h4 className="mb-1 text-info">
                                     {loanTypes.length > 0 ?
                                         (loanTypes.reduce((sum, lt) => sum + parseFloat(lt.interest_rate || 0), 0) / loanTypes.length).toFixed(1)
@@ -516,12 +516,6 @@ const LoanTypePage = () => {
                                 <div className="d-flex justify-content-between align-items-center mb-3">
                                     <CardTitle as={'h4'} className="mb-0">
                                         Loan Types
-                                        {uiPermissions.isReadOnly && (
-                                            <Badge bg="secondary" className="ms-2">
-                                                <IconifyIcon icon="solar:eye-broken" className="me-1" />
-                                                Read Only
-                                            </Badge>
-                                        )}
                                     </CardTitle>
                                     <div className="d-flex gap-2">
                                         {uiPermissions.canCreate && (
@@ -602,7 +596,7 @@ const LoanTypePage = () => {
                                     <div className="mt-3">
                                         <small className="text-muted">
                                             Showing {filteredLoanTypes.length} of {loanTypes.length} loan types
-                                            {searchTerm && <span className="ms-1">• Search: "{searchTerm}"</span>}
+                                            {searchTerm && <span className="ms-1">• Search: &quot;{searchTerm}&quot;</span>}
                                             {companyFilter && <span className="ms-1">• Company: {companies.find(c => c.id.toString() === companyFilter)?.name}</span>}
                                             {repaymentTypeFilter && <span className="ms-1">• Type: {REPAYMENT_TYPE_CHOICES.find(c => c.value === repaymentTypeFilter)?.label}</span>}
                                             {statusFilter && <span className="ms-1">• Status: {statusFilter}</span>}
@@ -1323,7 +1317,7 @@ const LoanTypePage = () => {
                                     <IconifyIcon icon="solar:danger-triangle-broken" className="fs-48 text-danger mb-3" />
                                     <h5>Are you sure you want to delete this loan type?</h5>
                                     <p className="text-muted">
-                                        This action cannot be undone. The loan type "<strong>{selectedLoanType.loan_name}</strong>" will be permanently deleted.
+                                        This action cannot be undone. The loan type &quot;<strong>{selectedLoanType.loan_name}</strong>&quot; will be permanently deleted.
                                     </p>
                                 </div>
 

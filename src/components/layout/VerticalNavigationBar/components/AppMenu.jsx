@@ -246,7 +246,7 @@ const AppMenu = ({ menuItems }) => {
         setActiveMenuItems([]);
       }
     } catch (error) {
-      console.warn('Error setting active menu items:', error);
+      // console.warn('Error setting active menu items:', error);
       setActiveMenuItems([]);
     }
   }, [pathname, menuItems, scrollToActiveItem]);

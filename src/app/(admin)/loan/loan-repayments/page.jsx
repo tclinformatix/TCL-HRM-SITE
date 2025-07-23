@@ -3,7 +3,7 @@
 import PageTitle from '@/components/PageTitle';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { Button, Card, CardBody, CardFooter, CardHeader, CardTitle, Col, Row, Form, Modal, InputGroup, Alert, Badge, Spinner, Dropdown } from 'react-bootstrap';
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useCallback } from 'react';
 import BaseURL from '@/components/BaseURL';
 import { usePagePermissions } from '@/hooks/usePermissions';
 import PageAccessGuard from '@/components/PageAccessGuard';
@@ -65,21 +65,16 @@ const LoanRepaymentPage = () => {
         canManage: hasAnyPermission(['create', 'update', 'delete']),
         isReadOnly: hasPermission('view') && !hasAnyPermission(['create', 'update', 'delete']),
         isSuperUser: isSuperUser
-    }), [permissions, isSuperUser]);
+    }), [hasPermission, hasAnyPermission, isSuperUser]);
 
-    useEffect(() => {
-        if (!permissionsLoading && uiPermissions.canView) {
-            fetchRepayments();
-            fetchLoans();
-            fetchPayPeriods();
-        } else if (!permissionsLoading && !uiPermissions.canView) {
-            setLoading(false);
-        }
-    }, [permissionsLoading, uiPermissions.canView]);
+    const showAlert = useCallback((message, type) => {
+        setAlert({ show: true, message, type });
+        setTimeout(() => setAlert({ show: false, message: '', type: '' }), 5000);
+    }, []);
 
     // ==================== API FUNCTIONS ====================
 
-    const fetchRepayments = async () => {
+    const fetchRepayments = useCallback(async () => {
         try {
             setLoading(true);
             const response = await fetch(`${API_BASE_URL}/api/service_payroll/loan-repayments/fetch-all/`, {
@@ -97,14 +92,14 @@ const LoanRepaymentPage = () => {
                 throw new Error('Failed to fetch loan repayments');
             }
         } catch (error) {
-            console.error('Error fetching loan repayments:', error);
+            // console.error('Error fetching loan repayments:', error);
             showAlert('Failed to fetch loan repayments', 'danger');
         } finally {
             setLoading(false);
         }
-    };
+    }, [API_BASE_URL, API_TOKEN, showAlert]);
 
-    const fetchLoans = async () => {
+    const fetchLoans = useCallback(async () => {
         try {
             const response = await fetch(`${API_BASE_URL}/api/service_payroll/employee-loans/fetch-all/`, {
                 method: 'GET',
@@ -119,11 +114,11 @@ const LoanRepaymentPage = () => {
                 setLoans(data.filter(loan => loan.status === 'ACTIVE'));
             }
         } catch (error) {
-            console.error('Error fetching loans:', error);
+            // console.error('Error fetching loans:', error);
         }
-    };
+    }, [API_BASE_URL, API_TOKEN]);
 
-    const fetchPayPeriods = async () => {
+    const fetchPayPeriods = useCallback(async () => {
         try {
             const response = await fetch(`${API_BASE_URL}/api/service_payroll/pay-periods/fetch-all/`, {
                 method: 'GET',
@@ -138,9 +133,19 @@ const LoanRepaymentPage = () => {
                 setPayPeriods(data);
             }
         } catch (error) {
-            console.error('Error fetching pay periods:', error);
+            // console.error('Error fetching pay periods:', error);
         }
-    };
+    }, [API_BASE_URL, API_TOKEN]);
+
+    useEffect(() => {
+        if (!permissionsLoading && uiPermissions.canView) {
+            fetchRepayments();
+            fetchLoans();
+            fetchPayPeriods();
+        } else if (!permissionsLoading && !uiPermissions.canView) {
+            setLoading(false);
+        }
+    }, [permissionsLoading, uiPermissions.canView, fetchRepayments, fetchLoans, fetchPayPeriods]);
 
     const createRepayment = async (repaymentData) => {
         const response = await fetch(`${API_BASE_URL}/api/service_payroll/loan-repayments/create/`, {
@@ -193,11 +198,6 @@ const LoanRepaymentPage = () => {
     };
 
     // ==================== HELPER FUNCTIONS ====================
-
-    const showAlert = (message, type) => {
-        setAlert({ show: true, message, type });
-        setTimeout(() => setAlert({ show: false, message: '', type: '' }), 5000);
-    };
 
     const resetForm = () => {
         setFormData({
@@ -497,7 +497,7 @@ const LoanRepaymentPage = () => {
                     <Col md={3}>
                         <Card className="border-0 bg-info bg-opacity-10">
                             <CardBody className="text-center">
-                                <IconifyIcon icon="solar:percent-broken" className="text-info fs-24 mb-2" />
+                                <IconifyIcon icon="solar:graph-up-broken" className="text-info fs-24 mb-2" />
                                 <h4 className="mb-1 text-info">৳{formatCurrency(totalInterest)}</h4>
                                 <p className="text-muted mb-0 fs-12">Total Interest</p>
                             </CardBody>
@@ -512,12 +512,6 @@ const LoanRepaymentPage = () => {
                                 <div className="d-flex justify-content-between align-items-center mb-3">
                                     <CardTitle as={'h4'} className="mb-0">
                                         Loan Repayments
-                                        {uiPermissions.isReadOnly && (
-                                            <Badge bg="secondary" className="ms-2">
-                                                <IconifyIcon icon="solar:eye-broken" className="me-1" />
-                                                Read Only
-                                            </Badge>
-                                        )}
                                     </CardTitle>
                                     <div className="d-flex gap-2">
                                         {uiPermissions.canCreate && (
@@ -532,6 +526,7 @@ const LoanRepaymentPage = () => {
                                 {/* Search and Filters */}
                                 <Row className="g-3">
                                     <Col md={3}>
+                                        <Form.Label>&nbsp;</Form.Label>
                                         <InputGroup>
                                             <InputGroup.Text>
                                                 <IconifyIcon icon="solar:magnifer-broken" />
@@ -545,6 +540,7 @@ const LoanRepaymentPage = () => {
                                         </InputGroup>
                                     </Col>
                                     <Col md={2}>
+                                        <Form.Label>Loan</Form.Label>
                                         <Form.Select
                                             value={loanFilter}
                                             onChange={(e) => setLoanFilter(e.target.value)}
@@ -558,6 +554,7 @@ const LoanRepaymentPage = () => {
                                         </Form.Select>
                                     </Col>
                                     <Col md={2}>
+                                        <Form.Label>Date From</Form.Label>
                                         <Form.Control
                                             type="date"
                                             placeholder="Date From"
@@ -566,6 +563,7 @@ const LoanRepaymentPage = () => {
                                         />
                                     </Col>
                                     <Col md={2}>
+                                        <Form.Label>Date To</Form.Label>
                                         <Form.Control
                                             type="date"
                                             placeholder="Date To"
@@ -574,6 +572,7 @@ const LoanRepaymentPage = () => {
                                         />
                                     </Col>
                                     <Col md={3}>
+                                        <Form.Label>&nbsp;</Form.Label>
                                         <Button
                                             variant="outline-secondary"
                                             className="w-100"
@@ -591,7 +590,7 @@ const LoanRepaymentPage = () => {
                                     <div className="mt-3">
                                         <small className="text-muted">
                                             Showing {filteredRepayments.length} of {repayments.length} repayments
-                                            {searchTerm && <span className="ms-1">• Search: "{searchTerm}"</span>}
+                                            {searchTerm && <span className="ms-1">• Search: &quot;{searchTerm}&quot;</span>}
                                             {loanFilter && <span className="ms-1">• Loan: {loans.find(l => l.id.toString() === loanFilter)?.employee_name}</span>}
                                             {dateFromFilter && <span className="ms-1">• From: {dateFromFilter}</span>}
                                             {dateToFilter && <span className="ms-1">• To: {dateToFilter}</span>}
@@ -1230,7 +1229,7 @@ const LoanRepaymentPage = () => {
                                     <IconifyIcon icon="solar:danger-triangle-broken" className="fs-48 text-danger mb-3" />
                                     <h5>Are you sure you want to delete this repayment?</h5>
                                     <p className="text-muted">
-                                        This action cannot be undone. The repayment of "<strong>৳{formatCurrency(selectedRepayment.amount_paid)}</strong>" will be permanently deleted.
+                                        This action cannot be undone. The repayment of &quot;<strong>৳{formatCurrency(selectedRepayment.amount_paid)}</strong>&quot; will be permanently deleted.
                                     </p>
                                 </div>
 

@@ -9,7 +9,7 @@ const nextConfig = {
   skipTrailingSlashRedirect: true,
 
   images: {
-    domains: ['192.168.11.65'], // Allow images from this domain
+    domains: ['127.0.0.1'], // Allow images from this domain
   },
 
   // Optional: Add other useful configurations

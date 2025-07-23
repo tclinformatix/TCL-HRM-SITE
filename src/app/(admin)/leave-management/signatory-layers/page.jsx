@@ -33,7 +33,7 @@ const SignatoryLayersPage = () => {
         canManage: hasAnyPermission(['create', 'update', 'delete']),
         isReadOnly: hasPermission('view') && !hasAnyPermission(['create', 'update', 'delete']),
         isSuperUser: isSuperUser
-    }), [permissions, isSuperUser]);
+    }), [hasPermission, hasAnyPermission, isSuperUser]);
 
     // State Management
     const [companies, setCompanies] = useState([]);
@@ -71,8 +71,14 @@ const SignatoryLayersPage = () => {
     // Alert State
     const [alert, setAlert] = useState({ show: false, message: '', type: '' });
 
+    // Helper Functions
+    const showAlert = useCallback((message, type) => {
+        setAlert({ show: true, message, type });
+        setTimeout(() => setAlert({ show: false, message: '', type: '' }), 5000);
+    }, []);
+
     // ✅ FIXED: API Functions - Remove filtering from API calls
-    const fetchCompanies = async () => {
+    const fetchCompanies = useCallback(async () => {
         try {
             const response = await fetch(`${API_BASE_URL}/api/business_company/company/fetch-all/`, {
                 headers: {
@@ -87,13 +93,13 @@ const SignatoryLayersPage = () => {
                 throw new Error('Failed to fetch companies');
             }
         } catch (error) {
-            console.error('Error fetching companies:', error);
+            // console.error('Error fetching companies:', error);
             showAlert('Failed to load companies', 'danger');
             setCompanies([]);
         }
-    };
+    }, [API_BASE_URL, API_TOKEN, showAlert]);
 
-    const fetchLeavePolicies = async () => {
+    const fetchLeavePolicies = useCallback(async () => {
         try {
             const response = await fetch(`${API_BASE_URL}/api/service_leave_management/policies/fetch-all/`, {
                 headers: {
@@ -108,13 +114,13 @@ const SignatoryLayersPage = () => {
                 throw new Error('Failed to fetch leave policies');
             }
         } catch (error) {
-            console.error('Error fetching leave policies:', error);
+            // console.error('Error fetching leave policies:', error);
             showAlert('Failed to load leave policies', 'danger');
             setLeavePolicies([]);
         }
-    };
+    }, [API_BASE_URL, API_TOKEN, showAlert]);
 
-    const fetchDepartments = async () => {
+    const fetchDepartments = useCallback(async () => {
         try {
             const response = await fetch(`${API_BASE_URL}/api/business_company/company-department/fetch-all/`, {
                 headers: {
@@ -129,13 +135,13 @@ const SignatoryLayersPage = () => {
                 throw new Error('Failed to fetch departments');
             }
         } catch (error) {
-            console.error('Error fetching departments:', error);
+            // console.error('Error fetching departments:', error);
             showAlert('Failed to load departments', 'danger');
             setDepartments([]);
         }
-    };
+    }, [API_BASE_URL, API_TOKEN, showAlert]);
 
-    const fetchEmployees = async () => {
+    const fetchEmployees = useCallback(async () => {
         try {
             const response = await fetch(`${API_BASE_URL}/api/employee/employees/fetch-all/`, {
                 headers: {
@@ -150,14 +156,14 @@ const SignatoryLayersPage = () => {
                 throw new Error('Failed to fetch employees');
             }
         } catch (error) {
-            console.error('Error fetching employees:', error);
+            // console.error('Error fetching employees:', error);
             showAlert('Failed to load employees', 'danger');
             setEmployees([]);
         }
-    };
+    }, [API_BASE_URL, API_TOKEN, showAlert]);
 
     // ✅ FIXED: Fetch all signatory layers without filtering
-    const fetchAllSignatoryLayers = async () => {
+    const fetchAllSignatoryLayers = useCallback(async () => {
         try {
             const response = await fetch(`${API_BASE_URL}/api/service_leave_management/signatory-layers/fetch-all/`, {
                 headers: {
@@ -172,11 +178,11 @@ const SignatoryLayersPage = () => {
                 throw new Error('Failed to fetch signatory layers');
             }
         } catch (error) {
-            console.error('Error fetching signatory layers:', error);
+            // console.error('Error fetching signatory layers:', error);
             showAlert('Failed to load signatory layers', 'danger');
             setAllSignatoryLayers([]);
         }
-    };
+    }, [API_BASE_URL, API_TOKEN, showAlert]);
 
     const createLayer = async () => {
         if (!uiPermissions.canCreate) {
@@ -204,7 +210,7 @@ const SignatoryLayersPage = () => {
                 showAlert(`Failed to create layer: ${error.detail || 'Unknown error'}`, 'danger');
             }
         } catch (error) {
-            console.error('Error creating layer:', error);
+            // console.error('Error creating layer:', error);
             showAlert('Failed to create signatory layer', 'danger');
         } finally {
             setSubmitting(false);
@@ -237,7 +243,7 @@ const SignatoryLayersPage = () => {
                 showAlert(`Failed to update layer: ${error.detail || 'Unknown error'}`, 'danger');
             }
         } catch (error) {
-            console.error('Error updating layer:', error);
+            // console.error('Error updating layer:', error);
             showAlert('Failed to update signatory layer', 'danger');
         } finally {
             setSubmitting(false);
@@ -271,7 +277,7 @@ const SignatoryLayersPage = () => {
                 showAlert(`Failed to delete layer: ${error.detail || 'Unknown error'}`, 'danger');
             }
         } catch (error) {
-            console.error('Error deleting layer:', error);
+            // console.error('Error deleting layer:', error);
             showAlert('Failed to delete signatory layer', 'danger');
         } finally {
             setSubmitting(false);
@@ -346,11 +352,7 @@ const SignatoryLayersPage = () => {
         }
     };
 
-    // Helper Functions
-    const showAlert = useCallback((message, type) => {
-        setAlert({ show: true, message, type });
-        setTimeout(() => setAlert({ show: false, message: '', type: '' }), 5000);
-    }, []);
+
 
     // ✅ NEW: Clear filters function
     const clearFilters = () => {
@@ -432,7 +434,7 @@ const SignatoryLayersPage = () => {
     // ✅ PERMISSIONS: Modified initial data loading
     useEffect(() => {
         if (!permissionsLoading && uiPermissions.canView) {
-            console.log('✅ User has view permission, loading data...');
+            // console.log('✅ User has view permission, loading data...');
             const loadData = async () => {
                 setLoading(true);
                 await Promise.all([
@@ -446,10 +448,10 @@ const SignatoryLayersPage = () => {
             };
             loadData();
         } else if (!permissionsLoading && !uiPermissions.canView) {
-            console.log('❌ User does not have view permission');
+            // console.log('❌ User does not have view permission');
             setLoading(false);
         }
-    }, [permissionsLoading, uiPermissions.canView]);
+    }, [permissionsLoading, uiPermissions.canView, fetchCompanies, fetchLeavePolicies, fetchDepartments, fetchEmployees, fetchAllSignatoryLayers]);
 
     // ✅ PERMISSIONS: Permission loading check
     if (permissionsLoading) {
@@ -608,7 +610,7 @@ const SignatoryLayersPage = () => {
                                             Showing {filteredLayers.length} of {allSignatoryLayers.length} layers
                                             {selectedCompany && <span className="ms-1">• Company: {companies.find(c => c.id.toString() === selectedCompany)?.name}</span>}
                                             {selectedPolicy && <span className="ms-1">• Policy: {getPolicyName(parseInt(selectedPolicy))}</span>}
-                                            {searchTerm && <span className="ms-1">• Search: "{searchTerm}"</span>}
+                                            {searchTerm && <span className="ms-1">• Search: &quot;{searchTerm}&quot;</span>}
                                         </small>
                                     </div>
                                 )}
