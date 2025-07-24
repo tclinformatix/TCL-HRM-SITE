@@ -1129,15 +1129,20 @@ const PayrollRunManagementPage = () => {
     useEffect(() => {
         if (formData.company) {
             fetchEmployees(formData.company);
-            // Clear location selection when company changes (but not on initial load)
-            if (formData.location && formData.location.length > 0) {
-                setFormData(prev => ({
-                    ...prev,
-                    location: []
-                }));
-            }
         }
-    }, [formData.company, fetchEmployees, formData.location]);
+    }, [formData.company, fetchEmployees]);
+
+    // Separate useEffect to handle clearing locations when company changes
+    useEffect(() => {
+        // Clear locations when company changes (but keep current selections if just adding locations)
+        setFormData(prev => ({
+            ...prev,
+            location: prev.location.filter(locationId => {
+                const location = locations.find(loc => loc.id.toString() === locationId.toString());
+                return location && location.company.toString() === prev.company.toString();
+            })
+        }));
+    }, [formData.company, locations]);
 
     useEffect(() => {
         if (selectedPayrollRun && showCreateModal) {

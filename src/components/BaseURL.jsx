@@ -1,3 +1,3 @@
-const BaseURL = 'http://127.0.0.1:8000';
+const BaseURL = 'https://hrm-api.tclinformatix.com';
 
 export default BaseURL;

@@ -215,9 +215,9 @@ const MyProfilePage = () => {
           <Card>
             <CardBody className="text-center">
               <div className="mb-3">
-                {profileData.employee_photo_url && profileData.employee_photo_url !== 'null' ? (
+                {profileData.employee_photo && profileData.employee_photo !== 'null' ? (
                   <Image
-                    src={profileData.employee_photo_url}
+                    src={profileData.employee_photo}
                     alt="Profile"
                     width={120}
                     height={120}
