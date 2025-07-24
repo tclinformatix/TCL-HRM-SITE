@@ -13,7 +13,13 @@ export const MENU_ITEMS = [
       label: 'Analytics',
       url: '/dashboards/analytics',
       parentKey: 'dashboards'
-    }
+    },
+    {
+      key: 'hr-dashboard',
+      label: 'HR Dashboard',
+      url: '/dashboards/hr-dashboard',
+      parentKey: 'dashboards'
+    },
     ]
   }, {
     key: 'business-company',
