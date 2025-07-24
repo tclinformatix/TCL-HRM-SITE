@@ -580,31 +580,22 @@ const RolePermissionsPage = () => {
 
                     return (
                         <div key={feature.id} className="mb-3">
-                            <Card className={`feature-card ${feature.children?.length > 0 ? 'parent-feature expandable-card' : 'leaf-feature'}`}>
+                            <Card className={`feature-card ${feature.children?.length > 0 || getFeaturePermissions(feature.id).length > 0 ? 'parent-feature expandable-card' : 'leaf-feature'}`}>
                                 <CardHeader
-                                    className={`py-1 cursor-pointer ${feature.children?.length > 0 ? 'bg-light expandable-header' : 'bg-light'}`}
-                                    onClick={() => feature.children?.length > 0 && toggleFeatureExpansion(feature.id)}
-                                    style={{ cursor: feature.children?.length > 0 ? 'pointer' : 'default' }}
+                                    className="py-1 cursor-pointer bg-light expandable-header"
+                                    onClick={() => toggleFeatureExpansion(feature.id)}
+                                    style={{ cursor: 'pointer' }}
                                 >
                                     <div className="d-flex justify-content-between align-items-center">
                                         <div className="d-flex align-items-center flex-grow-1">
-                                            {feature.children?.length > 0 ? (
-                                                <div className="d-flex align-items-center me-2">
-                                                    <div className="expand-arrow-container">
-                                                        <IconifyIcon
-                                                            icon={expandedFeatures.has(feature.id) ? 'solar:alt-arrow-down-bold' : 'solar:alt-arrow-right-bold'}
-                                                            className="expand-arrow fs-20"
-                                                        />
-                                                    </div>
-                                                </div>
-                                            ) : (
-                                                <div className="me-2" style={{ width: '24px' }}>
+                                            <div className="d-flex align-items-center me-2">
+                                                <div className="expand-arrow-container">
                                                     <IconifyIcon
-                                                        icon="solar:document-text-broken"
-                                                        className="fs-16 text-muted"
+                                                        icon={expandedFeatures.has(feature.id) ? 'solar:alt-arrow-down-bold' : 'solar:alt-arrow-right-bold'}
+                                                        className="expand-arrow fs-20"
                                                     />
                                                 </div>
-                                            )}
+                                            </div>
                                             <div>
                                                 <h5 className="mb-1 fw-semibold">{feature.description}</h5>
                                                 {feature.description && (
@@ -613,7 +604,6 @@ const RolePermissionsPage = () => {
                                             </div>
                                         </div>
                                         <div className="d-flex align-items-center gap-2">
-                                            {/* Permission Status Indicator */}
                                             {selectedRole && (() => {
                                                 const featurePerms = getFeaturePermissions(feature.id);
                                                 const assignedCount = featurePerms.filter(p =>
@@ -635,18 +625,25 @@ const RolePermissionsPage = () => {
                                         </div>
                                     </div>
                                 </CardHeader>
-                                {(selectedRole && getFeaturePermissions(feature.id).length > 0) ||
-                                    (feature.children?.length > 0 && expandedFeatures.has(feature.id)) ? (
-                                    <CardBody className="py-2">
-                                        {selectedRole && renderFeaturePermissions(feature)}
 
-                                        {feature.children?.length > 0 && expandedFeatures.has(feature.id) && (
-                                            <div className="mt-3 ps-3 border-start border-2">
+                                {/* Only show content when feature is expanded */}
+                                {expandedFeatures.has(feature.id) && (
+                                    <CardBody className="py-2">
+                                        {/* Show feature's direct permissions only */}
+                                        {((selectedRole && getFeaturePermissions(feature.id).length > 0)) && (
+                                            <div className="mb-3">
+                                                {renderFeaturePermissions(feature)}
+                                            </div>
+                                        )}
+
+                                        {/* Show sub-features only when parent is expanded */}
+                                        {feature.children?.length > 0 && (
+                                            <div className="ps-3 border-start border-2">
                                                 {renderFeatureTree(feature.children)}
                                             </div>
                                         )}
                                     </CardBody>
-                                ) : null}
+                                )}
                             </Card>
                         </div>
                     );
@@ -1344,6 +1341,43 @@ const RolePermissionsPage = () => {
 
 .fs-18 {
     font-size: 1.125rem;
+}
+    .expandable-card {
+    position: relative;
+}
+
+.expandable-header {
+    cursor: pointer !important;
+}
+
+.expandable-header:hover {
+    background-color: #f8f9fa !important;
+    border-bottom: 1px solid #dee2e6;
+}
+
+.expand-arrow-container {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background-color: #e3f2fd;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s ease;
+}
+
+.expandable-header:hover .expand-arrow-container {
+    background-color: #2196f3;
+    transform: scale(1.1);
+}
+
+.expandable-header:hover .expand-arrow-container .expand-arrow {
+    color: white !important;
+}
+
+.expand-arrow {
+    color: #2196f3;
+    transition: all 0.2s ease;
 }
             `}</style>
             </>
