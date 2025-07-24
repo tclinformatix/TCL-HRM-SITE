@@ -1,8 +1,12 @@
+// First, install react-calendar: npm install react-calendar
+
 // pages/employee-dashboard/page.jsx
 'use client';
 
 import { useState, useEffect, useCallback, useMemo } from 'react';
-import { Card, CardBody, CardHeader, CardTitle, Col, Row, Alert, Button, Badge, ListGroup, Modal, Calendar } from 'react-bootstrap';
+import { Card, CardBody, CardHeader, CardTitle, Col, Row, Alert, Button, Badge, ListGroup, Modal } from 'react-bootstrap';
+import Calendar from 'react-calendar';
+import 'react-calendar/dist/Calendar.css';
 import PageTitle from '@/components/PageTitle';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import BaseURL from '@/components/BaseURL';
@@ -35,11 +39,25 @@ const EmployeeDashboardPage = () => {
   const [calendarError, setCalendarError] = useState(null);
   const [selectedDate, setSelectedDate] = useState(new Date());
   const [selectedDateEvents, setSelectedDateEvents] = useState([]);
+
+  // Initialize with current date
+  const currentDate = new Date();
+  const initialMonth = currentDate.getMonth() + 1;
+  const initialYear = currentDate.getFullYear();
+
+  // Separate current filters and pending filters
   const [calendarFilters, setCalendarFilters] = useState({
-    month: new Date().getMonth() + 1,
-    year: new Date().getFullYear(),
+    month: initialMonth,
+    year: initialYear,
     event_types: 'attendance,leaves,holidays,payroll,bonuses'
   });
+
+  // Pending filters for month/year picker
+  const [pendingFilters, setPendingFilters] = useState({
+    month: initialMonth,
+    year: initialYear
+  });
+
   const [hoveredEmployee, setHoveredEmployee] = useState(null);
 
   // New state for stats and month/year picker
@@ -87,7 +105,18 @@ const EmployeeDashboardPage = () => {
     }
   ];
 
-  // New function to fetch stats data
+  // Helper function to check if date is in future
+  const isFutureDate = (month, year) => {
+    const today = new Date();
+    const currentMonth = today.getMonth() + 1;
+    const currentYear = today.getFullYear();
+
+    if (year > currentYear) return true;
+    if (year === currentYear && month > currentMonth) return true;
+    return false;
+  };
+
+  // New function to fetch stats data (only called on initial load, not on month/year change)
   const fetchStatsData = useCallback(async () => {
     try {
       setStatsLoading(true);
@@ -96,9 +125,11 @@ const EmployeeDashboardPage = () => {
         'Authorization': `Bearer ${API_TOKEN}`
       };
 
+      // Always use current month/year for stats (not calendar filters)
+      const today = new Date();
       const params = new URLSearchParams({
-        month: calendarFilters.month.toString(),
-        year: calendarFilters.year.toString()
+        month: (today.getMonth() + 1).toString(),
+        year: today.getFullYear().toString()
       });
 
       const response = await fetch(`${API_BASE_URL}/api/dashboard/employee-dashboard/employee-stats/?${params}`, {
@@ -121,7 +152,7 @@ const EmployeeDashboardPage = () => {
     } finally {
       setStatsLoading(false);
     }
-  }, [API_BASE_URL, API_TOKEN, calendarFilters.month, calendarFilters.year]);
+  }, [API_BASE_URL, API_TOKEN]);
 
   const fetchEmployeeHierarchy = useCallback(async () => {
     try {
@@ -262,8 +293,11 @@ const EmployeeDashboardPage = () => {
       // Set mock calendar data for demo
       setCalendarData({
         employee_info: {
-          employee_id: profileData?.employee_id || 'EMP001',
-          employee_name: profileData?.employee_full_name || 'John Doe'
+          employee_id: profileData?.employee_id || 'TESTEngineer0001',
+          employee_name: profileData?.employee_full_name || 'Test EMP2',
+          department: 'Test HR',
+          designation: 'Test Software Engineer',
+          company: 'Test Company'
         },
         calendar_period: {
           start_date: `${calendarFilters.year}-${calendarFilters.month.toString().padStart(2, '0')}-01`,
@@ -271,22 +305,68 @@ const EmployeeDashboardPage = () => {
           month_name: new Date(calendarFilters.year, calendarFilters.month - 1).toLocaleDateString('en-US', { month: 'long', year: 'numeric' }),
           total_days: 30
         },
+        event_types_included: ['attendance', 'leaves', 'holidays', 'payroll', 'bonuses'],
         calendar_events: {
           [`${calendarFilters.year}-${calendarFilters.month.toString().padStart(2, '0')}-15`]: [
-            { type: 'holiday', name: 'Independence Day', description: 'National Holiday' },
+            {
+              type: 'holiday',
+              name: 'Independence Day',
+              description: 'National Holiday'
+            }
+          ],
+          [`${calendarFilters.year}-${calendarFilters.month.toString().padStart(2, '0')}-17`]: [
+            {
+              type: 'attendance',
+              status: 'present',
+              check_in_time: '09:15',
+              check_out_time: '18:30',
+              work_hours: 8.25,
+              overtime_hours: 0.25,
+              is_regularized: false,
+              notes: ''
+            }
           ],
           [`${calendarFilters.year}-${calendarFilters.month.toString().padStart(2, '0')}-20`]: [
-            { type: 'leave', leave_type: 'Annual Leave', status: 'approved', reason: 'Family vacation' },
+            {
+              type: 'leaves',
+              leave_type: 'Annual Leave',
+              status: 'approved',
+              reason: 'Family vacation',
+              days_count: 1
+            }
           ],
           [`${calendarFilters.year}-${calendarFilters.month.toString().padStart(2, '0')}-25`]: [
-            { type: 'salary_payment', gross_salary: 50000, net_salary: 42000 },
+            {
+              type: 'payroll',
+              gross_salary: 50000,
+              net_salary: 42000,
+              payment_date: `${calendarFilters.year}-${calendarFilters.month.toString().padStart(2, '0')}-25`
+            }
           ]
         },
         summary: {
-          total_event_days: 3,
-          event_type_counts: { holidays: 1, leaves: 1, salary_payment: 1 },
-          attendance_summary: { present_days: 20, absent_days: 2, leave_days: 3 },
-          financial_summary: { total_salary_received: 42000, total_bonuses: 5000 }
+          total_event_days: 4,
+          event_type_counts: {
+            attendance: 1,
+            leaves: 1,
+            holidays: 1,
+            payroll: 1
+          },
+          attendance_summary: {
+            present_days: 1,
+            absent_days: 0,
+            late_days: 0,
+            half_days: 0,
+            leave_days: 1
+          },
+          financial_summary: {
+            total_salary_received: 42000,
+            total_bonuses: 0,
+            total_overtime_earnings: 500,
+            total_loan_disbursed: 0,
+            total_advances_received: 0,
+            total_loan_repayments: 0
+          }
         }
       });
     } finally {
@@ -309,16 +389,6 @@ const EmployeeDashboardPage = () => {
 
     loadData();
   }, [userLoading, profileData, fetchEmployeeHierarchy, fetchEmployeeCalendar, fetchStatsData]);
-
-  // Updated useEffect to call both calendar and stats when filters change
-  useEffect(() => {
-    if (calendarData) {
-      Promise.all([
-        fetchEmployeeCalendar(),
-        fetchStatsData()
-      ]);
-    }
-  }, [calendarFilters.month, calendarFilters.year, fetchEmployeeCalendar, fetchStatsData]);
 
   const handleRetry = () => {
     fetchEmployeeHierarchy();
@@ -358,14 +428,6 @@ const EmployeeDashboardPage = () => {
     setSelectedDateEvents(events);
   };
 
-  const getDaysInMonth = (year, month) => {
-    return new Date(year, month, 0).getDate();
-  };
-
-  const getFirstDayOfMonth = (year, month) => {
-    return new Date(year, month - 1, 1).getDay();
-  };
-
   const hasEventsOnDate = (date) => {
     const dateStr = date.toISOString().split('T')[0];
     return calendarData?.calendar_events?.[dateStr]?.length > 0;
@@ -385,43 +447,64 @@ const EmployeeDashboardPage = () => {
     return events[0].type;
   };
 
-  // Updated navigation functions
-  const goToPreviousMonth = () => {
-    const newMonth = calendarFilters.month === 1 ? 12 : calendarFilters.month - 1;
-    const newYear = calendarFilters.month === 1 ? calendarFilters.year - 1 : calendarFilters.year;
-    setCalendarFilters(prev => ({ ...prev, month: newMonth, year: newYear }));
-  };
-
-  const goToNextMonth = () => {
-    const newMonth = calendarFilters.month === 12 ? 1 : calendarFilters.month + 1;
-    const newYear = calendarFilters.month === 12 ? calendarFilters.year + 1 : calendarFilters.year;
-    setCalendarFilters(prev => ({ ...prev, month: newMonth, year: newYear }));
-  };
-
+  // Navigation functions - simplified since arrows are removed
   const goToToday = () => {
     const today = new Date();
-    setCalendarFilters(prev => ({
-      ...prev,
+    const newFilters = {
       month: today.getMonth() + 1,
       year: today.getFullYear()
-    }));
+    };
+
+    // Update both pending and current filters for immediate effect
+    setPendingFilters(newFilters);
+    setCalendarFilters(prev => ({ ...prev, ...newFilters }));
     setSelectedDate(today);
+
+    // Call only calendar API for today (not stats)
+    setTimeout(() => {
+      fetchEmployeeCalendar();
+    }, 100);
   };
 
-  // New functions for month/year selection
-  const handleMonthYearChange = (month, year) => {
-    setCalendarFilters(prev => ({ ...prev, month, year }));
+  // Function to apply the pending changes and trigger ONLY calendar API calls
+  const applyFilters = () => {
+    setCalendarFilters(prev => ({
+      ...prev,
+      month: pendingFilters.month,
+      year: pendingFilters.year
+    }));
     setShowMonthYearPicker(false);
+
+    // Call ONLY calendar API after state update (not stats API)
+    setTimeout(() => {
+      fetchEmployeeCalendar();
+    }, 100);
   };
 
   const generateYearOptions = () => {
     const currentYear = new Date().getFullYear();
     const years = [];
-    for (let i = currentYear - 5; i <= currentYear + 1; i++) {
+    // Show years from 5 years ago to 2 years in future for better navigation
+    for (let i = currentYear - 5; i <= currentYear + 2; i++) {
       years.push(i);
     }
     return years;
   };
+
+  const generateMonthOptions = () => {
+    const months = [
+      'January', 'February', 'March', 'April', 'May', 'June',
+      'July', 'August', 'September', 'October', 'November', 'December'
+    ];
+
+    // Show all months for any year (remove restriction)
+    return months.map((month, index) => ({
+      name: month,
+      value: index + 1
+    }));
+  };
+
+
 
   // Stat Card Component
   const StatCard = ({ title, value, icon, iconColor, bgColor, trendLabel }) => (
@@ -436,6 +519,100 @@ const EmployeeDashboardPage = () => {
               className={`fs-28 text-${iconColor}`}
             />
           </div>
+
+          {/* Month/Year Picker Modal */}
+          <Modal show={showMonthYearPicker} onHide={() => { }} backdrop="static" centered>
+            <Modal.Header>
+              <Modal.Title>
+                <IconifyIcon icon="solar:calendar-broken" className="me-2" />
+                Select Month & Year
+              </Modal.Title>
+            </Modal.Header>
+            <Modal.Body>
+              <Row>
+                <Col md={6}>
+                  <div className="mb-3">
+                    <label className="form-label fw-semibold">
+                      <IconifyIcon icon="solar:calendar-minimalistic-broken" className="me-1" />
+                      Year
+                    </label>
+                    <select
+                      className="form-select"
+                      value={pendingFilters.year}
+                      onChange={(e) => {
+                        const newYear = parseInt(e.target.value);
+                        // Just update the year, no need to auto-adjust month
+                        setPendingFilters(prev => ({
+                          ...prev,
+                          year: newYear
+                        }));
+                      }}
+                    >
+                      {generateYearOptions().map(yearOption => (
+                        <option key={yearOption} value={yearOption}>{yearOption}</option>
+                      ))}
+                    </select>
+                  </div>
+                </Col>
+                <Col md={6}>
+                  <div className="mb-3">
+                    <label className="form-label fw-semibold">
+                      <IconifyIcon icon="solar:calendar-date-broken" className="me-1" />
+                      Month
+                    </label>
+                    <select
+                      className="form-select"
+                      value={pendingFilters.month}
+                      onChange={(e) => setPendingFilters(prev => ({ ...prev, month: parseInt(e.target.value) }))}
+                    >
+                      {generateMonthOptions().map(({ name, value }) => (
+                        <option key={value} value={value}>{name}</option>
+                      ))}
+                    </select>
+                  </div>
+                </Col>
+              </Row>
+
+              <div className="bg-light p-3 rounded">
+                <h6 className="text-primary mb-2">
+                  <IconifyIcon icon="solar:info-circle-broken" className="me-1" />
+                  Selection Preview
+                </h6>
+                <p className="mb-0 text-muted">
+                  You are selecting: <strong className="text-dark">
+                    {generateMonthOptions().find(m => m.value === pendingFilters.month)?.name} {pendingFilters.year}
+                  </strong>
+                </p>
+                <small className="text-muted">
+                  This will load calendar events for the selected month and year.
+                </small>
+              </div>
+            </Modal.Body>
+            <Modal.Footer>
+              <Button
+                variant="outline-secondary"
+                onClick={() => {
+                  setShowMonthYearPicker(false);
+                  // Reset pending filters to current filters
+                  setPendingFilters({
+                    month: calendarFilters.month,
+                    year: calendarFilters.year
+                  });
+                }}
+              >
+                <IconifyIcon icon="solar:close-circle-broken" className="me-1" />
+                Cancel
+              </Button>
+              <Button
+                variant="primary"
+                onClick={applyFilters}
+                disabled={calendarLoading}
+              >
+                <IconifyIcon icon={calendarLoading ? "solar:refresh-broken" : "solar:check-circle-broken"} className="me-1" />
+                {calendarLoading ? 'Loading Calendar...' : 'Apply Changes'}
+              </Button>
+            </Modal.Footer>
+          </Modal>
           <div>
             <h3 className="text-dark fw-bold mb-0">{value}</h3>
             <p className="text-muted mb-0">{title}</p>
@@ -448,286 +625,171 @@ const EmployeeDashboardPage = () => {
     </Card>
   );
 
-  // MUI-Style Interactive Calendar Component
-  const InteractiveCalendar = () => {
-    const year = calendarFilters.year;
-    const month = calendarFilters.month;
-    const daysInMonth = getDaysInMonth(year, month);
-    const firstDay = getFirstDayOfMonth(year, month);
-    const today = new Date();
+  // Custom tile content for react-calendar
+  const tileContent = ({ date, view }) => {
+    if (view === 'month') {
+      const hasEvents = hasEventsOnDate(date);
+      const eventType = getEventTypeForDate(date);
 
+      if (hasEvents) {
+        const eventColors = {
+          holiday: '#dc3545',
+          holidays: '#dc3545',
+          leaves: '#fd7e14',
+          leave: '#fd7e14',
+          attendance: '#6f42c1',
+          payroll: '#0dcaf0',
+          salary_payment: '#0dcaf0',
+          bonuses: '#198754',
+          bonus: '#198754'
+        };
+
+        return (
+          <div style={{
+            display: 'flex',
+            justifyContent: 'center',
+            alignItems: 'center',
+            position: 'absolute',
+            bottom: '2px',
+            left: '50%',
+            transform: 'translateX(-50%)'
+          }}>
+            <div style={{
+              width: '6px',
+              height: '6px',
+              borderRadius: '50%',
+              backgroundColor: eventColors[eventType] || '#6c757d'
+            }} />
+          </div>
+        );
+      }
+    }
+    return null;
+  };
+
+  // Custom tile class name for styling
+  const tileClassName = ({ date, view }) => {
+    if (view === 'month') {
+      const classes = [];
+
+      // Check if date has events
+      if (hasEventsOnDate(date)) {
+        classes.push('has-events');
+      }
+
+      // Check if it's today
+      const today = new Date();
+      if (date.toDateString() === today.toDateString()) {
+        classes.push('react-calendar__tile--now');
+      }
+
+      return classes.join(' ');
+    }
+    return null;
+  };
+
+  // React Calendar Component with custom styling and future date restrictions
+  const ReactCalendarComponent = () => {
     const monthNames = [
       'January', 'February', 'March', 'April', 'May', 'June',
       'July', 'August', 'September', 'October', 'November', 'December'
     ];
 
-    const dayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-
-    const days = [];
-
-    // Empty cells for days before month starts
-    for (let i = 0; i < firstDay; i++) {
-      days.push(
-        <div key={`empty-${i}`} className="mui-calendar-day empty"></div>
-      );
-    }
-
-    // Days of the month
-    for (let day = 1; day <= daysInMonth; day++) {
-      const date = new Date(year, month - 1, day);
-      const isToday = date.toDateString() === today.toDateString();
-      const isSelected = date.toDateString() === selectedDate.toDateString();
-      const hasEvents = hasEventsOnDate(date);
-      const eventType = getEventTypeForDate(date);
-      const eventsCount = calendarData?.calendar_events?.[date.toISOString().split('T')[0]]?.length || 0;
-
-      days.push(
-        <button
-          key={day}
-          className={`mui-calendar-day ${isToday ? 'today' : ''} ${isSelected ? 'selected' : ''} ${hasEvents ? 'has-events' : ''}`}
-          onClick={() => handleDateSelect(date)}
-          type="button"
-        >
-          <span className="day-text">{day}</span>
-          {hasEvents && (
-            <div className="event-indicators">
-              <div className={`event-dot ${eventType}`}></div>
-            </div>
-          )}
-        </button>
-      );
-    }
+    const today = new Date();
+    const maxDate = new Date(today.getFullYear(), today.getMonth() + 1, 0); // Last day of current month
 
     return (
-      <div className="mui-calendar" style={{ position: 'relative' }}>
-        <style jsx>{`
-          .mui-calendar {
-            font-family: "Roboto", "Helvetica", "Arial", sans-serif;
-            background: #fff;
-            border-radius: 4px;
-          }
-          
-          .calendar-navigation {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            padding: 16px 20px;
-            border-bottom: 1px solid #e0e0e0;
-          }
-          
-          .nav-section {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-          }
-          
-          .nav-button {
-            width: 32px;
-            height: 32px;
+      <div className="react-calendar-wrapper" style={{ position: 'relative' }}>
+        <style jsx global>{`
+          .react-calendar-wrapper .react-calendar {
+            width: 100%;
             border: none;
-            background: transparent;
-            border-radius: 50%;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            cursor: pointer;
-            transition: all 0.2s ease;
-            color: #666;
+            font-family: inherit;
           }
           
-          .nav-button:hover {
-            background-color: #f5f5f5;
-            color: #333;
+          .react-calendar-wrapper .react-calendar__navigation {
+            display: none; /* Hide default navigation since we use custom */
           }
           
-          .nav-button:disabled {
-            opacity: 0.5;
-            cursor: not-allowed;
+          .react-calendar-wrapper .react-calendar__viewContainer {
+            padding: 0;
           }
           
-          .month-year-text {
-            font-size: 16px;
-            font-weight: 500;
-            color: #333;
-            min-width: 140px;
-            text-align: center;
-          }
-          
-          .today-btn {
-            background: transparent;
-            border: 1px solid #1976d2;
-            color: #1976d2;
-            padding: 4px 12px;
-            border-radius: 4px;
-            font-size: 12px;
-            font-weight: 500;
-            cursor: pointer;
-            transition: all 0.2s ease;
-          }
-          
-          .today-btn:hover {
-            background: #1976d2;
-            color: white;
-          }
-          
-          .calendar-header {
-            display: grid;
-            grid-template-columns: repeat(7, 1fr);
+          .react-calendar-wrapper .react-calendar__month-view__weekdays {
             background: #fafafa;
             border-bottom: 1px solid #e0e0e0;
           }
           
-          .day-header {
+          .react-calendar-wrapper .react-calendar__month-view__weekdays__weekday {
             padding: 8px 4px;
             text-align: center;
             font-size: 12px;
             font-weight: 500;
             color: #666;
+            text-transform: uppercase;
           }
           
-          .calendar-grid {
-            display: grid;
-            grid-template-columns: repeat(7, 1fr);
-          }
-          
-          .mui-calendar-day {
-            width: 100%;
+          .react-calendar-wrapper .react-calendar__tile {
+            position: relative;
             height: 36px;
             border: none;
             background: transparent;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            cursor: pointer;
-            position: relative;
-            transition: all 0.2s ease;
-            color: #333;
             font-size: 14px;
+            color: #333;
+            cursor: pointer;
+            transition: all 0.2s ease;
           }
           
-          .mui-calendar-day:not(.empty):hover {
+          .react-calendar-wrapper .react-calendar__tile:hover {
             background-color: #f5f5f5;
           }
           
-          .mui-calendar-day.empty {
-            cursor: default;
-          }
-          
-          .mui-calendar-day.today {
-            background-color: #1976d2;
-            color: white;
-            border-radius: 50%;
+          .react-calendar-wrapper .react-calendar__tile--now {
+            background-color: #1976d2 !important;
+            color: white !important;
             font-weight: 600;
           }
           
-          .mui-calendar-day.today:hover {
-            background-color: #1565c0;
+          .react-calendar-wrapper .react-calendar__tile--now:hover {
+            background-color: #1565c0 !important;
           }
           
-          .mui-calendar-day.selected:not(.today) {
-            background-color: #e3f2fd;
-            color: #1976d2;
-            border-radius: 50%;
+          .react-calendar-wrapper .react-calendar__tile--active {
+            background-color: #e3f2fd !important;
+            color: #1976d2 !important;
             font-weight: 500;
           }
           
-          .mui-calendar-day.has-events .day-text {
+          .react-calendar-wrapper .react-calendar__tile.has-events {
             font-weight: 600;
           }
           
-          .event-indicators {
-            position: absolute;
-            bottom: 2px;
-            left: 50%;
-            transform: translateX(-50%);
-            display: flex;
-            gap: 2px;
+          .react-calendar-wrapper .react-calendar__month-view__days__day--neighboringMonth {
+            color: #ccc;
           }
           
-          .event-dot {
-            width: 4px;
-            height: 4px;
-            border-radius: 50%;
-            background-color: #1976d2;
-          }
-          
-          .event-dot.holiday {
-            background-color: #f44336;
-          }
-          
-          .event-dot.leave {
-            background-color: #ff9800;
-          }
-          
-          .event-dot.salary_payment {
-            background-color: #2196f3;
-          }
-          
-          .event-dot.bonus {
-            background-color: #4caf50;
-          }
-          
-          .event-dot.attendance {
-            background-color: #9c27b0;
-          }
-          
-          .calendar-legend {
-            padding: 12px 16px;
-            border-top: 1px solid #e0e0e0;
-            background: #fafafa;
-          }
-          
-          .legend-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(80px, 1fr));
-            gap: 8px;
-          }
-          
-          .legend-item {
-            display: flex;
-            align-items: center;
-            gap: 6px;
-            font-size: 11px;
-            color: #666;
-          }
-          
-          .legend-dot {
-            width: 6px;
-            height: 6px;
-            border-radius: 50%;
+          .react-calendar-wrapper .react-calendar__tile:disabled {
+            background-color: #f8f9fa;
+            color: #6c757d;
+            cursor: not-allowed;
+            opacity: 0.5;
           }
         `}</style>
 
-        {/* Updated Navigation with Month/Year Picker */}
-        <div className="calendar-navigation">
-          <div className="nav-section">
+        {/* Custom Navigation */}
+        <div className="d-flex justify-content-between align-items-center p-3 border-bottom bg-light">
+          <div className="d-flex align-items-center gap-2">
             <button
-              className="nav-button"
-              onClick={goToPreviousMonth}
-              disabled={calendarLoading}
-              type="button"
+              className="btn btn-sm btn-outline-primary"
+              onClick={() => setShowMonthYearPicker(true)}
+              style={{ minWidth: '180px' }}
             >
-              <IconifyIcon icon="solar:alt-arrow-left-broken" width={16} />
-            </button>
-            <button
-              className="month-year-text"
-              onClick={() => setShowMonthYearPicker(!showMonthYearPicker)}
-              style={{ cursor: 'pointer', border: 'none', background: 'transparent' }}
-            >
-              {monthNames[month - 1]} {year}
+              {monthNames[calendarFilters.month - 1]} {calendarFilters.year}
               <IconifyIcon icon="solar:alt-arrow-down-broken" width={12} className="ms-1" />
-            </button>
-            <button
-              className="nav-button"
-              onClick={goToNextMonth}
-              disabled={calendarLoading}
-              type="button"
-            >
-              <IconifyIcon icon="solar:alt-arrow-right-broken" width={16} />
             </button>
           </div>
           <button
-            className="today-btn"
+            className="btn btn-sm btn-primary"
             onClick={goToToday}
             type="button"
           >
@@ -735,96 +797,56 @@ const EmployeeDashboardPage = () => {
           </button>
         </div>
 
-        {/* Month/Year Picker Modal */}
-        {showMonthYearPicker && (
-          <div style={{
-            position: 'absolute',
-            top: '50px',
-            left: '50%',
-            transform: 'translateX(-50%)',
-            background: 'white',
-            border: '1px solid #e0e0e0',
-            borderRadius: '8px',
-            padding: '16px',
-            boxShadow: '0 4px 12px rgba(0,0,0,0.15)',
-            zIndex: 1000,
-            minWidth: '200px'
-          }}>
-            <div className="mb-3">
-              <label className="form-label">Month</label>
-              <select
-                className="form-select form-select-sm"
-                value={calendarFilters.month}
-                onChange={(e) => setCalendarFilters(prev => ({ ...prev, month: parseInt(e.target.value) }))}
-              >
-                {monthNames.map((monthName, idx) => (
-                  <option key={idx} value={idx + 1}>{monthName}</option>
-                ))}
-              </select>
-            </div>
-            <div className="mb-3">
-              <label className="form-label">Year</label>
-              <select
-                className="form-select form-select-sm"
-                value={calendarFilters.year}
-                onChange={(e) => setCalendarFilters(prev => ({ ...prev, year: parseInt(e.target.value) }))}
-              >
-                {generateYearOptions().map(yearOption => (
-                  <option key={yearOption} value={yearOption}>{yearOption}</option>
-                ))}
-              </select>
-            </div>
-            <div className="d-flex gap-2">
-              <button
-                className="btn btn-primary btn-sm flex-grow-1"
-                onClick={() => setShowMonthYearPicker(false)}
-              >
-                Apply
-              </button>
-              <button
-                className="btn btn-outline-secondary btn-sm"
-                onClick={() => setShowMonthYearPicker(false)}
-              >
-                Cancel
-              </button>
-            </div>
-          </div>
-        )}
 
-        {/* Day Headers */}
-        <div className="calendar-header">
-          {dayNames.map(day => (
-            <div key={day} className="day-header">{day}</div>
-          ))}
-        </div>
 
-        {/* Calendar Grid */}
-        <div className="calendar-grid">
-          {days}
-        </div>
+        {/* React Calendar */}
+        <Calendar
+          value={selectedDate}
+          onChange={handleDateSelect}
+          activeStartDate={new Date(pendingFilters.year, pendingFilters.month - 1)}
+          tileContent={tileContent}
+          tileClassName={tileClassName}
+          showNavigation={false}
+          showNeighboringMonth={true}
+          maxDate={maxDate} // Disable future dates
+          tileDisabled={({ date }) => {
+            // Disable future dates beyond current month
+            return date > maxDate;
+          }}
+        />
 
         {/* Legend */}
-        <div className="calendar-legend">
-          <div className="legend-grid">
-            <div className="legend-item">
-              <div className="legend-dot" style={{ backgroundColor: '#f44336' }}></div>
-              <span>Holiday</span>
+        <div className="p-3 border-top bg-light">
+          <div className="row g-2">
+            <div className="col-auto">
+              <div className="d-flex align-items-center gap-1">
+                <div style={{ width: '6px', height: '6px', borderRadius: '50%', backgroundColor: '#dc3545' }}></div>
+                <small>Holiday</small>
+              </div>
             </div>
-            <div className="legend-item">
-              <div className="legend-dot" style={{ backgroundColor: '#ff9800' }}></div>
-              <span>Leave</span>
+            <div className="col-auto">
+              <div className="d-flex align-items-center gap-1">
+                <div style={{ width: '6px', height: '6px', borderRadius: '50%', backgroundColor: '#fd7e14' }}></div>
+                <small>Leave</small>
+              </div>
             </div>
-            <div className="legend-item">
-              <div className="legend-dot" style={{ backgroundColor: '#2196f3' }}></div>
-              <span>Salary</span>
+            <div className="col-auto">
+              <div className="d-flex align-items-center gap-1">
+                <div style={{ width: '6px', height: '6px', borderRadius: '50%', backgroundColor: '#0dcaf0' }}></div>
+                <small>Salary</small>
+              </div>
             </div>
-            <div className="legend-item">
-              <div className="legend-dot" style={{ backgroundColor: '#4caf50' }}></div>
-              <span>Bonus</span>
+            <div className="col-auto">
+              <div className="d-flex align-items-center gap-1">
+                <div style={{ width: '6px', height: '6px', borderRadius: '50%', backgroundColor: '#198754' }}></div>
+                <small>Bonus</small>
+              </div>
             </div>
-            <div className="legend-item">
-              <div className="legend-dot" style={{ backgroundColor: '#9c27b0' }}></div>
-              <span>Attendance</span>
+            <div className="col-auto">
+              <div className="d-flex align-items-center gap-1">
+                <div style={{ width: '6px', height: '6px', borderRadius: '50%', backgroundColor: '#6f42c1' }}></div>
+                <small>Attendance</small>
+              </div>
             </div>
           </div>
         </div>
@@ -1107,9 +1129,13 @@ const EmployeeDashboardPage = () => {
     const getEventColor = (type) => {
       const colors = {
         attendance: 'success',
+        leaves: 'warning',
         leave: 'warning',
+        holidays: 'danger',
         holiday: 'danger',
+        payroll: 'info',
         salary_payment: 'info',
+        bonuses: 'primary',
         bonus: 'primary',
         overtime: 'secondary'
       };
@@ -1119,13 +1145,115 @@ const EmployeeDashboardPage = () => {
     const getEventIcon = (type) => {
       const icons = {
         attendance: 'solar:user-check-broken',
+        leaves: 'solar:calendar-remove-broken',
         leave: 'solar:calendar-remove-broken',
+        holidays: 'solar:calendar-date-broken',
         holiday: 'solar:calendar-date-broken',
+        payroll: 'solar:card-broken',
         salary_payment: 'solar:card-broken',
+        bonuses: 'solar:gift-broken',
         bonus: 'solar:gift-broken',
         overtime: 'solar:clock-circle-broken'
       };
       return icons[type] || 'solar:calendar-broken';
+    };
+
+    const renderEventContent = () => {
+      switch (event.type) {
+        case 'attendance':
+          return (
+            <>
+              <small className="fw-semibold">
+                {event.status === 'present' ? 'Present' :
+                  event.status === 'absent' ? 'Absent' :
+                    event.status === 'late' ? 'Late' : 'Attendance'}
+              </small>
+              {event.check_in_time && (
+                <div>
+                  <small className="text-muted">
+                    In: {event.check_in_time}
+                    {event.check_out_time && ` | Out: ${event.check_out_time}`}
+                  </small>
+                </div>
+              )}
+              {event.work_hours && (
+                <div>
+                  <small className="text-info">
+                    Work Hours: {event.work_hours}h
+                    {event.overtime_hours > 0 && ` | OT: ${event.overtime_hours}h`}
+                  </small>
+                </div>
+              )}
+              {event.notes && (
+                <div><small className="text-muted">{event.notes}</small></div>
+              )}
+            </>
+          );
+
+        case 'holidays':
+        case 'holiday':
+          return (
+            <>
+              <small className="fw-semibold">{event.name || 'Holiday'}</small>
+              {event.description && (
+                <div><small className="text-muted">{event.description}</small></div>
+              )}
+            </>
+          );
+
+        case 'leaves':
+        case 'leave':
+          return (
+            <>
+              <small className="fw-semibold">{event.leave_type || 'Leave'}</small>
+              {event.status && (
+                <div><small className="text-muted">Status: {event.status}</small></div>
+              )}
+              {event.reason && (
+                <div><small className="text-muted">{event.reason}</small></div>
+              )}
+              {event.days_count && (
+                <div><small className="text-info">{event.days_count} day(s)</small></div>
+              )}
+            </>
+          );
+
+        case 'payroll':
+        case 'salary_payment':
+          return (
+            <>
+              <small className="fw-semibold">Salary Payment</small>
+              {event.net_salary && (
+                <div><small className="text-success">৳{event.net_salary.toLocaleString()}</small></div>
+              )}
+              {event.gross_salary && (
+                <div><small className="text-muted">Gross: ৳{event.gross_salary.toLocaleString()}</small></div>
+              )}
+              {event.payment_date && (
+                <div><small className="text-muted">Date: {event.payment_date}</small></div>
+              )}
+            </>
+          );
+
+        case 'bonuses':
+        case 'bonus':
+          return (
+            <>
+              <small className="fw-semibold">Bonus Payment</small>
+              {event.amount && (
+                <div><small className="text-success">৳{event.amount.toLocaleString()}</small></div>
+              )}
+              {event.bonus_type && (
+                <div><small className="text-muted">{event.bonus_type}</small></div>
+              )}
+            </>
+          );
+
+        default:
+          return (
+            <small className="fw-semibold">{event.type || 'Event'}</small>
+          );
+      }
     };
 
     return (
@@ -1135,16 +1263,7 @@ const EmployeeDashboardPage = () => {
           className={`text-${getEventColor(event.type)} me-2`}
         />
         <div className="flex-grow-1">
-          <small className="fw-semibold">
-            {event.type === 'holiday' && event.name}
-            {event.type === 'leave' && event.leave_type}
-            {event.type === 'salary_payment' && 'Salary Payment'}
-            {event.type === 'bonus' && 'Bonus Payment'}
-            {event.type === 'overtime' && 'Overtime'}
-          </small>
-          {event.description && <div><small className="text-muted">{event.description}</small></div>}
-          {event.reason && <div><small className="text-muted">{event.reason}</small></div>}
-          {event.net_salary && <div><small className="text-success">৳{event.net_salary.toLocaleString()}</small></div>}
+          {renderEventContent()}
         </div>
       </div>
     );
@@ -1192,22 +1311,6 @@ const EmployeeDashboardPage = () => {
     <>
       <PageTitle subName="Dashboard" title="Employee Dashboard" />
 
-      {/* Backdrop for month/year picker */}
-      {showMonthYearPicker && (
-        <div
-          style={{
-            position: 'fixed',
-            top: 0,
-            left: 0,
-            right: 0,
-            bottom: 0,
-            backgroundColor: 'rgba(0,0,0,0.1)',
-            zIndex: 999
-          }}
-          onClick={() => setShowMonthYearPicker(false)}
-        />
-      )}
-
       {/* Enhanced Welcome Section using profile data */}
       <Card className="mb-3">
         <CardBody>
@@ -1228,7 +1331,7 @@ const EmployeeDashboardPage = () => {
                 )}
               </div>
             </Col>
-            <Col md={8}>
+            <Col md={10}>
               <h4 className="mb-1">Welcome back, {profileData?.employee_first_name || 'Employee'}!</h4>
               <p className="text-muted mb-2">
                 <IconifyIcon icon="solar:id-card-broken" className="me-1" />
@@ -1260,25 +1363,11 @@ const EmployeeDashboardPage = () => {
                 )}
               </div>
             </Col>
-            {/* <Col md={2} className="text-end">
-              <Button
-                variant="outline-primary"
-                size="sm"
-                onClick={() => {
-                  fetchEmployeeCalendar();
-                  fetchStatsData();
-                }}
-                disabled={calendarLoading || statsLoading}
-              >
-                <IconifyIcon icon="solar:refresh-broken" className="me-1" />
-                {(calendarLoading || statsLoading) ? 'Refreshing...' : 'Refresh Data'}
-              </Button>
-            </Col> */}
           </Row>
         </CardBody>
       </Card>
 
-      {/* Updated Quick Stats */}
+      {/* Quick Stats - These show CURRENT month data only */}
       <Row className="mb-3">
         <Col md={3} sm={6}>
           <StatCard
@@ -1405,16 +1494,22 @@ const EmployeeDashboardPage = () => {
             </CardHeader>
             <CardBody>
               {calendarLoading ? (
-                <div className="text-center py-3">
-                  <div className="spinner-border spinner-border-sm text-primary" />
-                  <p className="text-muted mt-2 mb-0">Loading calendar...</p>
+                <div className="text-center py-5">
+                  <div className="d-flex justify-content-center align-items-center mb-3">
+                    <div className="spinner-border text-primary me-2" role="status">
+                      <span className="visually-hidden">Loading...</span>
+                    </div>
+                    <span className="text-muted">Loading calendar data...</span>
+                  </div>
+                  <small className="text-muted">Please wait while we fetch your calendar events</small>
                 </div>
               ) : calendarError ? (
                 <Alert variant="warning" className="py-2 px-3">
+                  <IconifyIcon icon="solar:danger-triangle-broken" className="me-2" />
                   <small>Unable to load calendar data</small>
                 </Alert>
               ) : (
-                <InteractiveCalendar />
+                <ReactCalendarComponent />
               )}
             </CardBody>
           </Card>
@@ -1462,7 +1557,7 @@ const EmployeeDashboardPage = () => {
                   <div className="mb-3">
                     <h6 className="text-primary mb-2">Attendance</h6>
                     <Row className="text-center">
-                      <Col xs={4}>
+                      <Col xs={3}>
                         <div className="avatar-sm bg-success bg-opacity-10 rounded mx-auto mb-1 flex-centered">
                           <IconifyIcon icon="solar:user-check-broken" className="text-success" />
                         </div>
@@ -1471,7 +1566,7 @@ const EmployeeDashboardPage = () => {
                           {calendarData.summary.attendance_summary?.present_days || 0}
                         </strong>
                       </Col>
-                      <Col xs={4}>
+                      <Col xs={3}>
                         <div className="avatar-sm bg-danger bg-opacity-10 rounded mx-auto mb-1 flex-centered">
                           <IconifyIcon icon="solar:user-cross-broken" className="text-danger" />
                         </div>
@@ -1480,16 +1575,33 @@ const EmployeeDashboardPage = () => {
                           {calendarData.summary.attendance_summary?.absent_days || 0}
                         </strong>
                       </Col>
-                      <Col xs={4}>
+                      <Col xs={3}>
                         <div className="avatar-sm bg-warning bg-opacity-10 rounded mx-auto mb-1 flex-centered">
-                          <IconifyIcon icon="solar:calendar-remove-broken" className="text-warning" />
+                          <IconifyIcon icon="solar:clock-circle-broken" className="text-warning" />
+                        </div>
+                        <small className="text-muted d-block">Late</small>
+                        <strong className="text-warning">
+                          {calendarData.summary.attendance_summary?.late_days || 0}
+                        </strong>
+                      </Col>
+                      <Col xs={3}>
+                        <div className="avatar-sm bg-info bg-opacity-10 rounded mx-auto mb-1 flex-centered">
+                          <IconifyIcon icon="solar:calendar-remove-broken" className="text-info" />
                         </div>
                         <small className="text-muted d-block">Leave</small>
-                        <strong className="text-warning">
+                        <strong className="text-info">
                           {calendarData.summary.attendance_summary?.leave_days || 0}
                         </strong>
                       </Col>
                     </Row>
+                    {calendarData.summary.attendance_summary?.half_days > 0 && (
+                      <div className="text-center mt-2">
+                        <small className="text-muted">Half Days: </small>
+                        <strong className="text-secondary">
+                          {calendarData.summary.attendance_summary.half_days}
+                        </strong>
+                      </div>
+                    )}
                   </div>
 
                   <div className="mb-3">
@@ -1501,12 +1613,34 @@ const EmployeeDashboardPage = () => {
                           ৳{calendarData.summary.financial_summary?.total_salary_received?.toLocaleString() || '0'}
                         </strong>
                       </li>
-                      <li className="d-flex justify-content-between">
+                      <li className="d-flex justify-content-between mb-1">
                         <span className="text-muted">Bonuses:</span>
                         <strong className="text-info">
                           ৳{calendarData.summary.financial_summary?.total_bonuses?.toLocaleString() || '0'}
                         </strong>
                       </li>
+                      <li className="d-flex justify-content-between mb-1">
+                        <span className="text-muted">Overtime Earnings:</span>
+                        <strong className="text-warning">
+                          ৳{calendarData.summary.financial_summary?.total_overtime_earnings?.toLocaleString() || '0'}
+                        </strong>
+                      </li>
+                      {calendarData.summary.financial_summary?.total_loan_disbursed > 0 && (
+                        <li className="d-flex justify-content-between mb-1">
+                          <span className="text-muted">Loan Disbursed:</span>
+                          <strong className="text-primary">
+                            ৳{calendarData.summary.financial_summary.total_loan_disbursed.toLocaleString()}
+                          </strong>
+                        </li>
+                      )}
+                      {calendarData.summary.financial_summary?.total_advances_received > 0 && (
+                        <li className="d-flex justify-content-between mb-1">
+                          <span className="text-muted">Advances:</span>
+                          <strong className="text-secondary">
+                            ৳{calendarData.summary.financial_summary.total_advances_received.toLocaleString()}
+                          </strong>
+                        </li>
+                      )}
                     </ul>
                   </div>
 
@@ -1525,80 +1659,6 @@ const EmployeeDashboardPage = () => {
               )}
             </CardBody>
           </Card>
-
-          {/* Quick Actions */}
-          {/* <Card className="mb-3">
-            <CardHeader>
-              <CardTitle as="h4">
-                <IconifyIcon icon="solar:rocket-broken" className="me-2" />
-                Quick Actions
-              </CardTitle>
-            </CardHeader>
-            <CardBody>
-              <div className="d-grid gap-2">
-                <Button variant="primary" size="sm">
-                  <IconifyIcon icon="solar:calendar-add-broken" className="me-2" />
-                  Request Leave
-                </Button>
-                <Button variant="outline-primary" size="sm">
-                  <IconifyIcon icon="solar:clock-circle-broken" className="me-2" />
-                  Check Attendance
-                </Button>
-                <Button variant="outline-primary" size="sm">
-                  <IconifyIcon icon="solar:users-group-rounded-broken" className="me-2" />
-                  View Team
-                </Button>
-                <Button variant="outline-primary" size="sm">
-                  <IconifyIcon icon="solar:document-text-broken" className="me-2" />
-                  Pay Slip
-                </Button>
-              </div>
-            </CardBody>
-          </Card> */}
-
-          {/* Performance Overview */}
-          {/* <Card>
-            <CardHeader>
-              <CardTitle as="h4">
-                <IconifyIcon icon="solar:chart-broken" className="me-2" />
-                Performance Overview
-              </CardTitle>
-            </CardHeader>
-            <CardBody>
-              <Row className="text-center">
-                <Col xs={6} className="mb-3">
-                  <div className="avatar-md bg-success bg-opacity-10 rounded mx-auto mb-2 flex-centered">
-                    <IconifyIcon icon="solar:cup-broken" className="text-success fs-4" />
-                  </div>
-                  <h5 className="mb-1">{statsData.attendance_rate}%</h5>
-                  <p className="text-muted mb-0 fs-13">Attendance Rate</p>
-                </Col>
-                <Col xs={6} className="mb-3">
-                  <div className="avatar-md bg-info bg-opacity-10 rounded mx-auto mb-2 flex-centered">
-                    <IconifyIcon icon="solar:checklist-minimalistic-broken" className="text-info fs-4" />
-                  </div>
-                  <h5 className="mb-1">42</h5>
-                  <p className="text-muted mb-0 fs-13">Tasks Completed</p>
-                </Col>
-                <Col xs={6}>
-                  <div className="avatar-md bg-warning bg-opacity-10 rounded mx-auto mb-2 flex-centered">
-                    <IconifyIcon icon="solar:star-broken" className="text-warning fs-4" />
-                  </div>
-                  <h5 className="mb-1">4.8</h5>
-                  <p className="text-muted mb-0 fs-13">Performance Rating</p>
-                </Col>
-                <Col xs={6}>
-                  <div className="avatar-md bg-primary bg-opacity-10 rounded mx-auto mb-2 flex-centered">
-                    <IconifyIcon icon="solar:calendar-minimalistic-broken" className="text-primary fs-4" />
-                  </div>
-                  <h5 className="mb-1">
-                    ৳{statsData.monthly_salary.toLocaleString()}
-                  </h5>
-                  <p className="text-muted mb-0 fs-13">Monthly Salary</p>
-                </Col>
-              </Row>
-            </CardBody>
-          </Card> */}
         </Col>
       </Row>
 
