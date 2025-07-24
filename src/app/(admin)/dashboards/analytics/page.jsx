@@ -1144,7 +1144,7 @@ const EmployeeDashboardPage = () => {
           </small>
           {event.description && <div><small className="text-muted">{event.description}</small></div>}
           {event.reason && <div><small className="text-muted">{event.reason}</small></div>}
-          {event.net_salary && <div><small className="text-success">₹{event.net_salary.toLocaleString()}</small></div>}
+          {event.net_salary && <div><small className="text-success">৳{event.net_salary.toLocaleString()}</small></div>}
         </div>
       </div>
     );
@@ -1229,7 +1229,7 @@ const EmployeeDashboardPage = () => {
               </div>
             </Col>
             <Col md={8}>
-              <h4 className="mb-1">Welcome back, {profileData?.employee_full_name || 'Employee'}! 👋</h4>
+              <h4 className="mb-1">Welcome back, {profileData?.employee_first_name || 'Employee'}!</h4>
               <p className="text-muted mb-2">
                 <IconifyIcon icon="solar:id-card-broken" className="me-1" />
                 {profileData?.employee_id}
@@ -1260,7 +1260,7 @@ const EmployeeDashboardPage = () => {
                 )}
               </div>
             </Col>
-            <Col md={2} className="text-end">
+            {/* <Col md={2} className="text-end">
               <Button
                 variant="outline-primary"
                 size="sm"
@@ -1273,7 +1273,7 @@ const EmployeeDashboardPage = () => {
                 <IconifyIcon icon="solar:refresh-broken" className="me-1" />
                 {(calendarLoading || statsLoading) ? 'Refreshing...' : 'Refresh Data'}
               </Button>
-            </Col>
+            </Col> */}
           </Row>
         </CardBody>
       </Card>
@@ -1313,7 +1313,7 @@ const EmployeeDashboardPage = () => {
         <Col md={3} sm={6}>
           <StatCard
             title="Monthly Salary"
-            value={statsLoading ? 'Loading...' : `₹${statsData.monthly_salary.toLocaleString()}`}
+            value={statsLoading ? 'Loading...' : `৳${statsData.monthly_salary.toLocaleString()}`}
             icon="solar:card-broken"
             iconColor="warning"
             bgColor="warning"
@@ -1498,13 +1498,13 @@ const EmployeeDashboardPage = () => {
                       <li className="d-flex justify-content-between mb-1">
                         <span className="text-muted">Salary Received:</span>
                         <strong className="text-success">
-                          ₹{calendarData.summary.financial_summary?.total_salary_received?.toLocaleString() || '0'}
+                          ৳{calendarData.summary.financial_summary?.total_salary_received?.toLocaleString() || '0'}
                         </strong>
                       </li>
                       <li className="d-flex justify-content-between">
                         <span className="text-muted">Bonuses:</span>
                         <strong className="text-info">
-                          ₹{calendarData.summary.financial_summary?.total_bonuses?.toLocaleString() || '0'}
+                          ৳{calendarData.summary.financial_summary?.total_bonuses?.toLocaleString() || '0'}
                         </strong>
                       </li>
                     </ul>
@@ -1592,7 +1592,7 @@ const EmployeeDashboardPage = () => {
                     <IconifyIcon icon="solar:calendar-minimalistic-broken" className="text-primary fs-4" />
                   </div>
                   <h5 className="mb-1">
-                    ₹{statsData.monthly_salary.toLocaleString()}
+                    ৳{statsData.monthly_salary.toLocaleString()}
                   </h5>
                   <p className="text-muted mb-0 fs-13">Monthly Salary</p>
                 </Col>

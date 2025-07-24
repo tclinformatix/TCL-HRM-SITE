@@ -300,6 +300,14 @@ const EmployeeDeductionPage = () => {
 
     // ==================== HELPER FUNCTIONS ====================
 
+    const getSelectedDeductionType = () => {
+        return deductionTypes.find(type => type.id.toString() === formData.deduction_type);
+    };
+
+    const getBulkSelectedDeductionType = (deductionTypeId) => {
+        return deductionTypes.find(type => type.id.toString() === deductionTypeId);
+    };
+
     const handleBulkInputChange = (index, field, value) => {
         setBulkFormData(prev => prev.map((item, i) =>
             i === index ? { ...item, [field]: value } : item
@@ -385,7 +393,8 @@ const EmployeeDeductionPage = () => {
         if (!formData.deduction_type) {
             errors.deduction_type = 'Deduction type is required';
         }
-        if (!formData.amount || formData.amount <= 0) {
+        // Make amount optional - only validate if provided
+        if (formData.amount && formData.amount <= 0) {
             errors.amount = 'Amount must be greater than zero';
         }
         if (!formData.effective_from) {
@@ -544,13 +553,13 @@ const EmployeeDeductionPage = () => {
     };
 
     const handleBulkSubmit = async () => {
-        // Validate bulk data
+        // Validate bulk data - amount is optional, will use default if empty
         const validData = bulkFormData.filter(item =>
-            item.employee && item.deduction_type && item.amount
+            item.employee && item.deduction_type
         );
 
         if (validData.length === 0) {
-            showAlert('Please fill at least one complete row with employee, deduction type, and amount', 'warning');
+            showAlert('Please fill at least one complete row with employee and deduction type', 'warning');
             return;
         }
 
@@ -1304,13 +1313,16 @@ const EmployeeDeductionPage = () => {
                                     </Col>
                                     <Col md={6}>
                                         <Form.Group className="mb-3">
-                                            <Form.Label>Amount <span className="text-danger">*</span></Form.Label>
+                                            <Form.Label>
+                                                Amount
+                                                <small className="text-muted ms-1">(Optional - uses default if empty)</small>
+                                            </Form.Label>
                                             <Form.Control
                                                 type="number"
                                                 name="amount"
                                                 value={formData.amount}
                                                 onChange={handleInputChange}
-                                                placeholder="Enter custom amount or leave blank for default"
+                                                placeholder={getSelectedDeductionType() ? `Default: ৳${formatCurrency(getSelectedDeductionType().default_amount)}` : "Enter custom amount"}
                                                 step="0.01"
                                                 min="0"
                                                 isInvalid={!!formErrors.amount}
@@ -1318,9 +1330,18 @@ const EmployeeDeductionPage = () => {
                                             <Form.Control.Feedback type="invalid">
                                                 {formErrors.amount}
                                             </Form.Control.Feedback>
-                                            <Form.Text className="text-muted">
-                                                Leave blank to use default amount from deduction type
-                                            </Form.Text>
+                                            {getSelectedDeductionType() && (
+                                                <Form.Text className="text-info">
+                                                    <IconifyIcon icon="solar:info-circle-broken" className="me-1" />
+                                                    Default amount: ৳{formatCurrency(getSelectedDeductionType().default_amount)}
+                                                    {formData.amount && formData.amount !== getSelectedDeductionType().default_amount.toString() &&
+                                                        <span className="text-warning ms-2">
+                                                            <IconifyIcon icon="solar:danger-triangle-broken" className="me-1" />
+                                                            Using custom amount
+                                                        </span>
+                                                    }
+                                                </Form.Text>
+                                            )}
                                         </Form.Group>
                                     </Col>
                                     <Col md={6}>
@@ -1482,13 +1503,16 @@ const EmployeeDeductionPage = () => {
                             </Col>
                             <Col md={6}>
                                 <Form.Group className="mb-3">
-                                    <Form.Label>Amount <span className="text-danger">*</span></Form.Label>
+                                    <Form.Label>
+                                        Amount
+                                        <small className="text-muted ms-1">(Optional - uses default if empty)</small>
+                                    </Form.Label>
                                     <Form.Control
                                         type="number"
                                         name="amount"
                                         value={formData.amount}
                                         onChange={handleInputChange}
-                                        placeholder="Enter custom amount"
+                                        placeholder={getSelectedDeductionType() ? `Default: ৳${formatCurrency(getSelectedDeductionType().default_amount)}` : "Enter custom amount"}
                                         step="0.01"
                                         min="0"
                                         isInvalid={!!formErrors.amount}
@@ -1496,6 +1520,18 @@ const EmployeeDeductionPage = () => {
                                     <Form.Control.Feedback type="invalid">
                                         {formErrors.amount}
                                     </Form.Control.Feedback>
+                                    {getSelectedDeductionType() && (
+                                        <Form.Text className="text-info">
+                                            <IconifyIcon icon="solar:info-circle-broken" className="me-1" />
+                                            Default amount: ৳{formatCurrency(getSelectedDeductionType().default_amount)}
+                                            {formData.amount && formData.amount !== getSelectedDeductionType().default_amount.toString() &&
+                                                <span className="text-warning ms-2">
+                                                    <IconifyIcon icon="solar:danger-triangle-broken" className="me-1" />
+                                                    Using custom amount
+                                                </span>
+                                            }
+                                        </Form.Text>
+                                    )}
                                 </Form.Group>
                             </Col>
                         </Row>
@@ -1765,7 +1801,7 @@ const EmployeeDeductionPage = () => {
                                             <tr>
                                                 <th style={{ width: '200px' }}>Employee <span className="text-danger">*</span></th>
                                                 <th style={{ width: '180px' }}>Deduction Type <span className="text-danger">*</span></th>
-                                                <th style={{ width: '120px' }}>Amount <span className="text-danger">*</span></th>
+                                                <th style={{ width: '120px' }}>Amount <small className="text-muted">(Optional)</small></th>
                                                 <th style={{ width: '120px' }}>Effective From</th>
                                                 <th style={{ width: '120px' }}>Effective To</th>
                                                 <th style={{ width: '80px' }}>Active</th>
@@ -1812,9 +1848,16 @@ const EmployeeDeductionPage = () => {
                                                             size="sm"
                                                             value={item.amount}
                                                             onChange={(e) => handleBulkInputChange(index, 'amount', e.target.value)}
-                                                            placeholder="0.00"
+                                                            placeholder={getBulkSelectedDeductionType(item.deduction_type) ?
+                                                                `Default: ${formatCurrency(getBulkSelectedDeductionType(item.deduction_type).default_amount)}` :
+                                                                "Optional"
+                                                            }
                                                             step="0.01"
                                                             min="0"
+                                                            title={getBulkSelectedDeductionType(item.deduction_type) ?
+                                                                `Default amount: ৳${formatCurrency(getBulkSelectedDeductionType(item.deduction_type).default_amount)}` :
+                                                                "Enter custom amount or leave empty for default"
+                                                            }
                                                         />
                                                     </td>
                                                     <td>
