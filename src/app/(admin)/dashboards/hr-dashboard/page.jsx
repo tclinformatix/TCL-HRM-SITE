@@ -911,7 +911,7 @@ const HRDashboardPage = () => {
                         </Card>
 
                         {/* Quick Actions */}
-                        <Card>
+                        {/* <Card>
                             <CardHeader>
                                 <CardTitle as="h4">
                                     <IconifyIcon icon="solar:rocket-broken" className="me-2" />
@@ -958,7 +958,7 @@ const HRDashboardPage = () => {
                                     </Col>
                                 </Row>
                             </CardBody>
-                        </Card>
+                        </Card> */}
                     </Col>
                 </Row>
             </>
