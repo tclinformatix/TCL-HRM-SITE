@@ -1,6 +1,12 @@
 // utils/secureMenuApiService.js
 import { MENU_ITEMS } from '@/assets/data/menu-items';
 
+// Define public menu items that everyone can access (no permission check needed)
+const PUBLIC_MENU_ITEMS = [
+    'analytics', // Dashboard analytics is public
+    'settings'   // Settings page is also public
+];
+
 // Client-side cache
 let clientCache = {
     isInitialized: false,
@@ -9,6 +15,13 @@ let clientCache = {
 };
 
 const CACHE_DURATION = 5 * 60 * 1000; // 5 minutes
+
+/**
+ * Check if a menu item is public (accessible to everyone)
+ */
+export const isPublicMenuItem = (menuKey) => {
+    return PUBLIC_MENU_ITEMS.includes(menuKey);
+};
 
 /**
  * Initialize menu API through server-side endpoint (secure)
@@ -127,7 +140,7 @@ export const forceRefreshMenuAPI = async () => {
     return await initializeMenuAPI();
 };
 
-// All other existing functions remain the same...
+// Updated functions to handle public items
 export const getAllMenuKeys = () => {
     const keys = [];
     const extractKeys = (items) => {
@@ -161,6 +174,29 @@ export const getLeafMenuKeys = () => {
     return keys;
 };
 
+/**
+ * Get only leaf menu keys that need permission checks (excludes public items)
+ */
+export const getLeafMenuKeysForPermissions = () => {
+    const keys = [];
+    const extractLeafKeys = (items) => {
+        items.forEach(item => {
+            if (!item.isTitle) {
+                if (item.children && item.children.length > 0) {
+                    extractLeafKeys(item.children);
+                } else {
+                    // Only include if not a public item
+                    if (!isPublicMenuItem(item.key)) {
+                        keys.push(item.key);
+                    }
+                }
+            }
+        });
+    };
+    extractLeafKeys(MENU_ITEMS);
+    return keys;
+};
+
 export const getParentMenuKeys = () => {
     const keys = [];
     const extractParentKeys = (items) => {
@@ -175,6 +211,9 @@ export const getParentMenuKeys = () => {
     return keys;
 };
 
+/**
+ * Enhanced filtering that always shows public items
+ */
 export const getFilteredMenuItems = (menuItems, permissionMap) => {
     const filteredItems = [];
     for (const item of menuItems) {
@@ -182,6 +221,7 @@ export const getFilteredMenuItems = (menuItems, permissionMap) => {
             filteredItems.push(item);
             continue;
         }
+
         if (item.children && item.children.length > 0) {
             const filteredChildren = getFilteredMenuItems(item.children, permissionMap);
             if (filteredChildren.length > 0) {
@@ -191,7 +231,8 @@ export const getFilteredMenuItems = (menuItems, permissionMap) => {
                 });
             }
         } else {
-            if (permissionMap[item.key] === true) {
+            // Show item if it's public OR user has permission
+            if (isPublicMenuItem(item.key) || permissionMap[item.key] === true) {
                 filteredItems.push(item);
             }
         }
@@ -199,45 +240,84 @@ export const getFilteredMenuItems = (menuItems, permissionMap) => {
     return filteredItems;
 };
 
+/**
+ * Enhanced visibility check that considers public items
+ */
 export const isMenuItemVisible = (menuItem, permissionMap) => {
     if (menuItem.isTitle) return true;
+
+    // Public items are always visible
+    if (isPublicMenuItem(menuItem.key)) return true;
+
     if (menuItem.children && menuItem.children.length > 0) {
         return menuItem.children.some(child => isMenuItemVisible(child, permissionMap));
     }
+
     return permissionMap[menuItem.key] || false;
 };
 
+/**
+ * Get statistics excluding public items from permission calculations
+ */
 export const getMenuStatistics = (permissionMap) => {
     const allKeys = getLeafMenuKeys();
-    const allowedKeys = allKeys.filter(key => permissionMap[key]);
-    const deniedKeys = allKeys.filter(key => !permissionMap[key]);
+    const publicKeys = allKeys.filter(key => isPublicMenuItem(key));
+    const protectedKeys = allKeys.filter(key => !isPublicMenuItem(key));
+    const allowedProtectedKeys = protectedKeys.filter(key => permissionMap[key]);
+    const deniedProtectedKeys = protectedKeys.filter(key => !permissionMap[key]);
+
     return {
         total: allKeys.length,
-        allowed: allowedKeys.length,
-        denied: deniedKeys.length,
-        allowedKeys,
-        deniedKeys,
-        permissionRate: Math.round((allowedKeys.length / allKeys.length) * 100)
+        public: publicKeys.length,
+        protected: protectedKeys.length,
+        allowed: allowedProtectedKeys.length,
+        denied: deniedProtectedKeys.length,
+        publicKeys,
+        allowedKeys: [...publicKeys, ...allowedProtectedKeys], // Include public items in allowed
+        deniedKeys: deniedProtectedKeys,
+        permissionRate: protectedKeys.length > 0 ?
+            Math.round((allowedProtectedKeys.length / protectedKeys.length) * 100) : 100
     };
+};
+
+/**
+ * Prepare bulk menu checks excluding public items
+ */
+export const prepareBulkMenuChecks = () => {
+    const leafKeys = getLeafMenuKeysForPermissions(); // Use the filtered version
+    return leafKeys.map(key => ({
+        featureName: key,
+        actionName: 'view'
+    }));
 };
 
 export const debugMenuStructure = () => {
     const allKeys = getAllMenuKeys();
     const leafKeys = getLeafMenuKeys();
+    const leafKeysForPermissions = getLeafMenuKeysForPermissions();
     const parentKeys = getParentMenuKeys();
+    const publicKeys = allKeys.filter(key => isPublicMenuItem(key));
+
     // console.log('📊 Menu Structure Analysis:');
     // console.log('  All keys:', allKeys);
-    // console.log('  Leaf keys (features):', leafKeys);
+    // console.log('  Leaf keys (all features):', leafKeys);
+    // console.log('  Leaf keys (need permissions):', leafKeysForPermissions);
+    // console.log('  Public keys (no permissions needed):', publicKeys);
     // console.log('  Parent keys:', parentKeys);
     // console.log('  Total items:', allKeys.length);
-    // console.log('  Features to check:', leafKeys.length);
+    // console.log('  Features to check permissions:', leafKeysForPermissions.length);
+    // console.log('  Public features:', publicKeys.length);
     // console.log('  Container items:', parentKeys.length);
+
     return {
         allKeys,
         leafKeys,
+        leafKeysForPermissions,
+        publicKeys,
         parentKeys,
         totalItems: allKeys.length,
-        featuresToCheck: leafKeys.length,
+        featuresToCheck: leafKeysForPermissions.length,
+        publicFeatures: publicKeys.length,
         containerItems: parentKeys.length
     };
 };
