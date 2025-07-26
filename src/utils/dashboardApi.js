@@ -121,4 +121,5 @@ class DashboardApiService {
     }
 }
 
-export default new DashboardApiService();
+const dashboardApiService = new DashboardApiService();
+export default dashboardApiService;

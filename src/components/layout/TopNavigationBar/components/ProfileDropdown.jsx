@@ -106,19 +106,9 @@ const ProfileDropdown = () => {
           <span className="align-middle">My Profile</span>
         </DropdownItem>
 
-        <DropdownItem as={Link} href="/profile/schedules">
-          <IconifyIcon icon="solar:calendar-broken" className="align-middle me-2 fs-18" />
-          <span className="align-middle">My Schedules</span>
-        </DropdownItem>
-
         <DropdownItem as={Link} href="/settings">
           <IconifyIcon icon="solar:settings-broken" className="align-middle me-2 fs-18" />
           <span className="align-middle">Settings</span>
-        </DropdownItem>
-
-        <DropdownItem as={Link} href="/support/faqs">
-          <IconifyIcon icon="solar:help-broken" className="align-middle me-2 fs-18" />
-          <span className="align-middle">Help & Support</span>
         </DropdownItem>
 
         <DropdownItem as={Link} href="/auth/change-password">
