@@ -213,7 +213,7 @@ export const MENU_ITEMS = [
       parentKey: 'leave-management'
     }, {
       key: 'employee-leave',
-      label: 'Employee Leave',
+      label: 'Employee Leave Request',
       url: '/leave-management/employee-leave',
       parentKey: 'leave-management'
     }]

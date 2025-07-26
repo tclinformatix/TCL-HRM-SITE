@@ -13,6 +13,10 @@ const OvertimeRecordPage = () => {
     const API_TOKEN = localStorage.getItem('access_token') || '';
 
     // States
+    const [selectedCompanyForFilter, setSelectedCompanyForFilter] = useState('');
+    const [employeeSearch, setEmployeeSearch] = useState('');
+    const [showEmployeeDropdown, setShowEmployeeDropdown] = useState(false);
+    const [allDataLoaded, setAllDataLoaded] = useState(false);
     const [overtimeRecords, setOvertimeRecords] = useState([]);
     const [employees, setEmployees] = useState([]);
     const [overtimeTypes, setOvertimeTypes] = useState([]);
@@ -53,6 +57,7 @@ const OvertimeRecordPage = () => {
     });
 
     const [formErrors, setFormErrors] = useState({});
+    const [apiErrors, setApiErrors] = useState({});
     const [submitLoading, setSubmitLoading] = useState(false);
     const [alert, setAlert] = useState({ show: false, message: '', type: '' });
 
@@ -63,6 +68,27 @@ const OvertimeRecordPage = () => {
         { value: 'REJECTED', label: 'Rejected' },
         { value: 'PAID', label: 'Paid' }
     ];
+
+    // Helper functions for data mapping
+    const getCompanyNameByEmployeeId = (employeeIdDisplay) => {
+        const employee = employees.find(emp => emp.employee_id === employeeIdDisplay);
+        return employee ? employee.employee_company_name : 'Unknown Company';
+    };
+
+    const findOvertimeTypeIdByName = (typeName) => {
+        const type = overtimeTypes.find(ot => ot.overtime_name === typeName);
+        return type ? type.id.toString() : '';
+    };
+
+    const findPayPeriodIdByName = (periodName) => {
+        const period = payPeriods.find(pp => pp.period_name === periodName);
+        return period ? period.id.toString() : '';
+    };
+
+    const findEmployeeIdByDisplay = (employeeIdDisplay) => {
+        const employee = employees.find(emp => emp.employee_id === employeeIdDisplay);
+        return employee ? employee.employee_id : '';
+    };
 
     // ✅ PERMISSIONS
     const {
@@ -115,56 +141,125 @@ const OvertimeRecordPage = () => {
 
     const fetchRelatedData = useCallback(async () => {
         try {
+            setAllDataLoaded(false); // Start loading
+
+            const promises = [];
+
             // Fetch employees
-            const employeesResponse = await fetch(`${API_BASE_URL}/api/employee/employees/fetch-all/`, {
-                headers: { 'Authorization': `Bearer ${API_TOKEN}` }
-            });
-            if (employeesResponse.ok) {
-                const employeesData = await employeesResponse.json();
-                setEmployees(employeesData || []);
-            }
+            promises.push(
+                fetch(`${API_BASE_URL}/api/employee/employees/fetch-all/`, {
+                    headers: { 'Authorization': `Bearer ${API_TOKEN}` }
+                }).then(async (response) => {
+                    if (response.ok) {
+                        const data = await response.json();
+                        console.log('Employees API response:', data);
+                        setEmployees(Array.isArray(data) ? data : data.results || data.data || []);
+                    } else {
+                        console.error('Failed to fetch employees');
+                        setEmployees([]);
+                    }
+                }).catch(error => {
+                    console.error('Error fetching employees:', error);
+                    setEmployees([]);
+                })
+            );
 
             // Fetch companies
-            const companiesResponse = await fetch(`${API_BASE_URL}/api/business_company/company/fetch-all/`, {
-                headers: { 'Authorization': `Bearer ${API_TOKEN}` }
-            });
-            if (companiesResponse.ok) {
-                const companiesData = await companiesResponse.json();
-                setCompanies(companiesData.results || []);
-            }
+            promises.push(
+                fetch(`${API_BASE_URL}/api/business_company/company/fetch-all/`, {
+                    headers: { 'Authorization': `Bearer ${API_TOKEN}` }
+                }).then(async (response) => {
+                    if (response.ok) {
+                        const data = await response.json();
+                        console.log('Companies API response:', data);
+                        setCompanies(Array.isArray(data) ? data : data.results || data.data || []);
+                    } else {
+                        console.error('Failed to fetch companies');
+                        setCompanies([]);
+                    }
+                }).catch(error => {
+                    console.error('Error fetching companies:', error);
+                    setCompanies([]);
+                })
+            );
 
             // Fetch overtime types
-            const overtimeTypesResponse = await fetch(`${API_BASE_URL}/api/service_payroll/overtime-types/fetch-all/`, {
-                headers: { 'Authorization': `Bearer ${API_TOKEN}` }
-            });
-            if (overtimeTypesResponse.ok) {
-                const overtimeTypesData = await overtimeTypesResponse.json();
-                setOvertimeTypes(overtimeTypesData || []);
-            }
+            promises.push(
+                fetch(`${API_BASE_URL}/api/service_payroll/overtime-types/fetch-all/`, {
+                    headers: { 'Authorization': `Bearer ${API_TOKEN}` }
+                }).then(async (response) => {
+                    if (response.ok) {
+                        const data = await response.json();
+                        console.log('Overtime types API response:', data);
+                        setOvertimeTypes(Array.isArray(data) ? data : data.results || data.data || []);
+                    } else {
+                        console.error('Failed to fetch overtime types');
+                        setOvertimeTypes([]);
+                    }
+                }).catch(error => {
+                    console.error('Error fetching overtime types:', error);
+                    setOvertimeTypes([]);
+                })
+            );
 
             // Fetch pay periods
-            const payPeriodsResponse = await fetch(`${API_BASE_URL}/api/service_payroll/pay-periods/fetch-all/`, {
-                headers: { 'Authorization': `Bearer ${API_TOKEN}` }
-            });
-            if (payPeriodsResponse.ok) {
-                const payPeriodsData = await payPeriodsResponse.json();
-                setPayPeriods(payPeriodsData || []);
-            }
+            promises.push(
+                fetch(`${API_BASE_URL}/api/service_payroll/pay-periods/fetch-all/`, {
+                    headers: { 'Authorization': `Bearer ${API_TOKEN}` }
+                }).then(async (response) => {
+                    if (response.ok) {
+                        const data = await response.json();
+                        console.log('Pay periods API response:', data);
+                        setPayPeriods(Array.isArray(data) ? data : data.results || data.data || []);
+                    } else {
+                        console.error('Failed to fetch pay periods');
+                        setPayPeriods([]);
+                    }
+                }).catch(error => {
+                    console.error('Error fetching pay periods:', error);
+                    setPayPeriods([]);
+                })
+            );
+
+            // Wait for all promises to complete
+            await Promise.all(promises);
+            setAllDataLoaded(true); // All data loaded
+
         } catch (error) {
-            // console.error('Error fetching related data:', error);
+            console.error('Error in fetchRelatedData:', error);
+            setAllDataLoaded(true); // Still set to true to show page
         }
     }, [API_BASE_URL, API_TOKEN]);
 
     useEffect(() => {
         if (!permissionsLoading && uiPermissions.canView) {
-            fetchOvertimeRecords();
-            fetchRelatedData();
+            const loadData = async () => {
+                await Promise.all([
+                    fetchOvertimeRecords(),
+                    fetchRelatedData()
+                ]);
+            };
+            loadData();
         } else if (!permissionsLoading && !uiPermissions.canView) {
             setLoading(false);
+            setAllDataLoaded(true);
         }
     }, [permissionsLoading, uiPermissions.canView, fetchOvertimeRecords, fetchRelatedData]);
 
+    // Debugging useEffect
+    useEffect(() => {
+        console.log('=== DATA DEBUGGING ===');
+        console.log('Overtime Records:', overtimeRecords.slice(0, 2));
+        console.log('Employees:', employees.slice(0, 2));
+        console.log('Overtime Types:', overtimeTypes.slice(0, 2));
+        console.log('Pay Periods:', payPeriods.slice(0, 2));
+        console.log('Companies:', companies.slice(0, 2));
+        console.log('All data loaded:', allDataLoaded);
+    }, [overtimeRecords, employees, overtimeTypes, payPeriods, companies, allDataLoaded]);
+
     const createOvertimeRecord = async (recordData) => {
+        console.log('Creating overtime record with data:', recordData);
+
         const response = await fetch(`${API_BASE_URL}/api/service_payroll/overtime-records/create/`, {
             method: 'POST',
             headers: {
@@ -176,13 +271,22 @@ const OvertimeRecordPage = () => {
 
         if (!response.ok) {
             const errorData = await response.json();
-            throw new Error(errorData.error || 'Failed to create overtime record');
+            console.error('Create error:', errorData);
+
+            if (response.status === 400) {
+                // Handle validation errors
+                throw { type: 'validation', errors: errorData };
+            } else {
+                throw new Error(errorData.error || errorData.message || 'Failed to create overtime record');
+            }
         }
 
         return response.json();
     };
 
     const updateOvertimeRecord = async (id, recordData) => {
+        console.log('Updating overtime record with data:', { id, recordData });
+
         const response = await fetch(`${API_BASE_URL}/api/service_payroll/overtime-records/${id}/update/`, {
             method: 'PUT',
             headers: {
@@ -194,7 +298,14 @@ const OvertimeRecordPage = () => {
 
         if (!response.ok) {
             const errorData = await response.json();
-            throw new Error(errorData.error || 'Failed to update overtime record');
+            console.error('Update error:', errorData);
+
+            if (response.status === 400) {
+                // Handle validation errors
+                throw { type: 'validation', errors: errorData };
+            } else {
+                throw new Error(errorData.error || errorData.message || 'Failed to update overtime record');
+            }
         }
 
         return response.json();
@@ -250,8 +361,34 @@ const OvertimeRecordPage = () => {
             remarks: ''
         });
         setFormErrors({});
+        setApiErrors({});
         setSelectedOvertimeRecord(null);
+        setEmployeeSearch('');
+        setShowEmployeeDropdown(false);
+        setSelectedCompanyForFilter('');
     };
+
+    const filteredEmployees = useMemo(() => {
+        let baseEmployees = employees;
+
+        // Filter by company first if company is selected in filters
+        if (selectedCompanyForFilter) {
+            baseEmployees = employees.filter(emp => emp.employee_company?.toString() === selectedCompanyForFilter?.toString());
+        }
+
+        // Then filter by search term
+        if (!employeeSearch) return baseEmployees.slice(0, 10);
+        return baseEmployees.filter(employee =>
+            employee.employee_full_name?.toLowerCase().includes(employeeSearch.toLowerCase()) ||
+            employee.employee_id?.toLowerCase().includes(employeeSearch.toLowerCase()) ||
+            employee.employee_company_name?.toLowerCase().includes(employeeSearch.toLowerCase())
+        ).slice(0, 10);
+    }, [employees, employeeSearch, selectedCompanyForFilter]);
+
+    const filteredEmployeesForFilter = useMemo(() => {
+        if (!companyFilter) return employees;
+        return employees.filter(emp => emp.employee_company?.toString() === companyFilter?.toString());
+    }, [employees, companyFilter]);
 
     const validateForm = () => {
         const errors = {};
@@ -305,16 +442,42 @@ const OvertimeRecordPage = () => {
         }
 
         setSelectedOvertimeRecord(overtimeRecord);
+
+        // Find the employee to get company info
+        const selectedEmployee = employees.find(e => e.employee_id === overtimeRecord.employee_id_display);
+
+        // Find IDs from names since API doesn't provide them
+        const overtimeTypeId = findOvertimeTypeIdByName(overtimeRecord.overtime_type_name);
+        const payPeriodId = findPayPeriodIdByName(overtimeRecord.pay_period_name);
+        const employeeId = findEmployeeIdByDisplay(overtimeRecord.employee_id_display);
+
+        console.log('Edit data mapping:', {
+            originalRecord: overtimeRecord,
+            foundEmployee: selectedEmployee,
+            overtimeTypeId,
+            payPeriodId,
+            employeeId
+        });
+
         setFormData({
-            employee: overtimeRecord.employee,
-            overtime_type: overtimeRecord.overtime_type,
-            pay_period: overtimeRecord.pay_period,
-            overtime_date: overtimeRecord.overtime_date,
-            hours_worked: overtimeRecord.hours_worked,
-            hourly_rate: overtimeRecord.hourly_rate,
+            employee: employeeId,
+            overtime_type: overtimeTypeId,
+            pay_period: payPeriodId,
+            overtime_date: overtimeRecord.overtime_date || new Date().toISOString().split('T')[0],
+            hours_worked: overtimeRecord.hours_worked?.toString() || '',
+            hourly_rate: overtimeRecord.hourly_rate?.toString() || '',
             remarks: overtimeRecord.remarks || ''
         });
+
+        // Set company and employee for modal
+        if (selectedEmployee) {
+            setSelectedCompanyForFilter(selectedEmployee.employee_company?.toString() || '');
+            setEmployeeSearch(selectedEmployee.employee_full_name || '');
+        }
+
+        setShowEmployeeDropdown(false);
         setFormErrors({});
+        setApiErrors({});
         setShowEditModal(true);
     };
 
@@ -371,6 +534,14 @@ const OvertimeRecordPage = () => {
                 [name]: ''
             }));
         }
+
+        // Clear API errors when user starts typing
+        if (apiErrors[name]) {
+            setApiErrors(prev => ({
+                ...prev,
+                [name]: []
+            }));
+        }
     };
 
     const handleApprovalInputChange = (e) => {
@@ -385,6 +556,7 @@ const OvertimeRecordPage = () => {
         if (!validateForm()) return;
 
         setSubmitLoading(true);
+        setApiErrors({});
         try {
             await createOvertimeRecord(formData);
             setShowCreateModal(false);
@@ -392,7 +564,11 @@ const OvertimeRecordPage = () => {
             await fetchOvertimeRecords();
             showAlert('Overtime record created successfully!', 'success');
         } catch (error) {
-            showAlert(error.message, 'danger');
+            if (error.type === 'validation') {
+                setApiErrors(error.errors);
+            } else {
+                showAlert(error.message, 'danger');
+            }
         } finally {
             setSubmitLoading(false);
         }
@@ -402,6 +578,7 @@ const OvertimeRecordPage = () => {
         if (!validateForm()) return;
 
         setSubmitLoading(true);
+        setApiErrors({});
         try {
             await updateOvertimeRecord(selectedOvertimeRecord.id, formData);
             setShowEditModal(false);
@@ -409,7 +586,11 @@ const OvertimeRecordPage = () => {
             await fetchOvertimeRecords();
             showAlert('Overtime record updated successfully!', 'success');
         } catch (error) {
-            showAlert(error.message, 'danger');
+            if (error.type === 'validation') {
+                setApiErrors(error.errors);
+            } else {
+                showAlert(error.message, 'danger');
+            }
         } finally {
             setSubmitLoading(false);
         }
@@ -458,16 +639,35 @@ const OvertimeRecordPage = () => {
                 record.employee_id_display?.toLowerCase().includes(searchTerm.toLowerCase()) ||
                 record.overtime_type_name?.toLowerCase().includes(searchTerm.toLowerCase());
 
-            const matchesEmployee = employeeFilter === '' || record.employee.toString() === employeeFilter;
-            const matchesCompany = companyFilter === '' ||
-                (record.overtime_type && overtimeTypes.find(ot => ot.id === record.overtime_type)?.company.toString() === companyFilter);
+            // Find employee data for this record
+            const employee = employees.find(emp => emp.employee_id === record.employee_id_display);
+
+            const matchesEmployee = employeeFilter === '' ||
+                (employee && employee.employee_id === employeeFilter);
+
+            // Fix company filtering - match by employee's company
+            let matchesCompany = true;
+            if (companyFilter !== '') {
+                if (employee) {
+                    matchesCompany = employee.employee_company?.toString() === companyFilter?.toString();
+                } else {
+                    matchesCompany = false;
+                }
+            }
+
             const matchesStatus = statusFilter === '' || record.status === statusFilter;
-            const matchesOvertimeType = overtimeTypeFilter === '' || record.overtime_type.toString() === overtimeTypeFilter;
-            const matchesPayPeriod = payPeriodFilter === '' || record.pay_period.toString() === payPeriodFilter;
+
+            // Fix overtime type filtering - find by name since API doesn't provide ID
+            const matchesOvertimeType = overtimeTypeFilter === '' ||
+                findOvertimeTypeIdByName(record.overtime_type_name) === overtimeTypeFilter?.toString();
+
+            // Fix pay period filtering - find by name since API doesn't provide ID
+            const matchesPayPeriod = payPeriodFilter === '' ||
+                findPayPeriodIdByName(record.pay_period_name) === payPeriodFilter?.toString();
 
             return matchesSearch && matchesEmployee && matchesCompany && matchesStatus && matchesOvertimeType && matchesPayPeriod;
         });
-    }, [overtimeRecords, searchTerm, employeeFilter, companyFilter, statusFilter, overtimeTypeFilter, payPeriodFilter, overtimeTypes]);
+    }, [overtimeRecords, searchTerm, employeeFilter, companyFilter, statusFilter, overtimeTypeFilter, payPeriodFilter, employees, overtimeTypes, payPeriods]);
 
     // Pagination
     const totalPages = Math.ceil(filteredOvertimeRecords.length / itemsPerPage);
@@ -489,6 +689,22 @@ const OvertimeRecordPage = () => {
         setPayPeriodFilter('');
         setCurrentPage(1);
     };
+
+    useEffect(() => {
+        if (selectedCompanyForFilter !== companyFilter) {
+            setEmployeeFilter(''); // Reset employee filter when company changes
+        }
+        setSelectedCompanyForFilter(companyFilter);
+    }, [companyFilter]);
+
+    useEffect(() => {
+        if (formData.employee && employees.length > 0) {
+            const selectedEmployee = employees.find(emp => emp.employee_id?.toString() === formData.employee?.toString());
+            if (selectedEmployee && !selectedCompanyForFilter) {
+                setSelectedCompanyForFilter(selectedEmployee.employee_company?.toString() || '');
+            }
+        }
+    }, [formData.employee, employees]);
 
     const getStatusBadge = (status) => {
         const colors = {
@@ -515,7 +731,7 @@ const OvertimeRecordPage = () => {
     };
 
     // Loading states
-    if (permissionsLoading) {
+    if (permissionsLoading || loading || !allDataLoaded) {
         return (
             <>
                 <PageTitle subName="Payroll Management" title="Overtime Records Management" />
@@ -525,27 +741,11 @@ const OvertimeRecordPage = () => {
                             <CardBody className="text-center py-5">
                                 <div className="d-flex justify-content-center align-items-center">
                                     <Spinner animation="border" variant="primary" />
-                                    <span className="ms-2">Checking permissions...</span>
-                                </div>
-                            </CardBody>
-                        </Card>
-                    </Col>
-                </Row>
-            </>
-        );
-    }
-
-    if (loading) {
-        return (
-            <>
-                <PageTitle subName="Payroll Management" title="Overtime Records Management" />
-                <Row>
-                    <Col xl={12}>
-                        <Card>
-                            <CardBody className="text-center py-5">
-                                <div className="d-flex justify-content-center align-items-center">
-                                    <Spinner animation="border" variant="primary" />
-                                    <span className="ms-2">Loading overtime records...</span>
+                                    <span className="ms-2">
+                                        {permissionsLoading ? 'Checking permissions...' :
+                                            loading ? 'Loading overtime records...' :
+                                                'Loading related data...'}
+                                    </span>
                                 </div>
                             </CardBody>
                         </Card>
@@ -604,7 +804,7 @@ const OvertimeRecordPage = () => {
                         <Card className="border-0 bg-info bg-opacity-10">
                             <CardBody className="text-center">
                                 <IconifyIcon icon="solar:card-broken" className="text-info fs-24 mb-2" />
-                                <h4 className="mb-1 text-info">৳{formatCurrency(overtimeRecords.reduce((sum, r) => sum + (r.total_amount || 0), 0))}</h4>
+                                <h4 className="mb-1 text-info">৳{formatCurrency(overtimeRecords.reduce((sum, r) => sum + (parseFloat(r.total_amount) || 0), 0))}</h4>
                                 <p className="text-muted mb-0 fs-12">Total Amount</p>
                             </CardBody>
                         </Card>
@@ -618,26 +818,8 @@ const OvertimeRecordPage = () => {
                                 <div className="d-flex justify-content-between align-items-center mb-3">
                                     <CardTitle as={'h4'} className="mb-0">
                                         Overtime Records
-                                        {uiPermissions.isReadOnly && (
-                                            <Badge bg="secondary" className="ms-2">
-                                                <IconifyIcon icon="solar:eye-broken" className="me-1" />
-                                                Read Only
-                                            </Badge>
-                                        )}
                                     </CardTitle>
                                     <div className="d-flex gap-2">
-                                        {uiPermissions.canApprove && (
-                                            <Button
-                                                variant="outline-warning"
-                                                size="sm"
-                                                onClick={() => {
-                                                    setStatusFilter('PENDING');
-                                                }}
-                                            >
-                                                <IconifyIcon icon="solar:hourglass-broken" className="me-1" />
-                                                Pending ({overtimeRecords.filter(r => r.status === 'PENDING').length})
-                                            </Button>
-                                        )}
                                         {uiPermissions.canCreate && (
                                             <Button variant="primary" size="sm" onClick={handleCreateClick}>
                                                 <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
@@ -662,32 +844,44 @@ const OvertimeRecordPage = () => {
                                             />
                                         </InputGroup>
                                     </Col>
+
+                                    {/* Company Filter - First Priority */}
+                                    <Col md={2}>
+                                        <Form.Select
+                                            value={companyFilter}
+                                            onChange={(e) => {
+                                                console.log('Company filter changed to:', e.target.value);
+                                                setCompanyFilter(e.target.value);
+                                            }}
+                                        >
+                                            <option value="">All Companies</option>
+                                            {companies.length > 0 ? (
+                                                companies.map(company => (
+                                                    <option key={company.id} value={company.id}>
+                                                        {company.name}
+                                                    </option>
+                                                ))
+                                            ) : (
+                                                <option disabled>Loading companies...</option>
+                                            )}
+                                        </Form.Select>
+                                    </Col>
+
+                                    {/* Employee Filter - Filtered by Company */}
                                     <Col md={2}>
                                         <Form.Select
                                             value={employeeFilter}
                                             onChange={(e) => setEmployeeFilter(e.target.value)}
                                         >
                                             <option value="">All Employees</option>
-                                            {employees.map(employee => (
+                                            {filteredEmployeesForFilter.map(employee => (
                                                 <option key={employee.employee_id} value={employee.employee_id}>
-                                                    {employee.employee_full_name}
+                                                    {employee.employee_full_name} ({employee.employee_company_name})
                                                 </option>
                                             ))}
                                         </Form.Select>
                                     </Col>
-                                    <Col md={2}>
-                                        <Form.Select
-                                            value={companyFilter}
-                                            onChange={(e) => setCompanyFilter(e.target.value)}
-                                        >
-                                            <option value="">All Companies</option>
-                                            {companies.map(company => (
-                                                <option key={company.id} value={company.id}>
-                                                    {company.name}
-                                                </option>
-                                            ))}
-                                        </Form.Select>
-                                    </Col>
+
                                     <Col md={2}>
                                         <Form.Select
                                             value={statusFilter}
@@ -701,6 +895,7 @@ const OvertimeRecordPage = () => {
                                             ))}
                                         </Form.Select>
                                     </Col>
+
                                     <Col md={2}>
                                         <Form.Select
                                             value={overtimeTypeFilter}
@@ -714,12 +909,14 @@ const OvertimeRecordPage = () => {
                                             ))}
                                         </Form.Select>
                                     </Col>
+
                                     <Col md={2}>
                                         <Button
                                             variant="outline-secondary"
                                             className="w-100"
                                             onClick={clearFilters}
                                             disabled={!searchTerm && !employeeFilter && !companyFilter && !statusFilter && !overtimeTypeFilter && !payPeriodFilter}
+                                            title="Clear all filters"
                                         >
                                             <IconifyIcon icon="solar:refresh-broken" className="me-1" />
                                             Clear
@@ -732,11 +929,11 @@ const OvertimeRecordPage = () => {
                                     <div className="mt-3">
                                         <small className="text-muted">
                                             Showing {filteredOvertimeRecords.length} of {overtimeRecords.length} overtime records
-                                            {searchTerm && <span className="ms-1">• Search: &quot;{searchTerm}&quot;</span>}
-                                            {employeeFilter && <span className="ms-1">• Employee: {employees.find(e => e.employee_id.toString() === employeeFilter)?.employee_full_name}</span>}
-                                            {companyFilter && <span className="ms-1">• Company: {companies.find(c => c.id.toString() === companyFilter)?.name}</span>}
+                                            {searchTerm && <span className="ms-1">• Search: "{searchTerm}"</span>}
+                                            {companyFilter && <span className="ms-1">• Company: {companies.find(c => c.id?.toString() === companyFilter?.toString())?.name || 'Unknown'}</span>}
+                                            {employeeFilter && <span className="ms-1">• Employee: {filteredEmployeesForFilter.find(e => e.employee_id?.toString() === employeeFilter?.toString())?.employee_full_name || 'Unknown'}</span>}
                                             {statusFilter && <span className="ms-1">• Status: {STATUS_CHOICES.find(s => s.value === statusFilter)?.label}</span>}
-                                            {overtimeTypeFilter && <span className="ms-1">• Type: {overtimeTypes.find(ot => ot.id.toString() === overtimeTypeFilter)?.overtime_name}</span>}
+                                            {overtimeTypeFilter && <span className="ms-1">• Type: {overtimeTypes.find(ot => ot.id?.toString() === overtimeTypeFilter?.toString())?.overtime_name}</span>}
                                         </small>
                                     </div>
                                 )}
@@ -775,7 +972,7 @@ const OvertimeRecordPage = () => {
                                             <thead className="bg-light-subtle">
                                                 <tr>
                                                     <th style={{ width: '50px' }}>#</th>
-                                                    <th>Employee</th>
+                                                    <th>Employee & Company</th>
                                                     <th>Overtime Type</th>
                                                     <th>Date</th>
                                                     <th>Hours</th>
@@ -799,7 +996,7 @@ const OvertimeRecordPage = () => {
                                                                         {record.employee_name}
                                                                     </span>
                                                                     <small className="text-muted d-block">
-                                                                        ID: {record.employee_id_display}
+                                                                        ID: {record.employee_id_display} • {getCompanyNameByEmployeeId(record.employee_id_display)}
                                                                     </small>
                                                                 </div>
                                                             </div>
@@ -840,58 +1037,44 @@ const OvertimeRecordPage = () => {
                                                         <td>
                                                             <div className="d-flex gap-1 flex-wrap align-items-center">
                                                                 <Button
-                                                                    variant="outline-primary"
-                                                                    size="sm"
+                                                                    variant="light"
                                                                     onClick={() => handleViewClick(record)}
                                                                     className="d-flex align-items-center"
-                                                                    title="View record details"
+                                                                    title="View record"
                                                                 >
-                                                                    <IconifyIcon icon="solar:eye-broken" className="me-1" />
-                                                                    <span className="d-none d-xl-inline">View</span>
+                                                                    <IconifyIcon icon="solar:eye-broken" />
                                                                 </Button>
-
-                                                                <Dropdown>
-                                                                    <Dropdown.Toggle
-                                                                        variant="outline-secondary"
-                                                                        size="sm"
+                                                                {uiPermissions.canApprove && record.status === 'PENDING' && (
+                                                                    <Button
+                                                                        variant="soft-success"
+                                                                        onClick={() => handleApprovalClick(record)}
                                                                         className="d-flex align-items-center"
+                                                                        title="Approve/Reject"
                                                                     >
-                                                                        <IconifyIcon icon="solar:menu-dots-broken" className="me-1" />
-                                                                        <span className="d-none d-xl-inline">More</span>
-                                                                    </Dropdown.Toggle>
+                                                                        <IconifyIcon icon="solar:check-circle-broken" />
 
-                                                                    <Dropdown.Menu align="end">
-                                                                        {uiPermissions.canApprove && record.status === 'PENDING' && (
-                                                                            <>
-                                                                                <Dropdown.Item onClick={() => handleApprovalClick(record)}>
-                                                                                    <IconifyIcon icon="solar:check-circle-broken" className="me-2 text-success" />
-                                                                                    Approve/Reject
-                                                                                </Dropdown.Item>
-                                                                                <Dropdown.Divider />
-                                                                            </>
-                                                                        )}
-                                                                        {uiPermissions.canUpdate && record.status !== 'PAID' && (
-                                                                            <>
-                                                                                <Dropdown.Item onClick={() => handleEditClick(record)}>
-                                                                                    <IconifyIcon icon="solar:pen-2-broken" className="me-2 text-primary" />
-                                                                                    Edit Record
-                                                                                </Dropdown.Item>
-                                                                            </>
-                                                                        )}
-                                                                        {uiPermissions.canDelete && !['APPROVED', 'PAID'].includes(record.status) && (
-                                                                            <>
-                                                                                <Dropdown.Divider />
-                                                                                <Dropdown.Item
-                                                                                    onClick={() => handleDeleteClick(record)}
-                                                                                    className="text-danger"
-                                                                                >
-                                                                                    <IconifyIcon icon="solar:trash-bin-minimalistic-2-broken" className="me-2" />
-                                                                                    Delete Record
-                                                                                </Dropdown.Item>
-                                                                            </>
-                                                                        )}
-                                                                    </Dropdown.Menu>
-                                                                </Dropdown>
+                                                                    </Button>
+                                                                )}
+                                                                {uiPermissions.canUpdate && record.status !== 'PAID' && (
+                                                                    <Button
+                                                                        variant="soft-primary"
+                                                                        onClick={() => handleEditClick(record)}
+                                                                        className="d-flex align-items-center"
+                                                                        title="Edit record"
+                                                                    >
+                                                                        <IconifyIcon icon="solar:pen-2-broken" />
+                                                                    </Button>
+                                                                )}
+                                                                {uiPermissions.canDelete && !['APPROVED', 'PAID'].includes(record.status) && (
+                                                                    <Button
+                                                                        variant="soft-danger"
+                                                                        onClick={() => handleDeleteClick(record)}
+                                                                        className="d-flex align-items-center"
+                                                                        title="Delete record"
+                                                                    >
+                                                                        <IconifyIcon icon="solar:trash-bin-minimalistic-2-broken" />
+                                                                    </Button>
+                                                                )}
                                                             </div>
                                                         </td>
                                                     </tr>
@@ -967,7 +1150,10 @@ const OvertimeRecordPage = () => {
                 </Row>
 
                 {/* Create Overtime Record Modal */}
-                <Modal show={showCreateModal} onHide={() => setShowCreateModal(false)} size="lg" centered>
+                <Modal show={showCreateModal} onHide={() => {
+                    setShowCreateModal(false);
+                    setApiErrors({});
+                }} size="lg" centered>
                     <Modal.Header closeButton>
                         <Modal.Title>
                             <IconifyIcon icon="solar:add-circle-broken" className="me-2" />
@@ -979,19 +1165,55 @@ const OvertimeRecordPage = () => {
                             <Col md={6}>
                                 <Form.Group className="mb-3">
                                     <Form.Label>Employee <span className="text-danger">*</span></Form.Label>
-                                    <Form.Select
-                                        name="employee"
-                                        value={formData.employee}
-                                        onChange={handleInputChange}
-                                        isInvalid={!!formErrors.employee}
-                                    >
-                                        <option value="">Select Employee</option>
-                                        {employees.map(employee => (
-                                            <option key={employee.employee_id} value={employee.employee_id}>
-                                                {employee.employee_full_name} (ID: {employee.employee_id})
-                                            </option>
-                                        ))}
-                                    </Form.Select>
+
+                                    {/* Company Selection for Employee Filter */}
+                                    <div className="mb-2">
+                                        <Form.Select
+                                            value={selectedCompanyForFilter}
+                                            onChange={(e) => {
+                                                setSelectedCompanyForFilter(e.target.value);
+                                                setFormData(prev => ({ ...prev, employee: '' }));
+                                                setEmployeeSearch('');
+                                            }}
+                                            size="sm"
+                                        >
+                                            <option value="">Select Company First</option>
+                                            {companies.map(company => (
+                                                <option key={company.id} value={company.id}>
+                                                    {company.name}
+                                                </option>
+                                            ))}
+                                        </Form.Select>
+                                        <Form.Text className="text-muted">
+                                            Select company first to filter employees
+                                        </Form.Text>
+                                    </div>
+
+                                    {/* Employee Selection */}
+                                    {selectedCompanyForFilter ? (
+                                        <Form.Select
+                                            name="employee"
+                                            value={formData.employee}
+                                            onChange={handleInputChange}
+                                            isInvalid={!!formErrors.employee}
+                                        >
+                                            <option value="">Select Employee</option>
+                                            {employees
+                                                .filter(emp => emp.employee_company?.toString() === selectedCompanyForFilter?.toString())
+                                                .map(employee => (
+                                                    <option key={employee.employee_id} value={employee.employee_id}>
+                                                        {employee.employee_full_name} (ID: {employee.employee_id}) - {employee.employee_company_name}
+                                                    </option>
+                                                ))
+                                            }
+                                        </Form.Select>
+                                    ) : (
+                                        <div className="text-center p-3 bg-light rounded">
+                                            <IconifyIcon icon="solar:buildings-2-broken" className="fs-24 text-muted mb-2" />
+                                            <div className="text-muted">Select a company first to choose employees</div>
+                                        </div>
+                                    )}
+
                                     <Form.Control.Feedback type="invalid">
                                         {formErrors.employee}
                                     </Form.Control.Feedback>
@@ -1134,8 +1356,38 @@ const OvertimeRecordPage = () => {
                             </div>
                         )}
                     </Modal.Body>
+
+                    {/* API Validation Errors */}
+                    {Object.keys(apiErrors).length > 0 && (
+                        <div className="px-3 pb-3">
+                            <Alert variant="danger" className="mb-0">
+                                <div className="d-flex align-items-start">
+                                    <IconifyIcon icon="solar:danger-triangle-broken" className="text-danger me-2 mt-1" />
+                                    <div className="flex-grow-1">
+                                        <ul className="mb-0 ps-3">
+                                            {Object.entries(apiErrors).map(([field, messages]) => (
+                                                Array.isArray(messages) ? messages.map((message, index) => (
+                                                    <li key={`${field}-${index}`} className="text-danger">
+                                                        <strong>{field.replace(/_/g, ' ').toUpperCase()}:</strong> {message}
+                                                    </li>
+                                                )) : (
+                                                    <li key={field} className="text-danger">
+                                                        <strong>{field.replace(/_/g, ' ').toUpperCase()}:</strong> {messages}
+                                                    </li>
+                                                )
+                                            ))}
+                                        </ul>
+                                    </div>
+                                </div>
+                            </Alert>
+                        </div>
+                    )}
+
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={() => setShowCreateModal(false)} disabled={submitLoading}>
+                        <Button variant="secondary" onClick={() => {
+                            setShowCreateModal(false);
+                            setApiErrors({});
+                        }} disabled={submitLoading}>
                             Cancel
                         </Button>
                         <Button
@@ -1178,6 +1430,10 @@ const OvertimeRecordPage = () => {
                                     <div className="mb-3">
                                         <small className="text-muted">Employee ID:</small>
                                         <div className="fw-medium">{selectedOvertimeRecord.employee_id_display}</div>
+                                    </div>
+                                    <div className="mb-3">
+                                        <small className="text-muted">Company:</small>
+                                        <div className="fw-medium">{getCompanyNameByEmployeeId(selectedOvertimeRecord.employee_id_display)}</div>
                                     </div>
                                     <div className="mb-3">
                                         <small className="text-muted">Overtime Type:</small>
@@ -1393,6 +1649,267 @@ const OvertimeRecordPage = () => {
                     </Modal.Footer>
                 </Modal>
 
+                {/* Edit Overtime Record Modal */}
+                <Modal show={showEditModal} onHide={() => {
+                    setShowEditModal(false);
+                    setApiErrors({});
+                }} size="lg" centered>
+                    <Modal.Header closeButton>
+                        <Modal.Title>
+                            <IconifyIcon icon="solar:pen-2-broken" className="me-2" />
+                            Edit Overtime Record
+                        </Modal.Title>
+                    </Modal.Header>
+                    <Modal.Body>
+                        <Row>
+                            <Col md={6}>
+                                <Form.Group className="mb-3">
+                                    <Form.Label>Employee <span className="text-danger">*</span></Form.Label>
+
+                                    {/* Company Selection for Employee Filter */}
+                                    <div className="mb-2">
+                                        <Form.Select
+                                            value={selectedCompanyForFilter}
+                                            onChange={(e) => {
+                                                setSelectedCompanyForFilter(e.target.value);
+                                                setFormData(prev => ({ ...prev, employee: '' }));
+                                                setEmployeeSearch('');
+                                            }}
+                                            size="sm"
+                                        >
+                                            <option value="">Select Company First</option>
+                                            {companies.map(company => (
+                                                <option key={company.id} value={company.id}>
+                                                    {company.name}
+                                                </option>
+                                            ))}
+                                        </Form.Select>
+                                        <Form.Text className="text-muted">
+                                            Select company first to filter employees
+                                        </Form.Text>
+                                    </div>
+
+                                    {/* Employee Selection */}
+                                    {selectedCompanyForFilter ? (
+                                        <Form.Select
+                                            name="employee"
+                                            value={formData.employee}
+                                            onChange={handleInputChange}
+                                            isInvalid={!!formErrors.employee}
+                                        >
+                                            <option value="">Select Employee</option>
+                                            {employees
+                                                .filter(emp => emp.employee_company?.toString() === selectedCompanyForFilter?.toString())
+                                                .map(employee => (
+                                                    <option key={employee.employee_id} value={employee.employee_id}>
+                                                        {employee.employee_full_name} (ID: {employee.employee_id}) - {employee.employee_company_name}
+                                                    </option>
+                                                ))
+                                            }
+                                        </Form.Select>
+                                    ) : (
+                                        <div className="text-center p-3 bg-light rounded">
+                                            <IconifyIcon icon="solar:buildings-2-broken" className="fs-24 text-muted mb-2" />
+                                            <div className="text-muted">Select a company first to choose employees</div>
+                                        </div>
+                                    )}
+
+                                    <Form.Control.Feedback type="invalid">
+                                        {formErrors.employee}
+                                    </Form.Control.Feedback>
+                                </Form.Group>
+                            </Col>
+                            <Col md={6}>
+                                <Form.Group className="mb-3">
+                                    <Form.Label>Overtime Type <span className="text-danger">*</span></Form.Label>
+                                    <Form.Select
+                                        name="overtime_type"
+                                        value={formData.overtime_type}
+                                        onChange={handleInputChange}
+                                        isInvalid={!!formErrors.overtime_type}
+                                    >
+                                        <option value="">Select Overtime Type</option>
+                                        {overtimeTypes.map(type => (
+                                            <option key={type.id} value={type.id}>
+                                                {type.overtime_name} ({type.rate_multiplier}x)
+                                            </option>
+                                        ))}
+                                    </Form.Select>
+                                    <Form.Control.Feedback type="invalid">
+                                        {formErrors.overtime_type}
+                                    </Form.Control.Feedback>
+                                </Form.Group>
+                            </Col>
+                        </Row>
+
+                        <Row>
+                            <Col md={6}>
+                                <Form.Group className="mb-3">
+                                    <Form.Label>Pay Period <span className="text-danger">*</span></Form.Label>
+                                    <Form.Select
+                                        name="pay_period"
+                                        value={formData.pay_period}
+                                        onChange={handleInputChange}
+                                        isInvalid={!!formErrors.pay_period}
+                                    >
+                                        <option value="">Select Pay Period</option>
+                                        {payPeriods.map(period => (
+                                            <option key={period.id} value={period.id}>
+                                                {period.period_name}
+                                            </option>
+                                        ))}
+                                    </Form.Select>
+                                    <Form.Control.Feedback type="invalid">
+                                        {formErrors.pay_period}
+                                    </Form.Control.Feedback>
+                                </Form.Group>
+                            </Col>
+                            <Col md={6}>
+                                <Form.Group className="mb-3">
+                                    <Form.Label>Overtime Date <span className="text-danger">*</span></Form.Label>
+                                    <Form.Control
+                                        type="date"
+                                        name="overtime_date"
+                                        value={formData.overtime_date}
+                                        onChange={handleInputChange}
+                                        isInvalid={!!formErrors.overtime_date}
+                                    />
+                                    <Form.Control.Feedback type="invalid">
+                                        {formErrors.overtime_date}
+                                    </Form.Control.Feedback>
+                                </Form.Group>
+                            </Col>
+                        </Row>
+
+                        <Row>
+                            <Col md={6}>
+                                <Form.Group className="mb-3">
+                                    <Form.Label>Hours Worked <span className="text-danger">*</span></Form.Label>
+                                    <Form.Control
+                                        type="number"
+                                        name="hours_worked"
+                                        value={formData.hours_worked}
+                                        onChange={handleInputChange}
+                                        placeholder="8.00"
+                                        step="0.01"
+                                        min="0"
+                                        max="24"
+                                        isInvalid={!!formErrors.hours_worked}
+                                    />
+                                    <Form.Control.Feedback type="invalid">
+                                        {formErrors.hours_worked}
+                                    </Form.Control.Feedback>
+                                </Form.Group>
+                            </Col>
+                            <Col md={6}>
+                                <Form.Group className="mb-3">
+                                    <Form.Label>Hourly Rate <span className="text-danger">*</span></Form.Label>
+                                    <Form.Control
+                                        type="number"
+                                        name="hourly_rate"
+                                        value={formData.hourly_rate}
+                                        onChange={handleInputChange}
+                                        placeholder="500.00"
+                                        step="0.01"
+                                        min="0"
+                                        isInvalid={!!formErrors.hourly_rate}
+                                    />
+                                    <Form.Control.Feedback type="invalid">
+                                        {formErrors.hourly_rate}
+                                    </Form.Control.Feedback>
+                                </Form.Group>
+                            </Col>
+                        </Row>
+
+                        <Row>
+                            <Col md={12}>
+                                <Form.Group className="mb-3">
+                                    <Form.Label>Remarks</Form.Label>
+                                    <Form.Control
+                                        as="textarea"
+                                        rows={3}
+                                        name="remarks"
+                                        value={formData.remarks}
+                                        onChange={handleInputChange}
+                                        placeholder="Optional remarks"
+                                    />
+                                </Form.Group>
+                            </Col>
+                        </Row>
+
+                        {/* Calculated Total Display */}
+                        {formData.hours_worked && formData.hourly_rate && (
+                            <div className="bg-light rounded p-3">
+                                <div className="d-flex justify-content-between">
+                                    <span>Estimated Total Amount:</span>
+                                    <span className="fw-bold">
+                                        ৳{formatCurrency(calculateTotalAmount(
+                                            parseFloat(formData.hours_worked) || 0,
+                                            parseFloat(formData.hourly_rate) || 0,
+                                            1.5 // Default multiplier
+                                        ))}
+                                    </span>
+                                </div>
+                                <small className="text-muted">
+                                    Calculation: {formData.hours_worked}h × ৳{formData.hourly_rate} × 1.5 (multiplier)
+                                </small>
+                            </div>
+                        )}
+                    </Modal.Body>
+
+                    {/* API Validation Errors */}
+                    {Object.keys(apiErrors).length > 0 && (
+                        <div className="px-3 pb-3">
+                            <Alert variant="danger" className="mb-0">
+                                <div className="d-flex align-items-start">
+                                    <IconifyIcon icon="solar:danger-triangle-broken" className="text-danger me-2 mt-1" />
+                                    <div className="flex-grow-1">
+                                        <ul className="mb-0 ps-3">
+                                            {Object.entries(apiErrors).map(([field, messages]) => (
+                                                Array.isArray(messages) ? messages.map((message, index) => (
+                                                    <li key={`${field}-${index}`} className="text-danger">
+                                                        <strong>{field.replace(/_/g, ' ').toUpperCase()}:</strong> {message}
+                                                    </li>
+                                                )) : (
+                                                    <li key={field} className="text-danger">
+                                                        <strong>{field.replace(/_/g, ' ').toUpperCase()}:</strong> {messages}
+                                                    </li>
+                                                )
+                                            ))}
+                                        </ul>
+                                    </div>
+                                </div>
+                            </Alert>
+                        </div>
+                    )}
+
+                    <Modal.Footer>
+                        <Button variant="secondary" onClick={() => {
+                            setShowEditModal(false);
+                            setApiErrors({});
+                        }} disabled={submitLoading}>
+                            Cancel
+                        </Button>
+                        <Button
+                            variant="primary"
+                            onClick={handleEditSubmit}
+                            disabled={submitLoading}
+                        >
+                            {submitLoading ? (
+                                <>
+                                    <Spinner animation="border" size="sm" className="me-2" />
+                                    Updating...
+                                </>
+                            ) : (
+                                <>
+                                    <IconifyIcon icon="solar:check-circle-broken" className="me-1" />
+                                    Update Overtime Record
+                                </>
+                            )}
+                        </Button>
+                    </Modal.Footer>
+                </Modal>
+
                 <style jsx>{`
                     .hover-shadow:hover {
                         box-shadow: 0 4px 12px rgba(0,0,0,0.1);
@@ -1431,6 +1948,18 @@ const OvertimeRecordPage = () => {
 
                     .fs-48 {
                         font-size: 3rem;
+                    }
+                    
+                    .hover-bg-light:hover {
+                        background-color: #f8f9fa !important;
+                    }
+
+                    .z-3 {
+                        z-index: 1030;
+                    }
+
+                    .cursor-pointer {
+                        cursor: pointer;
                     }
                 `}</style>
             </>

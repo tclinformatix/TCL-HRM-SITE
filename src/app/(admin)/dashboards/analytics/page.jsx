@@ -168,18 +168,13 @@ const EmployeeDashboardPage = () => {
         'Authorization': `Bearer ${API_TOKEN}`
       };
 
-      // Check if employee ID exists before making API call
       if (!profileData?.employee_id) {
         console.warn('No employee ID available for hierarchy fetch');
         return;
       }
 
       const params = new URLSearchParams({
-        employee_id: profileData.employee_id,
-        scope: 'department',
-        include_pictures: 'true',
-        max_levels_up: 3,
-        max_levels_down: 3
+        employee_id: profileData.employee_id
       });
 
       const response = await fetch(`${API_BASE_URL}/api/dashboard/employee-dashboard/employee-hierarchy-tree/?${params}`, {
@@ -192,7 +187,15 @@ const EmployeeDashboardPage = () => {
       }
 
       const data = await response.json();
-      setHierarchyData(data);
+
+      // Update the condition to check for the actual API response structure
+      if (data && (data.current_employee || data.report_to || data.report_from)) {
+        setHierarchyData(data);
+        console.log('Hierarchy data loaded successfully:', data);
+      } else {
+        console.warn('No hierarchy data received');
+        setError('No hierarchy data available');
+      }
     } catch (error) {
       console.error('Error fetching employee hierarchy:', error);
       setError(error.message);
@@ -385,8 +388,6 @@ const EmployeeDashboardPage = () => {
       value: index + 1
     }));
   };
-
-
 
   // Stat Card Component
   const StatCard = ({ title, value, icon, iconColor, bgColor, trendLabel }) => (
@@ -679,8 +680,6 @@ const EmployeeDashboardPage = () => {
           </button>
         </div>
 
-
-
         {/* React Calendar */}
         <Calendar
           value={selectedDate}
@@ -736,9 +735,218 @@ const EmployeeDashboardPage = () => {
     );
   };
 
-  // Enhanced Organization Hierarchy with Corrected Structure and Circular Reference Protection
+  // Handle node click
+  const handleNodeClick = (employee) => {
+    setSelectedEmployeeDetails(employee);
+    setShowEmployeeModal(true);
+  };
+
+  // Sketch-style node design
+  const renderMinimalNode = (employee, x, y, isCurrentEmp = false) => {
+    const cornerRadius = 12;
+    const nodeWidth = 200;
+    const nodeHeight = 80;
+
+    return (
+      <g key={`node-${employee.employee_id}`}>
+        {/* Node shadow */}
+        <rect
+          x={x + 4}
+          y={y + 4}
+          width={nodeWidth}
+          height={nodeHeight}
+          rx={cornerRadius}
+          ry={cornerRadius}
+          fill="rgba(0,0,0,0.1)"
+        />
+
+        {/* Main node background - entire node is clickable */}
+        <rect
+          x={x}
+          y={y}
+          width={nodeWidth}
+          height={nodeHeight}
+          rx={cornerRadius}
+          ry={cornerRadius}
+          fill="#ffffff"
+          stroke={isCurrentEmp ? "#2563eb" : "#d1d5db"}
+          strokeWidth={isCurrentEmp ? "3" : "2"}
+          style={{ cursor: 'pointer' }}
+          onClick={() => handleNodeClick(employee)}
+          className="hierarchy-sketch-node"
+        />
+
+        {/* Employee photo/avatar - positioned on the left */}
+        <circle
+          cx={x + 35}
+          cy={y + nodeHeight / 2}
+          r="22"
+          fill={isCurrentEmp ? "#dbeafe" : "#f3f4f6"}
+          stroke={isCurrentEmp ? "#2563eb" : "#d1d5db"}
+          strokeWidth="2"
+          style={{ cursor: 'pointer' }}
+          onClick={() => handleNodeClick(employee)}
+        />
+
+        {employee.employee_photo_url &&
+          !employee.employee_photo_url.includes('default.jpg') &&
+          employee.employee_photo_url !== null ? (
+          <image
+            x={x + 13}
+            y={y + nodeHeight / 2 - 22}
+            width="44"
+            height="44"
+            xlinkHref={employee.employee_photo_url}
+            clipPath={`circle(22px at 22px 22px)`}
+            preserveAspectRatio="xMidYMid slice"
+            style={{ cursor: 'pointer' }}
+            onClick={() => handleNodeClick(employee)}
+          />
+        ) : (
+          <text
+            x={x + 35}
+            y={y + nodeHeight / 2 + 6}
+            textAnchor="middle"
+            fontSize="18"
+            fill={isCurrentEmp ? "#2563eb" : "#6b7280"}
+            style={{ cursor: 'pointer' }}
+            onClick={() => handleNodeClick(employee)}
+          >
+            👤
+          </text>
+        )}
+
+        {/* Employee name - positioned to the right of avatar */}
+        <text
+          x={x + 70}
+          y={y + nodeHeight / 2 - 5}
+          textAnchor="start"
+          fontSize="14"
+          fontWeight="600"
+          fill="#111827"
+          style={{ cursor: 'pointer' }}
+          onClick={() => handleNodeClick(employee)}
+        >
+          {employee.employee_name && employee.employee_name.length > 18 ?
+            employee.employee_name.substring(0, 18) + '...' :
+            employee.employee_name || 'Unknown'}
+        </text>
+
+        {/* Employee designation - positioned below name */}
+        <text
+          x={x + 70}
+          y={y + nodeHeight / 2 + 12}
+          textAnchor="start"
+          fontSize="12"
+          fill="#6b7280"
+          style={{ cursor: 'pointer' }}
+          onClick={() => handleNodeClick(employee)}
+        >
+          {employee.designation && employee.designation.length > 20 ?
+            employee.designation.substring(0, 20) + '...' :
+            employee.designation || 'N/A'}
+        </text>
+
+        {/* Hierarchy level indicator in top-right corner */}
+        {employee.hierarchy_level && (
+          <>
+            <circle
+              cx={x + nodeWidth - 20}
+              cy={y + 20}
+              r="12"
+              fill={isCurrentEmp ? "#2563eb" : "#6b7280"}
+              stroke="#ffffff"
+              strokeWidth="2"
+              style={{ cursor: 'pointer' }}
+              onClick={() => handleNodeClick(employee)}
+            />
+            <text
+              x={x + nodeWidth - 20}
+              y={y + 25}
+              textAnchor="middle"
+              fontSize="10"
+              fontWeight="600"
+              fill="#ffffff"
+              style={{ cursor: 'pointer' }}
+              onClick={() => handleNodeClick(employee)}
+            >
+              {employee.hierarchy_level}
+            </text>
+          </>
+        )}
+      </g>
+    );
+  };
+
+  // Sketch-style Legend Component
+  const MinimalLegend = () => (
+    <div className="mb-3 p-3 bg-light rounded-3">
+      <div className="row g-3 align-items-center">
+        <div className="col-auto">
+          <div className="d-flex align-items-center gap-2">
+            <svg width="30" height="14">
+              <line x1="0" y1="7" x2="22" y2="7" stroke="#ef4444" strokeWidth="2" />
+              <polygon points="22 7, 17 4, 17 10" fill="#ef4444" />
+            </svg>
+            <small className="fw-medium text-muted">I Report To</small>
+          </div>
+        </div>
+        <div className="col-auto">
+          <div className="d-flex align-items-center gap-2">
+            <svg width="30" height="14">
+              <line x1="0" y1="7" x2="22" y2="7" stroke="#10b981" strokeWidth="2" />
+              <polygon points="22 7, 17 4, 17 10" fill="#10b981" />
+            </svg>
+            <small className="fw-medium text-muted">Reports To Me</small>
+          </div>
+        </div>
+        <div className="col-auto">
+          <div className="d-flex align-items-center gap-2">
+            <div
+              style={{
+                width: '24px',
+                height: '4px',
+                borderRadius: '2px',
+                backgroundColor: '#2563eb'
+              }}
+            />
+            <small className="fw-medium text-muted">Current User (You)</small>
+          </div>
+        </div>
+        <div className="col-auto">
+          <div className="d-flex align-items-center gap-2">
+            <div
+              style={{
+                width: '20px',
+                height: '20px',
+                borderRadius: '50%',
+                backgroundColor: '#6b7280',
+                color: 'white',
+                fontSize: '10px',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                fontWeight: 'bold'
+              }}
+            >
+              L
+            </div>
+            <small className="fw-medium text-muted">Hierarchy Level</small>
+          </div>
+        </div>
+        <div className="col-auto ms-auto">
+          <small className="text-muted">
+            <IconifyIcon icon="solar:cursor-broken" className="me-1" />
+            Click anywhere on a node to view details
+          </small>
+        </div>
+      </div>
+    </div>
+  );
+
+  // Enhanced Organization Hierarchy with Minimal Nodes
   const HierarchyNodes = () => {
-    if (!hierarchyData?.hierarchy_tree) {
+    if (!hierarchyData) {
       return (
         <div className="text-center py-5">
           <div className="spinner-border text-primary mb-3" role="status">
@@ -749,274 +957,114 @@ const EmployeeDashboardPage = () => {
       );
     }
 
-    const handleNodeClick = (employee) => {
-      setSelectedEmployeeDetails(employee);
-      setShowEmployeeModal(true);
-    };
+    // Build hierarchy structure from the API response
+    const buildHierarchyStructure = () => {
+      const currentEmployee = hierarchyData.current_employee;
+      const managers = hierarchyData.report_to || [];
+      const subordinates = hierarchyData.report_from || [];
 
-    // Build hierarchy focused on current employee
-    const buildCurrentEmployeeCentricHierarchy = () => {
-      const tree = hierarchyData.hierarchy_tree;
-
-      // Find current employee in the tree
-      const findCurrentEmployee = (node, visited = new Set()) => {
-        if (!node || visited.has(node.employee_id)) return null;
-        visited.add(node.employee_id);
-
-        if (node.is_current_employee) return node;
-        if (node.subordinates) {
-          for (const child of node.subordinates) {
-            const found = findCurrentEmployee(child, new Set(visited));
-            if (found) return found;
-          }
-        }
-        return null;
-      };
-
-      const currentEmployee = findCurrentEmployee(tree);
-      if (!currentEmployee) return tree;
-
-      // Get all managers from current employee's all_managers array
-      const allManagers = currentEmployee.all_managers || [];
-
-      // Sort managers by hierarchy level (ascending)
-      const sortedManagers = [...allManagers].sort((a, b) => a.hierarchy_level - b.hierarchy_level);
-
-      // Create manager nodes
-      const managerNodes = sortedManagers.map(manager => ({
-        employee_id: manager.manager_id,
-        employee_name: manager.manager_name,
-        designation: manager.designation,
-        department: manager.department,
-        hierarchy_level: manager.hierarchy_level,
+      // Process managers (people current employee reports to)
+      const processedManagers = managers.map(manager => ({
+        ...manager,
+        relationship_type: 'reports_to',
+        level_from_target: -(manager.hierarchy_level || 1), // Negative for managers
+        employee_name: manager.employee_full_name || 'Unknown',
+        employee_photo_url: manager.employee_photo,
         is_current_employee: false,
-        subordinates: [],
-        employee_photo_url: null,
-        company: currentEmployee.company,
-        status: 'Active',
-        total_subordinates_count: 0,
-        direct_subordinates_count: 0,
-        all_managers: [],
-        level_from_current: -manager.hierarchy_level,
-        relationship_type: 'reports_to'
+        company: manager.employee_company,
+        designation: manager.designation || 'N/A',
+        department: manager.department || 'N/A'
       }));
 
-      // Add current employee
-      const currentEmpNode = {
+      // Process subordinates (people who report to current employee)
+      const processedSubordinates = subordinates.map(subordinate => ({
+        ...subordinate,
+        relationship_type: 'manages',
+        level_from_target: subordinate.hierarchy_level || 1, // Positive for subordinates
+        employee_name: subordinate.employee_full_name || 'Unknown',
+        employee_photo_url: subordinate.employee_photo,
+        is_current_employee: false,
+        company: subordinate.employee_company,
+        designation: subordinate.designation || 'N/A',
+        department: subordinate.department || 'N/A'
+      }));
+
+      // Process current employee
+      const processedCurrentEmployee = {
         ...currentEmployee,
-        level_from_current: 0,
-        relationship_type: 'self'
+        employee_name: currentEmployee.employee_full_name || 'Unknown',
+        employee_photo_url: currentEmployee.employee_photo,
+        is_current_employee: true,
+        level_from_target: 0,
+        company: currentEmployee.employee_company,
+        designation: currentEmployee.designation || 'N/A',
+        department: currentEmployee.department || 'N/A'
       };
-
-      // Get subordinates from original tree
-      const subordinates = currentEmployee.subordinates || [];
-      const subordinateNodes = subordinates.map(sub => ({
-        ...sub,
-        level_from_current: 1,
-        relationship_type: 'manages'
-      }));
-
-      // Get all other employees who might report to current employee (from the full tree)
-      const allNodes = [];
-      const collectAllNodes = (node, visited = new Set()) => {
-        if (!node || visited.has(node.employee_id)) return;
-        visited.add(node.employee_id);
-
-        if (!node.is_current_employee) {
-          allNodes.push(node);
-        }
-
-        if (node.subordinates) {
-          node.subordinates.forEach(child => collectAllNodes(child, new Set(visited)));
-        }
-      };
-      collectAllNodes(tree);
-
-      // Find additional subordinates who might report to current employee
-      const additionalSubordinates = allNodes.filter(node => {
-        const nodeManagers = node.all_managers || [];
-        return nodeManagers.some(manager => manager.manager_id === currentEmployee.employee_id);
-      }).map(sub => ({
-        ...sub,
-        level_from_current: 1,
-        relationship_type: 'manages'
-      }));
-
-      // Combine subordinates (remove duplicates)
-      const allSubordinates = [...subordinateNodes];
-      additionalSubordinates.forEach(addSub => {
-        if (!allSubordinates.find(existing => existing.employee_id === addSub.employee_id)) {
-          allSubordinates.push(addSub);
-        }
-      });
 
       return {
-        managers: managerNodes,
-        currentEmployee: currentEmpNode,
-        subordinates: allSubordinates,
-        allConnectedEmployees: [...managerNodes, ...allSubordinates]
+        currentEmployee: processedCurrentEmployee,
+        managers: processedManagers.sort((a, b) => Math.abs(b.level_from_target) - Math.abs(a.level_from_target)), // Highest level first
+        subordinates: processedSubordinates.sort((a, b) => a.level_from_target - b.level_from_target), // Lowest level first
+        peers: [], // No peers in current API structure
+        allConnectedEmployees: [...processedManagers, ...processedSubordinates]
       };
     };
 
-    const hierarchyStructure = buildCurrentEmployeeCentricHierarchy();
+    const hierarchyStructure = buildHierarchyStructure();
 
-    // Position calculation - arrange in a circle around current employee
+    // Enhanced positioning for better layout with sketch-style node dimensions
     const centerX = 400;
     const centerY = 300;
-    const radius = 200;
-    const nodeWidth = 120;
+    const managerRadius = 180;
+    const subordinateRadius = 180;
+    const nodeWidth = 200;
     const nodeHeight = 80;
 
     const positions = new Map();
 
     // Position current employee at center
-    positions.set(hierarchyStructure.currentEmployee.employee_id, {
-      x: centerX - nodeWidth / 2,
-      y: centerY - nodeHeight / 2,
-      level: 0
-    });
-
-    // Position all connected employees in a circle around current employee
-    const allConnected = hierarchyStructure.allConnectedEmployees;
-    const totalConnected = allConnected.length;
-
-    allConnected.forEach((employee, index) => {
-      const angle = (index * 2 * Math.PI) / totalConnected;
-      const x = centerX + radius * Math.cos(angle) - nodeWidth / 2;
-      const y = centerY + radius * Math.sin(angle) - nodeHeight / 2;
-
-      positions.set(employee.employee_id, {
-        x,
-        y,
-        level: employee.level_from_current,
-        angle: angle
+    if (hierarchyStructure.currentEmployee) {
+      positions.set(hierarchyStructure.currentEmployee.employee_id, {
+        x: centerX - nodeWidth / 2,
+        y: centerY - nodeHeight / 2,
+        level: 0
       });
+    }
+
+    // Position managers in an arc above current employee
+    hierarchyStructure.managers.forEach((manager, index) => {
+      const totalManagers = hierarchyStructure.managers.length;
+      const startAngle = -Math.PI * 0.75; // Start from upper left
+      const endAngle = -Math.PI * 0.25;   // End at upper right
+      const angleStep = totalManagers > 1 ? (endAngle - startAngle) / (totalManagers - 1) : 0;
+      const angle = totalManagers === 1 ? -Math.PI / 2 : startAngle + (index * angleStep);
+
+      const distance = managerRadius + (Math.abs(manager.level_from_target) - 1) * 50;
+      const x = centerX + distance * Math.cos(angle) - nodeWidth / 2;
+      const y = centerY + distance * Math.sin(angle) - nodeHeight / 2;
+
+      positions.set(manager.employee_id, { x, y, level: manager.level_from_target, angle });
     });
 
-    // Render node function - oval/circular style
-    const renderNode = (employee, x, y, isCurrentEmp = false) => (
-      <g key={`node-${employee.employee_id}`}>
-        {/* Node shadow */}
-        <ellipse
-          cx={x + nodeWidth / 2 + 2}
-          cy={y + nodeHeight / 2 + 2}
-          rx={nodeWidth / 2}
-          ry={nodeHeight / 2}
-          fill="rgba(0,0,0,0.15)"
-        />
+    // Position subordinates in an arc below current employee
+    hierarchyStructure.subordinates.forEach((subordinate, index) => {
+      const totalSubordinates = hierarchyStructure.subordinates.length;
+      const startAngle = Math.PI * 0.25;  // Start from lower right
+      const endAngle = Math.PI * 0.75;    // End at lower left
+      const angleStep = totalSubordinates > 1 ? (endAngle - startAngle) / (totalSubordinates - 1) : 0;
+      const angle = totalSubordinates === 1 ? Math.PI / 2 : startAngle + (index * angleStep);
 
-        {/* Main node - oval shape */}
-        <ellipse
-          cx={x + nodeWidth / 2}
-          cy={y + nodeHeight / 2}
-          rx={nodeWidth / 2}
-          ry={nodeHeight / 2}
-          fill={isCurrentEmp ? "#0d6efd" : "#ffffff"}
-          stroke={isCurrentEmp ? "#0d6efd" : "#333333"}
-          strokeWidth={isCurrentEmp ? "3" : "2"}
-          style={{ cursor: 'pointer' }}
-          onClick={() => handleNodeClick(employee)}
-          className="hierarchy-node"
-        />
+      const distance = subordinateRadius + (subordinate.level_from_target - 1) * 50;
+      const x = centerX + distance * Math.cos(angle) - nodeWidth / 2;
+      const y = centerY + distance * Math.sin(angle) - nodeHeight / 2;
 
-        {/* Employee photo/avatar */}
-        <circle
-          cx={x + nodeWidth / 2}
-          cy={y + 25}
-          r="15"
-          fill={isCurrentEmp ? "rgba(255,255,255,0.2)" : "#f8f9fa"}
-          stroke={isCurrentEmp ? "rgba(255,255,255,0.3)" : "#dee2e6"}
-          strokeWidth="1"
-        />
+      positions.set(subordinate.employee_id, { x, y, level: subordinate.level_from_target, angle });
+    });
 
-        {employee.employee_photo_url && employee.employee_photo_url !== "http://127.0.0.1:8000/media_files/default.jpg" ? (
-          <image
-            x={x + nodeWidth / 2 - 15}
-            y={y + 10}
-            width="30"
-            height="30"
-            xlinkHref={employee.employee_photo_url}
-            clipPath="circle(15px at 15px 15px)"
-          />
-        ) : (
-          <text
-            x={x + nodeWidth / 2}
-            y={y + 30}
-            textAnchor="middle"
-            fontSize="12"
-            fill={isCurrentEmp ? "#ffffff" : "#6c757d"}
-          >
-            👤
-          </text>
-        )}
+    // Minimal arrow rendering for sketch-style nodes
+    const renderMinimalArrow = (toEmployee) => {
+      if (!hierarchyStructure.currentEmployee) return null;
 
-        {/* Employee name */}
-        <text
-          x={x + nodeWidth / 2}
-          y={y + 50}
-          textAnchor="middle"
-          fontSize="10"
-          fontWeight="600"
-          fill={isCurrentEmp ? "#ffffff" : "#212529"}
-        >
-          {employee.employee_name && employee.employee_name.length > 15 ?
-            employee.employee_name.substring(0, 15) + '...' :
-            employee.employee_name || 'Unknown'}
-        </text>
-
-        {/* Employee designation */}
-        <text
-          x={x + nodeWidth / 2}
-          y={y + 62}
-          textAnchor="middle"
-          fontSize="8"
-          fill={isCurrentEmp ? "rgba(255,255,255,0.8)" : "#6c757d"}
-        >
-          {employee.designation && employee.designation.length > 18 ?
-            employee.designation.substring(0, 18) + '...' :
-            employee.designation || 'N/A'}
-        </text>
-
-        {/* Current employee indicator */}
-        {isCurrentEmp && (
-          <text
-            x={x + nodeWidth / 2}
-            y={y + 75}
-            textAnchor="middle"
-            fontSize="9"
-            fontWeight="bold"
-            fill="#ffffff"
-          >
-            YOU
-          </text>
-        )}
-
-        {/* Level indicator */}
-        {!isCurrentEmp && (
-          <g>
-            <circle
-              cx={x + nodeWidth - 15}
-              cy={y + 15}
-              r="8"
-              fill={employee.relationship_type === 'reports_to' ? "#dc3545" : "#28a745"}
-            />
-            <text
-              x={x + nodeWidth - 15}
-              y={y + 19}
-              textAnchor="middle"
-              fontSize="7"
-              fontWeight="bold"
-              fill="white"
-            >
-              L{Math.abs(employee.level_from_current || employee.hierarchy_level || 0)}
-            </text>
-          </g>
-        )}
-      </g>
-    );
-
-    // Simple line arrow function - all arrows originate from current employee
-    const renderSimpleArrow = (toEmployee) => {
       const currentPos = positions.get(hierarchyStructure.currentEmployee.employee_id);
       const toPos = positions.get(toEmployee.employee_id);
 
@@ -1027,39 +1075,45 @@ const EmployeeDashboardPage = () => {
       const toX = toPos.x + nodeWidth / 2;
       const toY = toPos.y + nodeHeight / 2;
 
-      // Calculate edge points of the ellipses instead of centers
+      // Calculate edge points for rectangular nodes
+      let startX, startY, endX, endY;
       const dx = toX - fromX;
       const dy = toY - fromY;
-      const distance = Math.sqrt(dx * dx + dy * dy);
 
-      const fromRadius = Math.max(nodeWidth / 2, nodeHeight / 2);
-      const toRadius = Math.max(nodeWidth / 2, nodeHeight / 2);
+      if (Math.abs(dx) > Math.abs(dy)) {
+        // Horizontal connection
+        if (dx > 0) {
+          startX = currentPos.x + nodeWidth;
+          startY = fromY;
+          endX = toPos.x;
+          endY = toY;
+        } else {
+          startX = currentPos.x;
+          startY = fromY;
+          endX = toPos.x + nodeWidth;
+          endY = toY;
+        }
+      } else {
+        // Vertical connection
+        if (dy > 0) {
+          startX = fromX;
+          startY = currentPos.y + nodeHeight;
+          endX = toX;
+          endY = toPos.y;
+        } else {
+          startX = fromX;
+          startY = currentPos.y;
+          endX = toX;
+          endY = toPos.y + nodeHeight;
+        }
+      }
 
-      const startX = fromX + (dx / distance) * fromRadius;
-      const startY = fromY + (dy / distance) * fromRadius;
-      const endX = toX - (dx / distance) * toRadius;
-      const endY = toY - (dy / distance) * toRadius;
-
-      const isReportsTo = toEmployee.relationship_type === 'reports_to';
-      const arrowColor = isReportsTo ? "#dc3545" : "#28a745";
-      const labelText = isReportsTo ? "reports to" : "manages";
+      const arrowColor =
+        toEmployee.relationship_type === 'reports_to' ? "#ef4444" :
+          toEmployee.relationship_type === 'manages' ? "#10b981" : "#6b7280";
 
       return (
         <g key={`arrow-${toEmployee.employee_id}`}>
-          {/* Simple line */}
-          <line
-            x1={startX}
-            y1={startY}
-            x2={endX}
-            y2={endY}
-            stroke={arrowColor}
-            strokeWidth="2"
-            style={{
-              filter: 'drop-shadow(0 1px 2px rgba(0,0,0,0.1))'
-            }}
-          />
-
-          {/* Arrow head */}
           <defs>
             <marker
               id={`arrowhead-${toEmployee.employee_id}`}
@@ -1068,7 +1122,6 @@ const EmployeeDashboardPage = () => {
               refX="7"
               refY="3"
               orient="auto"
-              markerUnits="strokeWidth"
             >
               <polygon
                 points="0 0, 8 3, 0 6"
@@ -1084,87 +1137,28 @@ const EmployeeDashboardPage = () => {
             y2={endY}
             stroke={arrowColor}
             strokeWidth="2"
+            strokeDasharray="0"
             markerEnd={`url(#arrowhead-${toEmployee.employee_id})`}
+            opacity="0.8"
           />
-
-          {/* Label positioned along the line */}
-          <text
-            x={(startX + endX) / 2}
-            y={(startY + endY) / 2 - 5}
-            textAnchor="middle"
-            fontSize="8"
-            fontWeight="500"
-            fill={arrowColor}
-            style={{
-              textShadow: '1px 1px 1px rgba(255,255,255,0.8)'
-            }}
-          >
-            {labelText}
-          </text>
         </g>
       );
     };
 
     // Calculate SVG dimensions
     const allPositions = Array.from(positions.values());
-    const minX = Math.min(...allPositions.map(p => p.x)) - 50;
-    const maxX = Math.max(...allPositions.map(p => p.x + nodeWidth)) + 50;
-    const minY = Math.min(...allPositions.map(p => p.y)) - 50;
-    const maxY = Math.max(...allPositions.map(p => p.y + nodeHeight)) + 50;
+    const minX = Math.min(...allPositions.map(p => p.x)) - 80;
+    const maxX = Math.max(...allPositions.map(p => p.x + nodeWidth)) + 80;
+    const minY = Math.min(...allPositions.map(p => p.y)) - 80;
+    const maxY = Math.max(...allPositions.map(p => p.y + nodeHeight)) + 80;
 
     const svgWidth = maxX - minX;
     const svgHeight = maxY - minY;
 
     return (
       <div style={{ position: 'relative' }}>
-        <style jsx>{`
-        .hierarchy-node:hover {
-          filter: drop-shadow(0 4px 8px rgba(0,0,0,0.3));
-          transform: scale(1.05);
-          transition: all 0.2s ease;
-        }
-      `}</style>
-
-        {/* Legend */}
-        <div className="mb-3 p-3 bg-light rounded">
-          <div className="row g-3 align-items-center">
-            <div className="col-auto">
-              <div className="d-flex align-items-center gap-2">
-                <svg width="30" height="12">
-                  <line x1="0" y1="6" x2="22" y2="6" stroke="#dc3545" strokeWidth="2" />
-                  <polygon points="22 6, 18 4, 18 8" fill="#dc3545" />
-                </svg>
-                <small>I Report To</small>
-              </div>
-            </div>
-            <div className="col-auto">
-              <div className="d-flex align-items-center gap-2">
-                <svg width="30" height="12">
-                  <line x1="0" y1="6" x2="22" y2="6" stroke="#28a745" strokeWidth="2" />
-                  <polygon points="22 6, 18 4, 18 8" fill="#28a745" />
-                </svg>
-                <small>I Manage</small>
-              </div>
-            </div>
-            <div className="col-auto">
-              <div className="d-flex align-items-center gap-2">
-                <div style={{
-                  width: '16px',
-                  height: '16px',
-                  borderRadius: '50%',
-                  backgroundColor: '#0d6efd',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  fontSize: '8px',
-                  color: 'white',
-                  fontWeight: 'bold'
-                }}>ME</div>
-                <small>Current Employee</small>
-              </div>
-            </div>
-          </div>
-        </div>
+        {/* Minimal Legend */}
+        <MinimalLegend />
 
         <Card className="border-0" style={{
           overflowX: 'auto',
@@ -1176,29 +1170,29 @@ const EmployeeDashboardPage = () => {
               width={svgWidth}
               height={svgHeight}
               viewBox={`${minX} ${minY} ${svgWidth} ${svgHeight}`}
-              style={{ minWidth: '800px', minHeight: '600px' }}
+              style={{ minWidth: '900px', minHeight: '600px' }}
             >
-              {/* Render all arrows first (so they appear behind nodes) */}
+              {/* Render all arrows first */}
               {hierarchyStructure.allConnectedEmployees.map(employee =>
-                renderSimpleArrow(employee)
+                renderMinimalArrow(employee)
               )}
 
               {/* Render all connected nodes */}
               {hierarchyStructure.allConnectedEmployees.map(employee => {
                 const pos = positions.get(employee.employee_id);
-                return renderNode(employee, pos.x, pos.y, false);
+                return pos ? renderMinimalNode(employee, pos.x, pos.y, false) : null;
               })}
 
               {/* Render current employee node last (on top) */}
-              {(() => {
+              {hierarchyStructure.currentEmployee && (() => {
                 const pos = positions.get(hierarchyStructure.currentEmployee.employee_id);
-                return renderNode(hierarchyStructure.currentEmployee, pos.x, pos.y, true);
+                return pos ? renderMinimalNode(hierarchyStructure.currentEmployee, pos.x, pos.y, true) : null;
               })()}
             </svg>
           </CardBody>
         </Card>
 
-        {/* Summary card */}
+        {/* Updated Summary */}
         <div className="mt-3">
           <Card className="bg-light border-0">
             <CardBody className="p-3">
@@ -1212,12 +1206,15 @@ const EmployeeDashboardPage = () => {
                   <small className="text-muted">I Manage</small>
                 </div>
                 <div className="col-md-3">
-                  <h6 className="text-info mb-1">{hierarchyData.hierarchy_analytics.total_employees}</h6>
-                  <small className="text-muted">Total in Department</small>
+                  <h6 className="text-info mb-1">{hierarchyStructure.allConnectedEmployees.length + 1}</h6>
+                  <small className="text-muted">Total Visible</small>
                 </div>
                 <div className="col-md-3">
-                  <h6 className="text-warning mb-1">{hierarchyStructure.allConnectedEmployees.length}</h6>
-                  <small className="text-muted">Connected Employees</small>
+                  <h6 className="text-primary mb-1">
+                    {hierarchyStructure.managers.length > 0 ?
+                      Math.max(...hierarchyStructure.managers.map(m => m.hierarchy_level || 1)) : 0}
+                  </h6>
+                  <small className="text-muted">Max Hierarchy Level</small>
                 </div>
               </div>
             </CardBody>
@@ -1247,7 +1244,9 @@ const EmployeeDashboardPage = () => {
           <Row>
             <Col md={4} className="text-center">
               <div className="mb-3">
-                {selectedEmployeeDetails.employee_photo_url ? (
+                {selectedEmployeeDetails.employee_photo_url &&
+                  !selectedEmployeeDetails.employee_photo_url.includes('default.jpg') &&
+                  selectedEmployeeDetails.employee_photo_url !== null ? (
                   <Image
                     src={selectedEmployeeDetails.employee_photo_url}
                     alt={selectedEmployeeDetails.employee_name}
@@ -1328,8 +1327,11 @@ const EmployeeDashboardPage = () => {
                 <Col sm={4}>
                   <Card className="bg-light border-0">
                     <CardBody className="py-3">
-                      <h4 className="text-info mb-1">{selectedEmployeeDetails.level_from_target || 0}</h4>
-                      <small className="text-muted">Hierarchy Level</small>
+                      <h4 className="text-info mb-1">{Math.abs(selectedEmployeeDetails.level_from_target || 0)}</h4>
+                      <small className="text-muted">
+                        {selectedEmployeeDetails.level_from_target > 0 ? 'Levels Below' :
+                          selectedEmployeeDetails.level_from_target < 0 ? 'Levels Above' : 'Same Level'}
+                      </small>
                     </CardBody>
                   </Card>
                 </Col>
@@ -1342,25 +1344,63 @@ const EmployeeDashboardPage = () => {
                   <div>
                     <h6 className="text-primary mb-2">
                       <IconifyIcon icon="solar:hierarchy-square-2-broken" className="me-2" />
-                      Reports To
+                      Reports To ({selectedEmployeeDetails.all_managers.length} manager{selectedEmployeeDetails.all_managers.length > 1 ? 's' : ''})
                     </h6>
-                    {selectedEmployeeDetails.all_managers.map((manager, index) => (
-                      <div key={index} className="d-flex align-items-center justify-content-between p-2 bg-light rounded mb-2">
-                        <div>
-                          <div className="fw-semibold">{manager.manager_name}</div>
-                          <small className="text-muted">{manager.designation} • {manager.department}</small>
+                    <div style={{ maxHeight: '200px', overflowY: 'auto' }}>
+                      {selectedEmployeeDetails.all_managers.map((manager, index) => (
+                        <div key={index} className="d-flex align-items-center justify-content-between p-2 bg-light rounded mb-2">
+                          <div>
+                            <div className="fw-semibold">{manager.manager_name}</div>
+                            <small className="text-muted">{manager.designation} • {manager.department}</small>
+                          </div>
+                          <Badge bg="outline-primary">Level {manager.hierarchy_level}</Badge>
                         </div>
-                        <Badge bg="outline-primary">Level {manager.hierarchy_level}</Badge>
-                      </div>
-                    ))}
+                      ))}
+                    </div>
                   </div>
                 </>
+              )}
+
+              {/* Show relationship type */}
+              {selectedEmployeeDetails.relationship_type && (
+                <>
+                  <hr className="my-3" />
+                  <div className="text-center">
+                    <h6 className="text-muted mb-2">Relationship to You</h6>
+                    <Badge
+                      bg={
+                        selectedEmployeeDetails.relationship_type === 'reports_to' ? 'danger' :
+                          selectedEmployeeDetails.relationship_type === 'manages' ? 'success' :
+                            'info'
+                      }
+                      className="fs-6 px-3 py-2"
+                    >
+                      {selectedEmployeeDetails.relationship_type === 'reports_to' ? 'You Report To This Person' :
+                        selectedEmployeeDetails.relationship_type === 'manages' ? 'This Person Reports To You' :
+                          'Peer/Colleague'}
+                    </Badge>
+                  </div>
+                </>
+              )}
+
+              {/* Show if employee is in scope */}
+              {selectedEmployeeDetails.in_scope !== undefined && (
+                <div className="mt-3">
+                  <small className="text-muted">
+                    <IconifyIcon
+                      icon={selectedEmployeeDetails.in_scope ? "solar:check-circle-broken" : "solar:info-circle-broken"}
+                      className="me-1"
+                    />
+                    {selectedEmployeeDetails.in_scope ? 'Within current scope' : 'Outside current scope'}
+                  </small>
+                </div>
               )}
             </Col>
           </Row>
         </Modal.Body>
         <Modal.Footer>
           <Button variant="secondary" onClick={() => setShowEmployeeModal(false)}>
+            <IconifyIcon icon="solar:close-circle-broken" className="me-1" />
             Close
           </Button>
         </Modal.Footer>
@@ -1553,26 +1593,6 @@ const EmployeeDashboardPage = () => {
                   <p className="text-muted mb-4">
                     You are logged in as an admin user. Employee dashboard features are only available for employee accounts.
                   </p>
-                  {/* <div className="alert alert-info" role="alert">
-                    <IconifyIcon icon="solar:info-circle-broken" className="me-2" />
-                    <strong>Admin Access:</strong> Please use the admin dashboard to manage employee data and view organization-wide statistics.
-                  </div>
-                  <div className="d-flex gap-2 justify-content-center">
-                    <Button
-                      variant="primary"
-                      onClick={() => window.location.href = '/admin-dashboard'}
-                    >
-                      <IconifyIcon icon="solar:settings-broken" className="me-2" />
-                      Go to Admin Dashboard
-                    </Button>
-                    <Button
-                      variant="outline-secondary"
-                      onClick={() => window.location.href = '/'}
-                    >
-                      <IconifyIcon icon="solar:home-broken" className="me-2" />
-                      Return Home
-                    </Button>
-                  </div> */}
                 </div>
               </CardBody>
             </Card>
@@ -1705,7 +1725,7 @@ const EmployeeDashboardPage = () => {
       <Row>
         {/* Left Column */}
         <Col lg={8}>
-          {/* Enhanced Hierarchy Tree with Nodes */}
+          {/* Enhanced Hierarchy Tree with Minimal Nodes */}
           <Card className="mb-3">
             <CardHeader className="d-flex justify-content-between align-items-center">
               <div>
@@ -1809,130 +1829,95 @@ const EmployeeDashboardPage = () => {
         </Col>
       </Row>
 
-      {/* Fixed Hierarchy Hover Tooltip */}
-      {hoveredEmployee && (
-        <Card
-          className="position-fixed shadow-lg border-primary"
-          style={{
-            top: '50%',
-            right: '20px',
-            transform: 'translateY(-50%)',
-            zIndex: 1050,
-            minWidth: '280px',
-            maxWidth: '320px',
-            maxHeight: '80vh',
-            overflowY: 'auto'
-          }}
-        >
-          <CardBody className="p-3">
-            {(() => {
-              const findEmployee = (node) => {
-                if (node.employee_id === hoveredEmployee) return node;
-                if (node.subordinates) {
-                  for (const child of node.subordinates) {
-                    const found = findEmployee(child);
-                    if (found) return found;
-                  }
-                }
-                return null;
-              };
-
-              const employee = findEmployee(hierarchyData.hierarchy_tree);
-
-              if (!employee) return null;
-
-              return (
-                <div>
-                  {/* Close button */}
-                  <button
-                    className="btn-close position-absolute top-0 end-0 m-2"
-                    onClick={() => setHoveredEmployee(null)}
-                    style={{ fontSize: '10px' }}
-                  ></button>
-
-                  <div className="d-flex align-items-center mb-3">
-                    <div className="avatar-md bg-primary bg-opacity-10 rounded-circle me-3 flex-centered" style={{ width: '48px', height: '48px' }}>
-                      {employee.employee_photo_url ? (
-                        <Image
-                          src={employee.employee_photo_url}
-                          alt={employee.employee_name}
-                          width={40}
-                          height={40}
-                          className="rounded-circle"
-                        />
-                      ) : (
-                        <IconifyIcon icon="solar:user-broken" className="text-primary fs-4" />
-                      )}
-                    </div>
-                    <div className="flex-grow-1">
-                      <h6 className="mb-1 fw-bold">{employee.employee_name}</h6>
-                      {employee.is_current_employee && (
-                        <Badge bg="primary" className="fs-10 mb-1">You</Badge>
-                      )}
-                      <p className="text-muted mb-0 fs-12">{employee.employee_id}</p>
-                    </div>
-                  </div>
-
-                  <div className="mb-3">
-                    <div className="row g-2">
-                      <div className="col-12">
-                        <div className="d-flex align-items-center">
-                          <IconifyIcon icon="solar:case-minimalistic-broken" className="text-primary me-2" />
-                          <small className="text-muted">Designation:</small>
-                        </div>
-                        <div className="fw-semibold fs-12">{employee.designation}</div>
-                      </div>
-                      <div className="col-12">
-                        <div className="d-flex align-items-center">
-                          <IconifyIcon icon="solar:buildings-broken" className="text-primary me-2" />
-                          <small className="text-muted">Department:</small>
-                        </div>
-                        <div className="fw-semibold fs-12">{employee.department}</div>
-                      </div>
-                      <div className="col-12">
-                        <div className="d-flex align-items-center">
-                          <IconifyIcon icon="solar:building-broken" className="text-primary me-2" />
-                          <small className="text-muted">Company:</small>
-                        </div>
-                        <div className="fw-semibold fs-12">{employee.company}</div>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="row g-2 text-center">
-                    <div className="col-4">
-                      <Card className="bg-light border-0">
-                        <CardBody className="p-2">
-                          <div className="fw-bold text-primary">{employee.direct_subordinates_count}</div>
-                          <small className="text-muted">Direct Reports</small>
-                        </CardBody>
-                      </Card>
-                    </div>
-                    <div className="col-4">
-                      <Card className="bg-light border-0">
-                        <CardBody className="p-2">
-                          <div className="fw-bold text-success">{employee.total_subordinates_count}</div>
-                          <small className="text-muted">Total Team</small>
-                        </CardBody>
-                      </Card>
-                    </div>
-                    <div className="col-4">
-                      <Card className="bg-light border-0">
-                        <CardBody className="p-2">
-                          <Badge bg={getStatusBadgeVariant(employee.status)} className="w-100">
-                            {employee.status}
-                          </Badge>
-                        </CardBody>
-                      </Card>
-                    </div>
-                  </div>
-                </div>
-              );
-            })()}
-          </CardBody>
-        </Card>
-      )}
+      {/* Employee Details Modal */}
       <EmployeeDetailsModal />
+
+      {/* Enhanced Styles for Minimal Design */}
+      <style jsx global>{`
+        .react-calendar-wrapper .react-calendar {
+          width: 100%;
+          border: none;
+          font-family: inherit;
+        }
+        
+        .react-calendar-wrapper .react-calendar__navigation {
+          display: none;
+        }
+        
+        .react-calendar-wrapper .react-calendar__viewContainer {
+          padding: 0;
+        }
+        
+        .react-calendar-wrapper .react-calendar__month-view__weekdays {
+          background: #fafafa;
+          border-bottom: 1px solid #e0e0e0;
+        }
+        
+        .react-calendar-wrapper .react-calendar__month-view__weekdays__weekday {
+          padding: 8px 4px;
+          text-align: center;
+          font-size: 12px;
+          font-weight: 500;
+          color: #666;
+          text-transform: uppercase;
+        }
+        
+        .react-calendar-wrapper .react-calendar__tile {
+          position: relative;
+          height: 36px;
+          border: none;
+          background: transparent;
+          font-size: 14px;
+          color: #333;
+          cursor: pointer;
+          transition: all 0.2s ease;
+        }
+        
+        .react-calendar-wrapper .react-calendar__tile:hover {
+          background-color: #f5f5f5;
+        }
+        
+        .react-calendar-wrapper .react-calendar__tile--now {
+          background-color: #1976d2 !important;
+          color: white !important;
+          font-weight: 600;
+        }
+        
+        .react-calendar-wrapper .react-calendar__tile--now:hover {
+          background-color: #1565c0 !important;
+        }
+        
+        .react-calendar-wrapper .react-calendar__tile--active {
+          background-color: #e3f2fd !important;
+          color: #1976d2 !important;
+          font-weight: 500;
+        }
+        
+        .react-calendar-wrapper .react-calendar__tile.has-events {
+          font-weight: 600;
+        }
+        
+        .react-calendar-wrapper .react-calendar__month-view__days__day--neighboringMonth {
+          color: #ccc;
+        }
+        
+        .react-calendar-wrapper .react-calendar__tile:disabled {
+          background-color: #f8f9fa;
+          color: #6c757d;
+          cursor: not-allowed;
+          opacity: 0.5;
+        }
+
+        /* Sketch-style Node Styles */
+        .hierarchy-sketch-node {
+          transition: all 0.3s ease;
+        }
+        
+        .hierarchy-sketch-node:hover {
+          filter: drop-shadow(0 8px 20px rgba(0,0,0,0.12));
+          transform: translateY(-1px);
+        }
+      `}</style>
     </>
   );
 };

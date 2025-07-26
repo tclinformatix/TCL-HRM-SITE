@@ -51,7 +51,6 @@ const TerminationSignatoryPage = () => {
         signatory_layer: 1,
         signatory: '',
         signatory_department: '',
-        approval_status: 'pending',
         is_dept_head: false,
         is_hr: false,
         is_management: false
@@ -69,18 +68,11 @@ const TerminationSignatoryPage = () => {
     // Filter states
     const [searchTerm, setSearchTerm] = useState('');
     const [layerFilter, setLayerFilter] = useState('');
-    const [statusFilter, setStatusFilter] = useState('');
     const [departmentFilter, setDepartmentFilter] = useState('');
     const [roleFilter, setRoleFilter] = useState('');
     const [currentPage, setCurrentPage] = useState(1);
     const [itemsPerPage] = useState(10);
 
-    // Options
-    const APPROVAL_STATUS_CHOICES = [
-        { value: 'pending', label: 'Pending' },
-        { value: 'approved', label: 'Approved' },
-        { value: 'rejected', label: 'Rejected' }
-    ];
 
     const SIGNATORY_LAYER_CHOICES = [
         { value: 1, label: 'Layer 1' },
@@ -101,15 +93,6 @@ const TerminationSignatoryPage = () => {
         setAlert({ show: true, message, type });
         setTimeout(() => setAlert({ show: false, message: '', type: '' }), 5000);
     }, []);
-
-    const getStatusBadge = (status) => {
-        const statusConfig = {
-            'pending': 'warning',
-            'approved': 'success',
-            'rejected': 'danger'
-        };
-        return statusConfig[status] || 'secondary';
-    };
 
     const formatDate = (dateString) => {
         if (!dateString) return 'N/A';
@@ -221,7 +204,6 @@ const TerminationSignatoryPage = () => {
             signatory_layer: 1,
             signatory: '',
             signatory_department: '',
-            approval_status: 'pending',
             is_dept_head: false,
             is_hr: false,
             is_management: false
@@ -380,7 +362,6 @@ const TerminationSignatoryPage = () => {
             signatory_layer: layer.signatory_layer || 1,
             signatory: layer.signatory?.employee_id || layer.signatory || '',
             signatory_department: layer.signatory_department?.id || layer.signatory_department || '',
-            approval_status: layer.approval_status || 'pending',
             is_dept_head: layer.is_dept_head || false,
             is_hr: layer.is_hr || false,
             is_management: layer.is_management || false
@@ -417,7 +398,6 @@ const TerminationSignatoryPage = () => {
                 (layer.signatory_department?.department_name || '').toLowerCase().includes(searchTerm.toLowerCase());
 
             const matchesLayer = layerFilter === '' || layer.signatory_layer.toString() === layerFilter;
-            const matchesStatus = statusFilter === '' || layer.approval_status === statusFilter;
             const matchesDepartment = departmentFilter === '' ||
                 (layer.signatory_department?.id || layer.signatory_department) === departmentFilter;
 
@@ -426,9 +406,9 @@ const TerminationSignatoryPage = () => {
                 (roleFilter === 'hr' && layer.is_hr) ||
                 (roleFilter === 'management' && layer.is_management);
 
-            return matchesSearch && matchesLayer && matchesStatus && matchesDepartment && matchesRole;
+            return matchesSearch && matchesLayer && matchesDepartment && matchesRole;
         });
-    }, [signatoryLayers, searchTerm, layerFilter, statusFilter, departmentFilter, roleFilter]);
+    }, [signatoryLayers, searchTerm, layerFilter, departmentFilter, roleFilter]);
 
     // Pagination
     const totalPages = Math.ceil(filteredLayers.length / itemsPerPage);
@@ -472,7 +452,6 @@ const TerminationSignatoryPage = () => {
     const clearAllFilters = () => {
         setSearchTerm('');
         setLayerFilter('');
-        setStatusFilter('');
         setDepartmentFilter('');
         setRoleFilter('');
         setFilterDepartmentSearch('');
@@ -577,15 +556,7 @@ const TerminationSignatoryPage = () => {
                                             ))}
                                         </Form.Select>
                                     </Col>
-                                    <Col md={2}>
-                                        <Form.Select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>
-                                            <option value="">All Status</option>
-                                            {APPROVAL_STATUS_CHOICES.map(status => (
-                                                <option key={status.value} value={status.value}>{status.label}</option>
-                                            ))}
-                                        </Form.Select>
-                                    </Col>
-                                    <Col md={2}>
+                                    <Col md={4}>
                                         <SearchableDropdown
                                             data={departments}
                                             value={departmentFilter}
@@ -666,7 +637,6 @@ const TerminationSignatoryPage = () => {
                                                     <th>Signatory</th>
                                                     <th>Department</th>
                                                     <th>Roles</th>
-                                                    <th>Status</th>
                                                     <th style={{ width: '120px' }}>Actions</th>
                                                 </tr>
                                             </thead>
@@ -703,11 +673,6 @@ const TerminationSignatoryPage = () => {
                                                             <span className="text-muted fs-13">
                                                                 {getRoles(layer)}
                                                             </span>
-                                                        </td>
-                                                        <td>
-                                                            <Badge bg={getStatusBadge(layer.approval_status)} className="fs-12">
-                                                                {layer.approval_status}
-                                                            </Badge>
                                                         </td>
                                                         <td>
                                                             <div className="d-flex gap-1">
@@ -817,7 +782,7 @@ const TerminationSignatoryPage = () => {
                     <Modal.Body>
                         <Form>
                             <Row>
-                                <Col md={6}>
+                                <Col md={12}>
                                     <Form.Group className="mb-3">
                                         <Form.Label>Signatory Layer <span className="text-danger">*</span></Form.Label>
                                         <Form.Select
@@ -831,20 +796,6 @@ const TerminationSignatoryPage = () => {
                                             ))}
                                         </Form.Select>
                                         <Form.Control.Feedback type="invalid">{formErrors.signatory_layer}</Form.Control.Feedback>
-                                    </Form.Group>
-                                </Col>
-                                <Col md={6}>
-                                    <Form.Group className="mb-3">
-                                        <Form.Label>Approval Status</Form.Label>
-                                        <Form.Select
-                                            name="approval_status"
-                                            value={formData.approval_status}
-                                            onChange={handleInputChange}
-                                        >
-                                            {APPROVAL_STATUS_CHOICES.map(status => (
-                                                <option key={status.value} value={status.value}>{status.label}</option>
-                                            ))}
-                                        </Form.Select>
                                     </Form.Group>
                                 </Col>
                             </Row>
@@ -1009,7 +960,7 @@ const TerminationSignatoryPage = () => {
                     <Modal.Body>
                         <Form>
                             <Row>
-                                <Col md={6}>
+                                <Col md={12}>
                                     <Form.Group className="mb-3">
                                         <Form.Label>Signatory Layer <span className="text-danger">*</span></Form.Label>
                                         <Form.Select
@@ -1023,20 +974,6 @@ const TerminationSignatoryPage = () => {
                                             ))}
                                         </Form.Select>
                                         <Form.Control.Feedback type="invalid">{formErrors.signatory_layer}</Form.Control.Feedback>
-                                    </Form.Group>
-                                </Col>
-                                <Col md={6}>
-                                    <Form.Group className="mb-3">
-                                        <Form.Label>Approval Status</Form.Label>
-                                        <Form.Select
-                                            name="approval_status"
-                                            value={formData.approval_status}
-                                            onChange={handleInputChange}
-                                        >
-                                            {APPROVAL_STATUS_CHOICES.map(status => (
-                                                <option key={status.value} value={status.value}>{status.label}</option>
-                                            ))}
-                                        </Form.Select>
                                     </Form.Group>
                                 </Col>
                             </Row>
@@ -1227,16 +1164,6 @@ const TerminationSignatoryPage = () => {
                                 <Row>
                                     <Col md={6}>
                                         <div className="mb-3">
-                                            <label className="form-label fw-semibold">Approval Status</label>
-                                            <p className="mb-0">
-                                                <Badge bg={getStatusBadge(selectedLayer.approval_status)}>
-                                                    {selectedLayer.approval_status}
-                                                </Badge>
-                                            </p>
-                                        </div>
-                                    </Col>
-                                    <Col md={6}>
-                                        <div className="mb-3">
                                             <label className="form-label fw-semibold">Roles</label>
                                             <p className="text-muted mb-0">{getRoles(selectedLayer)}</p>
                                         </div>
@@ -1287,12 +1214,6 @@ const TerminationSignatoryPage = () => {
                                         </div>
                                         <div className="col-6 mb-2">
                                             <strong>Department:</strong> {getDepartmentName(selectedLayer.signatory_department)}
-                                        </div>
-                                        <div className="col-6 mb-2">
-                                            <strong>Status:</strong>
-                                            <Badge bg={getStatusBadge(selectedLayer.approval_status)} className="ms-1">
-                                                {selectedLayer.approval_status}
-                                            </Badge>
                                         </div>
                                         <div className="col-12">
                                             <strong>Roles:</strong> {getRoles(selectedLayer)}
