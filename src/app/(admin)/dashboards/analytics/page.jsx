@@ -268,7 +268,7 @@ const EmployeeDashboardPage = () => {
     };
 
     loadData();
-  }, [userLoading, profileData?.employee_id, fetchEmployeeHierarchy, fetchEmployeeCalendar, fetchStatsData]);
+  }, [userLoading, profileData, profileData?.employee_id, fetchEmployeeHierarchy, fetchEmployeeCalendar, fetchStatsData]);
 
 
   const handleRetry = () => {

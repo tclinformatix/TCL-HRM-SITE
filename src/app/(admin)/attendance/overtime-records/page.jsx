@@ -75,20 +75,20 @@ const OvertimeRecordPage = () => {
         return employee ? employee.employee_company_name : 'Unknown Company';
     };
 
-    const findOvertimeTypeIdByName = (typeName) => {
+    const findOvertimeTypeIdByName = useCallback((typeName) => {
         const type = overtimeTypes.find(ot => ot.overtime_name === typeName);
         return type ? type.id.toString() : '';
-    };
+    }, [overtimeTypes]);
 
-    const findPayPeriodIdByName = (periodName) => {
+    const findPayPeriodIdByName = useCallback((periodName) => {
         const period = payPeriods.find(pp => pp.period_name === periodName);
         return period ? period.id.toString() : '';
-    };
+    }, [payPeriods]);
 
-    const findEmployeeIdByDisplay = (employeeIdDisplay) => {
+    const findEmployeeIdByDisplay = useCallback((employeeIdDisplay) => {
         const employee = employees.find(emp => emp.employee_id === employeeIdDisplay);
         return employee ? employee.employee_id : '';
-    };
+    }, [employees]);
 
     // ✅ PERMISSIONS
     const {
@@ -667,7 +667,7 @@ const OvertimeRecordPage = () => {
 
             return matchesSearch && matchesEmployee && matchesCompany && matchesStatus && matchesOvertimeType && matchesPayPeriod;
         });
-    }, [overtimeRecords, searchTerm, employeeFilter, companyFilter, statusFilter, overtimeTypeFilter, payPeriodFilter, employees, overtimeTypes, payPeriods]);
+    }, [overtimeRecords, searchTerm, employeeFilter, companyFilter, statusFilter, overtimeTypeFilter, payPeriodFilter, employees, findOvertimeTypeIdByName, findPayPeriodIdByName]);
 
     // Pagination
     const totalPages = Math.ceil(filteredOvertimeRecords.length / itemsPerPage);
@@ -695,7 +695,7 @@ const OvertimeRecordPage = () => {
             setEmployeeFilter(''); // Reset employee filter when company changes
         }
         setSelectedCompanyForFilter(companyFilter);
-    }, [companyFilter]);
+    }, [companyFilter, selectedCompanyForFilter]);
 
     useEffect(() => {
         if (formData.employee && employees.length > 0) {
@@ -704,7 +704,7 @@ const OvertimeRecordPage = () => {
                 setSelectedCompanyForFilter(selectedEmployee.employee_company?.toString() || '');
             }
         }
-    }, [formData.employee, employees]);
+    }, [formData.employee, employees, selectedCompanyForFilter]);
 
     const getStatusBadge = (status) => {
         const colors = {
@@ -929,7 +929,7 @@ const OvertimeRecordPage = () => {
                                     <div className="mt-3">
                                         <small className="text-muted">
                                             Showing {filteredOvertimeRecords.length} of {overtimeRecords.length} overtime records
-                                            {searchTerm && <span className="ms-1">• Search: "{searchTerm}"</span>}
+                                            {searchTerm && <span className="ms-1">• Search: &quot;{searchTerm}&quot;</span>}
                                             {companyFilter && <span className="ms-1">• Company: {companies.find(c => c.id?.toString() === companyFilter?.toString())?.name || 'Unknown'}</span>}
                                             {employeeFilter && <span className="ms-1">• Employee: {filteredEmployeesForFilter.find(e => e.employee_id?.toString() === employeeFilter?.toString())?.employee_full_name || 'Unknown'}</span>}
                                             {statusFilter && <span className="ms-1">• Status: {STATUS_CHOICES.find(s => s.value === statusFilter)?.label}</span>}
