@@ -1080,39 +1080,33 @@ const EmployeeDeductionPage = () => {
                                                         <td>
                                                             <div className="d-flex gap-1 flex-wrap align-items-center">
                                                                 <Button
-                                                                    variant="outline-primary"
-                                                                    size="sm"
+                                                                    variant="soft-primary"
                                                                     onClick={() => handleViewClick(deduction)}
                                                                     className="d-flex align-items-center"
                                                                     title="View deduction details"
                                                                 >
-                                                                    <IconifyIcon icon="solar:eye-broken" className="me-1" />
-                                                                    <span className="d-none d-xl-inline">View</span>
+                                                                    <IconifyIcon icon="solar:eye-broken" />
                                                                 </Button>
 
                                                                 {uiPermissions.canUpdate && (
                                                                     <Button
-                                                                        variant="outline-success"
-                                                                        size="sm"
+                                                                        variant="soft-success"
                                                                         onClick={() => handleEditClick(deduction)}
                                                                         className="d-flex align-items-center"
                                                                         title="Edit deduction"
                                                                     >
-                                                                        <IconifyIcon icon="solar:pen-2-broken" className="me-1" />
-                                                                        <span className="d-none d-xl-inline">Edit</span>
+                                                                        <IconifyIcon icon="solar:pen-2-broken" />
                                                                     </Button>
                                                                 )}
 
                                                                 {uiPermissions.canDelete && (
                                                                     <Button
-                                                                        variant="outline-danger"
-                                                                        size="sm"
+                                                                        variant="soft-danger"
                                                                         onClick={() => handleDeleteClick(deduction)}
                                                                         className="d-flex align-items-center"
                                                                         title="Delete deduction"
                                                                     >
-                                                                        <IconifyIcon icon="solar:trash-bin-minimalistic-2-broken" className="me-1" />
-                                                                        <span className="d-none d-xl-inline">Delete</span>
+                                                                        <IconifyIcon icon="solar:trash-bin-minimalistic-2-broken" />
                                                                     </Button>
                                                                 )}
                                                             </div>

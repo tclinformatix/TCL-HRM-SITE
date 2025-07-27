@@ -4,6 +4,8 @@ import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import Image from 'next/image';
 import Link from 'next/link';
 import { Button, Card, CardBody, Col, Row } from 'react-bootstrap';
+import { useState } from 'react';
+import DeleteConfirmationModal from './DeleteConfirmationModal';
 
 const EmployeeProfileCard = ({
     employee,
@@ -12,8 +14,14 @@ const EmployeeProfileCard = ({
     designations = [],
     locations = [],
     // ✅ PERMISSIONS: Accept permissions prop
-    uiPermissions = { canView: false, canUpdate: false, canDelete: false, isReadOnly: true }
+    uiPermissions = { canView: false, canUpdate: false, canDelete: false, isReadOnly: true },
+    // ✅ DELETE: Accept delete handler and loading state
+    onDeleteEmployee,
+    deleteLoading = false
 }) => {
+    // ✅ MODAL: State for delete confirmation modal
+    const [showDeleteModal, setShowDeleteModal] = useState(false);
+
     if (!employee) return null;
 
     // ✅ PERMISSIONS: Helper function to show permission alerts
@@ -154,167 +162,213 @@ const EmployeeProfileCard = ({
         // Navigation will be handled by the Link component
     };
 
+    // ✅ MODAL: Handle delete employee with modal
+    const handleDeleteEmployee = () => {
+        if (!uiPermissions.canDelete) {
+            showPermissionAlert('delete');
+            return;
+        }
+
+        // Show confirmation modal instead of browser confirm
+        setShowDeleteModal(true);
+    };
+
+    // ✅ MODAL: Handle modal confirmation
+    const handleConfirmDelete = () => {
+        const employeeName = getEmployeeName();
+        setShowDeleteModal(false);
+        onDeleteEmployee?.(employee.employee_id, employeeName);
+    };
+
+    // ✅ MODAL: Handle modal cancellation
+    const handleCancelDelete = () => {
+        setShowDeleteModal(false);
+    };
+
     return (
-        <Card className="mb-3">
-            <CardBody>
-                {/* Profile Header */}
-                <div className="d-flex align-items-center my-3 gap-3">
-                    <div className="position-relative">
-                        {employee.employee_photo ? (
-                            <Image
-                                src={employee.employee_photo}
-                                alt="employee"
-                                className="rounded-circle avatar-xl img-thumbnail"
-                                width={80}
-                                height={80}
-                                style={{ objectFit: 'cover' }}
-                            />
-                        ) : (
-                            <div className="avatar-xl bg-primary bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center img-thumbnail">
-                                <IconifyIcon icon="solar:user-broken" className="text-primary" style={{ fontSize: '2.5rem' }} />
-                            </div>
-                        )}
-                    </div>
-                    <div className="flex-grow-1">
-                        <h3 className="fw-semibold mb-1">{getEmployeeName()}</h3>
-                        <p className="text-muted mb-1">Employee ID: {employee.employee_id}</p>
-                        <p className="text-muted mb-0">
-                            {getDesignationName()} • {getDepartmentName()}
-                        </p>
-                    </div>
-                    <div>
-                        <span className={`badge ${getStatusBadgeClass(employee.employee_status)} fs-12 px-3 py-2`}>
-                            {employee.employee_status}
-                        </span>
-                    </div>
-                </div>
-
-                {/* ✅ PERMISSIONS: Action Buttons with permission checks */}
-                <div className="d-flex flex-wrap align-items-start justify-content-between gap-3 mt-3">
-                    <div>
-                        {uiPermissions.canUpdate && (
-                            <Link href={`/employees/${employee.employee_id}/edit`}>
-                                <Button variant="primary" className="me-2">
-                                    <IconifyIcon icon="solar:pen-2-broken" className="me-1" />
-                                    Edit Employee
-                                </Button>
-                            </Link>
-                        )}
-                    </div>
-
-                </div>
-
-                {/* Basic Information Grid */}
-                <Row className="my-4">
-                    <Col lg={3}>
-                        <p className="text-dark fw-semibold fs-16 mb-1">Company:</p>
-                        <p className="mb-0">{getCompanyName()}</p>
-                    </Col>
-                    <Col lg={3}>
-                        <p className="text-dark fw-semibold fs-16 mb-1">Department:</p>
-                        <p className="mb-0">{getDepartmentName()}</p>
-                    </Col>
-                    <Col lg={3}>
-                        <p className="text-dark fw-semibold fs-16 mb-1">Designation:</p>
-                        <p className="mb-0">{getDesignationName()}</p>
-                    </Col>
-                    <Col lg={3}>
-                        <p className="text-dark fw-semibold fs-16 mb-1">Status:</p>
-                        <p className="mb-0">
-                            <span className={`badge ${getStatusBadgeClass(employee.employee_status)} fs-12 px-2 py-1`}>
+        <>
+            <Card className="mb-3">
+                <CardBody>
+                    {/* Profile Header */}
+                    <div className="d-flex align-items-center my-3 gap-3">
+                        <div className="position-relative">
+                            {employee.employee_photo ? (
+                                <Image
+                                    src={employee.employee_photo}
+                                    alt="employee"
+                                    className="rounded-circle avatar-xl img-thumbnail"
+                                    width={80}
+                                    height={80}
+                                    style={{ objectFit: 'cover' }}
+                                />
+                            ) : (
+                                <div className="avatar-xl bg-primary bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center img-thumbnail">
+                                    <IconifyIcon icon="solar:user-broken" className="text-primary" style={{ fontSize: '2.5rem' }} />
+                                </div>
+                            )}
+                        </div>
+                        <div className="flex-grow-1">
+                            <h3 className="fw-semibold mb-1">{getEmployeeName()}</h3>
+                            <p className="text-muted mb-1">Employee ID: {employee.employee_id}</p>
+                            <p className="text-muted mb-0">
+                                {getDesignationName()} • {getDepartmentName()}
+                            </p>
+                        </div>
+                        <div>
+                            <span className={`badge ${getStatusBadgeClass(employee.employee_status)} fs-12 px-3 py-2`}>
                                 {employee.employee_status}
                             </span>
-                        </p>
-                    </Col>
-                </Row>
+                        </div>
+                    </div>
 
-                <Row className="my-4">
-                    <Col lg={3}>
-                        <p className="text-dark fw-semibold fs-16 mb-1">Hiring Date:</p>
-                        <p className="mb-0">{formatDate(employee.employee_hiring_date)}</p>
-                    </Col>
-                    <Col lg={3}>
-                        <p className="text-dark fw-semibold fs-16 mb-1">Joining Date:</p>
-                        <p className="mb-0">{formatDate(employee.employee_joining_date)}</p>
-                    </Col>
-                    <Col lg={3}>
-                        <p className="text-dark fw-semibold fs-16 mb-1">Working Location:</p>
-                        <p className="mb-0">{getWorkingLocation()}</p>
-                    </Col>
-                    <Col lg={3}>
-                        <p className="text-dark fw-semibold fs-16 mb-1">Appointment Location:</p>
-                        <p className="mb-0">{getAppointmentLocation()}</p>
-                    </Col>
-                </Row>
+                    {/* ✅ PERMISSIONS: Action Buttons with permission checks */}
+                    <div className="d-flex flex-wrap align-items-start justify-content-between gap-3 mt-3">
+                        <div className="d-flex gap-2">
+                            {uiPermissions.canUpdate && (
+                                <Link href={`/employees/${employee.employee_id}/edit`}>
+                                    <Button variant="primary" className="me-2">
+                                        <IconifyIcon icon="solar:pen-2-broken" className="me-1" />
+                                        Edit Employee
+                                    </Button>
+                                </Link>
+                            )}
 
-                {/* Additional Personal Information */}
-                {employee.personal_information && (
+                            {uiPermissions.canDelete && (
+                                <Button
+                                    variant="outline-danger"
+                                    onClick={handleDeleteEmployee}
+                                    disabled={deleteLoading}
+                                    title="Delete Employee"
+                                >
+                                    <IconifyIcon icon="solar:trash-bin-broken" className="me-1" />
+                                    {deleteLoading ? 'Deleting...' : 'Delete Employee'}
+                                </Button>
+                            )}
+                        </div>
+                    </div>
+
+                    {/* Basic Information Grid */}
                     <Row className="my-4">
                         <Col lg={3}>
-                            <p className="text-dark fw-semibold fs-16 mb-1">Date of Birth:</p>
-                            <p className="mb-0">{formatDate(employee.personal_information.employee_date_of_birth)}</p>
+                            <p className="text-dark fw-semibold fs-16 mb-1">Company:</p>
+                            <p className="mb-0">{getCompanyName()}</p>
                         </Col>
                         <Col lg={3}>
-                            <p className="text-dark fw-semibold fs-16 mb-1">Blood Group:</p>
+                            <p className="text-dark fw-semibold fs-16 mb-1">Department:</p>
+                            <p className="mb-0">{getDepartmentName()}</p>
+                        </Col>
+                        <Col lg={3}>
+                            <p className="text-dark fw-semibold fs-16 mb-1">Designation:</p>
+                            <p className="mb-0">{getDesignationName()}</p>
+                        </Col>
+                        <Col lg={3}>
+                            <p className="text-dark fw-semibold fs-16 mb-1">Status:</p>
                             <p className="mb-0">
-                                <span className="badge bg-danger text-white fs-12 px-2 py-1">
-                                    {employee.personal_information.employee_blood_group || 'Not Provided'}
+                                <span className={`badge ${getStatusBadgeClass(employee.employee_status)} fs-12 px-2 py-1`}>
+                                    {employee.employee_status}
                                 </span>
                             </p>
                         </Col>
+                    </Row>
+
+                    <Row className="my-4">
                         <Col lg={3}>
-                            <p className="text-dark fw-semibold fs-16 mb-1">Gender:</p>
-                            <p className="mb-0">{employee.personal_information.employee_gender?.charAt(0).toUpperCase() + employee.personal_information.employee_gender?.slice(1) || 'Not Provided'}</p>
+                            <p className="text-dark fw-semibold fs-16 mb-1">Hiring Date:</p>
+                            <p className="mb-0">{formatDate(employee.employee_hiring_date)}</p>
                         </Col>
                         <Col lg={3}>
-                            <p className="text-dark fw-semibold fs-16 mb-1">Marital Status:</p>
-                            <p className="mb-0">{employee.personal_information.employee_marital_status || 'Not Provided'}</p>
+                            <p className="text-dark fw-semibold fs-16 mb-1">Joining Date:</p>
+                            <p className="mb-0">{formatDate(employee.employee_joining_date)}</p>
+                        </Col>
+                        <Col lg={3}>
+                            <p className="text-dark fw-semibold fs-16 mb-1">Working Location:</p>
+                            <p className="mb-0">{getWorkingLocation()}</p>
+                        </Col>
+                        <Col lg={3}>
+                            <p className="text-dark fw-semibold fs-16 mb-1">Appointment Location:</p>
+                            <p className="mb-0">{getAppointmentLocation()}</p>
                         </Col>
                     </Row>
-                )}
 
-                {/* Contact Information */}
-                {employee.contact_information && (
-                    <>
+                    {/* Additional Personal Information */}
+                    {employee.personal_information && (
                         <Row className="my-4">
-                            <Col lg={6}>
-                                <p className="text-dark fw-semibold fs-16 mb-1">Email Address:</p>
+                            <Col lg={3}>
+                                <p className="text-dark fw-semibold fs-16 mb-1">Date of Birth:</p>
+                                <p className="mb-0">{formatDate(employee.personal_information.employee_date_of_birth)}</p>
+                            </Col>
+                            <Col lg={3}>
+                                <p className="text-dark fw-semibold fs-16 mb-1">Blood Group:</p>
                                 <p className="mb-0">
-                                    {employee.contact_information.employee_personal_email ? (
-                                        <a href={`mailto:${employee.contact_information.employee_personal_email}`} className="text-primary">
-                                            {employee.contact_information.employee_personal_email}
-                                        </a>
-                                    ) : 'Not Provided'}
+                                    <span className="badge bg-danger text-white fs-12 px-2 py-1">
+                                        {employee.personal_information.employee_blood_group || 'Not Provided'}
+                                    </span>
                                 </p>
                             </Col>
-                            <Col lg={6}>
-                                <p className="text-dark fw-semibold fs-16 mb-1">Phone Number:</p>
-                                <p className="mb-0">
-                                    {employee.contact_information.employee_personal_contact_no ? (
-                                        <a href={`tel:${employee.contact_information.employee_personal_contact_no}`} className="text-primary">
-                                            {employee.contact_information.employee_personal_contact_no}
-                                        </a>
-                                    ) : 'Not Provided'}
-                                </p>
+                            <Col lg={3}>
+                                <p className="text-dark fw-semibold fs-16 mb-1">Gender:</p>
+                                <p className="mb-0">{employee.personal_information.employee_gender?.charAt(0).toUpperCase() + employee.personal_information.employee_gender?.slice(1) || 'Not Provided'}</p>
+                            </Col>
+                            <Col lg={3}>
+                                <p className="text-dark fw-semibold fs-16 mb-1">Marital Status:</p>
+                                <p className="mb-0">{employee.personal_information.employee_marital_status || 'Not Provided'}</p>
                             </Col>
                         </Row>
+                    )}
 
-                        {/* Address Information */}
-                        <Row className="my-4">
-                            <Col lg={6}>
-                                <p className="text-dark fw-semibold fs-16 mb-1">Present Address:</p>
-                                <p className="mb-0">{employee.contact_information.employee_present_address || 'Not Provided'}</p>
-                            </Col>
-                            <Col lg={6}>
-                                <p className="text-dark fw-semibold fs-16 mb-1">Permanent Address:</p>
-                                <p className="mb-0">{employee.contact_information.employee_permanent_address || 'Not Provided'}</p>
-                            </Col>
-                        </Row>
-                    </>
-                )}
+                    {/* Contact Information */}
+                    {employee.contact_information && (
+                        <>
+                            <Row className="my-4">
+                                <Col lg={6}>
+                                    <p className="text-dark fw-semibold fs-16 mb-1">Email Address:</p>
+                                    <p className="mb-0">
+                                        {employee.contact_information.employee_personal_email ? (
+                                            <a href={`mailto:${employee.contact_information.employee_personal_email}`} className="text-primary">
+                                                {employee.contact_information.employee_personal_email}
+                                            </a>
+                                        ) : 'Not Provided'}
+                                    </p>
+                                </Col>
+                                <Col lg={6}>
+                                    <p className="text-dark fw-semibold fs-16 mb-1">Phone Number:</p>
+                                    <p className="mb-0">
+                                        {employee.contact_information.employee_personal_contact_no ? (
+                                            <a href={`tel:${employee.contact_information.employee_personal_contact_no}`} className="text-primary">
+                                                {employee.contact_information.employee_personal_contact_no}
+                                            </a>
+                                        ) : 'Not Provided'}
+                                    </p>
+                                </Col>
+                            </Row>
 
-            </CardBody>
-        </Card>
+                            {/* Address Information */}
+                            <Row className="my-4">
+                                <Col lg={6}>
+                                    <p className="text-dark fw-semibold fs-16 mb-1">Present Address:</p>
+                                    <p className="mb-0">{employee.contact_information.employee_present_address || 'Not Provided'}</p>
+                                </Col>
+                                <Col lg={6}>
+                                    <p className="text-dark fw-semibold fs-16 mb-1">Permanent Address:</p>
+                                    <p className="mb-0">{employee.contact_information.employee_permanent_address || 'Not Provided'}</p>
+                                </Col>
+                            </Row>
+                        </>
+                    )}
+
+                </CardBody>
+            </Card>
+
+            {/* ✅ MODAL: Delete Confirmation Modal */}
+            <DeleteConfirmationModal
+                show={showDeleteModal}
+                onHide={handleCancelDelete}
+                onConfirm={handleConfirmDelete}
+                loading={deleteLoading}
+                employeeName={getEmployeeName()}
+                employeeId={employee.employee_id}
+            />
+        </>
     );
 };
 

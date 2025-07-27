@@ -222,7 +222,7 @@ const ChangePassword = () => {
                                 <div>
                                     <h5 className="mb-1">Password Security</h5>
                                     <p className="text-muted mb-0">
-                                        Keep your account secure by using a strong password that you don't use elsewhere.
+                                        Keep your account secure by using a strong password that you don&apos;t use elsewhere.
                                     </p>
                                 </div>
                             </div>
@@ -429,7 +429,7 @@ const ChangePassword = () => {
                                                             <small className="text-muted">• Use a unique password</small>
                                                         </li>
                                                         <li className="mb-1">
-                                                            <small className="text-muted">• Don't share your password</small>
+                                                            <small className="text-muted">• Don&apos;t share your password</small>
                                                         </li>
                                                         <li className="mb-1">
                                                             <small className="text-muted">• Change it regularly</small>

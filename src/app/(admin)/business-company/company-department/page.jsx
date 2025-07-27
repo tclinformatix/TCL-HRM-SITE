@@ -2801,7 +2801,7 @@ const CompanyDepartmentManagementPage = () => {
                                             ) : (
                                                 <div className="d-flex gap-2">
                                                     {!currentManager ? (
-                                                        uiPermissions.canUpdate && (
+                                                        uiPermissions.canAssign && (
                                                             <Button
                                                                 variant="success"
                                                                 size="sm"

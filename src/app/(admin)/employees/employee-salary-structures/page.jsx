@@ -453,6 +453,20 @@ const EmployeeSalaryStructurePage = () => {
         setShowEditModal(true);
     };
 
+    const handleSelectAllEmployees = () => {
+        setBulkAssignData(prev => ({
+            ...prev,
+            employee_ids: employeesWithoutStructure.map(emp => emp.employee_id)
+        }));
+    };
+
+    const handleDeselectAllEmployees = () => {
+        setBulkAssignData(prev => ({
+            ...prev,
+            employee_ids: []
+        }));
+    };
+
     const handleViewClick = (assignment) => {
         setSelectedAssignment(assignment);
         setShowViewModal(true);
@@ -941,62 +955,54 @@ const EmployeeSalaryStructurePage = () => {
                                                         <td>
                                                             <div className="d-flex gap-1 flex-wrap align-items-center">
                                                                 <Button
-                                                                    variant="outline-primary"
-                                                                    size="sm"
+                                                                    variant="soft-primary"
                                                                     onClick={() => handleViewClick(assignment)}
                                                                     className="d-flex align-items-center"
                                                                     title="View assignment details"
                                                                 >
-                                                                    <IconifyIcon icon="solar:eye-broken" className="me-1" />
-                                                                    <span className="d-none d-xl-inline">View</span>
+                                                                    <IconifyIcon icon="solar:eye-broken" />
                                                                 </Button>
 
                                                                 <Button
-                                                                    variant="outline-info"
-                                                                    size="sm"
+                                                                    variant="soft-info"
                                                                     onClick={() => handleHistoryClick(assignment.employee)}
                                                                     className="d-flex align-items-center"
                                                                     title="View assignment history"
                                                                 >
-                                                                    <IconifyIcon icon="solar:history-broken" className="me-1" />
-                                                                    <span className="d-none d-xl-inline">History</span>
+                                                                    <IconifyIcon icon="solar:history-broken" />
                                                                 </Button>
 
-                                                                <Dropdown>
-                                                                    <Dropdown.Toggle
-                                                                        variant="outline-secondary"
-                                                                        size="sm"
-                                                                        className="d-flex align-items-center"
-                                                                    >
-                                                                        <IconifyIcon icon="solar:menu-dots-broken" className="me-1" />
-                                                                        <span className="d-none d-xl-inline">More</span>
-                                                                    </Dropdown.Toggle>
+                                                                {uiPermissions.canUpdate && assignment.is_active && (
+                                                                    <>
+                                                                        <Button
+                                                                            variant="soft-primary"
+                                                                            onClick={() => handleEditClick(assignment)}
+                                                                            className="d-flex align-items-center"
+                                                                            title="Edit Assignment"
+                                                                        >
+                                                                            <IconifyIcon icon="solar:pen-2-broken" />
+                                                                        </Button>
 
-                                                                    <Dropdown.Menu align="end">
-                                                                        {uiPermissions.canUpdate && assignment.is_active && (
-                                                                            <>
-                                                                                <Dropdown.Item onClick={() => handleEditClick(assignment)}>
-                                                                                    <IconifyIcon icon="solar:pen-2-broken" className="me-2 text-primary" />
-                                                                                    Edit Assignment
-                                                                                </Dropdown.Item>
-                                                                                <Dropdown.Item onClick={() => handleDeactivateClick(assignment)}>
-                                                                                    <IconifyIcon icon="solar:pause-broken" className="me-2 text-warning" />
-                                                                                    Deactivate
-                                                                                </Dropdown.Item>
-                                                                                <Dropdown.Divider />
-                                                                            </>
-                                                                        )}
-                                                                        {uiPermissions.canDelete && (
-                                                                            <Dropdown.Item
-                                                                                onClick={() => handleDeleteClick(assignment)}
-                                                                                className="text-danger"
-                                                                            >
-                                                                                <IconifyIcon icon="solar:trash-bin-minimalistic-2-broken" className="me-2" />
-                                                                                Delete Assignment
-                                                                            </Dropdown.Item>
-                                                                        )}
-                                                                    </Dropdown.Menu>
-                                                                </Dropdown>
+                                                                        <Button
+                                                                            variant="soft-warning"
+                                                                            onClick={() => handleDeactivateClick(assignment)}
+                                                                            className="d-flex align-items-center"
+                                                                            title="Deactivate"
+                                                                        >
+                                                                            <IconifyIcon icon="solar:pause-broken" />
+                                                                        </Button>
+                                                                    </>
+                                                                )}
+                                                                {uiPermissions.canDelete && (
+                                                                    <Button
+                                                                        variant="soft-danger"
+                                                                        onClick={() => handleDeleteClick(assignment)}
+                                                                        className="d-flex align-items-center"
+                                                                        title="Delete Assignment"
+                                                                    >
+                                                                        <IconifyIcon icon="solar:trash-bin-minimalistic-2-broken" />
+                                                                    </Button>
+                                                                )}
                                                             </div>
                                                         </td>
                                                     </tr>
@@ -1710,7 +1716,31 @@ const EmployeeSalaryStructurePage = () => {
                         <Row>
                             <Col md={12}>
                                 <Form.Group className="mb-3">
-                                    <Form.Label>Employees <span className="text-danger">*</span></Form.Label>
+                                    <div className="d-flex justify-content-between align-items-center mb-2">
+                                        <Form.Label className="mb-0">Employees <span className="text-danger">*</span></Form.Label>
+                                        {employeesWithoutStructure.length > 0 && (
+                                            <div className="d-flex gap-2">
+                                                <Button
+                                                    variant="outline-primary"
+                                                    size="sm"
+                                                    onClick={handleSelectAllEmployees}
+                                                    disabled={bulkAssignData.employee_ids.length === employeesWithoutStructure.length}
+                                                >
+                                                    <IconifyIcon icon="solar:check-square-broken" className="me-1" />
+                                                    Select All
+                                                </Button>
+                                                <Button
+                                                    variant="outline-secondary"
+                                                    size="sm"
+                                                    onClick={handleDeselectAllEmployees}
+                                                    disabled={bulkAssignData.employee_ids.length === 0}
+                                                >
+                                                    <IconifyIcon icon="solar:close-square-broken" className="me-1" />
+                                                    Deselect All
+                                                </Button>
+                                            </div>
+                                        )}
+                                    </div>
                                     <div className="border rounded p-3" style={{ maxHeight: '200px', overflowY: 'auto' }}>
                                         {employeesWithoutStructure.length === 0 ? (
                                             <div className="text-center text-muted py-3">
@@ -1749,9 +1779,17 @@ const EmployeeSalaryStructurePage = () => {
                                             ))
                                         )}
                                     </div>
-                                    <Form.Text className="text-muted">
-                                        Selected: {bulkAssignData.employee_ids.length} employees
-                                    </Form.Text>
+                                    <div className="d-flex justify-content-between align-items-center mt-2">
+                                        <Form.Text className="text-muted">
+                                            Selected: {bulkAssignData.employee_ids.length} of {employeesWithoutStructure.length} employees
+                                        </Form.Text>
+                                        {bulkAssignData.employee_ids.length > 0 && (
+                                            <small className="text-success">
+                                                <IconifyIcon icon="solar:check-circle-broken" className="me-1" />
+                                                {bulkAssignData.employee_ids.length} employee{bulkAssignData.employee_ids.length > 1 ? 's' : ''} selected
+                                            </small>
+                                        )}
+                                    </div>
                                 </Form.Group>
                             </Col>
                         </Row>

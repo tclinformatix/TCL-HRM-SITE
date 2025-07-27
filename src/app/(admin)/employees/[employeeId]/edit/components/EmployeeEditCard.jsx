@@ -77,11 +77,25 @@ const EmployeeEditCard = ({
         return 'Not assigned';
     };
 
-    // Calculate completion percentage
+    // ✅ FIXED: Calculate completion percentage using same logic as details page (sections-based)
     const getCompletionPercentage = () => {
-        const totalTabs = 9; // Updated to 9 tabs: basic, personal, contact, education, work_experience, nationality, medical, police_case, bank
-        const completedCount = Object.values(completedTabs || {}).filter(Boolean).length;
-        return Math.round((completedCount / totalTabs) * 100);
+        const totalSections = 9; // basic, personal, contact, educational, work_experience, nationality, medical, police_case, bank
+
+        // Check data availability based on original employee data (sections-based)
+        const dataAvailability = {
+            basic: !!originalEmployee,
+            personal: !!originalEmployee?.personal_information,
+            contact: !!originalEmployee?.contact_information,
+            educational: !!originalEmployee?.educational_information,
+            work_experience: !!originalEmployee?.work_experience,
+            nationality: !!originalEmployee?.nationality_information,
+            medical: !!originalEmployee?.medical_history,
+            police_case: !!originalEmployee?.police_case_information,
+            bank: !!originalEmployee?.bank_information
+        };
+
+        const completedSections = Object.values(dataAvailability).filter(Boolean).length;
+        return Math.round((completedSections / totalSections) * 100);
     };
 
     // Get tab status with permission context
@@ -194,6 +208,7 @@ const EmployeeEditCard = ({
 
     const employeeId = formData?.employee_id || originalEmployee?.employee_id;
     const employeeStatus = formData?.employee_status || originalEmployee?.employee_status || 'Active';
+    const completionPercentage = getCompletionPercentage();
 
     return (
         <Col xl={3} lg={12}>
@@ -251,7 +266,7 @@ const EmployeeEditCard = ({
                         <Row className="mt-3 justify-content-between">
                             <Col lg={4}>
                                 <p className="fw-medium mb-2">Profile</p>
-                                <h5 className="mb-0 fw-semibold text-dark">{getCompletionPercentage()}%</h5>
+                                <h5 className="mb-0 fw-semibold text-dark">{completionPercentage}%</h5>
                             </Col>
                             <Col lg={4}>
                                 <p className="fw-medium mb-2">Documents</p>
@@ -262,10 +277,22 @@ const EmployeeEditCard = ({
                                 <h5 className="mb-0 fw-semibold text-dark">
                                     {/* ✅ PERMISSIONS: Status based on permissions */}
                                     {uiPermissions.isReadOnly ? 'Viewing' :
-                                        getCompletionPercentage() === 100 ? 'Complete' : 'Updating'}
+                                        completionPercentage === 100 ? 'Complete' : 'Updating'}
                                 </h5>
                             </Col>
                         </Row>
+
+                        {/* ✅ FIXED: Add completion note to show consistency */}
+                        {completionPercentage < 100 && (
+                            <div className="mt-3">
+                                <Alert variant="info" className="py-2">
+                                    <small>
+                                        <IconifyIcon icon="solar:info-circle-broken" className="me-1" />
+                                        <strong>Profile {completionPercentage}% complete.</strong> Add missing sections to reach 100%.
+                                    </small>
+                                </Alert>
+                            </div>
+                        )}
 
                         <h4 className="mt-3 fs-17">Quick Info :</h4>
                         <div className="mt-3">
@@ -390,9 +417,9 @@ const EmployeeEditCard = ({
                             <div className="d-grid gap-2">
                                 <div className="text-center">
                                     <small className="text-muted">
-                                        {getCompletionPercentage() === 100
+                                        {completionPercentage === 100
                                             ? 'All sections completed! Employee profile is up to date.'
-                                            : `Update remaining sections to complete profile (${getCompletionPercentage()}% done)`
+                                            : `Update remaining sections to complete profile (${completionPercentage}% done)`
                                         }
                                     </small>
                                 </div>

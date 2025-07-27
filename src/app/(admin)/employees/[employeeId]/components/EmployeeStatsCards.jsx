@@ -1,7 +1,7 @@
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { Card, CardBody, Col, ProgressBar, Row } from 'react-bootstrap';
 
-const EmployeeStatsCards = ({ employee }) => {
+const EmployeeStatsCards = ({ employee, completionStats }) => {
     if (!employee) return null;
 
     // Calculate years of service
@@ -74,91 +74,16 @@ const EmployeeStatsCards = ({ employee }) => {
             count++;
         }
 
-        // // Employee photo
-        // if (employee.employee_photo) {
-        //     count++;
-        // }
-
         return count;
-    };
-
-    // Determine profile completion percentage
-    const calculateProfileCompletion = () => {
-        let totalFields = 0;
-        let completedFields = 0;
-
-        // Basic Information (required fields)
-        const basicRequiredFields = [
-            'employee_id', 'employee_first_name', 'employee_last_name',
-            'employee_status', 'employee_company'
-        ];
-        totalFields += basicRequiredFields.length;
-        basicRequiredFields.forEach(field => {
-            if (employee[field]) completedFields++;
-        });
-
-        // Personal Information (required fields)
-        if (employee.personal_information) {
-            const personalRequiredFields = [
-                'employee_gender', 'employee_date_of_birth',
-                'employee_fathers_name', 'employee_mothers_name',
-                'employee_marital_status', 'employee_blood_group'
-            ];
-            totalFields += personalRequiredFields.length;
-            personalRequiredFields.forEach(field => {
-                if (employee.personal_information[field]) completedFields++;
-            });
-        } else {
-            totalFields += 6; // Personal required fields count
-        }
-
-        // Contact Information (required fields)
-        if (employee.contact_information) {
-            const contactRequiredFields = [
-                'employee_personal_contact_no', 'employee_personal_email',
-                'employee_present_address', 'employee_permanent_address'
-            ];
-            totalFields += contactRequiredFields.length;
-            contactRequiredFields.forEach(field => {
-                if (employee.contact_information[field]) completedFields++;
-            });
-        } else {
-            totalFields += 4; // Contact required fields count
-        }
-
-        // Educational Information (required fields)
-        if (employee.educational_information) {
-            const educationRequiredFields = [
-                'employee_highest_achieved_degree', 'employee_highest_achieving_institution_name'
-            ];
-            totalFields += educationRequiredFields.length;
-            educationRequiredFields.forEach(field => {
-                if (employee.educational_information[field]) completedFields++;
-            });
-        } else {
-            totalFields += 2; // Education required fields count
-        }
-
-        // Nationality Information (required fields)
-        if (employee.nationality_information) {
-            const nationalityRequiredFields = ['employee_nationality'];
-            totalFields += nationalityRequiredFields.length;
-            nationalityRequiredFields.forEach(field => {
-                if (employee.nationality_information[field]) completedFields++;
-            });
-        } else {
-            totalFields += 1; // Nationality required fields count
-        }
-
-        // Bank Information, Work experience, medical history, and police case are optional - not counted in completion percentage
-
-        return Math.round((completedFields / totalFields) * 100);
     };
 
     const yearsOfService = calculateYearsOfService();
     const monthsOfService = calculateMonthsOfService();
     const documentsCount = calculateDocumentsCount();
-    const profileCompletion = calculateProfileCompletion();
+
+    // ✅ FIXED: Use completion stats passed from parent instead of calculating here
+    // This ensures both places show the same percentage (78% in this case)
+    const profileCompletion = completionStats?.completionPercentage || 0;
 
     // Format service display
     const getServiceDisplay = () => {
@@ -175,7 +100,6 @@ const EmployeeStatsCards = ({ employee }) => {
             value: yearsOfService,
             icon: 'solar:calendar-broken',
             count: getServiceDisplay(),
-            // progress: Math.min((monthsOfService / 60) * 100, 100), // 5 years scale (60 months)
             variant: 'success'
         },
         {
@@ -183,7 +107,6 @@ const EmployeeStatsCards = ({ employee }) => {
             value: documentsCount,
             icon: 'solar:documents-broken',
             count: `${documentsCount} Document${documentsCount !== 1 ? 's' : ''}`,
-            // progress: Math.min((documentsCount / 10) * 100, 100), // Max 10 documents scale
             variant: 'warning'
         },
         {
@@ -240,7 +163,6 @@ const EmployeeStatsCards = ({ employee }) => {
 
                                     </div>
                                 }
-
 
                                 {/* Additional info for each stat */}
                                 <div className="mt-2">

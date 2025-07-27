@@ -19,11 +19,22 @@ import {
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import BaseURL from '@/components/BaseURL';
 
-const token = localStorage.getItem('access_token');
+// Helper function to get token safely
+const getToken = () => {
+    if (typeof window !== 'undefined') {
+        return localStorage.getItem('access_token');
+    }
+    return null;
+};
 
 // API service functions
 const notificationAPI = {
     getUserNotifications: async () => {
+        const token = getToken();
+        if (!token) {
+            throw new Error('No authentication token found');
+        }
+
         try {
             const response = await fetch(`${BaseURL}/api/service_notification/notification/fetch-user-notifications/`, {
                 method: 'GET',
@@ -41,6 +52,11 @@ const notificationAPI = {
     },
 
     getUnreadNotifications: async () => {
+        const token = getToken();
+        if (!token) {
+            throw new Error('No authentication token found');
+        }
+
         try {
             const response = await fetch(`${BaseURL}/api/service_notification/notification/fetch-user-unread-notifications/`, {
                 method: 'GET',
@@ -58,6 +74,11 @@ const notificationAPI = {
     },
 
     markAsRead: async (notificationIds, markAll = false) => {
+        const token = getToken();
+        if (!token) {
+            throw new Error('No authentication token found');
+        }
+
         try {
             const formData = new FormData();
 
@@ -400,6 +421,8 @@ const AllNotificationsPage = () => {
     const [loading, setLoading] = useState(true);
     const [selectedNotifications, setSelectedNotifications] = useState(new Set());
     const [currentPage, setCurrentPage] = useState(1);
+    const [isClient, setIsClient] = useState(false);
+    const [authError, setAuthError] = useState(false);
     const [filters, setFilters] = useState({
         status: '',
         type: '',
@@ -418,18 +441,43 @@ const AllNotificationsPage = () => {
         notifications.map(n => n.notification.notification_type)
     )];
 
+    // Check if we're on client side and have auth token
+    useEffect(() => {
+        setIsClient(true);
+        const token = getToken();
+        if (!token) {
+            setAuthError(true);
+            setLoading(false);
+        }
+    }, []);
+
     // Fetch notifications
     const fetchNotifications = useCallback(async () => {
+        // Don't fetch if we're on server side or don't have token
+        if (!isClient) return;
+
+        const token = getToken();
+        if (!token) {
+            setAuthError(true);
+            setLoading(false);
+            return;
+        }
+
         setLoading(true);
+        setAuthError(false);
+
         try {
             const data = await notificationAPI.getUserNotifications();
             setNotifications(data);
         } catch (error) {
             console.error('Error fetching notifications:', error);
+            if (error.message.includes('authentication')) {
+                setAuthError(true);
+            }
         } finally {
             setLoading(false);
         }
-    }, []);
+    }, [isClient]);
 
     // Filter notifications
     useEffect(() => {
@@ -563,10 +611,39 @@ const AllNotificationsPage = () => {
         setSelectedNotifications(new Set());
     }, []);
 
-    // Load notifications on mount
+    // Load notifications when client is ready
     useEffect(() => {
-        fetchNotifications();
-    }, [fetchNotifications]);
+        if (isClient) {
+            fetchNotifications();
+        }
+    }, [isClient, fetchNotifications]);
+
+    // Show loading if we're not on client side yet
+    if (!isClient) {
+        return (
+            <Container fluid className="py-4">
+                <div className="text-center py-5">
+                    <Spinner animation="border" />
+                    <p className="mt-3 text-muted">Loading...</p>
+                </div>
+            </Container>
+        );
+    }
+
+    // Show auth error if no token
+    if (authError) {
+        return (
+            <Container fluid className="py-4">
+                <Alert variant="danger">
+                    <Alert.Heading>Authentication Required</Alert.Heading>
+                    <p>Please log in to view your notifications.</p>
+                    <Button variant="primary" href="/login">
+                        Go to Login
+                    </Button>
+                </Alert>
+            </Container>
+        );
+    }
 
     const unreadCount = notifications.filter(n => !n.read).length;
     const allCurrentSelected = currentNotifications.length > 0 &&

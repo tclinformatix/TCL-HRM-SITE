@@ -1169,72 +1169,72 @@ const EmployeeLoanPage = () => {
                                                         <td>
                                                             <div className="d-flex gap-1 flex-wrap align-items-center">
                                                                 <Button
-                                                                    variant="outline-primary"
-                                                                    size="sm"
+                                                                    variant="soft-primary"
                                                                     onClick={() => handleViewClick(loan)}
                                                                     className="d-flex align-items-center"
                                                                     title="View loan details"
                                                                 >
-                                                                    <IconifyIcon icon="solar:eye-broken" className="me-1" />
-                                                                    <span className="d-none d-xl-inline">View</span>
+                                                                    <IconifyIcon icon="solar:eye-broken" />
                                                                 </Button>
+                                                                {loan.status === 'PENDING' && uiPermissions.canProcess && (
+                                                                    <>
+                                                                        <Button
+                                                                            variant="soft-success"
+                                                                            onClick={() => handleApproveClick(loan)}
+                                                                            className="d-flex align-items-center"
+                                                                            title="Approve Loan"
+                                                                        >
+                                                                            <IconifyIcon icon="solar:check-circle-broken" />
+                                                                        </Button>
+                                                                        <Button
+                                                                            variant="soft-warning"
+                                                                            onClick={() => handleRejectClick(loan)}
+                                                                            className="d-flex align-items-center"
+                                                                            title="Reject Loan"
+                                                                        >
+                                                                            <IconifyIcon icon="solar:close-circle-broken" />
+                                                                        </Button>
+                                                                    </>
+                                                                )}
 
-                                                                <Dropdown>
-                                                                    <Dropdown.Toggle
-                                                                        variant="outline-secondary"
-                                                                        size="sm"
-                                                                        className="d-flex align-items-center"
-                                                                    >
-                                                                        <IconifyIcon icon="solar:menu-dots-broken" className="me-1" />
-                                                                        <span className="d-none d-xl-inline">More</span>
-                                                                    </Dropdown.Toggle>
+                                                                {loan.status === 'APPROVED' && uiPermissions.canProcess && (
+                                                                    <>
+                                                                        <Button
+                                                                            variant="soft-success"
+                                                                            onClick={() => handleActivateClick(loan)}
+                                                                            className="d-flex align-items-center"
+                                                                            title="Activate Loan"
+                                                                        >
+                                                                            <IconifyIcon icon="solar:play-circle-broken" />
+                                                                        </Button>
+                                                                    </>
+                                                                )}
 
-                                                                    <Dropdown.Menu align="end">
-                                                                        {loan.status === 'PENDING' && uiPermissions.canProcess && (
-                                                                            <>
-                                                                                <Dropdown.Item onClick={() => handleApproveClick(loan)}>
-                                                                                    <IconifyIcon icon="solar:check-circle-broken" className="me-2 text-success" />
-                                                                                    Approve Loan
-                                                                                </Dropdown.Item>
-                                                                                <Dropdown.Item onClick={() => handleRejectClick(loan)}>
-                                                                                    <IconifyIcon icon="solar:close-circle-broken" className="me-2 text-danger" />
-                                                                                    Reject Loan
-                                                                                </Dropdown.Item>
-                                                                                <Dropdown.Divider />
-                                                                            </>
-                                                                        )}
+                                                                {loan.status === 'PENDING' && uiPermissions.canUpdate && (
+                                                                    <>
+                                                                        <Button
+                                                                            variant="soft-primary"
+                                                                            onClick={() => handleEditClick(loan)}
+                                                                            className="d-flex align-items-center"
+                                                                            title="Edit Loan"
+                                                                        >
+                                                                            <IconifyIcon icon="solar:pen-2-broken" />
+                                                                        </Button>
+                                                                    </>
+                                                                )}
 
-                                                                        {loan.status === 'APPROVED' && uiPermissions.canProcess && (
-                                                                            <>
-                                                                                <Dropdown.Item onClick={() => handleActivateClick(loan)}>
-                                                                                    <IconifyIcon icon="solar:play-circle-broken" className="me-2 text-info" />
-                                                                                    Activate Loan
-                                                                                </Dropdown.Item>
-                                                                                <Dropdown.Divider />
-                                                                            </>
-                                                                        )}
-
-                                                                        {loan.status === 'PENDING' && uiPermissions.canUpdate && (
-                                                                            <>
-                                                                                <Dropdown.Item onClick={() => handleEditClick(loan)}>
-                                                                                    <IconifyIcon icon="solar:pen-2-broken" className="me-2 text-primary" />
-                                                                                    Edit Loan
-                                                                                </Dropdown.Item>
-                                                                                <Dropdown.Divider />
-                                                                            </>
-                                                                        )}
-
-                                                                        {(['PENDING', 'REJECTED'].includes(loan.status)) && uiPermissions.canDelete && (
-                                                                            <Dropdown.Item
-                                                                                onClick={() => handleDeleteClick(loan)}
-                                                                                className="text-danger"
-                                                                            >
-                                                                                <IconifyIcon icon="solar:trash-bin-minimalistic-2-broken" className="me-2" />
-                                                                                Delete Loan
-                                                                            </Dropdown.Item>
-                                                                        )}
-                                                                    </Dropdown.Menu>
-                                                                </Dropdown>
+                                                                {(['PENDING', 'REJECTED'].includes(loan.status)) && uiPermissions.canDelete && (
+                                                                    <>
+                                                                        <Button
+                                                                            variant="soft-danger"
+                                                                            onClick={() => handleDeleteClick(loan)}
+                                                                            className="d-flex align-items-center"
+                                                                            title="Delete Loan"
+                                                                        >
+                                                                            <IconifyIcon icon="solar:trash-bin-minimalistic-2-broken" />
+                                                                        </Button>
+                                                                    </>
+                                                                )}
                                                             </div>
                                                         </td>
                                                     </tr>
