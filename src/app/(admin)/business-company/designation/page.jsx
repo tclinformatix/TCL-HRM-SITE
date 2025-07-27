@@ -63,7 +63,7 @@ const DesignationManagementPage = () => {
     const [selectedDesignation, setSelectedDesignation] = useState(null);
     const [formData, setFormData] = useState({
         company: '',
-        location: '',
+        location: '',  // Add this line
         department: '',
         title: '',
         description: '',
@@ -268,7 +268,7 @@ const DesignationManagementPage = () => {
     const resetForm = () => {
         setFormData({
             company: '',
-            location: '',  // Add this line
+            location: '',
             department: '',
             title: '',
             description: '',
@@ -278,8 +278,7 @@ const DesignationManagementPage = () => {
         });
         setFormErrors({});
         setSelectedDesignation(null);
-        setFilteredDepartments([]);
-        setSelectedLocationForForm(''); // Add this line
+        setSelectedLocationForForm('');
     };
 
     const validateForm = () => {
@@ -890,14 +889,65 @@ const DesignationManagementPage = () => {
     // Get unique values for filters
     const filterOptions = useMemo(() => {
         const companyNames = [...new Set(designations.map(des => des.company_name).filter(Boolean))];
-        const locationNames = [...new Set(designations.map(des => {
-            const dept = departments.find(d => d.id === des.department);
-            return dept?.location_name;
-        }).filter(Boolean))];
-        const departmentNames = [...new Set(designations.map(des => des.department_name).filter(Boolean))];
+
+        // Filter locations based on selected company
+        let availableLocations = [];
+        if (companyFilter) {
+            // Get locations for selected company only
+            const selectedCompany = companies.find(c => c.name === companyFilter);
+            if (selectedCompany) {
+                availableLocations = locations.filter(loc => loc.company === selectedCompany.id);
+            }
+        } else {
+            // Show all locations if no company selected - but only locations that have departments with designations
+            const locationsWithDesignations = new Set();
+            designations.forEach(des => {
+                if (des.department) {
+                    const dept = departments.find(d => d.id === des.department);
+                    if (dept && dept.location) {
+                        locationsWithDesignations.add(dept.location);
+                    }
+                }
+            });
+            availableLocations = locations.filter(loc => locationsWithDesignations.has(loc.id));
+        }
+        const locationNames = [...new Set(availableLocations.map(loc => loc.name).filter(Boolean))];
+
+        // Filter departments based on selected company and location
+        let availableDepartments = [];
+        if (companyFilter) {
+            const selectedCompany = companies.find(c => c.name === companyFilter);
+            if (selectedCompany) {
+                let filteredDepts = departments.filter(dept => dept.company === selectedCompany.id);
+
+                // Further filter by location if location is selected
+                if (locationFilter) {
+                    const selectedLocation = locations.find(loc => loc.name === locationFilter);
+                    if (selectedLocation) {
+                        filteredDepts = filteredDepts.filter(dept => dept.location === selectedLocation.id);
+                    }
+                }
+
+                // Only show departments that actually have designations
+                const departmentsWithDesignations = new Set(
+                    designations
+                        .filter(des => des.department && des.company === selectedCompany.id)
+                        .map(des => des.department)
+                );
+                availableDepartments = filteredDepts.filter(dept => departmentsWithDesignations.has(dept.id));
+            }
+        } else {
+            // Show all departments if no company selected - but only departments that have designations
+            const departmentsWithDesignations = new Set(
+                designations.filter(des => des.department).map(des => des.department)
+            );
+            availableDepartments = departments.filter(dept => departmentsWithDesignations.has(dept.id));
+        }
+        const departmentNames = [...new Set(availableDepartments.map(dept => dept.name).filter(Boolean))];
+
         const levels = ['Executive', 'Management', 'Staff'];
         return { companyNames, locationNames, departmentNames, levels };
-    }, [designations, departments]);
+    }, [designations, departments, locations, companies, companyFilter, locationFilter]);
 
     // Filter and search
     const filteredDesignations = useMemo(() => {
@@ -910,19 +960,36 @@ const DesignationManagementPage = () => {
 
             const matchesCompany = companyFilter === '' || designation.company_name === companyFilter;
 
-            // Add location filtering
-            const dept = departments.find(d => d.id === designation.department);
-            const designationLocationName = dept?.location_name;
-            const matchesLocation = locationFilter === '' || designationLocationName === locationFilter;
+            // Fix location filtering - use ID-based comparison instead of name comparison
+            let matchesLocation = locationFilter === '';
+            if (locationFilter !== '' && designation.department) {
+                const dept = departments.find(d => d.id === designation.department);
+                if (dept) {
+                    const location = locations.find(loc => loc.id === dept.location);
+                    matchesLocation = location && location.name === locationFilter;
+                }
+            } else if (locationFilter !== '' && !designation.department) {
+                // If no department is assigned, check if it's a company-wide position
+                // and if the location filter allows company-wide positions
+                matchesLocation = false;
+            }
 
-            const matchesDepartment = departmentFilter === '' || designation.department_name === departmentFilter;
+            // Fix department filtering - use ID-based comparison
+            let matchesDepartment = departmentFilter === '';
+            if (departmentFilter !== '' && designation.department) {
+                const dept = departments.find(d => d.id === designation.department);
+                matchesDepartment = dept && dept.name === departmentFilter;
+            } else if (departmentFilter !== '' && !designation.department) {
+                // If no department assigned and department filter is active, exclude this designation
+                matchesDepartment = false;
+            }
 
             const level = getDesignationLevel(designation);
             const matchesLevel = levelFilter === '' || level === levelFilter;
 
             return matchesSearch && matchesCompany && matchesLocation && matchesDepartment && matchesLevel;
         });
-    }, [designations, searchTerm, companyFilter, locationFilter, departmentFilter, levelFilter, departments]);
+    }, [designations, searchTerm, companyFilter, locationFilter, departmentFilter, levelFilter, departments, locations]);
 
     // Pagination
     const totalPages = Math.ceil(filteredDesignations.length / itemsPerPage);
@@ -930,9 +997,54 @@ const DesignationManagementPage = () => {
     const endIndex = startIndex + itemsPerPage;
     const currentDesignations = filteredDesignations.slice(startIndex, endIndex);
 
+    const handleCompanyFilterChange = (companyName) => {
+        setCompanyFilter(companyName);
+        // Clear dependent filters when company changes
+        setLocationFilter('');
+        setDepartmentFilter('');
+        setCurrentPage(1);
+    };
+
+    const handleLocationFilterChange = (locationName) => {
+        setLocationFilter(locationName);
+        // Clear dependent filters when location changes
+        setDepartmentFilter('');
+        setCurrentPage(1);
+    };
+
+    const handleDepartmentFilterChange = (departmentName) => {
+        setDepartmentFilter(departmentName);
+        setCurrentPage(1);
+    };
+
     const getFilteredLocationsForCompany = (companyId) => {
         if (!companyId) return [];
         return locations.filter(location => location.company === parseInt(companyId));
+    };
+
+    const getFilteredDepartmentsForCompanyAndLocation = (companyId, locationId) => {
+        if (!companyId) return [];
+        let filtered = departments.filter(dept => dept.company === parseInt(companyId));
+        if (locationId) {
+            filtered = filtered.filter(dept => dept.location === parseInt(locationId));
+        }
+        return filtered;
+    };
+
+    // Add a helper function to get company-location text for display
+    const getCompanyLocationText = (designation) => {
+        const company = designation.company_name || 'Unknown Company';
+        let location = 'Company-wide';
+
+        if (designation.department) {
+            const dept = departments.find(d => d.id === designation.department);
+            if (dept && dept.location) {
+                const loc = locations.find(l => l.id === dept.location);
+                location = loc ? loc.name : 'Unknown Location';
+            }
+        }
+
+        return `${company} - ${location}`;
     };
 
     useEffect(() => {
@@ -944,7 +1056,7 @@ const DesignationManagementPage = () => {
     const clearFilters = () => {
         setSearchTerm('');
         setCompanyFilter('');
-        setLocationFilter(''); // Add this line
+        setLocationFilter('');
         setDepartmentFilter('');
         setLevelFilter('');
         setCurrentPage(1);
@@ -1051,7 +1163,7 @@ const DesignationManagementPage = () => {
                                     <Col md={2}>
                                         <Form.Select
                                             value={companyFilter}
-                                            onChange={(e) => setCompanyFilter(e.target.value)}
+                                            onChange={(e) => handleCompanyFilterChange(e.target.value)}
                                         >
                                             <option value="">All Companies</option>
                                             {filterOptions.companyNames.map(company => (
@@ -1062,9 +1174,12 @@ const DesignationManagementPage = () => {
                                     <Col md={2}>
                                         <Form.Select
                                             value={locationFilter}
-                                            onChange={(e) => setLocationFilter(e.target.value)}
+                                            onChange={(e) => handleLocationFilterChange(e.target.value)}
+                                            disabled={!companyFilter}
                                         >
-                                            <option value="">All Locations</option>
+                                            <option value="">
+                                                {companyFilter ? 'All Locations' : 'Select Company First'}
+                                            </option>
                                             {filterOptions.locationNames.map(location => (
                                                 <option key={location} value={location}>{location}</option>
                                             ))}
@@ -1073,9 +1188,12 @@ const DesignationManagementPage = () => {
                                     <Col md={2}>
                                         <Form.Select
                                             value={departmentFilter}
-                                            onChange={(e) => setDepartmentFilter(e.target.value)}
+                                            onChange={(e) => handleDepartmentFilterChange(e.target.value)}
+                                            disabled={!companyFilter}
                                         >
-                                            <option value="">All Departments</option>
+                                            <option value="">
+                                                {companyFilter ? 'All Departments' : 'Select Company First'}
+                                            </option>
                                             {filterOptions.departmentNames.map(department => (
                                                 <option key={department} value={department}>{department}</option>
                                             ))}
@@ -1383,7 +1501,9 @@ const DesignationManagementPage = () => {
                                             onChange={handleInputChange}
                                             disabled={!formData.company}
                                         >
-                                            <option value="">Select Location (Optional)</option>
+                                            <option value="">
+                                                {formData.company ? 'Select Location (Optional)' : 'Select Company First'}
+                                            </option>
                                             {getFilteredLocationsForCompany(formData.company).map(location => (
                                                 <option key={location.id} value={location.id}>
                                                     {location.name}
@@ -1404,15 +1524,17 @@ const DesignationManagementPage = () => {
                                             onChange={handleInputChange}
                                             disabled={!formData.company}
                                         >
-                                            <option value="">Select Department (Optional)</option>
-                                            {filteredDepartments.map(department => (
+                                            <option value="">
+                                                {formData.company ? 'Select Department (Optional)' : 'Select Company First'}
+                                            </option>
+                                            {getFilteredDepartmentsForCompanyAndLocation(formData.company, formData.location).map(department => (
                                                 <option key={department.id} value={department.id}>
-                                                    {department.name}
+                                                    {department.name} {formData.location ? '' : `(${department.location_name})`}
                                                 </option>
                                             ))}
                                         </Form.Select>
                                         <Form.Text className="text-muted">
-                                            {!formData.company ? 'Select a company first' : 'Optional - Can be company-wide designation'}
+                                            {!formData.company ? 'Select a company first' : formData.location ? 'Departments in selected location' : 'All company departments'}
                                         </Form.Text>
                                     </Form.Group>
                                 </Col>
@@ -1571,7 +1693,9 @@ const DesignationManagementPage = () => {
                                             onChange={handleInputChange}
                                             disabled={!formData.company}
                                         >
-                                            <option value="">Select Location (Optional)</option>
+                                            <option value="">
+                                                {formData.company ? 'Select Location (Optional)' : 'Select Company First'}
+                                            </option>
                                             {getFilteredLocationsForCompany(formData.company).map(location => (
                                                 <option key={location.id} value={location.id}>
                                                     {location.name}
@@ -1592,15 +1716,17 @@ const DesignationManagementPage = () => {
                                             onChange={handleInputChange}
                                             disabled={!formData.company}
                                         >
-                                            <option value="">Select Department (Optional)</option>
-                                            {filteredDepartments.map(department => (
+                                            <option value="">
+                                                {formData.company ? 'Select Department (Optional)' : 'Select Company First'}
+                                            </option>
+                                            {getFilteredDepartmentsForCompanyAndLocation(formData.company, formData.location).map(department => (
                                                 <option key={department.id} value={department.id}>
-                                                    {department.name}
+                                                    {department.name} {formData.location ? '' : `(${department.location_name})`}
                                                 </option>
                                             ))}
                                         </Form.Select>
                                         <Form.Text className="text-muted">
-                                            {!formData.company ? 'Select a company first' : 'Optional - Can be company-wide designation'}
+                                            {!formData.company ? 'Select a company first' : formData.location ? 'Departments in selected location' : 'All company departments'}
                                         </Form.Text>
                                     </Form.Group>
                                 </Col>
