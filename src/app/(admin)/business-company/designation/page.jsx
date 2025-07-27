@@ -278,7 +278,6 @@ const DesignationManagementPage = () => {
         });
         setFormErrors({});
         setSelectedDesignation(null);
-        setSelectedLocationForForm('');
     };
 
     const validateForm = () => {
@@ -286,6 +285,14 @@ const DesignationManagementPage = () => {
 
         if (!formData.company) {
             errors.company = 'Company is required';
+        }
+
+        if (!formData.location) {
+            errors.location = 'Location is required';
+        }
+
+        if (!formData.department) {
+            errors.department = 'Department is required';
         }
 
         if (!formData.title.trim()) {
@@ -352,8 +359,14 @@ const DesignationManagementPage = () => {
             [name]: type === 'checkbox' ? checked : (type === 'number' ? parseInt(value) || 0 : value)
         }));
 
-        // Clear department when company or location changes
-        if (name === 'company' || name === 'location') {
+        // Clear dependent fields when parent fields change
+        if (name === 'company') {
+            setFormData(prev => ({
+                ...prev,
+                location: '',
+                department: ''
+            }));
+        } else if (name === 'location') {
             setFormData(prev => ({
                 ...prev,
                 department: ''
@@ -1494,15 +1507,16 @@ const DesignationManagementPage = () => {
                                 </Col>
                                 <Col md={4}>
                                     <Form.Group className="mb-3">
-                                        <Form.Label>Location</Form.Label>
+                                        <Form.Label>Location <span className="text-danger">*</span></Form.Label>
                                         <Form.Select
                                             name="location"
                                             value={formData.location}
                                             onChange={handleInputChange}
                                             disabled={!formData.company}
+                                            isInvalid={!!formErrors.location}
                                         >
                                             <option value="">
-                                                {formData.company ? 'Select Location (Optional)' : 'Select Company First'}
+                                                {formData.company ? 'Select Location' : 'Select Company First'}
                                             </option>
                                             {getFilteredLocationsForCompany(formData.company).map(location => (
                                                 <option key={location.id} value={location.id}>
@@ -1510,31 +1524,40 @@ const DesignationManagementPage = () => {
                                                 </option>
                                             ))}
                                         </Form.Select>
+                                        <Form.Control.Feedback type="invalid">
+                                            {formErrors.location}
+                                        </Form.Control.Feedback>
                                         <Form.Text className="text-muted">
-                                            {!formData.company ? 'Select a company first' : 'Optional - Select location to filter departments'}
+                                            {!formData.company ? 'Select a company first' : 'Required - Select location to filter departments'}
                                         </Form.Text>
                                     </Form.Group>
                                 </Col>
                                 <Col md={4}>
                                     <Form.Group className="mb-3">
-                                        <Form.Label>Department</Form.Label>
+                                        <Form.Label>Department <span className="text-danger">*</span></Form.Label>
                                         <Form.Select
                                             name="department"
                                             value={formData.department}
                                             onChange={handleInputChange}
-                                            disabled={!formData.company}
+                                            disabled={!formData.company || !formData.location}
+                                            isInvalid={!!formErrors.department}
                                         >
                                             <option value="">
-                                                {formData.company ? 'Select Department (Optional)' : 'Select Company First'}
+                                                {!formData.company ? 'Select Company First' :
+                                                    !formData.location ? 'Select Location First' : 'Select Department'}
                                             </option>
                                             {getFilteredDepartmentsForCompanyAndLocation(formData.company, formData.location).map(department => (
                                                 <option key={department.id} value={department.id}>
-                                                    {department.name} {formData.location ? '' : `(${department.location_name})`}
+                                                    {department.name}
                                                 </option>
                                             ))}
                                         </Form.Select>
+                                        <Form.Control.Feedback type="invalid">
+                                            {formErrors.department}
+                                        </Form.Control.Feedback>
                                         <Form.Text className="text-muted">
-                                            {!formData.company ? 'Select a company first' : formData.location ? 'Departments in selected location' : 'All company departments'}
+                                            {!formData.company ? 'Select a company first' :
+                                                !formData.location ? 'Select a location first' : 'Required - Select department for this designation'}
                                         </Form.Text>
                                     </Form.Group>
                                 </Col>
@@ -1686,15 +1709,16 @@ const DesignationManagementPage = () => {
                                 </Col>
                                 <Col md={4}>
                                     <Form.Group className="mb-3">
-                                        <Form.Label>Location</Form.Label>
+                                        <Form.Label>Location <span className="text-danger">*</span></Form.Label>
                                         <Form.Select
                                             name="location"
                                             value={formData.location}
                                             onChange={handleInputChange}
                                             disabled={!formData.company}
+                                            isInvalid={!!formErrors.location}
                                         >
                                             <option value="">
-                                                {formData.company ? 'Select Location (Optional)' : 'Select Company First'}
+                                                {formData.company ? 'Select Location' : 'Select Company First'}
                                             </option>
                                             {getFilteredLocationsForCompany(formData.company).map(location => (
                                                 <option key={location.id} value={location.id}>
@@ -1702,31 +1726,40 @@ const DesignationManagementPage = () => {
                                                 </option>
                                             ))}
                                         </Form.Select>
+                                        <Form.Control.Feedback type="invalid">
+                                            {formErrors.location}
+                                        </Form.Control.Feedback>
                                         <Form.Text className="text-muted">
-                                            {!formData.company ? 'Select a company first' : 'Optional - Select location to filter departments'}
+                                            {!formData.company ? 'Select a company first' : 'Required - Select location to filter departments'}
                                         </Form.Text>
                                     </Form.Group>
                                 </Col>
                                 <Col md={4}>
                                     <Form.Group className="mb-3">
-                                        <Form.Label>Department</Form.Label>
+                                        <Form.Label>Department <span className="text-danger">*</span></Form.Label>
                                         <Form.Select
                                             name="department"
                                             value={formData.department}
                                             onChange={handleInputChange}
-                                            disabled={!formData.company}
+                                            disabled={!formData.company || !formData.location}
+                                            isInvalid={!!formErrors.department}
                                         >
                                             <option value="">
-                                                {formData.company ? 'Select Department (Optional)' : 'Select Company First'}
+                                                {!formData.company ? 'Select Company First' :
+                                                    !formData.location ? 'Select Location First' : 'Select Department'}
                                             </option>
                                             {getFilteredDepartmentsForCompanyAndLocation(formData.company, formData.location).map(department => (
                                                 <option key={department.id} value={department.id}>
-                                                    {department.name} {formData.location ? '' : `(${department.location_name})`}
+                                                    {department.name}
                                                 </option>
                                             ))}
                                         </Form.Select>
+                                        <Form.Control.Feedback type="invalid">
+                                            {formErrors.department}
+                                        </Form.Control.Feedback>
                                         <Form.Text className="text-muted">
-                                            {!formData.company ? 'Select a company first' : formData.location ? 'Departments in selected location' : 'All company departments'}
+                                            {!formData.company ? 'Select a company first' :
+                                                !formData.location ? 'Select a location first' : 'Required - Select department for this designation'}
                                         </Form.Text>
                                     </Form.Group>
                                 </Col>
