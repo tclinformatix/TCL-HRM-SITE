@@ -425,11 +425,25 @@ const EmployeeListPage = () => {
                 throw new Error('Failed to download template');
             }
 
-            // Get filename from response headers
+            // Get filename from response headers with improved parsing
             const contentDisposition = response.headers.get('content-disposition');
-            const filename = contentDisposition
-                ? contentDisposition.split('filename=')[1].replace(/"/g, '')
-                : 'bulk_employee_template.xlsx';
+            let filename = 'bulk_employee_template.xlsx'; // Default fallback
+
+            if (contentDisposition) {
+                // More robust parsing of Content-Disposition header
+                const filenameMatch = contentDisposition.match(/filename[^;=\n]*=((['"]).*?\2|[^;\n]*)/);
+                if (filenameMatch && filenameMatch[1]) {
+                    filename = filenameMatch[1].replace(/['"]/g, '');
+                }
+            }
+
+            // Fallback: If header parsing fails, generate filename using selected company
+            if (filename === 'bulk_employee_template.xlsx' && selectedCompany) {
+                const selectedCompanyData = companies.find(c => c.id.toString() === selectedCompany);
+                if (selectedCompanyData) {
+                    filename = `${selectedCompanyData.name.replace(/\s+/g, '_')}_bulk_employee_add_template.xlsx`;
+                }
+            }
 
             // Create blob and download
             const blob = await response.blob();
