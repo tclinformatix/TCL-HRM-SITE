@@ -70,6 +70,27 @@ const CompanyLocationManagementPage = () => {
         isSuperUser: isSuperUser
     }), [hasPermission, hasAnyPermission, isSuperUser]);
 
+    const getCountryCodeByCountry = (countryCode) => {
+        const countryCodeMapping = {
+            'US': '+1',
+            'CA': '+1',
+            'GB': '+44',
+            'AU': '+61',
+            'DE': '+49',
+            'FR': '+33',
+            'JP': '+81',
+            'CN': '+86',
+            'IN': '+91',
+            'BD': '+880',
+            'AE': '+971',
+            'SA': '+966',
+            'SG': '+65',
+            'MY': '+60',
+            'HK': '+852'
+        };
+        return countryCodeMapping[countryCode] || '+880'; // Default to Bangladesh
+    };
+
     // Location types
     const LOCATION_TYPES = [
         { value: 'SITE', label: 'Site' },
@@ -395,10 +416,21 @@ const CompanyLocationManagementPage = () => {
     // Form Handlers
     const handleInputChange = (e) => {
         const { name, value, type, checked } = e.target;
-        setFormData(prev => ({
-            ...prev,
-            [name]: type === 'checkbox' ? checked : value
-        }));
+
+        // Auto-set country code when country is selected
+        if (name === 'country' && value) {
+            const autoCountryCode = getCountryCodeByCountry(value);
+            setFormData(prev => ({
+                ...prev,
+                [name]: type === 'checkbox' ? checked : value,
+                country_code: autoCountryCode // Auto-set country code
+            }));
+        } else {
+            setFormData(prev => ({
+                ...prev,
+                [name]: type === 'checkbox' ? checked : value
+            }));
+        }
 
         // Clear error when user starts typing
         if (formErrors[name]) {
@@ -1327,16 +1359,40 @@ const CompanyLocationManagementPage = () => {
                             </Row>
 
                             <Row>
-                                <Col md={6}>
+                                <Col md={3}>
                                     <Form.Group className="mb-3">
-                                        <Form.Label>Phone</Form.Label>
+                                        <Form.Label>Country Code <span className="text-danger">*</span></Form.Label>
+                                        <Form.Select
+                                            name="country_code"
+                                            value={formData.country_code}
+                                            onChange={handleInputChange}
+                                            isInvalid={!!formErrors.country_code}
+                                        >
+                                            {COUNTRY_CODES.map(cc => (
+                                                <option key={cc.code} value={cc.code}>
+                                                    {cc.code} ({cc.country})
+                                                </option>
+                                            ))}
+                                        </Form.Select>
+                                        <Form.Control.Feedback type="invalid">
+                                            {formErrors.country_code}
+                                        </Form.Control.Feedback>
+                                    </Form.Group>
+                                </Col>
+                                <Col md={3}>
+                                    <Form.Group className="mb-3">
+                                        <Form.Label>Phone Number <span className="text-danger">*</span></Form.Label>
                                         <Form.Control
                                             type="text"
                                             name="phone"
                                             value={formData.phone}
                                             onChange={handleInputChange}
                                             placeholder="Enter phone number"
+                                            isInvalid={!!formErrors.phone}
                                         />
+                                        <Form.Control.Feedback type="invalid">
+                                            {formErrors.phone}
+                                        </Form.Control.Feedback>
                                     </Form.Group>
                                 </Col>
                                 <Col md={6}>
@@ -1360,7 +1416,7 @@ const CompanyLocationManagementPage = () => {
                             <Row>
                                 <Col md={6}>
                                     <Form.Group className="mb-3">
-                                        <Form.Label>Opening Date</Form.Label>
+                                        <Form.Label>Opening Date <span className="text-danger">*</span></Form.Label>
                                         <Form.Control
                                             type="date"
                                             name="opening_date"
