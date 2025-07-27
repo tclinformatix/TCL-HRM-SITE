@@ -23,6 +23,10 @@ const DesignationManagementPage = () => {
     const [currentPage, setCurrentPage] = useState(1);
     const [itemsPerPage] = useState(10);
 
+    const [locations, setLocations] = useState([]);
+    const [locationFilter, setLocationFilter] = useState('');
+    const [selectedLocationForForm, setSelectedLocationForForm] = useState('');
+
     const [showAssignModal, setShowAssignModal] = useState(false);
     const [showBulkAssignModal, setShowBulkAssignModal] = useState(false);
     const [selectedDesignationForAssign, setSelectedDesignationForAssign] = useState(null);
@@ -59,6 +63,7 @@ const DesignationManagementPage = () => {
     const [selectedDesignation, setSelectedDesignation] = useState(null);
     const [formData, setFormData] = useState({
         company: '',
+        location: '',  // Add this line
         department: '',
         title: '',
         description: '',
@@ -173,27 +178,52 @@ const DesignationManagementPage = () => {
         }
     }, [API_BASE_URL, API_TOKEN]);
 
+    const fetchLocations = useCallback(async () => {
+        try {
+            const response = await fetch(`${API_BASE_URL}/api/business_company/company-location/fetch-all/`, {
+                method: 'GET',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${API_TOKEN}`,
+                },
+            });
+
+            if (response.ok) {
+                const data = await response.json();
+                setLocations(data);
+            }
+        } catch (error) {
+            // console.error('Error fetching locations:', error);
+        }
+    }, [API_BASE_URL, API_TOKEN]);
+
     useEffect(() => {
         if (!permissionsLoading && uiPermissions.canView) {
-            // console.log('✅ User has view permission, loading designations...');
             fetchDesignations();
             fetchCompanies();
             fetchDepartments();
+            fetchLocations(); // Add this line
         } else if (!permissionsLoading && !uiPermissions.canView) {
-            // console.log('❌ User does not have view permission, skipping data load');
             setLoading(false);
         }
-    }, [permissionsLoading, uiPermissions.canView, fetchDesignations, fetchCompanies, fetchDepartments]);
+    }, [permissionsLoading, uiPermissions.canView, fetchDesignations, fetchCompanies, fetchDepartments, fetchLocations]);
+
 
     // Filter departments when company changes
     useEffect(() => {
         if (formData.company) {
-            const companyDepartments = departments.filter(dept => dept.company == formData.company);
+            let companyDepartments = departments.filter(dept => dept.company == formData.company);
+
+            // Add location filtering
+            if (formData.location) {
+                companyDepartments = companyDepartments.filter(dept => dept.location == formData.location);
+            }
+
             setFilteredDepartments(companyDepartments);
         } else {
             setFilteredDepartments([]);
         }
-    }, [formData.company, departments]);
+    }, [formData.company, formData.location, departments]);
 
     const createDesignation = async (designationData) => {
         const response = await fetch(`${API_BASE_URL}/api/business_company/company-designation/create/`, {
@@ -248,6 +278,7 @@ const DesignationManagementPage = () => {
     const resetForm = () => {
         setFormData({
             company: '',
+            location: '',
             department: '',
             title: '',
             description: '',
@@ -257,7 +288,6 @@ const DesignationManagementPage = () => {
         });
         setFormErrors({});
         setSelectedDesignation(null);
-        setFilteredDepartments([]);
     };
 
     const handleAnalysisClick = () => {
@@ -270,6 +300,14 @@ const DesignationManagementPage = () => {
 
         if (!formData.company) {
             errors.company = 'Company is required';
+        }
+
+        if (!formData.location) {
+            errors.location = 'Location is required';
+        }
+
+        if (!formData.department) {
+            errors.department = 'Department is required';
         }
 
         if (!formData.title.trim()) {
@@ -302,6 +340,7 @@ const DesignationManagementPage = () => {
         setSelectedDesignation(designation);
         setFormData({
             company: designation.company || '',
+            location: designation.department ? departments.find(d => d.id === designation.department)?.location || '' : '', // Add this line
             department: designation.department || '',
             title: designation.title || '',
             description: designation.description || '',
@@ -335,8 +374,14 @@ const DesignationManagementPage = () => {
             [name]: type === 'checkbox' ? checked : (type === 'number' ? parseInt(value) || 0 : value)
         }));
 
-        // Clear department when company changes
+        // Clear dependent fields when parent fields change
         if (name === 'company') {
+            setFormData(prev => ({
+                ...prev,
+                location: '',
+                department: ''
+            }));
+        } else if (name === 'location') {
             setFormData(prev => ({
                 ...prev,
                 department: ''
@@ -872,10 +917,65 @@ const DesignationManagementPage = () => {
     // Get unique values for filters
     const filterOptions = useMemo(() => {
         const companyNames = [...new Set(designations.map(des => des.company_name).filter(Boolean))];
-        const departmentNames = [...new Set(designations.map(des => des.department_name).filter(Boolean))];
+
+        // Filter locations based on selected company
+        let availableLocations = [];
+        if (companyFilter) {
+            // Get locations for selected company only
+            const selectedCompany = companies.find(c => c.name === companyFilter);
+            if (selectedCompany) {
+                availableLocations = locations.filter(loc => loc.company === selectedCompany.id);
+            }
+        } else {
+            // Show all locations if no company selected - but only locations that have departments with designations
+            const locationsWithDesignations = new Set();
+            designations.forEach(des => {
+                if (des.department) {
+                    const dept = departments.find(d => d.id === des.department);
+                    if (dept && dept.location) {
+                        locationsWithDesignations.add(dept.location);
+                    }
+                }
+            });
+            availableLocations = locations.filter(loc => locationsWithDesignations.has(loc.id));
+        }
+        const locationNames = [...new Set(availableLocations.map(loc => loc.name).filter(Boolean))];
+
+        // Filter departments based on selected company and location
+        let availableDepartments = [];
+        if (companyFilter) {
+            const selectedCompany = companies.find(c => c.name === companyFilter);
+            if (selectedCompany) {
+                let filteredDepts = departments.filter(dept => dept.company === selectedCompany.id);
+
+                // Further filter by location if location is selected
+                if (locationFilter) {
+                    const selectedLocation = locations.find(loc => loc.name === locationFilter);
+                    if (selectedLocation) {
+                        filteredDepts = filteredDepts.filter(dept => dept.location === selectedLocation.id);
+                    }
+                }
+
+                // Only show departments that actually have designations
+                const departmentsWithDesignations = new Set(
+                    designations
+                        .filter(des => des.department && des.company === selectedCompany.id)
+                        .map(des => des.department)
+                );
+                availableDepartments = filteredDepts.filter(dept => departmentsWithDesignations.has(dept.id));
+            }
+        } else {
+            // Show all departments if no company selected - but only departments that have designations
+            const departmentsWithDesignations = new Set(
+                designations.filter(des => des.department).map(des => des.department)
+            );
+            availableDepartments = departments.filter(dept => departmentsWithDesignations.has(dept.id));
+        }
+        const departmentNames = [...new Set(availableDepartments.map(dept => dept.name).filter(Boolean))];
+
         const levels = ['Executive', 'Management', 'Staff'];
-        return { companyNames, departmentNames, levels };
-    }, [designations]);
+        return { companyNames, locationNames, departmentNames, levels };
+    }, [designations, departments, locations, companies, companyFilter, locationFilter]);
 
     // Filter and search
     const filteredDesignations = useMemo(() => {
@@ -887,14 +987,37 @@ const DesignationManagementPage = () => {
                 designation.description?.toLowerCase().includes(searchTerm.toLowerCase());
 
             const matchesCompany = companyFilter === '' || designation.company_name === companyFilter;
-            const matchesDepartment = departmentFilter === '' || designation.department_name === departmentFilter;
+
+            // Fix location filtering - use ID-based comparison instead of name comparison
+            let matchesLocation = locationFilter === '';
+            if (locationFilter !== '' && designation.department) {
+                const dept = departments.find(d => d.id === designation.department);
+                if (dept) {
+                    const location = locations.find(loc => loc.id === dept.location);
+                    matchesLocation = location && location.name === locationFilter;
+                }
+            } else if (locationFilter !== '' && !designation.department) {
+                // If no department is assigned, check if it's a company-wide position
+                // and if the location filter allows company-wide positions
+                matchesLocation = false;
+            }
+
+            // Fix department filtering - use ID-based comparison
+            let matchesDepartment = departmentFilter === '';
+            if (departmentFilter !== '' && designation.department) {
+                const dept = departments.find(d => d.id === designation.department);
+                matchesDepartment = dept && dept.name === departmentFilter;
+            } else if (departmentFilter !== '' && !designation.department) {
+                // If no department assigned and department filter is active, exclude this designation
+                matchesDepartment = false;
+            }
 
             const level = getDesignationLevel(designation);
             const matchesLevel = levelFilter === '' || level === levelFilter;
 
-            return matchesSearch && matchesCompany && matchesDepartment && matchesLevel;
+            return matchesSearch && matchesCompany && matchesLocation && matchesDepartment && matchesLevel;
         });
-    }, [designations, searchTerm, companyFilter, departmentFilter, levelFilter]);
+    }, [designations, searchTerm, companyFilter, locationFilter, departmentFilter, levelFilter, departments, locations]);
 
     // Pagination
     const totalPages = Math.ceil(filteredDesignations.length / itemsPerPage);
@@ -902,15 +1025,66 @@ const DesignationManagementPage = () => {
     const endIndex = startIndex + itemsPerPage;
     const currentDesignations = filteredDesignations.slice(startIndex, endIndex);
 
-    // Reset to first page when filters change
+    const handleCompanyFilterChange = (companyName) => {
+        setCompanyFilter(companyName);
+        // Clear dependent filters when company changes
+        setLocationFilter('');
+        setDepartmentFilter('');
+        setCurrentPage(1);
+    };
+
+    const handleLocationFilterChange = (locationName) => {
+        setLocationFilter(locationName);
+        // Clear dependent filters when location changes
+        setDepartmentFilter('');
+        setCurrentPage(1);
+    };
+
+    const handleDepartmentFilterChange = (departmentName) => {
+        setDepartmentFilter(departmentName);
+        setCurrentPage(1);
+    };
+
+    const getFilteredLocationsForCompany = (companyId) => {
+        if (!companyId) return [];
+        return locations.filter(location => location.company === parseInt(companyId));
+    };
+
+    const getFilteredDepartmentsForCompanyAndLocation = (companyId, locationId) => {
+        if (!companyId) return [];
+        let filtered = departments.filter(dept => dept.company === parseInt(companyId));
+        if (locationId) {
+            filtered = filtered.filter(dept => dept.location === parseInt(locationId));
+        }
+        return filtered;
+    };
+
+    // Add a helper function to get company-location text for display
+    const getCompanyLocationText = (designation) => {
+        const company = designation.company_name || 'Unknown Company';
+        let location = 'Company-wide';
+
+        if (designation.department) {
+            const dept = departments.find(d => d.id === designation.department);
+            if (dept && dept.location) {
+                const loc = locations.find(l => l.id === dept.location);
+                location = loc ? loc.name : 'Unknown Location';
+            }
+        }
+
+        return `${company} - ${location}`;
+    };
+
     useEffect(() => {
         setCurrentPage(1);
-    }, [searchTerm, companyFilter, departmentFilter, levelFilter]);
+    }, [searchTerm, companyFilter, locationFilter, departmentFilter, levelFilter]); // Add locationFilter
+
 
     // Clear all filters
     const clearFilters = () => {
         setSearchTerm('');
         setCompanyFilter('');
+        setLocationFilter('');
         setDepartmentFilter('');
         setLevelFilter('');
         setCurrentPage(1);
@@ -1001,7 +1175,7 @@ const DesignationManagementPage = () => {
 
                                 {/* Search and Filters */}
                                 <Row className="g-3">
-                                    <Col md={3}>
+                                    <Col md={2}>
                                         <InputGroup>
                                             <InputGroup.Text>
                                                 <IconifyIcon icon="solar:magnifer-broken" />
@@ -1017,7 +1191,7 @@ const DesignationManagementPage = () => {
                                     <Col md={2}>
                                         <Form.Select
                                             value={companyFilter}
-                                            onChange={(e) => setCompanyFilter(e.target.value)}
+                                            onChange={(e) => handleCompanyFilterChange(e.target.value)}
                                         >
                                             <option value="">All Companies</option>
                                             {filterOptions.companyNames.map(company => (
@@ -1027,10 +1201,27 @@ const DesignationManagementPage = () => {
                                     </Col>
                                     <Col md={2}>
                                         <Form.Select
-                                            value={departmentFilter}
-                                            onChange={(e) => setDepartmentFilter(e.target.value)}
+                                            value={locationFilter}
+                                            onChange={(e) => handleLocationFilterChange(e.target.value)}
+                                            disabled={!companyFilter}
                                         >
-                                            <option value="">All Departments</option>
+                                            <option value="">
+                                                {companyFilter ? 'All Locations' : 'Select Company First'}
+                                            </option>
+                                            {filterOptions.locationNames.map(location => (
+                                                <option key={location} value={location}>{location}</option>
+                                            ))}
+                                        </Form.Select>
+                                    </Col>
+                                    <Col md={2}>
+                                        <Form.Select
+                                            value={departmentFilter}
+                                            onChange={(e) => handleDepartmentFilterChange(e.target.value)}
+                                            disabled={!companyFilter}
+                                        >
+                                            <option value="">
+                                                {companyFilter ? 'All Departments' : 'Select Company First'}
+                                            </option>
                                             {filterOptions.departmentNames.map(department => (
                                                 <option key={department} value={department}>{department}</option>
                                             ))}
@@ -1047,12 +1238,12 @@ const DesignationManagementPage = () => {
                                             ))}
                                         </Form.Select>
                                     </Col>
-                                    <Col md={3}>
+                                    <Col md={2}>
                                         <Button
                                             variant="outline-secondary"
                                             className="w-100"
                                             onClick={clearFilters}
-                                            disabled={!searchTerm && !companyFilter && !departmentFilter && !levelFilter}
+                                            disabled={!searchTerm && !companyFilter && !locationFilter && !departmentFilter && !levelFilter}
                                         >
                                             <IconifyIcon icon="solar:refresh-broken" className="me-1" />
                                             Clear Filters
@@ -1061,12 +1252,13 @@ const DesignationManagementPage = () => {
                                 </Row>
 
                                 {/* Filter Summary */}
-                                {(searchTerm || companyFilter || departmentFilter || levelFilter) && (
+                                {(searchTerm || companyFilter || locationFilter || departmentFilter || levelFilter) && (
                                     <div className="mt-3">
                                         <small className="text-muted">
                                             Showing {filteredDesignations.length} of {designations.length} designations
                                             {searchTerm && <span className="ms-1">• Search: &quot;{searchTerm}&quot;</span>}
                                             {companyFilter && <span className="ms-1">• Company: {companyFilter}</span>}
+                                            {locationFilter && <span className="ms-1">• Location: {locationFilter}</span>}
                                             {departmentFilter && <span className="ms-1">• Department: {departmentFilter}</span>}
                                             {levelFilter && <span className="ms-1">• Level: {levelFilter}</span>}
                                         </small>
@@ -1110,6 +1302,7 @@ const DesignationManagementPage = () => {
                                                     <th style={{ width: '50px' }}>#</th>
                                                     <th>Designation Title</th>
                                                     <th>Company</th>
+                                                    <th>Location</th>  {/* Add this column */}
                                                     <th>Department</th>
                                                     <th>Level</th>
                                                     <th>Weight</th>
@@ -1118,109 +1311,113 @@ const DesignationManagementPage = () => {
                                                 </tr>
                                             </thead>
                                             <tbody>
-                                                {currentDesignations.map((designation, idx) => (
-                                                    <tr key={designation.id}>
-                                                        <td>{startIndex + idx + 1}</td>
-                                                        <td>
-                                                            <div className="d-flex align-items-center gap-2">
-                                                                <div className="avatar-sm bg-primary bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center">
-                                                                    <IconifyIcon icon="solar:user-id-broken" className="text-primary fs-18" />
-                                                                </div>
-                                                                <div>
-                                                                    <span
-                                                                        className={`text-dark fw-medium fs-15 ${uiPermissions.canAssign ? 'cursor-pointer text-decoration-underline' : ''}`}
-                                                                        onClick={() => uiPermissions.canAssign ? handleAssignClick(designation) : null}
-                                                                        style={{ cursor: uiPermissions.canAssign ? 'pointer' : 'default' }}
-                                                                        title={uiPermissions.canAssign ? "Click to assign employees" : ""}
-                                                                    >
-                                                                        {designation.title}
-                                                                    </span>
-                                                                </div>
-                                                            </div>
-                                                        </td>
-                                                        <td>
-                                                            <span className="text-muted">
-                                                                {designation.company_name || 'N/A'}
-                                                            </span>
-                                                        </td>
-                                                        <td>
-                                                            <span className="text-muted">
-                                                                {designation.department_name || 'Not assigned'}
-                                                            </span>
-                                                        </td>
-                                                        <td>
-                                                            <span className={`badge ${getLevelBadgeClass(designation)} fs-12 px-2 py-1`}>
-                                                                {getDesignationLevel(designation)}
-                                                            </span>
-                                                        </td>
-                                                        <td>
-                                                            <Badge bg="secondary" className="fs-12">
-                                                                {designation.designation_weight}
-                                                            </Badge>
-                                                        </td>
-                                                        <td>
-                                                            <span className="text-muted">
-                                                                {designation.description ?
-                                                                    (designation.description.length > 40 ?
-                                                                        designation.description.substring(0, 40) + '...' :
-                                                                        designation.description
-                                                                    ) :
-                                                                    'No description'
-                                                                }
-                                                            </span>
-                                                        </td>
-                                                        <td>
-                                                            <div className="d-flex gap-1">
-                                                                <Button
-                                                                    variant="light"
-                                                                    size="sm"
-                                                                    title="View Designation"
-                                                                    onClick={() => handleViewClick(designation)}
-                                                                >
-                                                                    <IconifyIcon icon="solar:eye-broken" className="align-middle fs-16" />
-                                                                </Button>
-                                                                {uiPermissions.canAssign && (
-                                                                    <Button
-                                                                        variant="soft-success"
-                                                                        size="sm"
-                                                                        title="Assign Employees"
-                                                                        onClick={() => handleAssignClick(designation)}
-                                                                    >
-                                                                        <IconifyIcon icon="solar:users-group-two-rounded-broken" className="align-middle fs-16" />
-                                                                    </Button>
-                                                                )}
-                                                                {uiPermissions.canUpdate && (
-                                                                    <Button
-                                                                        variant="soft-primary"
-                                                                        size="sm"
-                                                                        title="Edit Designation"
-                                                                        onClick={() => handleEditClick(designation)}
-                                                                    >
-                                                                        <IconifyIcon icon="solar:pen-2-broken" className="align-middle fs-16" />
-                                                                    </Button>
-                                                                )}
-                                                                {uiPermissions.canDelete && (
-                                                                    <Button
-                                                                        variant="soft-danger"
-                                                                        size="sm"
-                                                                        title="Delete Designation"
-                                                                        onClick={() => handleDeleteClick(designation)}
-                                                                    >
-                                                                        <IconifyIcon icon="solar:trash-bin-minimalistic-2-broken" className="align-middle fs-16" />
-                                                                    </Button>
-                                                                )}
+                                                {currentDesignations.map((designation, idx) => {
+                                                    const dept = departments.find(d => d.id === designation.department);
+                                                    const locationName = dept?.location_name || 'Company-wide';
 
-                                                                {uiPermissions.canView && (
-                                                                    <Button variant="info" size="sm" onClick={handleAnalysisClick} className="me-2">
-                                                                        <IconifyIcon icon="solar:chart-2-broken" className="me-1" />
-                                                                        Analysis & Hierarchy
+                                                    return (
+                                                        <tr key={designation.id}>
+                                                            <td>{startIndex + idx + 1}</td>
+                                                            <td>
+                                                                <div className="d-flex align-items-center gap-2">
+                                                                    <div className="avatar-sm bg-primary bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center">
+                                                                        <IconifyIcon icon="solar:user-id-broken" className="text-primary fs-18" />
+                                                                    </div>
+                                                                    <div>
+                                                                        <span
+                                                                            className={`text-dark fw-medium fs-15 ${uiPermissions.canAssign ? 'cursor-pointer text-decoration-underline' : ''}`}
+                                                                            onClick={() => uiPermissions.canAssign ? handleAssignClick(designation) : null}
+                                                                            style={{ cursor: uiPermissions.canAssign ? 'pointer' : 'default' }}
+                                                                            title={uiPermissions.canAssign ? "Click to assign employees" : ""}
+                                                                        >
+                                                                            {designation.title}
+                                                                        </span>
+                                                                    </div>
+                                                                </div>
+                                                            </td>
+                                                            <td>
+                                                                <span className="text-muted">
+                                                                    {designation.company_name || 'N/A'}
+                                                                </span>
+                                                            </td>
+                                                            <td>  {/* Add this location cell */}
+                                                                <span className="text-muted">
+                                                                    {locationName}
+                                                                </span>
+                                                            </td>
+                                                            <td>
+                                                                <span className="text-muted">
+                                                                    {designation.department_name || 'Not assigned'}
+                                                                </span>
+                                                            </td>
+                                                            {/* Rest of the cells remain the same */}
+                                                            <td>
+                                                                <span className={`badge ${getLevelBadgeClass(designation)} fs-12 px-2 py-1`}>
+                                                                    {getDesignationLevel(designation)}
+                                                                </span>
+                                                            </td>
+                                                            <td>
+                                                                <Badge bg="secondary" className="fs-12">
+                                                                    {designation.designation_weight}
+                                                                </Badge>
+                                                            </td>
+                                                            <td>
+                                                                <span className="text-muted">
+                                                                    {designation.description ?
+                                                                        (designation.description.length > 40 ?
+                                                                            designation.description.substring(0, 40) + '...' :
+                                                                            designation.description
+                                                                        ) :
+                                                                        'No description'
+                                                                    }
+                                                                </span>
+                                                            </td>
+                                                            <td>
+                                                                {/* Actions remain the same */}
+                                                                <div className="d-flex gap-1">
+                                                                    <Button
+                                                                        variant="light"
+                                                                        size="sm"
+                                                                        title="View Designation"
+                                                                        onClick={() => handleViewClick(designation)}
+                                                                    >
+                                                                        <IconifyIcon icon="solar:eye-broken" className="align-middle fs-16" />
                                                                     </Button>
-                                                                )}
-
-                                                            </div>
-                                                        </td>
-                                                    </tr>
-                                                ))}
+                                                                    {uiPermissions.canAssign && (
+                                                                        <Button
+                                                                            variant="soft-success"
+                                                                            size="sm"
+                                                                            title="Assign Employees"
+                                                                            onClick={() => handleAssignClick(designation)}
+                                                                        >
+                                                                            <IconifyIcon icon="solar:users-group-two-rounded-broken" className="align-middle fs-16" />
+                                                                        </Button>
+                                                                    )}
+                                                                    {uiPermissions.canUpdate && (
+                                                                        <Button
+                                                                            variant="soft-primary"
+                                                                            size="sm"
+                                                                            title="Edit Designation"
+                                                                            onClick={() => handleEditClick(designation)}
+                                                                        >
+                                                                            <IconifyIcon icon="solar:pen-2-broken" className="align-middle fs-16" />
+                                                                        </Button>
+                                                                    )}
+                                                                    {uiPermissions.canDelete && (
+                                                                        <Button
+                                                                            variant="soft-danger"
+                                                                            size="sm"
+                                                                            title="Delete Designation"
+                                                                            onClick={() => handleDeleteClick(designation)}
+                                                                        >
+                                                                            <IconifyIcon icon="solar:trash-bin-minimalistic-2-broken" className="align-middle fs-16" />
+                                                                        </Button>
+                                                                    )}
+                                                                </div>
+                                                            </td>
+                                                        </tr>
+                                                    );
+                                                })}
                                             </tbody>
                                         </table>
                                     </div>
@@ -1302,7 +1499,7 @@ const DesignationManagementPage = () => {
                     <Modal.Body style={{ maxHeight: '70vh', overflowY: 'auto' }}>
                         <Form>
                             <Row>
-                                <Col md={6}>
+                                <Col md={4}>
                                     <Form.Group className="mb-3">
                                         <Form.Label>Company <span className="text-danger">*</span></Form.Label>
                                         <Form.Select
@@ -1323,24 +1520,59 @@ const DesignationManagementPage = () => {
                                         </Form.Control.Feedback>
                                     </Form.Group>
                                 </Col>
-                                <Col md={6}>
+                                <Col md={4}>
                                     <Form.Group className="mb-3">
-                                        <Form.Label>Department</Form.Label>
+                                        <Form.Label>Location <span className="text-danger">*</span></Form.Label>
+                                        <Form.Select
+                                            name="location"
+                                            value={formData.location}
+                                            onChange={handleInputChange}
+                                            disabled={!formData.company}
+                                            isInvalid={!!formErrors.location}
+                                        >
+                                            <option value="">
+                                                {formData.company ? 'Select Location' : 'Select Company First'}
+                                            </option>
+                                            {getFilteredLocationsForCompany(formData.company).map(location => (
+                                                <option key={location.id} value={location.id}>
+                                                    {location.name}
+                                                </option>
+                                            ))}
+                                        </Form.Select>
+                                        <Form.Control.Feedback type="invalid">
+                                            {formErrors.location}
+                                        </Form.Control.Feedback>
+                                        <Form.Text className="text-muted">
+                                            {!formData.company ? 'Select a company first' : 'Required - Select location to filter departments'}
+                                        </Form.Text>
+                                    </Form.Group>
+                                </Col>
+                                <Col md={4}>
+                                    <Form.Group className="mb-3">
+                                        <Form.Label>Department <span className="text-danger">*</span></Form.Label>
                                         <Form.Select
                                             name="department"
                                             value={formData.department}
                                             onChange={handleInputChange}
-                                            disabled={!formData.company}
+                                            disabled={!formData.company || !formData.location}
+                                            isInvalid={!!formErrors.department}
                                         >
-                                            <option value="">Select Department (Optional)</option>
-                                            {filteredDepartments.map(department => (
+                                            <option value="">
+                                                {!formData.company ? 'Select Company First' :
+                                                    !formData.location ? 'Select Location First' : 'Select Department'}
+                                            </option>
+                                            {getFilteredDepartmentsForCompanyAndLocation(formData.company, formData.location).map(department => (
                                                 <option key={department.id} value={department.id}>
                                                     {department.name}
                                                 </option>
                                             ))}
                                         </Form.Select>
+                                        <Form.Control.Feedback type="invalid">
+                                            {formErrors.department}
+                                        </Form.Control.Feedback>
                                         <Form.Text className="text-muted">
-                                            {!formData.company ? 'Select a company first' : 'Optional - Can be company-wide designation'}
+                                            {!formData.company ? 'Select a company first' :
+                                                !formData.location ? 'Select a location first' : 'Required - Select department for this designation'}
                                         </Form.Text>
                                     </Form.Group>
                                 </Col>
@@ -1469,7 +1701,7 @@ const DesignationManagementPage = () => {
                         {/* Same form as Add modal */}
                         <Form>
                             <Row>
-                                <Col md={6}>
+                                <Col md={4}>
                                     <Form.Group className="mb-3">
                                         <Form.Label>Company <span className="text-danger">*</span></Form.Label>
                                         <Form.Select
@@ -1490,24 +1722,59 @@ const DesignationManagementPage = () => {
                                         </Form.Control.Feedback>
                                     </Form.Group>
                                 </Col>
-                                <Col md={6}>
+                                <Col md={4}>
                                     <Form.Group className="mb-3">
-                                        <Form.Label>Department</Form.Label>
+                                        <Form.Label>Location <span className="text-danger">*</span></Form.Label>
+                                        <Form.Select
+                                            name="location"
+                                            value={formData.location}
+                                            onChange={handleInputChange}
+                                            disabled={!formData.company}
+                                            isInvalid={!!formErrors.location}
+                                        >
+                                            <option value="">
+                                                {formData.company ? 'Select Location' : 'Select Company First'}
+                                            </option>
+                                            {getFilteredLocationsForCompany(formData.company).map(location => (
+                                                <option key={location.id} value={location.id}>
+                                                    {location.name}
+                                                </option>
+                                            ))}
+                                        </Form.Select>
+                                        <Form.Control.Feedback type="invalid">
+                                            {formErrors.location}
+                                        </Form.Control.Feedback>
+                                        <Form.Text className="text-muted">
+                                            {!formData.company ? 'Select a company first' : 'Required - Select location to filter departments'}
+                                        </Form.Text>
+                                    </Form.Group>
+                                </Col>
+                                <Col md={4}>
+                                    <Form.Group className="mb-3">
+                                        <Form.Label>Department <span className="text-danger">*</span></Form.Label>
                                         <Form.Select
                                             name="department"
                                             value={formData.department}
                                             onChange={handleInputChange}
-                                            disabled={!formData.company}
+                                            disabled={!formData.company || !formData.location}
+                                            isInvalid={!!formErrors.department}
                                         >
-                                            <option value="">Select Department (Optional)</option>
-                                            {filteredDepartments.map(department => (
+                                            <option value="">
+                                                {!formData.company ? 'Select Company First' :
+                                                    !formData.location ? 'Select Location First' : 'Select Department'}
+                                            </option>
+                                            {getFilteredDepartmentsForCompanyAndLocation(formData.company, formData.location).map(department => (
                                                 <option key={department.id} value={department.id}>
                                                     {department.name}
                                                 </option>
                                             ))}
                                         </Form.Select>
+                                        <Form.Control.Feedback type="invalid">
+                                            {formErrors.department}
+                                        </Form.Control.Feedback>
                                         <Form.Text className="text-muted">
-                                            {!formData.company ? 'Select a company first' : 'Optional - Can be company-wide designation'}
+                                            {!formData.company ? 'Select a company first' :
+                                                !formData.location ? 'Select a location first' : 'Required - Select department for this designation'}
                                         </Form.Text>
                                     </Form.Group>
                                 </Col>
@@ -2228,6 +2495,17 @@ const DesignationManagementPage = () => {
                                                 <div className="mb-3">
                                                     <label className="form-label fw-semibold">Company</label>
                                                     <p className="text-muted mb-0">{selectedDesignation.company_name || 'Not provided'}</p>
+                                                </div>
+                                            </Col>
+                                            <Col md={6}>
+                                                <div className="mb-3">
+                                                    <label className="form-label fw-semibold">Location</label>
+                                                    <p className="text-muted mb-0">
+                                                        {(() => {
+                                                            const dept = departments.find(d => d.id === selectedDesignation.department);
+                                                            return dept?.location_name || 'Company-wide';
+                                                        })()}
+                                                    </p>
                                                 </div>
                                             </Col>
                                             <Col md={6}>
