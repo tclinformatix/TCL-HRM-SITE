@@ -10,6 +10,7 @@ import { useState, useEffect, useMemo, useCallback } from 'react';
 import { usePagePermissions } from '@/hooks/usePermissions';
 import PageAccessGuard from '@/components/PageAccessGuard';
 import BaseURL from '@/components/BaseURL';
+import * as XLSX from 'xlsx';
 
 const EmployeeListPage = () => {
     // ✅ PERMISSIONS: Hook for employee-list permissions
@@ -45,6 +46,19 @@ const EmployeeListPage = () => {
     const [companyFilter, setCompanyFilter] = useState('');
     const [locationFilter, setLocationFilter] = useState('');
     const [designationFilter, setDesignationFilter] = useState('');
+
+    const [showBulkModal, setShowBulkModal] = useState(false);
+    const [selectedCompany, setSelectedCompany] = useState('');
+    const [bulkFile, setBulkFile] = useState(null);
+    const [bulkLoading, setBulkLoading] = useState(false);
+    const [bulkResults, setBulkResults] = useState(null);
+    const [downloadingTemplate, setDownloadingTemplate] = useState(false);
+
+    const [validatingFile, setValidatingFile] = useState(false);
+    const [validationResults, setValidationResults] = useState(null);
+    const [validationErrors, setValidationErrors] = useState([]);
+    const [isValidFile, setIsValidFile] = useState(false);
+
 
     // Dropdown data states
     const [companies, setCompanies] = useState([]);
@@ -132,6 +146,484 @@ const EmployeeListPage = () => {
             setLoading(false);
         }
     }, [permissionsLoading, uiPermissions.canView, fetchEmployees, fetchDropdownData]);
+
+    const convertToDate = (value) => {
+        if (!value || value === '') {
+            return null;
+        }
+
+        if (value instanceof Date) {
+            return value;
+        }
+
+        try {
+            // Handle Excel date numbers
+            if (typeof value === 'number') {
+                // Excel date number to JS date
+                const date = new Date((value - 25569) * 86400 * 1000);
+                return date;
+            }
+
+            // Handle string dates
+            const dateStr = String(value).trim();
+            if (!dateStr) return null;
+
+            // Try parsing various formats
+            const date = new Date(dateStr);
+            if (!isNaN(date.getTime())) {
+                return date;
+            }
+
+            throw new Error('Invalid date format');
+        } catch (error) {
+            throw new Error('Invalid date format, expected YYYY-MM-DD or DD/MM/YYYY');
+        }
+    };
+
+    // Excel file validation function
+    const validateExcelFile = async (file) => {
+        try {
+            setValidatingFile(true);
+            setValidationResults(null);
+            setValidationErrors([]);
+            setIsValidFile(false);
+
+            // Read the Excel file
+            const data = await file.arrayBuffer();
+            const workbook = XLSX.read(data, { type: 'array', cellDates: true });
+
+            // Check if template sheet exists
+            const templateSheetName = 'Template - Bulk Employee Add';
+            if (!workbook.SheetNames.includes(templateSheetName)) {
+                throw new Error('Template sheet "Template - Bulk Employee Add" not found in the uploaded file!');
+            }
+
+            const worksheet = workbook.Sheets[templateSheetName];
+            const jsonData = XLSX.utils.sheet_to_json(worksheet, { header: 1 });
+
+            if (jsonData.length < 2) {
+                throw new Error('No data rows found in the template sheet');
+            }
+
+            // Get headers and validate structure
+            const headers = jsonData[0];
+            const expectedHeaders = [
+                'Employee ID', 'Employee First Name', 'Employee Middle Name', 'Employee Last Name',
+                'Department Code', 'Designation Code',
+                'Appointment Location Code', 'Working Location Code',
+                'Employee Hiring Date', 'Employee Joining Date'
+            ];
+
+            // Check header structure
+            const headerErrors = [];
+            expectedHeaders.forEach((expectedHeader, index) => {
+                if (headers[index] !== expectedHeader) {
+                    headerErrors.push(`Column ${index + 1}: Expected "${expectedHeader}", found "${headers[index] || 'empty'}"`);
+                }
+            });
+
+            if (headerErrors.length > 0) {
+                throw new Error(`Invalid template structure:\n${headerErrors.join('\n')}`);
+            }
+
+            // Get data rows (skip header)
+            const dataRows = jsonData.slice(1).filter(row =>
+                row.some(cell => cell !== null && cell !== undefined && cell !== '')
+            );
+
+            if (dataRows.length === 0) {
+                throw new Error('No data rows found in the template');
+            }
+
+            // Validate each row
+            const errors = [];
+            const validRows = [];
+            const employeeIds = new Set();
+
+            for (let i = 0; i < dataRows.length; i++) {
+                const rowIndex = i + 2; // +2 because we skip header and array is 0-indexed
+                const row = dataRows[i];
+                const rowErrors = [];
+
+                // Extract row data
+                const [
+                    employee_id, employee_first_name, employee_middle_name, employee_last_name,
+                    department_code, designation_code,
+                    appointment_location_code, working_location_code,
+                    employee_hiring_date, employee_joining_date
+                ] = row;
+
+                // Validate required fields
+                if (!employee_id || String(employee_id).trim() === '') {
+                    rowErrors.push('Employee ID is required');
+                } else {
+                    const empId = String(employee_id).trim();
+                    if (employeeIds.has(empId)) {
+                        rowErrors.push(`Duplicate Employee ID: ${empId}`);
+                    } else {
+                        employeeIds.add(empId);
+                    }
+                }
+
+                if (!department_code || String(department_code).trim() === '') {
+                    rowErrors.push('Department Code is required');
+                }
+
+                if (!designation_code || String(designation_code).trim() === '') {
+                    rowErrors.push('Designation Code is required');
+                }
+
+                if (!working_location_code || String(working_location_code).trim() === '') {
+                    rowErrors.push('Working Location Code is required');
+                }
+
+                // Validate dates
+                if (employee_hiring_date) {
+                    try {
+                        convertToDate(employee_hiring_date);
+                    } catch (error) {
+                        rowErrors.push(`Invalid hiring date format: ${error.message}`);
+                    }
+                }
+
+                if (employee_joining_date) {
+                    try {
+                        convertToDate(employee_joining_date);
+                    } catch (error) {
+                        rowErrors.push(`Invalid joining date format: ${error.message}`);
+                    }
+                }
+
+                // Validate against company data (if available)
+                if (selectedCompany && companies.length > 0) {
+                    const selectedCompanyData = companies.find(c => c.id.toString() === selectedCompany);
+                    if (selectedCompanyData) {
+                        // Validate department code
+                        if (department_code) {
+                            const departmentExists = departments.some(dept =>
+                                dept.department_code === String(department_code).trim() &&
+                                dept.company && dept.company.toString() === selectedCompany
+                            );
+                            if (!departmentExists) {
+                                rowErrors.push(`Department code '${department_code}' not found for selected company`);
+                            }
+                        }
+
+                        // Validate designation code
+                        if (designation_code) {
+                            const designationExists = designations.some(desig =>
+                                desig.designation_code === String(designation_code).trim() &&
+                                desig.company && desig.company.toString() === selectedCompany
+                            );
+                            if (!designationExists) {
+                                rowErrors.push(`Designation code '${designation_code}' not found for selected company`);
+                            }
+                        }
+
+                        // Validate location codes
+                        if (appointment_location_code) {
+                            const appointmentLocationExists = locations.some(loc =>
+                                loc.location_code === String(appointment_location_code).trim() &&
+                                loc.company && loc.company.toString() === selectedCompany
+                            );
+                            if (!appointmentLocationExists) {
+                                rowErrors.push(`Appointment location code '${appointment_location_code}' not found for selected company`);
+                            }
+                        }
+
+                        if (working_location_code) {
+                            const workingLocationExists = locations.some(loc =>
+                                loc.location_code === String(working_location_code).trim() &&
+                                loc.company && loc.company.toString() === selectedCompany
+                            );
+                            if (!workingLocationExists) {
+                                rowErrors.push(`Working location code '${working_location_code}' not found for selected company`);
+                            }
+                        }
+                    }
+                }
+
+                if (rowErrors.length > 0) {
+                    errors.push({
+                        row: rowIndex,
+                        errors: rowErrors,
+                        data: {
+                            employee_id: employee_id || '',
+                            employee_first_name: employee_first_name || '',
+                            department_code: department_code || '',
+                            designation_code: designation_code || ''
+                        }
+                    });
+                } else {
+                    validRows.push({
+                        row: rowIndex,
+                        data: {
+                            employee_id,
+                            employee_first_name,
+                            employee_middle_name,
+                            employee_last_name,
+                            department_code,
+                            designation_code,
+                            appointment_location_code,
+                            working_location_code,
+                            employee_hiring_date,
+                            employee_joining_date
+                        }
+                    });
+                }
+            }
+
+            // Set validation results
+            const results = {
+                totalRows: dataRows.length,
+                validRows: validRows.length,
+                errorRows: errors.length,
+                validRowsData: validRows,
+                fileName: file.name,
+                fileSize: file.size
+            };
+
+            setValidationResults(results);
+            setValidationErrors(errors);
+            setIsValidFile(errors.length === 0);
+
+            return {
+                isValid: errors.length === 0,
+                results,
+                errors
+            };
+
+        } catch (error) {
+            const errorMsg = error.message || 'Failed to validate Excel file';
+            setValidationResults({
+                error: errorMsg,
+                fileName: file.name,
+                fileSize: file.size
+            });
+            setValidationErrors([]);
+            setIsValidFile(false);
+            throw new Error(errorMsg);
+        } finally {
+            setValidatingFile(false);
+        }
+    };
+
+    const downloadBulkTemplate = async (companyId) => {
+        try {
+            setDownloadingTemplate(true);
+            const response = await fetch(
+                `${API_BASE_URL}/api/employee/employee-bulk-operations/download-bulk-employee-add-template/?company_pk=${companyId}`,
+                {
+                    method: 'GET',
+                    headers: {
+                        'Authorization': `Bearer ${API_TOKEN}`
+                    }
+                }
+            );
+
+            if (!response.ok) {
+                throw new Error('Failed to download template');
+            }
+
+            // Get filename from response headers with improved parsing
+            const contentDisposition = response.headers.get('content-disposition');
+            let filename = 'bulk_employee_template.xlsx'; // Default fallback
+
+            if (contentDisposition) {
+                // More robust parsing of Content-Disposition header
+                const filenameMatch = contentDisposition.match(/filename[^;=\n]*=((['"]).*?\2|[^;\n]*)/);
+                if (filenameMatch && filenameMatch[1]) {
+                    filename = filenameMatch[1].replace(/['"]/g, '');
+                }
+            }
+
+            // Fallback: If header parsing fails, generate filename using selected company
+            if (filename === 'bulk_employee_template.xlsx' && selectedCompany) {
+                const selectedCompanyData = companies.find(c => c.id.toString() === selectedCompany);
+                if (selectedCompanyData) {
+                    filename = `${selectedCompanyData.name.replace(/\s+/g, '_')}_bulk_employee_add_template.xlsx`;
+                }
+            }
+
+            // Create blob and download
+            const blob = await response.blob();
+            const url = window.URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = filename;
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+            window.URL.revokeObjectURL(url);
+
+            return { success: true };
+        } catch (error) {
+            console.error('Download template error:', error);
+            throw error;
+        } finally {
+            setDownloadingTemplate(false);
+        }
+    };
+
+    const uploadBulkEmployees = async (companyId, file) => {
+        try {
+            setBulkLoading(true);
+            const formData = new FormData();
+            formData.append('company_pk', companyId);
+            formData.append('file', file);
+
+            const response = await fetch(
+                `${API_BASE_URL}/api/employee/employee-bulk-operations/bulk-add-employee/`,
+                {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': `Bearer ${API_TOKEN}`
+                    },
+                    body: formData
+                }
+            );
+
+            const data = await response.json();
+
+            if (!response.ok) {
+                throw new Error(data.error || 'Failed to upload employees');
+            }
+
+            return data;
+        } catch (error) {
+            console.error('Bulk upload error:', error);
+            throw error;
+        } finally {
+            setBulkLoading(false);
+        }
+    };
+
+    const handleBulkModalOpen = () => {
+        if (!uiPermissions.canCreate) {
+            showPermissionAlert('create');
+            return;
+        }
+        setShowBulkModal(true);
+        setSelectedCompany('');
+        setBulkFile(null);
+        setBulkResults(null);
+    };
+
+    const handleBulkModalClose = () => {
+        setShowBulkModal(false);
+        setSelectedCompany('');
+        setBulkFile(null);
+        setBulkResults(null);
+
+        // Reset validation states to clear file validation results
+        setValidatingFile(false);
+        setValidationResults(null);
+        setValidationErrors([]);
+        setIsValidFile(false);
+    };
+
+    const handleDownloadTemplate = async () => {
+        if (!selectedCompany) {
+            alert('Please select a company first');
+            return;
+        }
+
+        try {
+            await downloadBulkTemplate(selectedCompany);
+        } catch (error) {
+            alert('Failed to download template. Please try again.');
+        }
+    };
+
+    const handleCompanyChange = async (e) => {
+        const companyId = e.target.value;
+        setSelectedCompany(companyId);
+
+        // Reset validation when company changes
+        setValidationResults(null);
+        setValidationErrors([]);
+        setIsValidFile(false);
+
+        // Re-validate file if exists and company is selected
+        if (bulkFile && companyId) {
+            try {
+                await validateExcelFile(bulkFile);
+            } catch (error) {
+                console.error('Validation error:', error);
+            }
+        }
+    };
+
+    const handleFileChange = async (e) => {
+        const file = e.target.files[0];
+        if (file) {
+            // Reset previous validation
+            setValidationResults(null);
+            setValidationErrors([]);
+            setIsValidFile(false);
+            setBulkResults(null);
+
+            // Validate file type
+            const allowedTypes = [
+                'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+                'application/vnd.ms-excel'
+            ];
+
+            if (!allowedTypes.includes(file.type)) {
+                alert('Please select a valid Excel file (.xlsx or .xls)');
+                e.target.value = '';
+                setBulkFile(null);
+                return;
+            }
+
+            // Validate file size (10MB max)
+            const maxSize = 10 * 1024 * 1024; // 10MB
+            if (file.size > maxSize) {
+                alert('File size should not exceed 10MB');
+                e.target.value = '';
+                setBulkFile(null);
+                return;
+            }
+
+            setBulkFile(file);
+
+            // Start validation if company is selected
+            if (selectedCompany) {
+                try {
+                    await validateExcelFile(file);
+                } catch (error) {
+                    console.error('Validation error:', error);
+                }
+            }
+        } else {
+            setBulkFile(null);
+            setValidationResults(null);
+            setValidationErrors([]);
+            setIsValidFile(false);
+        }
+    };
+
+    const handleBulkUpload = async () => {
+        if (!selectedCompany || !bulkFile) {
+            alert('Please select a company and choose a file');
+            return;
+        }
+
+        try {
+            const result = await uploadBulkEmployees(selectedCompany, bulkFile);
+            setBulkResults(result);
+
+            // Refresh employee list if any employees were created
+            if (result.msg && result.msg.includes('Successfully created')) {
+                fetchEmployees();
+            }
+        } catch (error) {
+            setBulkResults({
+                error: error.message || 'Failed to upload employees'
+            });
+        }
+    };
+
 
     // Get filtered dropdown options based on hierarchy
     const filterOptions = useMemo(() => {
@@ -368,15 +860,27 @@ const EmployeeListPage = () => {
                             <CardHeader className="border-bottom">
                                 <div className="d-flex justify-content-between align-items-center mb-3">
                                     <CardTitle as={'h4'} className="mb-0">All Employee List</CardTitle>
-                                    {/* ✅ PERMISSIONS: Add Employee button with permission check */}
-                                    {uiPermissions.canCreate && (
-                                        <Link href="/employees/add-employee">
-                                            <Button variant="primary" size="sm">
-                                                <IconifyIcon icon="solar:user-plus-broken" className="me-1" />
-                                                Add Employee
+                                    <div className="d-flex gap-2">
+                                        {uiPermissions.canCreate && (
+                                            <Button
+                                                variant="info"
+                                                size="sm"
+                                                onClick={handleBulkModalOpen}
+                                            >
+                                                <IconifyIcon icon="solar:upload-broken" className="me-1" />
+                                                Bulk Add Employee
                                             </Button>
-                                        </Link>
-                                    )}
+                                        )}
+
+                                        {uiPermissions.canCreate && (
+                                            <Link href="/employees/add-employee">
+                                                <Button variant="primary" size="sm">
+                                                    <IconifyIcon icon="solar:user-plus-broken" className="me-1" />
+                                                    Add Employee
+                                                </Button>
+                                            </Link>
+                                        )}
+                                    </div>
                                 </div>
 
                                 {/* Search and Filters */}
@@ -780,6 +1284,331 @@ const EmployeeListPage = () => {
                             {uiPermissions.canDelete ? 'Delete Employee' : 'No Permission'}
                         </Button>
                     </Modal.Footer>
+                </Modal>
+                <Modal
+                    show={showBulkModal}
+                    onHide={handleBulkModalClose}
+                    size="lg"
+                    centered
+                >
+                    <Modal.Header closeButton>
+                        <Modal.Title>
+                            <IconifyIcon icon="solar:upload-broken" className="me-2" />
+                            Bulk Add Employees
+                        </Modal.Title>
+                    </Modal.Header>
+                    <Modal.Body>
+                        {!bulkResults ? (
+                            <div>
+                                <Alert variant="info" className="mb-4">
+                                    <h6 className="alert-heading">
+                                        <IconifyIcon icon="solar:info-circle-broken" className="me-2" />
+                                        How to bulk add employees:
+                                    </h6>
+                                    <ol className="mb-0 ps-3">
+                                        <li>Select your company</li>
+                                        <li>Download the Excel template</li>
+                                        <li>Fill in employee information in the template</li>
+                                        <li>Upload the completed file</li>
+                                    </ol>
+                                </Alert>
+
+                                {/* Company Selection */}
+                                <Row className="mb-3">
+                                    <Col md={12}>
+                                        <Form.Group>
+                                            <Form.Label className="fw-medium">
+                                                Select Company <span className="text-danger">*</span>
+                                            </Form.Label>
+                                            <Form.Select
+                                                value={selectedCompany}
+                                                onChange={handleCompanyChange}  // Changed from setSelectedCompany to handleCompanyChange
+                                                disabled={bulkLoading || validatingFile}
+                                            >
+                                                <option value="">Choose a company...</option>
+                                                {companies.map(company => (
+                                                    <option key={company.id} value={company.id}>
+                                                        {company.name}
+                                                    </option>
+                                                ))}
+                                            </Form.Select>
+                                        </Form.Group>
+                                    </Col>
+                                </Row>
+
+                                {/* Template Download */}
+                                <Row className="mb-3">
+                                    <Col md={12}>
+                                        <div className="bg-light p-3 rounded">
+                                            <div className="d-flex justify-content-between align-items-center">
+                                                <div>
+                                                    <h6 className="mb-1">Step 1: Download Template</h6>
+                                                    <small className="text-muted">
+                                                        Download the Excel template with your company&apos;s departments,
+                                                        designations, and locations
+                                                    </small>
+                                                </div>
+                                                <Button
+                                                    variant="outline-primary"
+                                                    onClick={handleDownloadTemplate}
+                                                    disabled={!selectedCompany || downloadingTemplate}
+                                                >
+                                                    {downloadingTemplate ? (
+                                                        <>
+                                                            <div className="spinner-border spinner-border-sm me-2" />
+                                                            Downloading...
+                                                        </>
+                                                    ) : (
+                                                        <>
+                                                            <IconifyIcon icon="solar:download-broken" className="me-1" />
+                                                            Download Template
+                                                        </>
+                                                    )}
+                                                </Button>
+                                            </div>
+                                        </div>
+                                    </Col>
+                                </Row>
+
+                                {/* File Upload with Validation */}
+                                <Row className="mb-3">
+                                    <Col md={12}>
+                                        <Form.Group>
+                                            <Form.Label className="fw-medium">
+                                                Step 2: Upload Completed File <span className="text-danger">*</span>
+                                            </Form.Label>
+                                            <Form.Control
+                                                type="file"
+                                                accept=".xlsx,.xls"
+                                                onChange={handleFileChange}
+                                                disabled={!selectedCompany || bulkLoading || validatingFile}
+                                            />
+                                            <Form.Text className="text-muted">
+                                                {!selectedCompany
+                                                    ? "Please select a company first to enable file upload"
+                                                    : "Supported formats: .xlsx, .xls (Max size: 10MB)"
+                                                }
+                                            </Form.Text>
+
+                                            {/* File Selection Status */}
+                                            {bulkFile && (
+                                                <div className="mt-2">
+                                                    <small className="text-info">
+                                                        <IconifyIcon icon="solar:document-broken" className="me-1" />
+                                                        Selected: {bulkFile.name} ({(bulkFile.size / 1024 / 1024).toFixed(2)} MB)
+                                                    </small>
+                                                </div>
+                                            )}
+                                        </Form.Group>
+                                    </Col>
+                                </Row>
+
+                                {/* Validation Progress */}
+                                {validatingFile && (
+                                    <Row className="mb-3">
+                                        <Col md={12}>
+                                            <Alert variant="info" className="mb-0">
+                                                <div className="d-flex align-items-center">
+                                                    <div className="spinner-border spinner-border-sm me-3" />
+                                                    <div>
+                                                        <h6 className="mb-1">Validating Excel File...</h6>
+                                                        <small>Please wait while we check your data for errors</small>
+                                                    </div>
+                                                </div>
+                                            </Alert>
+                                        </Col>
+                                    </Row>
+                                )}
+
+                                {/* Validation Results */}
+                                {validationResults && !validatingFile && (
+                                    <Row className="mb-3">
+                                        <Col md={12}>
+                                            {validationResults.error ? (
+                                                <Alert variant="danger">
+                                                    <h6 className="alert-heading">
+                                                        <IconifyIcon icon="solar:danger-circle-broken" className="me-2" />
+                                                        File Validation Failed
+                                                    </h6>
+                                                    <p className="mb-0">{validationResults.error}</p>
+                                                </Alert>
+                                            ) : (
+                                                <div>
+                                                    {/* Success Summary */}
+                                                    {isValidFile ? (
+                                                        <Alert variant="success">
+                                                            <h6 className="alert-heading">
+                                                                <IconifyIcon icon="solar:check-circle-broken" className="me-2" />
+                                                                File Validation Successful!
+                                                            </h6>
+                                                            <p className="mb-2">
+                                                                All {validationResults.validRows} rows are valid and ready for upload.
+                                                            </p>
+                                                            <small className="text-success">
+                                                                ✓ {validationResults.validRows} employees will be created
+                                                            </small>
+                                                        </Alert>
+                                                    ) : (
+                                                        <Alert variant="danger">
+                                                            <h6 className="alert-heading">
+                                                                <IconifyIcon icon="solar:danger-circle-broken" className="me-2" />
+                                                                File Validation Failed
+                                                            </h6>
+                                                            <p className="mb-2">
+                                                                Found {validationErrors.length} rows with errors out of {validationResults.totalRows} total rows.
+                                                            </p>
+                                                            {validationResults.validRows > 0 && (
+                                                                <small className="text-success d-block">
+                                                                    ✓ {validationResults.validRows} rows are valid
+                                                                </small>
+                                                            )}
+                                                            <small className="text-danger">
+                                                                ✗ {validationErrors.length} rows have errors (see details below)
+                                                            </small>
+                                                        </Alert>
+                                                    )}
+
+                                                    {/* Error Details */}
+                                                    {validationErrors.length > 0 && (
+                                                        <div className="mt-3">
+                                                            <h6 className="text-danger mb-3">
+                                                                <IconifyIcon icon="solar:warning-circle-broken" className="me-2" />
+                                                                Validation Errors ({validationErrors.length} rows)
+                                                            </h6>
+                                                            <div
+                                                                className="border rounded p-3 bg-light"
+                                                                style={{ maxHeight: '300px', overflowY: 'auto' }}
+                                                            >
+                                                                {validationErrors.map((error, index) => (
+                                                                    <div key={index} className="mb-3 pb-2 border-bottom">
+                                                                        <div className="d-flex justify-content-between align-items-start mb-2">
+                                                                            <strong className="text-danger">
+                                                                                Row {error.row}
+                                                                            </strong>
+                                                                            {error.data.employee_id && (
+                                                                                <small className="text-muted">
+                                                                                    ID: {error.data.employee_id}
+                                                                                </small>
+                                                                            )}
+                                                                        </div>
+                                                                        {error.data.employee_first_name && (
+                                                                            <div className="small text-muted mb-1">
+                                                                                Employee: {error.data.employee_first_name}
+                                                                            </div>
+                                                                        )}
+                                                                        <ul className="small text-danger mb-0 ps-3">
+                                                                            {error.errors.map((err, errIndex) => (
+                                                                                <li key={errIndex}>{err}</li>
+                                                                            ))}
+                                                                        </ul>
+                                                                    </div>
+                                                                ))}
+                                                            </div>
+
+                                                            <div className="mt-3 p-3 bg-warning bg-opacity-10 rounded">
+                                                                <h6 className="text-warning mb-2">
+                                                                    <IconifyIcon icon="solar:info-circle-broken" className="me-2" />
+                                                                    How to fix these errors:
+                                                                </h6>
+                                                                <ul className="small mb-0">
+                                                                    <li>Download a fresh template to ensure correct format</li>
+                                                                    <li>Check that all required fields are filled</li>
+                                                                    <li>Verify department, designation, and location codes exist in your company</li>
+                                                                    <li>Ensure dates are in YYYY-MM-DD format</li>
+                                                                    <li>Make sure Employee IDs are unique</li>
+                                                                </ul>
+                                                            </div>
+                                                        </div>
+                                                    )}
+                                                </div>
+                                            )}
+                                        </Col>
+                                    </Row>
+                                )}
+                            </div>
+                        ) : (
+                            // Results Display
+                            <div>
+                                {bulkResults.error ? (
+                                    <Alert variant="danger">
+                                        <h6 className="alert-heading">
+                                            <IconifyIcon icon="solar:danger-circle-broken" className="me-2" />
+                                            Upload Failed
+                                        </h6>
+                                        <p className="mb-0">{bulkResults.error}</p>
+                                    </Alert>
+                                ) : (
+                                    <div>
+                                        <Alert variant="success">
+                                            <h6 className="alert-heading">
+                                                <IconifyIcon icon="solar:check-circle-broken" className="me-2" />
+                                                Upload Successful!
+                                            </h6>
+                                            <p className="mb-0">{bulkResults.msg}</p>
+                                        </Alert>
+
+                                        {bulkResults.errors && bulkResults.errors.length > 0 && (
+                                            <Alert variant="warning" className="mt-3">
+                                                <h6 className="alert-heading">
+                                                    <IconifyIcon icon="solar:warning-circle-broken" className="me-2" />
+                                                    Some Issues Found
+                                                </h6>
+                                                <div className="mt-2" style={{ maxHeight: '200px', overflowY: 'auto' }}>
+                                                    {bulkResults.errors.map((error, index) => (
+                                                        <div key={index} className="small text-dark mb-1">
+                                                            • {error}
+                                                        </div>
+                                                    ))}
+                                                </div>
+                                            </Alert>
+                                        )}
+                                    </div>
+                                )}
+
+                                <div className="text-center mt-3">
+                                    <Button
+                                        variant="outline-primary"
+                                        onClick={() => setBulkResults(null)}
+                                        className="me-2"
+                                    >
+                                        Upload Another File
+                                    </Button>
+                                    <Button variant="primary" onClick={handleBulkModalClose}>
+                                        Close
+                                    </Button>
+                                </div>
+                            </div>
+                        )}
+                    </Modal.Body>
+                    {!bulkResults && (
+                        <Modal.Footer>
+                            <Button variant="secondary" onClick={handleBulkModalClose}>
+                                Cancel
+                            </Button>
+                            <Button
+                                variant="primary"
+                                onClick={handleBulkUpload}
+                                disabled={!selectedCompany || !bulkFile || bulkLoading || validatingFile || !isValidFile}
+                            >
+                                {bulkLoading ? (
+                                    <>
+                                        <div className="spinner-border spinner-border-sm me-2" />
+                                        Processing...
+                                    </>
+                                ) : validatingFile ? (
+                                    <>
+                                        <div className="spinner-border spinner-border-sm me-2" />
+                                        Validating...
+                                    </>
+                                ) : (
+                                    <>
+                                        <IconifyIcon icon="solar:upload-broken" className="me-1" />
+                                        Upload {validationResults?.validRows || 0} Employees
+                                    </>
+                                )}
+                            </Button>
+                        </Modal.Footer>
+                    )}
                 </Modal>
             </>
         </PageAccessGuard>
