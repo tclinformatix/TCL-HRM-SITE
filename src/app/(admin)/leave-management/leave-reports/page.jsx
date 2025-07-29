@@ -40,6 +40,7 @@ const LeaveReportsPage = () => {
     const [departments, setDepartments] = useState([]);
     const [employees, setEmployees] = useState([]);
     const [reportData, setReportData] = useState(null);
+    const [locations, setLocations] = useState([]);
 
     // Loading states
     const [loading, setLoading] = useState(true);
@@ -50,6 +51,8 @@ const LeaveReportsPage = () => {
     const [selectedDepartment, setSelectedDepartment] = useState('');
     const [selectedEmployee, setSelectedEmployee] = useState('');
     const [selectedYear, setSelectedYear] = useState(new Date().getFullYear().toString());
+    const [selectedLocationForDept, setSelectedLocationForDept] = useState('');
+
 
     // Alert State
     const [alert, setAlert] = useState({ show: false, message: '', type: '' });
@@ -89,6 +92,23 @@ const LeaveReportsPage = () => {
         } catch (error) {
             // console.error('Error fetching companies:', error);
             showAlert('Failed to load companies', 'danger');
+        }
+    }, [API_BASE_URL, API_TOKEN, showAlert]);
+
+    const fetchLocations = useCallback(async () => {
+        try {
+            const response = await fetch(`${API_BASE_URL}/api/business_company/company-location/fetch-all/`, {
+                headers: {
+                    'Authorization': `Bearer ${API_TOKEN}`,
+                    'Content-Type': 'application/json',
+                },
+            });
+            if (response.ok) {
+                const data = await response.json();
+                setLocations(data);
+            }
+        } catch (error) {
+            showAlert('Failed to load locations', 'danger');
         }
     }, [API_BASE_URL, API_TOKEN, showAlert]);
 
@@ -170,10 +190,16 @@ const LeaveReportsPage = () => {
             return;
         }
 
+        if (!selectedLocationForDept) {
+            showAlert('Please select a location', 'warning');
+            return;
+        }
+
         try {
             setGenerating(true);
             const params = new URLSearchParams({
                 department_id: selectedDepartment,
+                location_id: selectedLocationForDept, // Add location parameter
                 year: selectedYear
             });
 
@@ -193,7 +219,6 @@ const LeaveReportsPage = () => {
                 showAlert(`Failed to generate report: ${error.detail || 'Unknown error'}`, 'danger');
             }
         } catch (error) {
-            // console.error('Error generating department report:', error);
             showAlert('Failed to generate department report', 'danger');
         } finally {
             setGenerating(false);
@@ -308,6 +333,23 @@ const LeaveReportsPage = () => {
         }
     };
 
+    const getDepartmentDetails = (departmentId) => {
+        const department = departments.find(dept => dept.id === parseInt(departmentId));
+        if (department) {
+            const company = companies.find(comp => comp.id === department.company);
+            return {
+                name: department.name,
+                companyName: company?.name || 'Unknown Company',
+                locationName: department.location_name || 'Unknown Location'
+            };
+        }
+        return {
+            name: `Department ${departmentId}`,
+            companyName: 'Unknown Company',
+            locationName: 'Unknown Location'
+        };
+    };
+
     const getStatusColor = (status) => {
         const statusMap = {
             'Pending': 'warning',
@@ -332,27 +374,42 @@ const LeaveReportsPage = () => {
     // ✅ PERMISSIONS: Modified initial data loading
     useEffect(() => {
         if (!permissionsLoading && uiPermissions.canView) {
-            // console.log('✅ User has view permission, loading data...');
             const loadData = async () => {
                 setLoading(true);
                 await Promise.all([
                     fetchCompanies(),
                     fetchDepartments(),
-                    fetchEmployees()
+                    fetchEmployees(),
+                    fetchLocations() // Add this line
                 ]);
                 setLoading(false);
             };
             loadData();
         } else if (!permissionsLoading && !uiPermissions.canView) {
-            // console.log('❌ User does not have view permission');
             setLoading(false);
         }
-    }, [permissionsLoading, uiPermissions.canView, fetchCompanies, fetchDepartments, fetchEmployees]);
+    }, [permissionsLoading, uiPermissions.canView, fetchCompanies, fetchDepartments, fetchEmployees, fetchLocations]);
 
     // Clear report data when tab changes
     useEffect(() => {
         setReportData(null);
+        setSelectedLocationForDept(''); // Add this line
     }, [activeTab]);
+
+    useEffect(() => {
+        // Reset location and department when company changes in department tab
+        if (activeTab === 'department') {
+            setSelectedLocationForDept('');
+            setSelectedDepartment('');
+        }
+    }, [selectedCompany, activeTab]);
+
+    // Reset department when location changes in department tab
+    useEffect(() => {
+        if (activeTab === 'department') {
+            setSelectedDepartment('');
+        }
+    }, [selectedLocationForDept, activeTab]);
 
     // ✅ PERMISSIONS: Permission loading check
     if (permissionsLoading) {
@@ -415,9 +472,6 @@ const LeaveReportsPage = () => {
                                 <div className="d-flex justify-content-between align-items-center mb-3">
                                     <CardTitle as={'h4'} className="mb-0">
                                         Leave Reports & Analytics
-                                        {uiPermissions.isReadOnly && (
-                                            <Badge bg="secondary" className="ms-2">Read Only</Badge>
-                                        )}
                                     </CardTitle>
                                     <div className="d-flex gap-2">
                                         {uiPermissions.canExport && reportData && (
@@ -507,6 +561,72 @@ const LeaveReportsPage = () => {
                                             </Form.Group>
                                         </Col>
 
+                                        {(activeTab === 'company' || activeTab === 'department' || activeTab === 'employee') && (
+                                            <Col md={3}>
+                                                <Form.Group>
+                                                    <Form.Label className="small">Company <span className="text-danger">*</span></Form.Label>
+                                                    <Form.Select
+                                                        value={selectedCompany}
+                                                        onChange={(e) => setSelectedCompany(e.target.value)}
+                                                    >
+                                                        <option value="">Select Company</option>
+                                                        {companies.map(company => (
+                                                            <option key={company.id} value={company.id}>
+                                                                {company.name}
+                                                            </option>
+                                                        ))}
+                                                    </Form.Select>
+                                                </Form.Group>
+                                            </Col>
+                                        )}
+
+                                        {activeTab === 'department' && (
+                                            <>
+                                                <Col md={3}>
+                                                    <Form.Group>
+                                                        <Form.Label className="small">Location <span className="text-danger">*</span></Form.Label>
+                                                        <Form.Select
+                                                            value={selectedLocationForDept}
+                                                            onChange={(e) => setSelectedLocationForDept(e.target.value)}
+                                                            disabled={!selectedCompany}
+                                                        >
+                                                            <option value="">Select Location</option>
+                                                            {selectedCompany && companies.find(c => c.id.toString() === selectedCompany) &&
+                                                                locations
+                                                                    .filter(loc => loc.company?.toString() === selectedCompany)
+                                                                    .map(location => (
+                                                                        <option key={location.id} value={location.id}>
+                                                                            {location.name}
+                                                                        </option>
+                                                                    ))}
+                                                        </Form.Select>
+                                                    </Form.Group>
+                                                </Col>
+                                                <Col md={3}>
+                                                    <Form.Group>
+                                                        <Form.Label className="small">Department <span className="text-danger">*</span></Form.Label>
+                                                        <Form.Select
+                                                            value={selectedDepartment}
+                                                            onChange={(e) => setSelectedDepartment(e.target.value)}
+                                                            disabled={!selectedLocationForDept}
+                                                        >
+                                                            <option value="">Select Department</option>
+                                                            {selectedLocationForDept && departments
+                                                                .filter(dept =>
+                                                                    dept.company?.toString() === selectedCompany &&
+                                                                    dept.location?.toString() === selectedLocationForDept
+                                                                )
+                                                                .map(dept => (
+                                                                    <option key={dept.id} value={dept.id}>
+                                                                        {dept.name}
+                                                                    </option>
+                                                                ))}
+                                                        </Form.Select>
+                                                    </Form.Group>
+                                                </Col>
+                                            </>
+                                        )}
+
                                         {activeTab === 'employee' && (
                                             <Col md={6}>
                                                 <Form.Group>
@@ -523,46 +643,6 @@ const LeaveReportsPage = () => {
                                                                     {emp.employee_first_name} {emp.employee_last_name} ({emp.employee_id})
                                                                 </option>
                                                             ))}
-                                                    </Form.Select>
-                                                </Form.Group>
-                                            </Col>
-                                        )}
-
-                                        {activeTab === 'department' && (
-                                            <Col md={6}>
-                                                <Form.Group>
-                                                    <Form.Label className="small">Department <span className="text-danger">*</span></Form.Label>
-                                                    <Form.Select
-                                                        value={selectedDepartment}
-                                                        onChange={(e) => setSelectedDepartment(e.target.value)}
-                                                    >
-                                                        <option value="">Select Department</option>
-                                                        {departments
-                                                            .filter(dept => !selectedCompany || dept.company?.toString() === selectedCompany)
-                                                            .map(dept => (
-                                                                <option key={dept.id} value={dept.id}>
-                                                                    {dept.name}
-                                                                </option>
-                                                            ))}
-                                                    </Form.Select>
-                                                </Form.Group>
-                                            </Col>
-                                        )}
-
-                                        {(activeTab === 'company' || activeTab === 'department' || activeTab === 'employee') && (
-                                            <Col md={3}>
-                                                <Form.Group>
-                                                    <Form.Label className="small">Company <span className="text-danger">*</span></Form.Label>
-                                                    <Form.Select
-                                                        value={selectedCompany}
-                                                        onChange={(e) => setSelectedCompany(e.target.value)}
-                                                    >
-                                                        <option value="">Select Company</option>
-                                                        {companies.map(company => (
-                                                            <option key={company.id} value={company.id}>
-                                                                {company.name}
-                                                            </option>
-                                                        ))}
                                                     </Form.Select>
                                                 </Form.Group>
                                             </Col>
@@ -887,21 +967,32 @@ const LeaveReportsPage = () => {
                                                                     </tr>
                                                                 </thead>
                                                                 <tbody>
-                                                                    {Object.values(reportData.department_statistics).map((dept, idx) => (
-                                                                        <tr key={idx}>
-                                                                            <td>Dept {dept.department_id}</td>
-                                                                            <td>{dept.total_employees}</td>
-                                                                            <td>{dept.total_requests}</td>
-                                                                            <td>{dept.approved_requests}</td>
-                                                                            <td>{dept.total_days_taken}</td>
-                                                                            <td>
-                                                                                {dept.total_employees > 0 ?
-                                                                                    (dept.total_days_taken / dept.total_employees).toFixed(1) :
-                                                                                    '0'
-                                                                                }
-                                                                            </td>
-                                                                        </tr>
-                                                                    ))}
+                                                                    {Object.values(reportData.department_statistics).map((dept, idx) => {
+                                                                        const departmentDetails = getDepartmentDetails(dept.department_id);
+                                                                        return (
+                                                                            <tr key={idx}>
+                                                                                <td>
+                                                                                    <div>
+                                                                                        <div className="fw-medium">{departmentDetails.name}</div>
+                                                                                        <small className="text-muted">
+                                                                                            <span>Company: {departmentDetails.companyName}</span>
+                                                                                            <span> | Location: {departmentDetails.locationName}</span>
+                                                                                        </small>
+                                                                                    </div>
+                                                                                </td>
+                                                                                <td>{dept.total_employees}</td>
+                                                                                <td>{dept.total_requests}</td>
+                                                                                <td>{dept.approved_requests}</td>
+                                                                                <td>{dept.total_days_taken}</td>
+                                                                                <td>
+                                                                                    {dept.total_employees > 0 ?
+                                                                                        (dept.total_days_taken / dept.total_employees).toFixed(1) :
+                                                                                        '0'
+                                                                                    }
+                                                                                </td>
+                                                                            </tr>
+                                                                        );
+                                                                    })}
                                                                 </tbody>
                                                             </Table>
                                                         </div>

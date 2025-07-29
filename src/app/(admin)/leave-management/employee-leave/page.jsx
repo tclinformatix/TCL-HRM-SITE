@@ -41,6 +41,10 @@ const EmployeeLeavePage = () => {
     const [leavePolicies, setLeavePolicies] = useState([]);
     const [filteredRequests, setFilteredRequests] = useState([]);
 
+    const [showCancelModal, setShowCancelModal] = useState(false);
+    const [cancelRequestId, setCancelRequestId] = useState(null);
+    const [cancelRequestDetails, setCancelRequestDetails] = useState(null);
+
     // Loading states
     const [loading, setLoading] = useState(true);
     const [submitting, setSubmitting] = useState(false);
@@ -221,19 +225,24 @@ const EmployeeLeavePage = () => {
         }
     };
 
-    const cancelLeaveRequest = async (requestId) => {
+    const cancelLeaveRequest = async (request) => {
         if (!uiPermissions.canUpdate) {
             showAlert('You do not have permission to cancel leave requests', 'warning');
             return;
         }
 
-        if (!confirm('Are you sure you want to cancel this leave request?')) {
-            return;
-        }
+        // Show confirmation modal instead of browser confirm
+        setCancelRequestId(request.id);
+        setCancelRequestDetails(request);
+        setShowCancelModal(true);
+    };
+
+    const handleConfirmCancel = async () => {
+        if (!cancelRequestId) return;
 
         try {
             setSubmitting(true);
-            const response = await fetch(`${API_BASE_URL}/api/service_leave_management/employee/${requestId}/cancel-request/`, {
+            const response = await fetch(`${API_BASE_URL}/api/service_leave_management/employee/${cancelRequestId}/cancel-request/`, {
                 method: 'POST',
                 headers: {
                     'Authorization': `Bearer ${API_TOKEN}`,
@@ -245,6 +254,9 @@ const EmployeeLeavePage = () => {
                 showAlert('Leave request cancelled successfully', 'success');
                 fetchMyLeaveRequests();
                 fetchMyLeaveBalance(); // Refresh balance
+                setShowCancelModal(false);
+                setCancelRequestId(null);
+                setCancelRequestDetails(null);
             } else {
                 const error = await response.json();
                 showAlert(`Failed to cancel request: ${error.detail || error.error || 'Unknown error'}`, 'danger');
@@ -255,6 +267,12 @@ const EmployeeLeavePage = () => {
         } finally {
             setSubmitting(false);
         }
+    };
+
+    const handleCloseCancelModal = () => {
+        setShowCancelModal(false);
+        setCancelRequestId(null);
+        setCancelRequestDetails(null);
     };
 
     // Modal Handlers
@@ -510,9 +528,6 @@ const EmployeeLeavePage = () => {
                                 <div className="d-flex justify-content-between align-items-center mb-3">
                                     <CardTitle as={'h4'} className="mb-0">
                                         My Leave Management
-                                        {uiPermissions.isReadOnly && (
-                                            <Badge bg="secondary" className="ms-2">Read Only</Badge>
-                                        )}
                                     </CardTitle>
                                     {uiPermissions.canCreate && (
                                         <Button
@@ -670,8 +685,7 @@ const EmployeeLeavePage = () => {
                                                                 <td>
                                                                     <div className="d-flex gap-1">
                                                                         <Button
-                                                                            variant="outline-info"
-                                                                            size="sm"
+                                                                            variant="soft-info"
                                                                             onClick={() => handleShowDetails(request)}
                                                                             title="View Details"
                                                                         >
@@ -679,8 +693,7 @@ const EmployeeLeavePage = () => {
                                                                         </Button>
                                                                         {uiPermissions.canUpdate && request.status === 'Pending' && (
                                                                             <Button
-                                                                                variant="outline-primary"
-                                                                                size="sm"
+                                                                                variant="soft-primary"
                                                                                 onClick={() => handleShowModal('edit', request)}
                                                                                 disabled={submitting}
                                                                                 title="Edit Request"
@@ -690,9 +703,8 @@ const EmployeeLeavePage = () => {
                                                                         )}
                                                                         {uiPermissions.canUpdate && request.status === 'Pending' && (
                                                                             <Button
-                                                                                variant="outline-danger"
-                                                                                size="sm"
-                                                                                onClick={() => cancelLeaveRequest(request.id)}
+                                                                                variant="soft-danger"
+                                                                                onClick={() => cancelLeaveRequest(request)}
                                                                                 disabled={submitting}
                                                                                 title="Cancel Request"
                                                                             >
@@ -1063,6 +1075,62 @@ const EmployeeLeavePage = () => {
                     <Modal.Footer>
                         <Button variant="secondary" onClick={() => setShowDetailsModal(false)}>
                             Close
+                        </Button>
+                    </Modal.Footer>
+                </Modal>
+                {/* Cancel Confirmation Modal */}
+                <Modal show={showCancelModal} onHide={handleCloseCancelModal} centered>
+                    <Modal.Header closeButton>
+                        <Modal.Title>
+                            <IconifyIcon icon="solar:danger-triangle-broken" className="me-2 text-warning" />
+                            Confirm Cancellation
+                        </Modal.Title>
+                    </Modal.Header>
+                    <Modal.Body>
+                        {cancelRequestDetails && (
+                            <div>
+                                <Alert variant="warning" className="d-flex align-items-center">
+                                    <IconifyIcon icon="solar:info-circle-broken" className="me-2" />
+                                    <div>
+                                        <strong>Warning:</strong> This action cannot be undone. Once cancelled, you will need to submit a new request if needed.
+                                    </div>
+                                </Alert>
+
+                                <h6>Request Details:</h6>
+                                <div className="bg-light p-3 rounded mb-3">
+                                    <div><strong>Leave Type:</strong> {cancelRequestDetails.leave_type}</div>
+                                    <div><strong>Duration:</strong> {cancelRequestDetails.leave_days} days</div>
+                                    <div><strong>Period:</strong> {new Date(cancelRequestDetails.leave_start_date).toLocaleDateString()} to {new Date(cancelRequestDetails.leave_end_date).toLocaleDateString()}</div>
+                                    <div><strong>Status:</strong> <Badge bg={getStatusBadge(cancelRequestDetails.status)}>{cancelRequestDetails.status}</Badge></div>
+                                </div>
+
+                                <p className="mb-0">
+                                    Are you sure you want to cancel this leave request?
+                                </p>
+                            </div>
+                        )}
+                    </Modal.Body>
+                    <Modal.Footer>
+                        <Button variant="secondary" onClick={handleCloseCancelModal} disabled={submitting}>
+                            <IconifyIcon icon="solar:close-circle-broken" className="me-1" />
+                            Keep Request
+                        </Button>
+                        <Button
+                            variant="danger"
+                            onClick={handleConfirmCancel}
+                            disabled={submitting}
+                        >
+                            {submitting ? (
+                                <>
+                                    <Spinner animation="border" size="sm" className="me-1" />
+                                    Cancelling...
+                                </>
+                            ) : (
+                                <>
+                                    <IconifyIcon icon="solar:trash-bin-minimalistic-broken" className="me-1" />
+                                    Yes, Cancel Request
+                                </>
+                            )}
                         </Button>
                     </Modal.Footer>
                 </Modal>
