@@ -45,10 +45,12 @@ const PayrollSettingsManagementPage = () => {
         overtime_multiplier: 1.50,
         tax_calculation_enabled: true,
         auto_calculate_statutory_deductions: true,
-        fiscal_start: '2024-06-01', // Changed from fiscal_start_month
-        fiscal_end: '2025-07-30',   // Changed from fiscal_end_month
+        fiscal_start: '2024-06-01',
+        fiscal_end: '2025-07-30',
         exemption_type: 'FIXED',
         exemption_amount: 450000,
+        company_tax_percentage: 100,    // ADD THIS LINE
+        rebate_percentage: 3,           // ADD THIS LINE
         allow_negative_pay: false,
         round_to_nearest_cent: true
     });
@@ -277,10 +279,12 @@ const PayrollSettingsManagementPage = () => {
             overtime_multiplier: 1.50,
             tax_calculation_enabled: true,
             auto_calculate_statutory_deductions: true,
-            fiscal_start_month: 6,
-            fiscal_end_month: 7,
+            fiscal_start: '2024-06-01',
+            fiscal_end: '2025-07-30',
             exemption_type: 'FIXED',
             exemption_amount: 450000,
+            company_tax_percentage: 100,    // ADD THIS LINE
+            rebate_percentage: 3,           // ADD THIS LINE
             allow_negative_pay: false,
             round_to_nearest_cent: true
         });
@@ -335,6 +339,14 @@ const PayrollSettingsManagementPage = () => {
             errors.exemption_amount = 'Exemption amount cannot be negative';
         }
 
+        if (formData.company_tax_percentage < 0 || formData.company_tax_percentage > 100) {
+            errors.company_tax_percentage = 'Company tax percentage must be between 0 and 100';
+        }
+
+        if (formData.rebate_percentage < 0 || formData.rebate_percentage > 100) {
+            errors.rebate_percentage = 'Rebate percentage must be between 0 and 100';
+        }
+
         setFormErrors(errors);
         return Object.keys(errors).length === 0;
     };
@@ -369,10 +381,12 @@ const PayrollSettingsManagementPage = () => {
             overtime_multiplier: settings.overtime_multiplier || 1.50,
             tax_calculation_enabled: settings.tax_calculation_enabled ?? true,
             auto_calculate_statutory_deductions: settings.auto_calculate_statutory_deductions ?? true,
-            fiscal_start: settings.fiscal_start || '2024-06-01', // Changed
-            fiscal_end: settings.fiscal_end || '2025-07-30',     // Changed
+            fiscal_start: settings.fiscal_start || '2024-06-01',
+            fiscal_end: settings.fiscal_end || '2025-07-30',
             exemption_type: settings.exemption_type || 'FIXED',
             exemption_amount: settings.exemption_amount || 450000,
+            company_tax_percentage: settings.company_tax_percentage || 100,    // ADD THIS LINE
+            rebate_percentage: settings.rebate_percentage || 3,                 // ADD THIS LINE
             allow_negative_pay: settings.allow_negative_pay ?? false,
             round_to_nearest_cent: settings.round_to_nearest_cent ?? true
         });
@@ -1007,12 +1021,6 @@ const PayrollSettingsManagementPage = () => {
                                             </Col>
                                             <Col md={6}>
                                                 <div className="mb-3">
-                                                    <label className="form-label fw-semibold">Fiscal Year</label>
-                                                    <p className="text-muted mb-0">
-                                                        {new Date(selectedSettings.fiscal_start).toLocaleDateString()} to {new Date(selectedSettings.fiscal_end).toLocaleDateString()}
-                                                    </p>
-                                                </div>
-                                                <div className="mb-3">
                                                     <label className="form-label fw-semibold">Tax Exemption</label>
                                                     <p className="text-muted mb-0">
                                                         {selectedSettings.exemption_type === 'FIXED'
@@ -1020,6 +1028,24 @@ const PayrollSettingsManagementPage = () => {
                                                             : `Percentage: ${selectedSettings.exemption_amount}%`
                                                         }
                                                     </p>
+                                                </div>
+                                                {/* ADD THIS NEW FIELD */}
+                                                <div className="mb-3">
+                                                    <label className="form-label fw-semibold">Company Tax Percentage</label>
+                                                    <p className="text-muted mb-0">{selectedSettings.company_tax_percentage}%</p>
+                                                </div>
+                                            </Col>
+                                            <Col md={6}>
+                                                <div className="mb-3">
+                                                    <label className="form-label fw-semibold">Fiscal Year</label>
+                                                    <p className="text-muted mb-0">
+                                                        {new Date(selectedSettings.fiscal_start).toLocaleDateString()} to {new Date(selectedSettings.fiscal_end).toLocaleDateString()}
+                                                    </p>
+                                                </div>
+                                                {/* ADD THIS NEW FIELD */}
+                                                <div className="mb-3">
+                                                    <label className="form-label fw-semibold">Rebate Percentage</label>
+                                                    <p className="text-muted mb-0">{selectedSettings.rebate_percentage}%</p>
                                                 </div>
                                             </Col>
                                         </Row>
@@ -1372,6 +1398,50 @@ const PayrollSettingsManagementPage = () => {
                                             </Form.Group>
                                         </Col>
                                     </Row>
+                                    <Row>
+                                        <Col md={6}>
+                                            <Form.Group className="mb-3">
+                                                <Form.Label>Company Tax Percentage</Form.Label>
+                                                <Form.Control
+                                                    type="number"
+                                                    step="0.01"
+                                                    name="company_tax_percentage"
+                                                    value={formData.company_tax_percentage}
+                                                    onChange={handleInputChange}
+                                                    min="0"
+                                                    max="100"
+                                                    isInvalid={!!formErrors.company_tax_percentage}
+                                                />
+                                                <Form.Text className="text-muted">
+                                                    Percentage of tax applicable to company
+                                                </Form.Text>
+                                                <Form.Control.Feedback type="invalid">
+                                                    {formErrors.company_tax_percentage}
+                                                </Form.Control.Feedback>
+                                            </Form.Group>
+                                        </Col>
+                                        <Col md={6}>
+                                            <Form.Group className="mb-3">
+                                                <Form.Label>Rebate Percentage</Form.Label>
+                                                <Form.Control
+                                                    type="number"
+                                                    step="0.01"
+                                                    name="rebate_percentage"
+                                                    value={formData.rebate_percentage}
+                                                    onChange={handleInputChange}
+                                                    min="0"
+                                                    max="100"
+                                                    isInvalid={!!formErrors.rebate_percentage}
+                                                />
+                                                <Form.Text className="text-muted">
+                                                    Tax rebate percentage
+                                                </Form.Text>
+                                                <Form.Control.Feedback type="invalid">
+                                                    {formErrors.rebate_percentage}
+                                                </Form.Control.Feedback>
+                                            </Form.Group>
+                                        </Col>
+                                    </Row>
                                 </Accordion.Body>
                             </Accordion.Item>
                         </Accordion>
@@ -1716,6 +1786,50 @@ const PayrollSettingsManagementPage = () => {
                                                 />
                                                 <Form.Control.Feedback type="invalid">
                                                     {formErrors.exemption_amount}
+                                                </Form.Control.Feedback>
+                                            </Form.Group>
+                                        </Col>
+                                    </Row>
+                                    <Row>
+                                        <Col md={6}>
+                                            <Form.Group className="mb-3">
+                                                <Form.Label>Company Tax Percentage</Form.Label>
+                                                <Form.Control
+                                                    type="number"
+                                                    step="0.01"
+                                                    name="company_tax_percentage"
+                                                    value={formData.company_tax_percentage}
+                                                    onChange={handleInputChange}
+                                                    min="0"
+                                                    max="100"
+                                                    isInvalid={!!formErrors.company_tax_percentage}
+                                                />
+                                                <Form.Text className="text-muted">
+                                                    Percentage of tax applicable to company
+                                                </Form.Text>
+                                                <Form.Control.Feedback type="invalid">
+                                                    {formErrors.company_tax_percentage}
+                                                </Form.Control.Feedback>
+                                            </Form.Group>
+                                        </Col>
+                                        <Col md={6}>
+                                            <Form.Group className="mb-3">
+                                                <Form.Label>Rebate Percentage</Form.Label>
+                                                <Form.Control
+                                                    type="number"
+                                                    step="0.01"
+                                                    name="rebate_percentage"
+                                                    value={formData.rebate_percentage}
+                                                    onChange={handleInputChange}
+                                                    min="0"
+                                                    max="100"
+                                                    isInvalid={!!formErrors.rebate_percentage}
+                                                />
+                                                <Form.Text className="text-muted">
+                                                    Tax rebate percentage
+                                                </Form.Text>
+                                                <Form.Control.Feedback type="invalid">
+                                                    {formErrors.rebate_percentage}
                                                 </Form.Control.Feedback>
                                             </Form.Group>
                                         </Col>

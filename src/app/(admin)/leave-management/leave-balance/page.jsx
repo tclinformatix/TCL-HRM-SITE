@@ -542,9 +542,6 @@ const LeaveBalancesPage = () => {
                                 <div className="d-flex justify-content-between align-items-center mb-3">
                                     <CardTitle as={'h4'} className="mb-0">
                                         Employee Leave Balances
-                                        {uiPermissions.isReadOnly && (
-                                            <Badge bg="secondary" className="ms-2">Read Only</Badge>
-                                        )}
                                     </CardTitle>
                                     <div className="d-flex gap-2">
                                         {uiPermissions.canUpdate && (
@@ -801,8 +798,7 @@ const LeaveBalancesPage = () => {
                                                             <td>
                                                                 <div className="d-flex gap-1">
                                                                     <Button
-                                                                        variant="outline-info"
-                                                                        size="sm"
+                                                                        variant="soft-info"
                                                                         onClick={() => handleViewClick(balance)}
                                                                         title="View Details"
                                                                     >
@@ -810,8 +806,7 @@ const LeaveBalancesPage = () => {
                                                                     </Button>
                                                                     {uiPermissions.canUpdate && (
                                                                         <Button
-                                                                            variant="outline-primary"
-                                                                            size="sm"
+                                                                            variant="soft-primary"
                                                                             onClick={() => handleShowModal('edit', balance)}
                                                                             disabled={submitting}
                                                                             title="Edit Balance"
@@ -821,8 +816,7 @@ const LeaveBalancesPage = () => {
                                                                     )}
                                                                     {uiPermissions.canUpdate && availableDays > 0 && (
                                                                         <Button
-                                                                            variant="outline-warning"
-                                                                            size="sm"
+                                                                            variant="soft-warning"
                                                                             onClick={() => carryForwardBalance(balance.id)}
                                                                             disabled={submitting}
                                                                             title="Carry Forward to Next Year"

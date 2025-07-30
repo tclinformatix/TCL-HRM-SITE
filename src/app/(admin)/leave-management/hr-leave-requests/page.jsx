@@ -537,9 +537,6 @@ const HRLeaveRequestsPage = () => {
                                 <div className="d-flex justify-content-between align-items-center mb-3">
                                     <CardTitle as={'h4'} className="mb-0">
                                         Leave Requests Management
-                                        {uiPermissions.isReadOnly && (
-                                            <Badge bg="secondary" className="ms-2">Read Only</Badge>
-                                        )}
                                     </CardTitle>
                                     {uiPermissions.canCreate && (
                                         <Button
@@ -711,8 +708,7 @@ const HRLeaveRequestsPage = () => {
                                                         <td>
                                                             <div className="d-flex gap-1">
                                                                 <Button
-                                                                    variant="outline-info"
-                                                                    size="sm"
+                                                                    variant="soft-info"
                                                                     onClick={() => handleShowDetails(request)}
                                                                     title="View Details"
                                                                 >
@@ -720,8 +716,7 @@ const HRLeaveRequestsPage = () => {
                                                                 </Button>
                                                                 {uiPermissions.canUpdate && request.status === 'Pending' && (
                                                                     <Button
-                                                                        variant="outline-primary"
-                                                                        size="sm"
+                                                                        variant="soft-primary"
                                                                         onClick={() => handleShowModal('edit', request)}
                                                                         disabled={submitting}
                                                                         title="Edit Request"
@@ -731,8 +726,7 @@ const HRLeaveRequestsPage = () => {
                                                                 )}
                                                                 {uiPermissions.canApprove && request.status === 'Pending' && (
                                                                     <Button
-                                                                        variant="outline-success"
-                                                                        size="sm"
+                                                                        variant="soft-success"
                                                                         onClick={() => approveRequest(request.id)}
                                                                         disabled={submitting}
                                                                         title="Approve Request"
@@ -742,8 +736,7 @@ const HRLeaveRequestsPage = () => {
                                                                 )}
                                                                 {uiPermissions.canReject && request.status === 'Pending' && (
                                                                     <Button
-                                                                        variant="outline-danger"
-                                                                        size="sm"
+                                                                        variant="soft-danger"
                                                                         onClick={() => rejectRequest(request.id)}
                                                                         disabled={submitting}
                                                                         title="Reject Request"
@@ -753,13 +746,12 @@ const HRLeaveRequestsPage = () => {
                                                                 )}
                                                                 {uiPermissions.canDelete && (
                                                                     <Button
-                                                                        variant="outline-danger"
-                                                                        size="sm"
+                                                                        variant="soft-danger"
                                                                         onClick={() => deleteRequest(request.id)}
                                                                         disabled={submitting}
                                                                         title="Delete Request"
                                                                     >
-                                                                        <IconifyIcon icon="solar:trash-bin-broken" />
+                                                                        <IconifyIcon icon="solar:trash-bin-trash-broken" />
                                                                     </Button>
                                                                 )}
                                                             </div>

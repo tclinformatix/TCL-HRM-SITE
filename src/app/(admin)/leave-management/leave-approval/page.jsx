@@ -422,9 +422,6 @@ const LeaveApprovalsPage = () => {
                                 <div className="d-flex justify-content-between align-items-center mb-3">
                                     <CardTitle as={'h4'} className="mb-0">
                                         Leave Approvals Management
-                                        {uiPermissions.isReadOnly && (
-                                            <Badge bg="secondary" className="ms-2">Read Only</Badge>
-                                        )}
                                     </CardTitle>
                                     <div className="d-flex gap-2">
                                         <Form.Check
@@ -603,8 +600,7 @@ const LeaveApprovalsPage = () => {
                                                         <td>
                                                             <div className="d-flex gap-1">
                                                                 <Button
-                                                                    variant="outline-info"
-                                                                    size="sm"
+                                                                    variant="soft-info"
                                                                     onClick={() => handleShowDetails(approval)}
                                                                     title="View Details"
                                                                 >
@@ -613,8 +609,7 @@ const LeaveApprovalsPage = () => {
                                                                 {uiPermissions.canApprove &&
                                                                     approval.status === 'Pending' && (
                                                                         <Button
-                                                                            variant="outline-success"
-                                                                            size="sm"
+                                                                            variant="soft-success"
                                                                             onClick={() => handleShowApprovalModal('approve', approval)}
                                                                             disabled={submitting}
                                                                             title="Approve Request"
@@ -625,8 +620,7 @@ const LeaveApprovalsPage = () => {
                                                                 {uiPermissions.canReject &&
                                                                     approval.status === 'Pending' && (
                                                                         <Button
-                                                                            variant="outline-danger"
-                                                                            size="sm"
+                                                                            variant="soft-danger"
                                                                             onClick={() => handleShowApprovalModal('reject', approval)}
                                                                             disabled={submitting}
                                                                             title="Reject Request"
