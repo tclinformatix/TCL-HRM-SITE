@@ -7,6 +7,7 @@ import { useState, useEffect, useMemo, useCallback } from 'react';
 import BaseURL from '@/components/BaseURL';
 import { usePagePermissions } from '@/hooks/usePermissions';
 import PageAccessGuard from '@/components/PageAccessGuard';
+import * as XLSX from 'xlsx';
 
 const DesignationManagementPage = () => {
     const API_BASE_URL = BaseURL;
@@ -1094,6 +1095,7 @@ const DesignationManagementPage = () => {
             company: '',
             department: ''
         });
+        setSelectedLocationForForm('');
         setBulkErrors({});
         setBulkInputMethod('individual');
 
@@ -1192,6 +1194,14 @@ const DesignationManagementPage = () => {
         // Validate common data
         if (!commonData.company) {
             errors.company = 'Company is required';
+        }
+
+        if (!selectedLocationForForm) {
+            errors.location = 'Location is required';
+        }
+
+        if (!commonData.department) {
+            errors.department = 'Department is required';
         }
 
         // Validate designations
@@ -1319,7 +1329,6 @@ const DesignationManagementPage = () => {
 
             try {
                 const designationTitle = row['Designation Title']?.toString().trim();
-                const departmentName = row['Department']?.toString().trim();
                 const description = row['Description']?.toString().trim() || '';
                 const designationWeight = parseInt(row['Designation Weight']) || 0;
                 const isManagement = row['Is Management']?.toString().toLowerCase() === 'true';
@@ -1330,31 +1339,14 @@ const DesignationManagementPage = () => {
                     continue;
                 }
 
-                // Validate department if provided
-                let departmentId = null;
-                if (departmentName && departmentName !== 'N/A') {
-                    const dept = departments.find(d =>
-                        d.name.toLowerCase() === departmentName.toLowerCase() &&
-                        d.company == commonData.company
-                    );
-                    if (!dept) {
-                        validatedData.errors.push(`Row ${rowNumber}: Department "${departmentName}" not found for selected company`);
-                        continue;
-                    }
-                    departmentId = dept.id;
-                }
-
                 const validatedRow = {
                     company: parseInt(commonData.company),
-                    department: departmentId,
+                    department: parseInt(commonData.department),
                     title: designationTitle,
                     description: description,
                     designation_weight: designationWeight,
                     is_management: isManagement,
-                    is_executive: isExecutive,
-                    _display: {
-                        departmentName: departmentName || 'Company-wide'
-                    }
+                    is_executive: isExecutive
                 };
 
                 validatedData.valid.push(validatedRow);
@@ -1390,8 +1382,8 @@ const DesignationManagementPage = () => {
     const handleBulkSubmit = async () => {
         let designationsToCreate = [];
 
-        if (!commonData.company) {
-            showAlert('Please select a company before creating designations.', 'warning');
+        if (!commonData.company || !selectedLocationForForm || !commonData.department) {
+            showAlert('Please select Company, Location, and Department before creating designations.', 'warning');
             return;
         }
 
@@ -1410,7 +1402,7 @@ const DesignationManagementPage = () => {
 
             designationsToCreate = bulkDesignations.map(designation => ({
                 company: parseInt(commonData.company),
-                department: commonData.department ? parseInt(commonData.department) : null,
+                department: parseInt(commonData.department),
                 title: designation.title.trim(),
                 description: designation.description.trim(),
                 designation_weight: designation.designation_weight,
@@ -1441,12 +1433,12 @@ const DesignationManagementPage = () => {
 
     const exportExcelTemplate = () => {
         const templateData = [
-            ['Designation Title', 'Department', 'Description', 'Designation Weight', 'Is Management', 'Is Executive'],
-            ['Senior Manager', 'Engineering', 'Leads engineering team', '50', 'true', 'false'],
-            ['Developer', 'Engineering', 'Software development', '20', 'false', 'false'],
-            ['Team Lead', 'HR', 'Manages HR operations', '40', 'true', 'false'],
-            ['Executive Director', 'Marketing', 'Executive level marketing', '80', 'true', 'true'],
-            ['Assistant', '', 'General assistant role', '10', 'false', 'false']
+            ['Designation Title', 'Description', 'Designation Weight', 'Is Management', 'Is Executive'],
+            ['Senior Manager', 'Leads team operations', '50', 'true', 'false'],
+            ['Team Lead', 'Manages team activities', '40', 'true', 'false'],
+            ['Senior Developer', 'Senior level developer', '30', 'false', 'false'],
+            ['Developer', 'Junior/Mid level developer', '20', 'false', 'false'],
+            ['Executive Director', 'Executive level position', '80', 'true', 'true']
         ];
 
         const ws = XLSX.utils.aoa_to_sheet(templateData);
@@ -1454,7 +1446,6 @@ const DesignationManagementPage = () => {
         // Set column widths
         ws['!cols'] = [
             { wch: 25 }, // Designation Title
-            { wch: 20 }, // Department
             { wch: 40 }, // Description
             { wch: 18 }, // Designation Weight
             { wch: 15 }, // Is Management
@@ -1469,7 +1460,7 @@ const DesignationManagementPage = () => {
 
     const isSubmitDisabled = () => {
         if (bulkSubmitLoading) return true;
-        if (!commonData.company) return true;
+        if (!commonData.company || !selectedLocationForForm || !commonData.department) return true;
 
         switch (bulkInputMethod) {
             case 'excel':
