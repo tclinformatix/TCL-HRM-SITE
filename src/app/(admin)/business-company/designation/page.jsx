@@ -3494,7 +3494,7 @@ const DesignationManagementPage = () => {
                                                     <li><strong>Required:</strong> Designation Title</li>
                                                     <li><strong>Optional:</strong> Description, Designation Weight, Is Management, Is Executive</li>
                                                     <li><strong>Designation Weight</strong> should be a number (default: 0)</li>
-                                                    <li><strong>Is Management/Is Executive</strong> should be 'true' or 'false' (default: false)</li>
+                                                    <li><strong>Is Management/Is Executive</strong> should be &apos;true&apos; or &apos;false&apos; (default: false)</li>
                                                     <li><strong>Company, Location, and Department</strong> will be applied from settings above</li>
                                                 </ul>
                                             </Alert>
