@@ -758,11 +758,36 @@ const CompanyDepartmentManagementPage = () => {
                 department_type: []
             }));
 
+            // Reset individual department forms when company changes
+            if (bulkInputMethod === 'individual') {
+                setBulkDepartments([{
+                    name: '',
+                    description: '',
+                    department_id_prefix: '0',
+                    parent_department: '',
+                    department_type: []
+                }]);
+                setBulkErrors({});
+            }
+
             // Clear Excel data if company changes
             if (bulkInputMethod === 'excel') {
                 setExcelData([]);
                 setExcelPreview([]);
                 setParseErrors([]);
+            }
+        }
+
+        // Reset individual forms when location changes (since parent departments depend on location)
+        if (name === 'location') {
+            if (bulkInputMethod === 'individual') {
+                // Reset parent department selections in all individual forms
+                setBulkDepartments(prev =>
+                    prev.map(dept => ({
+                        ...dept,
+                        parent_department: '' // Reset parent department selection
+                    }))
+                );
             }
         }
     };
@@ -1430,7 +1455,16 @@ const CompanyDepartmentManagementPage = () => {
     };
 
     const getBulkParentDepartmentOptions = () => {
-        return departments.filter(dept => dept.company == commonData.company);
+        if (!commonData.company) return [];
+
+        // Filter by both company and location if location is selected
+        let filteredDepts = departments.filter(dept => dept.company == commonData.company);
+
+        if (commonData.location) {
+            filteredDepts = filteredDepts.filter(dept => dept.location == commonData.location);
+        }
+
+        return filteredDepts;
     };
 
     const getBulkFilteredLocations = () => {
@@ -4419,7 +4453,12 @@ const CompanyDepartmentManagementPage = () => {
                                                         {bulkErrors.location}
                                                     </Form.Control.Feedback>
                                                     <Form.Text className="text-muted">
-                                                        {!commonData.company ? 'Select a company first' : 'Applied to all departments'}
+                                                        {!commonData.company
+                                                            ? 'Select a company first'
+                                                            : !commonData.location
+                                                                ? 'Choose from all company departments or select a location to filter further'
+                                                                : `Choose from departments in ${getBulkFilteredLocations().find(l => l.id == commonData.location)?.name} or departments created above`
+                                                        }
                                                     </Form.Text>
                                                 </Form.Group>
                                             </Col>
@@ -4666,7 +4705,7 @@ const CompanyDepartmentManagementPage = () => {
                                                                                 <option value="">Select Parent Department (Optional)</option>
                                                                                 {getBulkParentDepartmentOptions().map(parentDept => (
                                                                                     <option key={parentDept.id} value={parentDept.id}>
-                                                                                        {parentDept.name}
+                                                                                        {parentDept.name} {parentDept.location_name ? `(${parentDept.location_name})` : ''}
                                                                                     </option>
                                                                                 ))}
                                                                                 {/* Also include departments from current batch (created above this row) */}
