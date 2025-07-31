@@ -69,7 +69,8 @@ const DesignationManagementPage = () => {
             description: '',
             designation_weight: 0,
             is_management: false,
-            is_executive: false
+            is_executive: false,
+            department: '' // Add this
         }
     ]);
 
@@ -1089,11 +1090,12 @@ const DesignationManagementPage = () => {
             description: '',
             designation_weight: 0,
             is_management: false,
-            is_executive: false
+            is_executive: false,
+            department: '' // Add this
         }]);
         setCommonData({
             company: '',
-            department: ''
+            // Remove department from here
         });
         setSelectedLocationForForm('');
         setBulkErrors({});
@@ -1178,7 +1180,8 @@ const DesignationManagementPage = () => {
             description: '',
             designation_weight: 0,
             is_management: false,
-            is_executive: false
+            is_executive: false,
+            department: '' // Add this
         }]);
     };
 
@@ -1200,14 +1203,14 @@ const DesignationManagementPage = () => {
             errors.location = 'Location is required';
         }
 
-        if (!commonData.department) {
-            errors.department = 'Department is required';
-        }
-
         // Validate designations
         bulkDesignations.forEach((designation, index) => {
             if (!designation.title.trim()) {
                 errors[`${index}_title`] = 'Designation title is required';
+            }
+
+            if (!designation.department) {
+                errors[`${index}_department`] = 'Department is required';
             }
 
             // Check for duplicate names in the same batch
@@ -1329,6 +1332,7 @@ const DesignationManagementPage = () => {
 
             try {
                 const designationTitle = row['Designation Title']?.toString().trim();
+                const departmentCode = row['Department']?.toString().trim();
                 const description = row['Description']?.toString().trim() || '';
                 const designationWeight = parseInt(row['Designation Weight']) || 0;
                 const isManagement = row['Is Management']?.toString().toLowerCase() === 'true';
@@ -1339,9 +1343,26 @@ const DesignationManagementPage = () => {
                     continue;
                 }
 
+                if (!departmentCode) {
+                    validatedData.errors.push(`Row ${rowNumber}: Department is required`);
+                    continue;
+                }
+
+                // Find department by department_code in the selected location
+                const department = departments.find(d =>
+                    d.department_code === departmentCode &&
+                    d.company == commonData.company &&
+                    d.location == selectedLocationForForm
+                );
+
+                if (!department) {
+                    validatedData.errors.push(`Row ${rowNumber}: Department with code '${departmentCode}' not found in selected company and location`);
+                    continue;
+                }
+
                 const validatedRow = {
                     company: parseInt(commonData.company),
-                    department: parseInt(commonData.department),
+                    department: department.id,
                     title: designationTitle,
                     description: description,
                     designation_weight: designationWeight,
@@ -1382,8 +1403,8 @@ const DesignationManagementPage = () => {
     const handleBulkSubmit = async () => {
         let designationsToCreate = [];
 
-        if (!commonData.company || !selectedLocationForForm || !commonData.department) {
-            showAlert('Please select Company, Location, and Department before creating designations.', 'warning');
+        if (!commonData.company || !selectedLocationForForm) {
+            showAlert('Please select Company and Location before creating designations.', 'warning');
             return;
         }
 
@@ -1402,7 +1423,7 @@ const DesignationManagementPage = () => {
 
             designationsToCreate = bulkDesignations.map(designation => ({
                 company: parseInt(commonData.company),
-                department: parseInt(commonData.department),
+                department: parseInt(designation.department),
                 title: designation.title.trim(),
                 description: designation.description.trim(),
                 designation_weight: designation.designation_weight,
@@ -1433,12 +1454,12 @@ const DesignationManagementPage = () => {
 
     const exportExcelTemplate = () => {
         const templateData = [
-            ['Designation Title', 'Description', 'Designation Weight', 'Is Management', 'Is Executive'],
-            ['Senior Manager', 'Leads team operations', '50', 'true', 'false'],
-            ['Team Lead', 'Manages team activities', '40', 'true', 'false'],
-            ['Senior Developer', 'Senior level developer', '30', 'false', 'false'],
-            ['Developer', 'Junior/Mid level developer', '20', 'false', 'false'],
-            ['Executive Director', 'Executive level position', '80', 'true', 'true']
+            ['Designation Title', 'Department', 'Description', 'Designation Weight', 'Is Management', 'Is Executive'],
+            ['Senior Manager', 'IT001', 'Leads team operations', '50', 'true', 'false'],
+            ['Team Lead', 'HR002', 'Manages team activities', '40', 'true', 'false'],
+            ['Senior Developer', 'IT001', 'Senior level developer', '30', 'false', 'false'],
+            ['Developer', 'IT001', 'Junior/Mid level developer', '20', 'false', 'false'],
+            ['Executive Director', 'EXEC001', 'Executive level position', '80', 'true', 'true']
         ];
 
         const ws = XLSX.utils.aoa_to_sheet(templateData);
@@ -1446,6 +1467,7 @@ const DesignationManagementPage = () => {
         // Set column widths
         ws['!cols'] = [
             { wch: 25 }, // Designation Title
+            { wch: 15 }, // Department
             { wch: 40 }, // Description
             { wch: 18 }, // Designation Weight
             { wch: 15 }, // Is Management
@@ -1460,14 +1482,14 @@ const DesignationManagementPage = () => {
 
     const isSubmitDisabled = () => {
         if (bulkSubmitLoading) return true;
-        if (!commonData.company || !selectedLocationForForm || !commonData.department) return true;
+        if (!commonData.company || !selectedLocationForForm) return true;
 
         switch (bulkInputMethod) {
             case 'excel':
                 return excelData.length === 0;
             case 'individual':
                 return bulkDesignations.length === 0 ||
-                    bulkDesignations.some(designation => !designation.title.trim());
+                    bulkDesignations.some(designation => !designation.title.trim() || !designation.department);
             default:
                 return true;
         }
@@ -3371,7 +3393,7 @@ const DesignationManagementPage = () => {
                                     </CardHeader>
                                     <CardBody>
                                         <Row>
-                                            <Col md={4}>
+                                            <Col md={6}>
                                                 <Form.Group className="mb-3">
                                                     <Form.Label>Company <span className="text-danger">*</span></Form.Label>
                                                     <Form.Select
@@ -3392,7 +3414,7 @@ const DesignationManagementPage = () => {
                                                     </Form.Control.Feedback>
                                                 </Form.Group>
                                             </Col>
-                                            <Col md={4}>
+                                            <Col md={6}>
                                                 <Form.Group className="mb-3">
                                                     <Form.Label>Location <span className="text-danger">*</span></Form.Label>
                                                     <Form.Select
@@ -3400,11 +3422,6 @@ const DesignationManagementPage = () => {
                                                         value={selectedLocationForForm}
                                                         onChange={(e) => {
                                                             setSelectedLocationForForm(e.target.value);
-                                                            // Clear department when location changes
-                                                            setCommonData(prev => ({
-                                                                ...prev,
-                                                                department: ''
-                                                            }));
                                                             // Clear errors
                                                             if (bulkErrors.location) {
                                                                 setBulkErrors(prev => ({
@@ -3429,36 +3446,7 @@ const DesignationManagementPage = () => {
                                                         {bulkErrors.location}
                                                     </Form.Control.Feedback>
                                                     <Form.Text className="text-muted">
-                                                        {!commonData.company ? 'Select a company first' : 'Required - Select location to filter departments'}
-                                                    </Form.Text>
-                                                </Form.Group>
-                                            </Col>
-                                            <Col md={4}>
-                                                <Form.Group className="mb-3">
-                                                    <Form.Label>Department <span className="text-danger">*</span></Form.Label>
-                                                    <Form.Select
-                                                        name="department"
-                                                        value={commonData.department}
-                                                        onChange={handleCommonDataChange}
-                                                        disabled={!commonData.company || !selectedLocationForForm}
-                                                        isInvalid={!!bulkErrors.department}
-                                                    >
-                                                        <option value="">
-                                                            {!commonData.company ? 'Select Company First' :
-                                                                !selectedLocationForForm ? 'Select Location First' : 'Select Department'}
-                                                        </option>
-                                                        {getFilteredDepartmentsForCompanyAndLocation(commonData.company, selectedLocationForForm).map(department => (
-                                                            <option key={department.id} value={department.id}>
-                                                                {department.name}
-                                                            </option>
-                                                        ))}
-                                                    </Form.Select>
-                                                    <Form.Control.Feedback type="invalid">
-                                                        {bulkErrors.department}
-                                                    </Form.Control.Feedback>
-                                                    <Form.Text className="text-muted">
-                                                        {!commonData.company ? 'Select a company first' :
-                                                            !selectedLocationForForm ? 'Select a location first' : 'Required - All designations will belong to this department'}
+                                                        {!commonData.company ? 'Select a company first' : 'Required - Select location for designations'}
                                                     </Form.Text>
                                                 </Form.Group>
                                             </Col>
@@ -3491,11 +3479,12 @@ const DesignationManagementPage = () => {
                                                     Excel File Requirements:
                                                 </h6>
                                                 <ul className="mb-0">
-                                                    <li><strong>Required:</strong> Designation Title</li>
+                                                    <li><strong>Required:</strong> Designation Title, Department</li>
                                                     <li><strong>Optional:</strong> Description, Designation Weight, Is Management, Is Executive</li>
+                                                    <li><strong>Department</strong> should be the department code (e.g., IT001, HR002)</li>
                                                     <li><strong>Designation Weight</strong> should be a number (default: 0)</li>
                                                     <li><strong>Is Management/Is Executive</strong> should be &apos;true&apos; or &apos;false&apos; (default: false)</li>
-                                                    <li><strong>Company, Location, and Department</strong> will be applied from settings above</li>
+                                                    <li><strong>Company and Location</strong> will be applied from settings above</li>
                                                 </ul>
                                             </Alert>
 
@@ -3509,12 +3498,12 @@ const DesignationManagementPage = () => {
                                                     type="file"
                                                     accept=".xlsx,.xls"
                                                     onChange={handleExcelUpload}
-                                                    disabled={uploadLoading || !commonData.company || !selectedLocationForForm || !commonData.department}
+                                                    disabled={uploadLoading || !commonData.company || !selectedLocationForForm}
                                                     className="form-control-lg"
                                                 />
                                                 <Form.Text className="text-muted">
-                                                    {!commonData.company || !selectedLocationForForm || !commonData.department
-                                                        ? 'Please select Company, Location, and Department first'
+                                                    {!commonData.company || !selectedLocationForForm
+                                                        ? 'Please select Company, and Location first'
                                                         : 'Upload an Excel file (.xlsx or .xls) containing designation data. Maximum file size: 10MB'
                                                     }
                                                 </Form.Text>
@@ -3551,6 +3540,7 @@ const DesignationManagementPage = () => {
                                                             <tr>
                                                                 <th>#</th>
                                                                 <th>Designation Title</th>
+                                                                <th>Department</th>
                                                                 <th>Description</th>
                                                                 <th>Weight</th>
                                                                 <th>Management</th>
@@ -3563,6 +3553,11 @@ const DesignationManagementPage = () => {
                                                                     <td>{index + 1}</td>
                                                                     <td>
                                                                         <strong>{designation.title}</strong>
+                                                                    </td>
+                                                                    <td>
+                                                                        <Badge bg="info" className="fs-11">
+                                                                            {departments.find(d => d.id === designation.department)?.name || 'Unknown Department'}
+                                                                        </Badge>
                                                                     </td>
                                                                     <td>
                                                                         <small className="text-muted">
@@ -3609,10 +3604,10 @@ const DesignationManagementPage = () => {
                             {bulkInputMethod === 'individual' && (
                                 <Card>
                                     <CardBody>
-                                        {!commonData.company || !selectedLocationForForm || !commonData.department ? (
+                                        {!commonData.company || !selectedLocationForForm ? (
                                             <Alert variant="warning">
                                                 <IconifyIcon icon="solar:info-circle-broken" className="me-2" />
-                                                Please select Company, Location, and Department first to enable designation forms.
+                                                Please select Company and Location first to enable designation forms.
                                             </Alert>
                                         ) : (
                                             <>
@@ -3621,7 +3616,6 @@ const DesignationManagementPage = () => {
                                                         Adding {bulkDesignations.length} designation{bulkDesignations.length !== 1 ? 's' : ''}
                                                         to <strong>{companies.find(c => c.id == commonData.company)?.name}</strong>
                                                         {' → '}<strong>{locations.find(l => l.id == selectedLocationForForm)?.name}</strong>
-                                                        {' → '}<strong>{departments.find(d => d.id == commonData.department)?.name}</strong> department
                                                     </span>
                                                 </div>
 
@@ -3649,7 +3643,7 @@ const DesignationManagementPage = () => {
                                                             </CardHeader>
                                                             <CardBody>
                                                                 <Row>
-                                                                    <Col md={8}>
+                                                                    <Col md={6}>
                                                                         <Form.Group className="mb-3">
                                                                             <Form.Label>
                                                                                 Designation Title <span className="text-danger">*</span>
@@ -3664,6 +3658,44 @@ const DesignationManagementPage = () => {
                                                                             <Form.Control.Feedback type="invalid">
                                                                                 {bulkErrors[`${index}_title`]}
                                                                             </Form.Control.Feedback>
+                                                                        </Form.Group>
+                                                                    </Col>
+                                                                    <Col md={6}>
+                                                                        <Form.Group className="mb-3">
+                                                                            <Form.Label>Department <span className="text-danger">*</span></Form.Label>
+                                                                            <Form.Select
+                                                                                value={designation.department || ''}
+                                                                                onChange={(e) => handleDesignationChange(index, 'department', e.target.value)}
+                                                                                disabled={!commonData.company || !selectedLocationForForm}
+                                                                                isInvalid={!!bulkErrors[`${index}_department`]}
+                                                                            >
+                                                                                <option value="">
+                                                                                    {!commonData.company || !selectedLocationForForm ? 'Select Company and Location First' : 'Select Department'}
+                                                                                </option>
+                                                                                {getFilteredDepartmentsForCompanyAndLocation(commonData.company, selectedLocationForForm).map(department => (
+                                                                                    <option key={department.id} value={department.id}>
+                                                                                        {department.name}
+                                                                                    </option>
+                                                                                ))}
+                                                                            </Form.Select>
+                                                                            <Form.Control.Feedback type="invalid">
+                                                                                {bulkErrors[`${index}_department`]}
+                                                                            </Form.Control.Feedback>
+                                                                        </Form.Group>
+                                                                    </Col>
+                                                                </Row>
+
+                                                                <Row>
+                                                                    <Col md={8}>
+                                                                        <Form.Group className="mb-3">
+                                                                            <Form.Label>Description</Form.Label>
+                                                                            <Form.Control
+                                                                                as="textarea"
+                                                                                rows={2}
+                                                                                value={designation.description}
+                                                                                onChange={(e) => handleDesignationChange(index, 'description', e.target.value)}
+                                                                                placeholder="Enter designation description (optional)"
+                                                                            />
                                                                         </Form.Group>
                                                                     </Col>
                                                                     <Col md={4}>
@@ -3686,17 +3718,6 @@ const DesignationManagementPage = () => {
                                                                         </Form.Group>
                                                                     </Col>
                                                                 </Row>
-
-                                                                <Form.Group className="mb-3">
-                                                                    <Form.Label>Description</Form.Label>
-                                                                    <Form.Control
-                                                                        as="textarea"
-                                                                        rows={2}
-                                                                        value={designation.description}
-                                                                        onChange={(e) => handleDesignationChange(index, 'description', e.target.value)}
-                                                                        placeholder="Enter designation description (optional)"
-                                                                    />
-                                                                </Form.Group>
 
                                                                 <Row>
                                                                     <Col md={6}>
@@ -3733,7 +3754,7 @@ const DesignationManagementPage = () => {
                                                     ))}
                                                 </div>
 
-                                                {/* Quick Actions */}
+                                                {/* Quick Actions - same as before */}
                                                 <div className="d-flex justify-content-between align-items-center mt-3 p-3 bg-light rounded">
                                                     <div>
                                                         <small className="text-muted">
@@ -3759,7 +3780,8 @@ const DesignationManagementPage = () => {
                                                                         description: '',
                                                                         designation_weight: 0,
                                                                         is_management: false,
-                                                                        is_executive: false
+                                                                        is_executive: false,
+                                                                        department: ''
                                                                     }]);
                                                                     setBulkErrors({});
                                                                 }}
@@ -3777,28 +3799,23 @@ const DesignationManagementPage = () => {
                             )}
 
                             {/* Enhanced Summary Section */}
-                            {(excelData.length > 0 || (bulkInputMethod === 'individual' && commonData.company && selectedLocationForForm && commonData.department)) && (
+                            {(excelData.length > 0 || (bulkInputMethod === 'individual' && commonData.company && selectedLocationForForm)) && (
                                 <div className="mt-4 p-3 bg-light rounded">
                                     <h6>Submission Summary</h6>
                                     <Row>
-                                        <Col md={3}>
+                                        <Col md={4}>
                                             <small className="text-muted">
                                                 <strong>Method:</strong> {getSubmissionSummary().method}
                                             </small>
                                         </Col>
-                                        <Col md={3}>
+                                        <Col md={4}>
                                             <small className="text-muted">
                                                 <strong>Company:</strong> {companies.find(c => c.id == commonData.company)?.name || 'Not selected'}
                                             </small>
                                         </Col>
-                                        <Col md={3}>
+                                        <Col md={4}>
                                             <small className="text-muted">
                                                 <strong>Location:</strong> {locations.find(l => l.id == selectedLocationForForm)?.name || 'Not selected'}
-                                            </small>
-                                        </Col>
-                                        <Col md={3}>
-                                            <small className="text-muted">
-                                                <strong>Department:</strong> {departments.find(d => d.id == commonData.department)?.name || 'Not selected'}
                                             </small>
                                         </Col>
                                     </Row>
@@ -3823,6 +3840,16 @@ const DesignationManagementPage = () => {
                                 </div>
                             )}
                         </Form>
+
+                        {/* Error Display at Bottom */}
+                        {alert.show && alert.type === 'danger' && (
+                            <div className="px-3 pb-3">
+                                <Alert variant="danger" dismissible onClose={() => setAlert({ show: false, message: '', type: '' })}>
+                                    <IconifyIcon icon="solar:danger-circle-broken" className="me-2" />
+                                    {alert.message}
+                                </Alert>
+                            </div>
+                        )}
                     </Modal.Body>
                     <Modal.Footer>
                         <Button variant="secondary" onClick={() => setShowBulkAddModal(false)}>
