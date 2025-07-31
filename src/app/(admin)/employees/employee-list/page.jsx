@@ -2114,7 +2114,7 @@ const EmployeeListPage = () => {
                                 ) : (
                                     <div className="text-center text-muted py-3">
                                         <IconifyIcon icon="solar:document-broken" className="fs-48 mb-2" />
-                                        <p className="mb-0">Click "Preview Data" to see export summary</p>
+                                        <p className="mb-0">Click &quot;Preview Data&quot; to see export summary</p>
                                     </div>
                                 )}
                             </div>
