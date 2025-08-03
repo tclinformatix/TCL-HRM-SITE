@@ -114,6 +114,18 @@ const EmployeeSalaryStructurePage = () => {
     const API_BASE_URL = BaseURL;
     const API_TOKEN = localStorage.getItem('access_token') || '';
 
+    // Add these states near the other state declarations
+    const [companyFilter, setCompanyFilter] = useState('');
+    const [locationFilter, setLocationFilter] = useState('');
+    const [departmentFilter, setDepartmentFilter] = useState('');
+    const [filteredEmployees, setFilteredEmployees] = useState([]);
+    const [companies, setCompanies] = useState([]);
+    const [locations, setLocations] = useState([]);
+    const [departments, setDepartments] = useState([]);
+    const [allEmployees, setAllEmployees] = useState([]);
+    const [filteredEmployeesWithoutStructure, setFilteredEmployeesWithoutStructure] = useState([]);
+
+
     // States
     const [assignments, setAssignments] = useState([]);
     const [employees, setEmployees] = useState([]);
@@ -259,15 +271,139 @@ const EmployeeSalaryStructurePage = () => {
         }
     }, [API_BASE_URL, API_TOKEN]);
 
+    const fetchFilterData = useCallback(async () => {
+        try {
+            const companiesResponse = await fetch(`${API_BASE_URL}/api/business_company/company/fetch-all/`, {
+                method: 'GET',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${API_TOKEN}`,
+                },
+            });
+
+            if (companiesResponse.ok) {
+                const companiesData = await companiesResponse.json();
+                setCompanies(companiesData);
+            }
+
+            // You can add similar calls for locations and departments if needed
+        } catch (error) {
+            console.error('Error fetching filter data:', error);
+        }
+    }, [API_BASE_URL, API_TOKEN]);
+
+    const fetchAllEmployees = useCallback(async () => {
+        try {
+            const response = await fetch(`${API_BASE_URL}/api/employee/employees/fetch-all/`, {
+                method: 'GET',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${API_TOKEN}`,
+                },
+            });
+
+            if (response.ok) {
+                const data = await response.json();
+                setAllEmployees(data.employees || []);
+            }
+        } catch (error) {
+            console.error('Error fetching all employees:', error);
+        }
+    }, [API_BASE_URL, API_TOKEN]);
+
+    // Update the useEffect that fetches data
     useEffect(() => {
         if (!permissionsLoading && uiPermissions.canView) {
             fetchAssignments();
             fetchRelatedData();
             fetchEmployeesWithoutStructure();
-        } else if (!permissionsLoading && !uiPermissions.canView) {
-            setLoading(false);
+            fetchFilterData();
+            fetchAllEmployees();
         }
-    }, [permissionsLoading, uiPermissions.canView, fetchAssignments, fetchRelatedData, fetchEmployeesWithoutStructure]);
+    }, [permissionsLoading, uiPermissions.canView, fetchAssignments, fetchRelatedData, fetchEmployeesWithoutStructure, fetchFilterData, fetchAllEmployees]);
+
+    useEffect(() => {
+        if (employeesWithoutStructure.length > 0 && allEmployees.length > 0) {
+            // Get full employee details for those without structures
+            const fullEmployeeDetails = employeesWithoutStructure.map(empWithout =>
+                allEmployees.find(emp => emp.employee_id === empWithout.employee_id) || empWithout
+            );
+
+            // Apply filters
+            const filtered = fullEmployeeDetails.filter(employee => {
+                if (!companyFilter && !locationFilter && !departmentFilter) {
+                    return true;
+                }
+
+                let matches = true;
+
+                if (companyFilter) {
+                    matches = matches && employee.employee_company?.id === parseInt(companyFilter);
+                }
+
+                if (locationFilter) {
+                    matches = matches && employee.employee_working_location?.id === parseInt(locationFilter);
+                }
+
+                if (departmentFilter) {
+                    matches = matches && employee.employee_department?.id === parseInt(departmentFilter);
+                }
+
+                return matches;
+            });
+
+            setFilteredEmployeesWithoutStructure(filtered);
+        } else {
+            setFilteredEmployeesWithoutStructure(employeesWithoutStructure);
+        }
+    }, [employeesWithoutStructure, allEmployees, companyFilter, locationFilter, departmentFilter]);
+
+
+    useEffect(() => {
+        if (companyFilter) {
+            // Fetch locations for the selected company
+            fetch(`${API_BASE_URL}/api/business_company/company-location/fetch-all/`, {
+                method: 'GET',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${API_TOKEN}`,
+                },
+            })
+                .then(response => response.json())
+                .then(data => {
+                    setLocations(data);
+                })
+                .catch(error => {
+                    console.error('Error fetching locations:', error);
+                });
+        } else {
+            setLocations([]);
+            setLocationFilter('');
+        }
+    }, [companyFilter, API_BASE_URL, API_TOKEN]);
+
+    useEffect(() => {
+        if (companyFilter && locationFilter) {
+            // Fetch departments for the selected company and location
+            fetch(`${API_BASE_URL}/api/business_company/company-department/fetch-all/`, {
+                method: 'GET',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${API_TOKEN}`,
+                },
+            })
+                .then(response => response.json())
+                .then(data => {
+                    setDepartments(data);
+                })
+                .catch(error => {
+                    console.error('Error fetching departments:', error);
+                });
+        } else {
+            setDepartments([]);
+            setDepartmentFilter('');
+        }
+    }, [companyFilter, locationFilter, API_BASE_URL, API_TOKEN]);
 
     const fetchAssignmentHistory = async (employeeId) => {
         try {
@@ -1713,6 +1849,71 @@ const EmployeeSalaryStructurePage = () => {
                             </p>
                         </div>
 
+                        {/* Add filter section */}
+                        <Row className="mb-4">
+                            <Col md={4}>
+                                <Form.Group>
+                                    <Form.Label>Company</Form.Label>
+                                    <Form.Select
+                                        value={companyFilter}
+                                        onChange={(e) => {
+                                            setCompanyFilter(e.target.value);
+                                            setLocationFilter('');
+                                            setDepartmentFilter('');
+                                        }}
+                                    >
+                                        <option value="">All Companies</option>
+                                        {companies.map(company => (
+                                            <option key={company.id} value={company.id}>
+                                                {company.name}
+                                            </option>
+                                        ))}
+                                    </Form.Select>
+                                </Form.Group>
+                            </Col>
+                            <Col md={4}>
+                                <Form.Group>
+                                    <Form.Label>Location</Form.Label>
+                                    <Form.Select
+                                        value={locationFilter}
+                                        onChange={(e) => {
+                                            setLocationFilter(e.target.value);
+                                            setDepartmentFilter('');
+                                        }}
+                                        disabled={!companyFilter}
+                                    >
+                                        <option value="">All Locations</option>
+                                        {companyFilter && locations
+                                            .filter(loc => loc.company === parseInt(companyFilter))
+                                            .map(location => (
+                                                <option key={location.id} value={location.id}>
+                                                    {location.name}
+                                                </option>
+                                            ))}
+                                    </Form.Select>
+                                </Form.Group>
+                            </Col>
+                            <Col md={4}>
+                                <Form.Group>
+                                    <Form.Label>Department</Form.Label>
+                                    <Form.Select
+                                        value={departmentFilter}
+                                        onChange={(e) => setDepartmentFilter(e.target.value)}
+                                        disabled={!companyFilter || !locationFilter}
+                                    >
+                                        <option value="">All Departments</option>
+                                        {companyFilter && locationFilter && departments
+                                            .filter(dept => dept.company === parseInt(companyFilter) && dept.location === parseInt(locationFilter))
+                                            .map(department => (
+                                                <option key={department.id} value={department.id}>
+                                                    {department.name}
+                                                </option>
+                                            ))}
+                                    </Form.Select>
+                                </Form.Group>
+                            </Col>
+                        </Row>
+
                         <Row>
                             <Col md={12}>
                                 <Form.Group className="mb-3">
@@ -1748,7 +1949,7 @@ const EmployeeSalaryStructurePage = () => {
                                                 <div>All employees have salary structures assigned</div>
                                             </div>
                                         ) : (
-                                            employeesWithoutStructure.map(employee => (
+                                            filteredEmployeesWithoutStructure.map(employee => (
                                                 <Form.Check
                                                     key={employee.employee_id}
                                                     type="checkbox"
@@ -1761,6 +1962,23 @@ const EmployeeSalaryStructurePage = () => {
                                                             <div>
                                                                 <div className="fw-medium">{employee.full_name}</div>
                                                                 <small className="text-muted">ID: {employee.employee_id}</small>
+                                                                <div className="d-flex gap-2 mt-1">
+                                                                    {employee.employee_company && (
+                                                                        <Badge bg="info" className="fs-11">
+                                                                            {employee.employee_company.name}
+                                                                        </Badge>
+                                                                    )}
+                                                                    {employee.employee_working_location && (
+                                                                        <Badge bg="secondary" className="fs-11">
+                                                                            {employee.employee_working_location.name}
+                                                                        </Badge>
+                                                                    )}
+                                                                    {employee.employee_department && (
+                                                                        <Badge bg="success" className="fs-11">
+                                                                            {employee.employee_department.name}
+                                                                        </Badge>
+                                                                    )}
+                                                                </div>
                                                             </div>
                                                         </div>
                                                     }
