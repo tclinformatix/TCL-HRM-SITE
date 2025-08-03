@@ -118,11 +118,11 @@ const EmployeeSalaryStructurePage = () => {
     const [companyFilter, setCompanyFilter] = useState('');
     const [locationFilter, setLocationFilter] = useState('');
     const [departmentFilter, setDepartmentFilter] = useState('');
-    const [filteredEmployees, setFilteredEmployees] = useState([]);
     const [companies, setCompanies] = useState([]);
     const [locations, setLocations] = useState([]);
     const [departments, setDepartments] = useState([]);
     const [allEmployees, setAllEmployees] = useState([]);
+    const [filteredEmployees, setFilteredEmployees] = useState([]);
     const [filteredEmployeesWithoutStructure, setFilteredEmployeesWithoutStructure] = useState([]);
 
 
@@ -304,7 +304,7 @@ const EmployeeSalaryStructurePage = () => {
 
             if (response.ok) {
                 const data = await response.json();
-                setAllEmployees(data.employees || []);
+                setAllEmployees(data || []);
             }
         } catch (error) {
             console.error('Error fetching all employees:', error);
@@ -323,40 +323,36 @@ const EmployeeSalaryStructurePage = () => {
     }, [permissionsLoading, uiPermissions.canView, fetchAssignments, fetchRelatedData, fetchEmployeesWithoutStructure, fetchFilterData, fetchAllEmployees]);
 
     useEffect(() => {
-        if (employeesWithoutStructure.length > 0 && allEmployees.length > 0) {
-            // Get full employee details for those without structures
-            const fullEmployeeDetails = employeesWithoutStructure.map(empWithout =>
-                allEmployees.find(emp => emp.employee_id === empWithout.employee_id) || empWithout
-            );
-
-            // Apply filters
-            const filtered = fullEmployeeDetails.filter(employee => {
-                if (!companyFilter && !locationFilter && !departmentFilter) {
-                    return true;
-                }
-
-                let matches = true;
-
-                if (companyFilter) {
-                    matches = matches && employee.employee_company?.id === parseInt(companyFilter);
-                }
-
-                if (locationFilter) {
-                    matches = matches && employee.employee_working_location?.id === parseInt(locationFilter);
-                }
-
-                if (departmentFilter) {
-                    matches = matches && employee.employee_department?.id === parseInt(departmentFilter);
-                }
-
-                return matches;
-            });
-
-            setFilteredEmployeesWithoutStructure(filtered);
-        } else {
-            setFilteredEmployeesWithoutStructure(employeesWithoutStructure);
+        if (employeesWithoutStructure.length === 0 || allEmployees.length === 0) {
+            setFilteredEmployeesWithoutStructure([]);
+            return;
         }
-    }, [employeesWithoutStructure, allEmployees, companyFilter, locationFilter, departmentFilter]);
+
+        const fullEmployeeDetails = employeesWithoutStructure.map(empWithout => {
+            const fullDetails = allEmployees.find(emp => emp.employee_id === empWithout.employee_id);
+            return {
+                ...empWithout,
+                ...fullDetails,
+                employee_company: companies.find(c => c.id === fullDetails?.employee_company) || null,
+                employee_working_location: locations.find(l => l.id === fullDetails?.employee_working_location) || null,
+                employee_department: departments.find(d => d.id === fullDetails?.employee_department) || null
+            };
+        });
+
+        const companyFilterId = parseInt(companyFilter);
+        const locationFilterId = parseInt(locationFilter);
+        const departmentFilterId = parseInt(departmentFilter);
+
+        const filtered = fullEmployeeDetails.filter(employee => {
+            const companyMatch = !companyFilter || (employee.employee_company?.id === companyFilterId);
+            const locationMatch = !locationFilter || (employee.employee_working_location?.id === locationFilterId);
+            const departmentMatch = !departmentFilter || (employee.employee_department?.id === departmentFilterId);
+            return companyMatch && locationMatch && departmentMatch;
+        });
+
+        setFilteredEmployeesWithoutStructure(filtered);
+    }, [employeesWithoutStructure, allEmployees, companies, locations, departments, companyFilter, locationFilter, departmentFilter]);
+
 
 
     useEffect(() => {
@@ -590,16 +586,18 @@ const EmployeeSalaryStructurePage = () => {
     };
 
     const handleSelectAllEmployees = () => {
+        const allFilteredIds = filteredEmployeesWithoutStructure.map(emp => emp.employee_id);
         setBulkAssignData(prev => ({
             ...prev,
-            employee_ids: employeesWithoutStructure.map(emp => emp.employee_id)
+            employee_ids: [...new Set([...prev.employee_ids, ...allFilteredIds])]
         }));
     };
 
     const handleDeselectAllEmployees = () => {
+        const filteredIds = filteredEmployeesWithoutStructure.map(emp => emp.employee_id);
         setBulkAssignData(prev => ({
             ...prev,
-            employee_ids: []
+            employee_ids: prev.employee_ids.filter(id => !filteredIds.includes(id))
         }));
     };
 
@@ -1883,7 +1881,7 @@ const EmployeeSalaryStructurePage = () => {
                                         disabled={!companyFilter}
                                     >
                                         <option value="">All Locations</option>
-                                        {companyFilter && locations
+                                        {locations
                                             .filter(loc => loc.company === parseInt(companyFilter))
                                             .map(location => (
                                                 <option key={location.id} value={location.id}>
@@ -1902,8 +1900,10 @@ const EmployeeSalaryStructurePage = () => {
                                         disabled={!companyFilter || !locationFilter}
                                     >
                                         <option value="">All Departments</option>
-                                        {companyFilter && locationFilter && departments
-                                            .filter(dept => dept.company === parseInt(companyFilter) && dept.location === parseInt(locationFilter))
+                                        {departments
+                                            .filter(dept =>
+                                                dept.company === parseInt(companyFilter) &&
+                                                dept.location === parseInt(locationFilter))
                                             .map(department => (
                                                 <option key={department.id} value={department.id}>
                                                     {department.name}
@@ -1943,10 +1943,14 @@ const EmployeeSalaryStructurePage = () => {
                                         )}
                                     </div>
                                     <div className="border rounded p-3" style={{ maxHeight: '200px', overflowY: 'auto' }}>
-                                        {employeesWithoutStructure.length === 0 ? (
+                                        {filteredEmployeesWithoutStructure.length === 0 ? (
                                             <div className="text-center text-muted py-3">
                                                 <IconifyIcon icon="solar:user-check-broken" className="fs-24 mb-2" />
-                                                <div>All employees have salary structures assigned</div>
+                                                <div>
+                                                    {employeesWithoutStructure.length === 0
+                                                        ? "All employees have salary structures assigned"
+                                                        : "No employees match the selected filters"}
+                                                </div>
                                             </div>
                                         ) : (
                                             filteredEmployeesWithoutStructure.map(employee => (
@@ -1960,12 +1964,12 @@ const EmployeeSalaryStructurePage = () => {
                                                                 <IconifyIcon icon="solar:user-broken" className="text-primary fs-12" />
                                                             </div>
                                                             <div>
-                                                                <div className="fw-medium">{employee.full_name}</div>
+                                                                <div className="fw-medium">{employee.full_name || `${employee.employee_first_name} ${employee.employee_last_name}`}</div>
                                                                 <small className="text-muted">ID: {employee.employee_id}</small>
                                                                 <div className="d-flex gap-2 mt-1">
                                                                     {employee.employee_company && (
                                                                         <Badge bg="info" className="fs-11">
-                                                                            {employee.employee_company.name}
+                                                                            {employee.employee_company.name || employee.company_name}
                                                                         </Badge>
                                                                     )}
                                                                     {employee.employee_working_location && (
@@ -1975,7 +1979,7 @@ const EmployeeSalaryStructurePage = () => {
                                                                     )}
                                                                     {employee.employee_department && (
                                                                         <Badge bg="success" className="fs-11">
-                                                                            {employee.employee_department.name}
+                                                                            {employee.employee_department.name || employee.department_name}
                                                                         </Badge>
                                                                     )}
                                                                 </div>
@@ -1999,7 +2003,7 @@ const EmployeeSalaryStructurePage = () => {
                                     </div>
                                     <div className="d-flex justify-content-between align-items-center mt-2">
                                         <Form.Text className="text-muted">
-                                            Selected: {bulkAssignData.employee_ids.length} of {employeesWithoutStructure.length} employees
+                                            Selected: {bulkAssignData.employee_ids.length} of {filteredEmployeesWithoutStructure.length} employees (filtered from {employeesWithoutStructure.length} total)
                                         </Form.Text>
                                         {bulkAssignData.employee_ids.length > 0 && (
                                             <small className="text-success">
