@@ -1253,7 +1253,7 @@ const EmployeeSalaryStructurePage = () => {
                                         <option value="">Select Structure</option>
                                         {salaryStructures.map(structure => (
                                             <option key={structure.id} value={structure.id}>
-                                                {structure.structure_name} - {structure.company_name}
+                                                {structure.structure_name} - {structure.company_name} - {structure.base_salary}
                                             </option>
                                         ))}
                                     </Form.Select>
@@ -1420,7 +1420,7 @@ const EmployeeSalaryStructurePage = () => {
                                         <option value="">Select Structure</option>
                                         {salaryStructures.map(structure => (
                                             <option key={structure.id} value={structure.id}>
-                                                {structure.structure_name} - {structure.company_name}
+                                                {structure.structure_name} - {structure.company_name} - {structure.base_salary}
                                             </option>
                                         ))}
                                     </Form.Select>
@@ -2027,7 +2027,7 @@ const EmployeeSalaryStructurePage = () => {
                                         <option value="">Select Structure</option>
                                         {salaryStructures.map(structure => (
                                             <option key={structure.id} value={structure.id}>
-                                                {structure.structure_name} - {structure.company_name}
+                                                {structure.structure_name} - {structure.company_name} - {structure.base_salary}
                                             </option>
                                         ))}
                                     </Form.Select>
