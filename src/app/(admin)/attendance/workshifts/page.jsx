@@ -666,7 +666,10 @@ const WorkShiftsManagementPage = () => {
         setEmployees([]);
         setSelectedEmployees([]);
         setEmployeeSearchTerm('');
-        setEmployeeFilter({ status: '' }); // Reset filter
+
+        // Reset the employee filter state
+        setEmployeeFilter({ status: '' });
+
         resetAssignmentConfirmationForm();
     };
 
@@ -932,10 +935,18 @@ const WorkShiftsManagementPage = () => {
 
     const handleSelectAllEmployees = () => {
         const filteredEmployeeIds = filteredEmployees.map(emp => emp.employee.employee_id);
-        if (selectedEmployees.length === filteredEmployeeIds.length) {
-            setSelectedEmployees([]);
+
+        // Check if all filtered employees are already selected
+        const allFilteredSelected = filteredEmployeeIds.every(id => selectedEmployees.includes(id));
+
+        if (allFilteredSelected) {
+            // Deselect all filtered employees (keep others that were selected but not in current filter)
+            const newSelection = selectedEmployees.filter(id => !filteredEmployeeIds.includes(id));
+            setSelectedEmployees(newSelection);
         } else {
-            setSelectedEmployees(filteredEmployeeIds);
+            // Add all filtered employees to selection (avoiding duplicates)
+            const newSelection = [...new Set([...selectedEmployees, ...filteredEmployeeIds])];
+            setSelectedEmployees(newSelection);
         }
     };
 
@@ -962,10 +973,24 @@ const WorkShiftsManagementPage = () => {
         if (employeeFilter.status) {
             switch (employeeFilter.status) {
                 case 'assigned':
-                    filtered = filtered.filter(emp => emp.work_schedule?.is_current);
+                    // Employee has a valid work schedule with actual values and is current
+                    filtered = filtered.filter(emp =>
+                        emp.work_schedule &&
+                        emp.work_schedule.workshift !== null &&
+                        emp.work_schedule.effective_from !== null &&
+                        emp.work_schedule.effective_to !== null &&
+                        emp.work_schedule.is_current === true
+                    );
                     break;
                 case 'unassigned':
-                    filtered = filtered.filter(emp => !emp.work_schedule);
+                    // Employee has no work_schedule OR work_schedule has null values OR is not current
+                    filtered = filtered.filter(emp =>
+                        !emp.work_schedule ||
+                        emp.work_schedule.workshift === null ||
+                        emp.work_schedule.effective_from === null ||
+                        emp.work_schedule.effective_to === null ||
+                        emp.work_schedule.is_current === false
+                    );
                     break;
                 case 'selected':
                     filtered = filtered.filter(emp => selectedEmployees.includes(emp.employee.employee_id));
@@ -1874,52 +1899,163 @@ const WorkShiftsManagementPage = () => {
                                     {/* Employee Search and Selection */}
                                     {employeeAssignmentData.company_id && (
                                         <>
-                                            <div className="d-flex justify-content-between align-items-center mb-4">
+                                            <div className="d-flex justify-content-between align-items-center mb-3">
                                                 <div>
                                                     <h6 className="mb-1">Available Employees</h6>
                                                     <small className="text-muted">
                                                         {selectedEmployees.length} of {filteredEmployees.length} employees selected
                                                     </small>
                                                 </div>
-                                                <div className="d-flex gap-2">
-                                                    <InputGroup style={{ width: '280px' }}>
-                                                        <InputGroup.Text className="bg-light border-end-0">
-                                                            <IconifyIcon icon="solar:magnifer-broken" className="text-muted" />
-                                                        </InputGroup.Text>
-                                                        <Form.Control
-                                                            type="text"
-                                                            placeholder="Search by name or ID..."
-                                                            value={employeeSearchTerm}
-                                                            onChange={(e) => setEmployeeSearchTerm(e.target.value)}
-                                                            className="border-start-0 ps-0"
-                                                        />
-                                                        {employeeSearchTerm && (
-                                                            <InputGroup.Text
-                                                                className="bg-light border-start-0 cursor-pointer"
-                                                                onClick={() => setEmployeeSearchTerm('')}
-                                                                style={{ cursor: 'pointer' }}
-                                                            >
-                                                                <IconifyIcon icon="solar:close-circle-broken" className="text-muted" />
-                                                            </InputGroup.Text>
-                                                        )}
-                                                    </InputGroup>
-                                                    <Button
-                                                        variant={selectedEmployees.length === filteredEmployees.length ? "outline-danger" : "outline-primary"}
-                                                        size="sm"
-                                                        onClick={handleSelectAllEmployees}
-                                                        className="d-flex align-items-center gap-1"
-                                                    >
-                                                        <IconifyIcon
-                                                            icon={selectedEmployees.length === filteredEmployees.length
-                                                                ? "solar:close-square-broken"
-                                                                : "solar:check-square-broken"}
-                                                        />
-                                                        {selectedEmployees.length === filteredEmployees.length ? 'Deselect All' : 'Select All'}
-                                                    </Button>
-                                                </div>
                                             </div>
 
-                                            {/* Selection Summary Bar */}
+                                            {/* Enhanced Filter and Search Controls */}
+                                            <div className="mb-4">
+                                                <Row className="g-3 align-items-end">
+                                                    {/* Search Input */}
+                                                    <Col md={6}>
+                                                        <Form.Label className="fw-semibold mb-2">Search Employees</Form.Label>
+                                                        <InputGroup>
+                                                            <InputGroup.Text className="bg-light border-end-0">
+                                                                <IconifyIcon icon="solar:magnifer-broken" className="text-muted" />
+                                                            </InputGroup.Text>
+                                                            <Form.Control
+                                                                type="text"
+                                                                placeholder="Search by name or ID..."
+                                                                value={employeeSearchTerm}
+                                                                onChange={(e) => setEmployeeSearchTerm(e.target.value)}
+                                                                className="border-start-0 ps-0"
+                                                            />
+                                                            {employeeSearchTerm && (
+                                                                <InputGroup.Text
+                                                                    className="bg-light border-start-0 cursor-pointer"
+                                                                    onClick={() => setEmployeeSearchTerm('')}
+                                                                    style={{ cursor: 'pointer' }}
+                                                                >
+                                                                    <IconifyIcon icon="solar:close-circle-broken" className="text-muted" />
+                                                                </InputGroup.Text>
+                                                            )}
+                                                        </InputGroup>
+                                                    </Col>
+
+                                                    {/* Status Filter */}
+                                                    <Col md={4}>
+                                                        <Form.Label className="fw-semibold mb-2">Filter by Status</Form.Label>
+                                                        <Form.Select
+                                                            value={employeeFilter.status}
+                                                            onChange={(e) => setEmployeeFilter({ ...employeeFilter, status: e.target.value })}
+                                                            className="form-select"
+                                                        >
+                                                            <option value="">All Employees</option>
+                                                            <option value="assigned">Currently Assigned</option>
+                                                            <option value="unassigned">Unassigned</option>
+                                                            <option value="selected">Selected Only</option>
+                                                        </Form.Select>
+                                                    </Col>
+
+                                                    {/* Select All Button */}
+                                                    <Col md={2}>
+                                                        <Button
+                                                            variant={selectedEmployees.length === filteredEmployees.length ? "outline-danger" : "outline-primary"}
+                                                            size="sm"
+                                                            onClick={handleSelectAllEmployees}
+                                                            className="w-100 d-flex align-items-center justify-content-center gap-1"
+                                                            disabled={filteredEmployees.length === 0}
+                                                        >
+                                                            <IconifyIcon
+                                                                icon={selectedEmployees.length === filteredEmployees.length
+                                                                    ? "solar:close-square-broken"
+                                                                    : "solar:check-square-broken"}
+                                                            />
+                                                            {selectedEmployees.length === filteredEmployees.length ? 'Deselect All' : 'Select All'}
+                                                        </Button>
+                                                    </Col>
+                                                </Row>
+
+                                                {/* Filter Status Indicators */}
+                                                <div className="d-flex flex-wrap gap-2 mt-3">
+                                                    <span className="badge bg-light text-dark border d-flex align-items-center gap-1">
+                                                        <IconifyIcon icon="solar:users-group-rounded-broken" className="fs-12" />
+                                                        Total: {employees.length}
+                                                    </span>
+                                                    <span className="badge bg-success-subtle text-success border border-success-subtle d-flex align-items-center gap-1">
+                                                        <IconifyIcon icon="solar:check-circle-broken" className="fs-12" />
+                                                        Assigned: {employees.filter(emp =>
+                                                            emp.work_schedule &&
+                                                            emp.work_schedule.workshift !== null &&
+                                                            emp.work_schedule.effective_from !== null &&
+                                                            emp.work_schedule.effective_to !== null &&
+                                                            emp.work_schedule.is_current === true
+                                                        ).length}
+                                                    </span>
+                                                    <span className="badge bg-warning-subtle text-warning border border-warning-subtle d-flex align-items-center gap-1">
+                                                        <IconifyIcon icon="solar:danger-triangle-broken" className="fs-12" />
+                                                        Unassigned: {employees.filter(emp =>
+                                                            !emp.work_schedule ||
+                                                            emp.work_schedule.workshift === null ||
+                                                            emp.work_schedule.effective_from === null ||
+                                                            emp.work_schedule.effective_to === null ||
+                                                            emp.work_schedule.is_current === false
+                                                        ).length}
+                                                    </span>
+                                                    {selectedEmployees.length > 0 && (
+                                                        <span className="badge bg-primary-subtle text-primary border border-primary-subtle d-flex align-items-center gap-1">
+                                                            <IconifyIcon icon="solar:user-check-rounded-broken" className="fs-12" />
+                                                            Selected: {selectedEmployees.length}
+                                                        </span>
+                                                    )}
+                                                    {(employeeSearchTerm || employeeFilter.status) && (
+                                                        <span className="badge bg-info-subtle text-info border border-info-subtle d-flex align-items-center gap-1">
+                                                            <IconifyIcon icon="solar:filter-broken" className="fs-12" />
+                                                            Filtered: {filteredEmployees.length}
+                                                        </span>
+                                                    )}
+                                                </div>
+
+                                                {/* Active Filters Display */}
+                                                {(employeeSearchTerm || employeeFilter.status) && (
+                                                    <div className="mt-2 d-flex flex-wrap gap-2 align-items-center">
+                                                        <small className="text-muted fw-semibold">Active Filters:</small>
+                                                        {employeeSearchTerm && (
+                                                            <span className="badge bg-secondary d-flex align-items-center gap-1">
+                                                                Search: "{employeeSearchTerm}"
+                                                                <IconifyIcon
+                                                                    icon="solar:close-circle-broken"
+                                                                    className="fs-12 cursor-pointer"
+                                                                    onClick={() => setEmployeeSearchTerm('')}
+                                                                    style={{ cursor: 'pointer' }}
+                                                                />
+                                                            </span>
+                                                        )}
+                                                        {employeeFilter.status && (
+                                                            <span className="badge bg-secondary d-flex align-items-center gap-1">
+                                                                Status: {employeeFilter.status === 'assigned' ? 'Currently Assigned' :
+                                                                    employeeFilter.status === 'unassigned' ? 'Unassigned' :
+                                                                        employeeFilter.status === 'selected' ? 'Selected Only' : employeeFilter.status}
+                                                                <IconifyIcon
+                                                                    icon="solar:close-circle-broken"
+                                                                    className="fs-12 cursor-pointer"
+                                                                    onClick={() => setEmployeeFilter({ ...employeeFilter, status: '' })}
+                                                                    style={{ cursor: 'pointer' }}
+                                                                />
+                                                            </span>
+                                                        )}
+                                                        <Button
+                                                            variant="link"
+                                                            size="sm"
+                                                            className="p-0 text-decoration-none"
+                                                            onClick={() => {
+                                                                setEmployeeSearchTerm('');
+                                                                setEmployeeFilter({ status: '' });
+                                                            }}
+                                                        >
+                                                            <IconifyIcon icon="solar:refresh-broken" className="me-1" />
+                                                            Clear All Filters
+                                                        </Button>
+                                                    </div>
+                                                )}
+                                            </div>
+
+                                            {/* Selection Summary Bar - keep existing code */}
                                             {selectedEmployees.length > 0 && (
                                                 <div className="bg-primary bg-opacity-10 border border-primary rounded p-3 mb-3">
                                                     <div className="d-flex justify-content-between align-items-center">
@@ -1965,15 +2101,27 @@ const WorkShiftsManagementPage = () => {
                                                     <p className="text-muted mb-3">
                                                         {employees.length === 0
                                                             ? "Try adjusting your filter criteria to see available employees"
-                                                            : "Try adjusting your search term or filter settings"
+                                                            : employeeFilter.status
+                                                                ? `No ${employeeFilter.status} employees found${employeeSearchTerm ? ` matching "${employeeSearchTerm}"` : ''}`
+                                                                : employeeSearchTerm
+                                                                    ? `No employees found matching "${employeeSearchTerm}"`
+                                                                    : "Try adjusting your search term or filter settings"
                                                         }
                                                     </p>
-                                                    {employeeSearchTerm && (
-                                                        <Button variant="outline-secondary" size="sm" onClick={() => setEmployeeSearchTerm('')}>
-                                                            <IconifyIcon icon="solar:refresh-broken" className="me-1" />
-                                                            Clear Search
-                                                        </Button>
-                                                    )}
+                                                    <div className="d-flex gap-2 justify-content-center">
+                                                        {employeeSearchTerm && (
+                                                            <Button variant="outline-secondary" size="sm" onClick={() => setEmployeeSearchTerm('')}>
+                                                                <IconifyIcon icon="solar:refresh-broken" className="me-1" />
+                                                                Clear Search
+                                                            </Button>
+                                                        )}
+                                                        {employeeFilter.status && (
+                                                            <Button variant="outline-primary" size="sm" onClick={() => setEmployeeFilter({ status: '' })}>
+                                                                <IconifyIcon icon="solar:filter-broken" className="me-1" />
+                                                                Clear Filter
+                                                            </Button>
+                                                        )}
+                                                    </div>
                                                 </div>
                                             ) : (
                                                 <div className="employee-list-container">
@@ -2048,14 +2196,18 @@ const WorkShiftsManagementPage = () => {
 
                                                                                     {/* Current Work Schedule Status */}
                                                                                     <div className="mt-2">
-                                                                                        {emp.work_schedule ? (
+                                                                                        {emp.work_schedule &&
+                                                                                            emp.work_schedule.workshift !== null &&
+                                                                                            emp.work_schedule.effective_from !== null &&
+                                                                                            emp.work_schedule.effective_to !== null &&
+                                                                                            emp.work_schedule.is_current === true ? (
                                                                                             <div className="bg-success bg-opacity-10 border border-success-subtle rounded p-2">
                                                                                                 <div className="d-flex justify-content-between align-items-start">
                                                                                                     <div className="flex-grow-1">
                                                                                                         <div className="d-flex align-items-center gap-2 mb-1">
                                                                                                             <IconifyIcon icon="solar:clock-circle-bold" className="text-success fs-14" />
                                                                                                             <span className="fw-semibold text-success fs-13">
-                                                                                                                {emp.work_schedule.workshift_name}
+                                                                                                                {emp.work_schedule.workshift_name || 'Current Work Shift'}
                                                                                                             </span>
                                                                                                         </div>
                                                                                                         <div className="d-flex flex-wrap gap-2 align-items-center">
@@ -2080,21 +2232,59 @@ const WorkShiftsManagementPage = () => {
                                                                                                         </div>
                                                                                                     </div>
                                                                                                     <div className="ms-2">
-                                                                                                        {emp.work_schedule.is_current ? (
-                                                                                                            <span className="badge bg-success">
-                                                                                                                <IconifyIcon icon="solar:check-circle-broken" className="me-1" />
-                                                                                                                Active
+                                                                                                        <span className="badge bg-success">
+                                                                                                            <IconifyIcon icon="solar:check-circle-broken" className="me-1" />
+                                                                                                            Active
+                                                                                                        </span>
+                                                                                                    </div>
+                                                                                                </div>
+                                                                                            </div>
+                                                                                        ) : emp.work_schedule &&
+                                                                                            (emp.work_schedule.workshift !== null ||
+                                                                                                emp.work_schedule.effective_from !== null ||
+                                                                                                emp.work_schedule.effective_to !== null) &&
+                                                                                            emp.work_schedule.is_current === false ? (
+                                                                                            // Has some schedule data but not currently active
+                                                                                            <div className="bg-info bg-opacity-10 border border-info-subtle rounded p-2">
+                                                                                                <div className="d-flex justify-content-between align-items-start">
+                                                                                                    <div className="flex-grow-1">
+                                                                                                        <div className="d-flex align-items-center gap-2 mb-1">
+                                                                                                            <IconifyIcon icon="solar:clock-circle-broken" className="text-info fs-14" />
+                                                                                                            <span className="fw-semibold text-info fs-13">
+                                                                                                                {emp.work_schedule.workshift_name || 'Scheduled Work Shift'}
                                                                                                             </span>
-                                                                                                        ) : (
-                                                                                                            <span className="badge bg-warning">
-                                                                                                                <IconifyIcon icon="solar:clock-circle-broken" className="me-1" />
-                                                                                                                Scheduled
-                                                                                                            </span>
-                                                                                                        )}
+                                                                                                        </div>
+                                                                                                        <div className="d-flex flex-wrap gap-2 align-items-center">
+                                                                                                            <small className="text-muted">
+                                                                                                                <IconifyIcon icon="solar:calendar-broken" className="me-1" />
+                                                                                                                {emp.work_schedule.effective_from ?
+                                                                                                                    new Date(emp.work_schedule.effective_from).toLocaleDateString('en-US', {
+                                                                                                                        month: 'short',
+                                                                                                                        day: 'numeric',
+                                                                                                                        year: 'numeric'
+                                                                                                                    }) : 'N/A'}
+                                                                                                            </small>
+                                                                                                            <small className="text-muted">→</small>
+                                                                                                            <small className="text-muted">
+                                                                                                                {emp.work_schedule.effective_to ?
+                                                                                                                    new Date(emp.work_schedule.effective_to).toLocaleDateString('en-US', {
+                                                                                                                        month: 'short',
+                                                                                                                        day: 'numeric',
+                                                                                                                        year: 'numeric'
+                                                                                                                    }) : 'N/A'}
+                                                                                                            </small>
+                                                                                                        </div>
+                                                                                                    </div>
+                                                                                                    <div className="ms-2">
+                                                                                                        <span className="badge bg-info">
+                                                                                                            <IconifyIcon icon="solar:clock-circle-broken" className="me-1" />
+                                                                                                            Scheduled
+                                                                                                        </span>
                                                                                                     </div>
                                                                                                 </div>
                                                                                             </div>
                                                                                         ) : (
+                                                                                            // Truly unassigned (no work_schedule or all null values)
                                                                                             <div className="bg-warning bg-opacity-10 border border-warning-subtle rounded p-2">
                                                                                                 <div className="d-flex align-items-center gap-2">
                                                                                                     <IconifyIcon icon="solar:danger-triangle-broken" className="text-warning fs-14" />
@@ -2129,10 +2319,30 @@ const WorkShiftsManagementPage = () => {
                                                             </small>
                                                             <div className="d-flex gap-2">
                                                                 <span className="badge bg-success">
-                                                                    {filteredEmployees.filter(emp => emp.work_schedule?.is_current).length} Active Assignments
+                                                                    {filteredEmployees.filter(emp =>
+                                                                        emp.work_schedule &&
+                                                                        emp.work_schedule.workshift !== null &&
+                                                                        emp.work_schedule.effective_from !== null &&
+                                                                        emp.work_schedule.effective_to !== null &&
+                                                                        emp.work_schedule.is_current === true
+                                                                    ).length} Active Assignments
+                                                                </span>
+                                                                <span className="badge bg-info">
+                                                                    {filteredEmployees.filter(emp =>
+                                                                        emp.work_schedule &&
+                                                                        (emp.work_schedule.workshift !== null ||
+                                                                            emp.work_schedule.effective_from !== null ||
+                                                                            emp.work_schedule.effective_to !== null) &&
+                                                                        emp.work_schedule.is_current === false
+                                                                    ).length} Scheduled
                                                                 </span>
                                                                 <span className="badge bg-warning">
-                                                                    {filteredEmployees.filter(emp => !emp.work_schedule).length} Unassigned
+                                                                    {filteredEmployees.filter(emp =>
+                                                                        !emp.work_schedule ||
+                                                                        (emp.work_schedule.workshift === null &&
+                                                                            emp.work_schedule.effective_from === null &&
+                                                                            emp.work_schedule.effective_to === null)
+                                                                    ).length} Unassigned
                                                                 </span>
                                                             </div>
                                                         </div>
@@ -3929,6 +4139,190 @@ const WorkShiftsManagementPage = () => {
                 .cursor-pointer {
                     cursor: pointer;
                 }
+
+
+                /* Filter badge enhancements */
+.badge.bg-success-subtle {
+    background-color: rgba(25, 135, 84, 0.1) !important;
+    color: #198754 !important;
+}
+
+.badge.bg-warning-subtle {
+    background-color: rgba(255, 193, 7, 0.1) !important;
+    color: #856404 !important;
+}
+
+.badge.bg-primary-subtle {
+    background-color: rgba(13, 110, 253, 0.1) !important;
+    color: #0d6efd !important;
+}
+
+.badge.bg-info-subtle {
+    background-color: rgba(13, 202, 240, 0.1) !important;
+    color: #055160 !important;
+}
+
+.border-success-subtle {
+    border-color: rgba(25, 135, 84, 0.2) !important;
+}
+
+.border-warning-subtle {
+    border-color: rgba(255, 193, 7, 0.2) !important;
+}
+
+.border-primary-subtle {
+    border-color: rgba(13, 110, 253, 0.2) !important;
+}
+
+.border-info-subtle {
+    border-color: rgba(13, 202, 240, 0.2) !important;
+}
+
+/* Filter controls styling */
+.form-select:focus {
+    border-color: #0d6efd;
+    box-shadow: 0 0 0 0.2rem rgba(13, 110, 253, 0.25);
+}
+
+/* Clickable filter badges */
+.badge .fs-12[style*="cursor: pointer"]:hover {
+    opacity: 0.7;
+    transform: scale(1.1);
+    transition: all 0.2s ease;
+}
+
+/* Filter summary animations */
+.badge {
+    transition: all 0.3s ease;
+}
+
+.badge:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+}
+
+/* Enhanced input group styling */
+.input-group-text.cursor-pointer:hover {
+    background-color: #e9ecef !important;
+    transform: scale(1.05);
+    transition: all 0.2s ease;
+}
+
+/* Active filter indicator */
+.badge.bg-secondary {
+    background-color: #6c757d !important;
+    color: white !important;
+    position: relative;
+    overflow: hidden;
+}
+
+.badge.bg-secondary::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: -100%;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.2), transparent);
+    transition: left 0.5s;
+}
+
+.badge.bg-secondary:hover::before {
+    left: 100%;
+}
+
+/* Status indicator improvements */
+.badge.d-flex.align-items-center {
+    padding: 0.375rem 0.75rem;
+    font-size: 0.75rem;
+    font-weight: 500;
+    gap: 0.25rem;
+}
+
+/* Form label enhancements */
+.form-label.fw-semibold {
+    color: #495057;
+    font-size: 0.875rem;
+    margin-bottom: 0.5rem;
+}
+
+/* Button hover effects for filter controls */
+.btn-outline-primary:hover,
+.btn-outline-danger:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+    transition: all 0.2s ease;
+}
+
+/* No results state improvements */
+.avatar-xl.bg-light {
+    border: 2px dashed #dee2e6;
+    transition: all 0.3s ease;
+}
+
+.avatar-xl.bg-light:hover {
+    border-color: #adb5bd;
+    background-color: #f8f9fa !important;
+}
+
+/* Search input enhancements */
+.input-group .form-control {
+    border-left: none;
+    padding-left: 0;
+}
+
+.input-group .form-control:focus {
+    box-shadow: none;
+    border-color: #0d6efd;
+}
+
+.input-group .input-group-text:first-child {
+    border-right: none;
+    background-color: #f8f9fa;
+}
+
+.input-group:focus-within .input-group-text {
+    border-color: #0d6efd;
+    background-color: #e7f1ff;
+}
+
+/* Filter section spacing */
+.mb-4 .row.g-3 {
+    margin-bottom: 1rem;
+}
+
+/* Responsive improvements */
+@media (max-width: 768px) {
+    .badge.d-flex.align-items-center {
+        font-size: 0.7rem;
+        padding: 0.25rem 0.5rem;
+    }
+    
+    .form-label.fw-semibold {
+        font-size: 0.8rem;
+    }
+    
+    .input-group .form-control {
+        font-size: 0.875rem;
+    }
+    
+    .badge .fs-12 {
+        font-size: 0.7rem !important;
+    }
+}
+
+/* Loading state for filter section */
+.filter-loading {
+    opacity: 0.6;
+    pointer-events: none;
+    transition: opacity 0.3s ease;
+}
+
+/* Clear filters button styling */
+.btn-link.text-decoration-none:hover {
+    text-decoration: underline !important;
+    color: #0d6efd !important;
+}
             `}</style>
             </>
         </PageAccessGuard>
