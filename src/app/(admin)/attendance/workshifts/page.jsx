@@ -2017,7 +2017,7 @@ const WorkShiftsManagementPage = () => {
                                                         <small className="text-muted fw-semibold">Active Filters:</small>
                                                         {employeeSearchTerm && (
                                                             <span className="badge bg-secondary d-flex align-items-center gap-1">
-                                                                Search: "{employeeSearchTerm}"
+                                                                Search: &quot;{employeeSearchTerm}&quot;
                                                                 <IconifyIcon
                                                                     icon="solar:close-circle-broken"
                                                                     className="fs-12 cursor-pointer"
