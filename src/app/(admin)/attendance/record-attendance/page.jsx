@@ -618,16 +618,18 @@ const AttendanceRecordPage = () => {
     // Optimized attendance statistics
     const attendanceStats = useMemo(() => {
         if (!filteredAndSearchedRecords.length) {
-            return { totalAttendance: 0, presentCount: 0, lateCount: 0, attendancePercentage: 0 };
+            return { totalAttendance: 0, presentCount: 0, absentCount: 0, lateCount: 0, halfDayCount: 0, attendancePercentage: 0 };
         }
 
         const totalRecords = filteredAndSearchedRecords.length;
         const presentCount = filteredAndSearchedRecords.filter(r => r?.status === 'present').length;
+        const absentCount = filteredAndSearchedRecords.filter(r => r?.status === 'absent').length;
         const lateCount = filteredAndSearchedRecords.filter(r => r?.status === 'late').length;
-        const totalAttendance = presentCount + lateCount;
+        const halfDayCount = filteredAndSearchedRecords.filter(r => r?.status === 'half day').length;
+        const totalAttendance = presentCount + lateCount + halfDayCount;
         const attendancePercentage = ((totalAttendance / totalRecords) * 100).toFixed(1);
 
-        return { totalAttendance, presentCount, lateCount, attendancePercentage };
+        return { totalAttendance, presentCount, absentCount, lateCount, halfDayCount, attendancePercentage };
     }, [filteredAndSearchedRecords]);
 
     // ✅ PERMISSIONS: Protected sync function
@@ -1740,7 +1742,7 @@ const AttendanceRecordPage = () => {
 
                 {/* Summary Cards */}
                 <Row className="mb-4">
-                    <Col xl={3} md={6}>
+                    <Col xl={2} md={4}>
                         <Card className="bg-primary bg-opacity-10 border-primary">
                             <CardBody>
                                 <div className="d-flex align-items-center">
@@ -1755,7 +1757,7 @@ const AttendanceRecordPage = () => {
                             </CardBody>
                         </Card>
                     </Col>
-                    <Col xl={3} md={6}>
+                    <Col xl={2} md={4}>
                         <Card className="bg-info bg-opacity-10 border-info">
                             <CardBody>
                                 <div className="d-flex align-items-center">
@@ -1770,7 +1772,7 @@ const AttendanceRecordPage = () => {
                             </CardBody>
                         </Card>
                     </Col>
-                    <Col xl={3} md={6}>
+                    <Col xl={2} md={4}>
                         <Card className="bg-success bg-opacity-10 border-success">
                             <CardBody>
                                 <div className="d-flex align-items-center">
@@ -1785,7 +1787,22 @@ const AttendanceRecordPage = () => {
                             </CardBody>
                         </Card>
                     </Col>
-                    <Col xl={3} md={6}>
+                    <Col xl={2} md={4}>
+                        <Card className="bg-danger bg-opacity-10 border-danger">
+                            <CardBody>
+                                <div className="d-flex align-items-center">
+                                    <div className="avatar-sm bg-danger rounded-circle d-flex align-items-center justify-content-center me-3">
+                                        <IconifyIcon icon="solar:close-circle-broken" className="text-white fs-18" />
+                                    </div>
+                                    <div>
+                                        <h4 className="mb-0">{attendanceStats.absentCount}</h4>
+                                        <p className="text-muted mb-0">Absent</p>
+                                    </div>
+                                </div>
+                            </CardBody>
+                        </Card>
+                    </Col>
+                    <Col xl={2} md={4}>
                         <Card className="bg-warning bg-opacity-10 border-warning">
                             <CardBody>
                                 <div className="d-flex align-items-center">
@@ -1795,6 +1812,21 @@ const AttendanceRecordPage = () => {
                                     <div>
                                         <h4 className="mb-0">{attendanceStats.lateCount}</h4>
                                         <p className="text-muted mb-0">Late</p>
+                                    </div>
+                                </div>
+                            </CardBody>
+                        </Card>
+                    </Col>
+                    <Col xl={2} md={4}>
+                        <Card className="bg-info bg-opacity-10 border-info">
+                            <CardBody>
+                                <div className="d-flex align-items-center">
+                                    <div className="avatar-sm bg-info rounded-circle d-flex align-items-center justify-content-center me-3">
+                                        <IconifyIcon icon="solar:clock-circle-broken" className="text-white fs-18" />
+                                    </div>
+                                    <div>
+                                        <h4 className="mb-0">{attendanceStats.halfDayCount}</h4>
+                                        <p className="text-muted mb-0">Half Day</p>
                                     </div>
                                 </div>
                             </CardBody>

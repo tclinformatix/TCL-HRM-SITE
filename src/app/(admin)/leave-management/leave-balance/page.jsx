@@ -720,12 +720,12 @@ const LeaveBalancesPage = () => {
                                                     <th>Employee</th>
                                                     <th>Leave Type</th>
                                                     <th>Year</th>
-                                                    <th>Allocated</th>
-                                                    <th>Used</th>
-                                                    <th>Available</th>
-                                                    <th>Carry Forward</th>
-                                                    <th>Usage</th>
-                                                    <th style={{ width: '150px' }}>Actions</th>
+                                                    <th style={{ textAlign: "center" }}>Allocated</th>
+                                                    <th style={{ textAlign: "center" }}>Used</th>
+                                                    <th style={{ textAlign: "center" }}>Available</th>
+                                                    <th style={{ textAlign: "center" }}>Carry Forward</th>
+                                                    <th style={{ textAlign: "center" }}>Usage</th>
+                                                    <th style={{ width: '150px', textAlign: "center" }}>Actions</th>
                                                 </tr>
                                             </thead>
                                             <tbody>

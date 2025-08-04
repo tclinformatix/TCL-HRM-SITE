@@ -374,46 +374,6 @@ const LeaveApprovalsPage = () => {
                     </Row>
                 )}
 
-                {/* Stats Cards */}
-                {/* <Row className="mb-4">
-                    <Col md={3}>
-                        <Card className="border-0 bg-primary text-white">
-                            <CardBody className="text-center">
-                                <IconifyIcon icon="solar:clock-circle-broken" className="fs-24 mb-2" />
-                                <h4 className="mb-1">{pendingApprovals.length}</h4>
-                                <small>Pending Approvals</small>
-                            </CardBody>
-                        </Card>
-                    </Col>
-                    <Col md={3}>
-                        <Card className="border-0 bg-success text-white">
-                            <CardBody className="text-center">
-                                <IconifyIcon icon="solar:check-circle-broken" className="fs-24 mb-2" />
-                                <h4 className="mb-1">{allApprovals.filter(a => a.status === 'approved').length}</h4>
-                                <small>Approved</small>
-                            </CardBody>
-                        </Card>
-                    </Col>
-                    <Col md={3}>
-                        <Card className="border-0 bg-danger text-white">
-                            <CardBody className="text-center">
-                                <IconifyIcon icon="solar:close-circle-broken" className="fs-24 mb-2" />
-                                <h4 className="mb-1">{allApprovals.filter(a => a.status === 'rejected').length}</h4>
-                                <small>Rejected</small>
-                            </CardBody>
-                        </Card>
-                    </Col>
-                    <Col md={3}>
-                        <Card className="border-0 bg-info text-white">
-                            <CardBody className="text-center">
-                                <IconifyIcon icon="solar:document-broken" className="fs-24 mb-2" />
-                                <h4 className="mb-1">{allApprovals.length}</h4>
-                                <small>Total Approvals</small>
-                            </CardBody>
-                        </Card>
-                    </Col>
-                </Row> */}
-
                 {/* Main Content */}
                 <Row>
                     <Col xl={12}>

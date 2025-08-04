@@ -22,15 +22,16 @@ const EmployeeLeavePage = () => {
         hasPermission,
         hasAnyPermission,
         isSuperUser
-    } = usePagePermissions('employee-leave', ['view', 'create', 'update']);
+    } = usePagePermissions('employee-leave', ['view', 'create', 'update', 'delete']);
 
     // ✅ PERMISSIONS: UI permissions object
     const uiPermissions = useMemo(() => ({
         canView: hasPermission('view'),
         canCreate: hasPermission('create'),
         canUpdate: hasPermission('update'),
-        canManage: hasAnyPermission(['create', 'update']),
-        isReadOnly: hasPermission('view') && !hasAnyPermission(['create', 'update']),
+        canDelete: hasPermission('delete'),
+        canManage: hasAnyPermission(['create', 'update', 'delete']),
+        isReadOnly: hasPermission('view') && !hasAnyPermission(['create', 'update', 'delete']),
         isSuperUser: isSuperUser
     }), [hasPermission, hasAnyPermission, isSuperUser]);
 
@@ -40,6 +41,9 @@ const EmployeeLeavePage = () => {
     const [leaveBalances, setLeaveBalances] = useState([]);
     const [leavePolicies, setLeavePolicies] = useState([]);
     const [filteredRequests, setFilteredRequests] = useState([]);
+
+    const [modalError, setModalError] = useState({ show: false, message: '' });
+    const [cancelModalError, setCancelModalError] = useState({ show: false, message: '' });
 
     const [showCancelModal, setShowCancelModal] = useState(false);
     const [cancelRequestId, setCancelRequestId] = useState(null);
@@ -194,12 +198,13 @@ const EmployeeLeavePage = () => {
 
     const updateLeaveRequest = async () => {
         if (!uiPermissions.canUpdate) {
-            showAlert('You do not have permission to update leave requests', 'warning');
+            showModalError('You do not have permission to update leave requests');
             return;
         }
 
         try {
             setSubmitting(true);
+            clearModalError(); // Clear any previous errors
             const response = await fetch(`${API_BASE_URL}/api/service_leave_management/employee/${selectedRequest.id}/update-request/`, {
                 method: 'PUT',
                 headers: {
@@ -215,11 +220,10 @@ const EmployeeLeavePage = () => {
                 handleCloseModal();
             } else {
                 const error = await response.json();
-                showAlert(`Failed to update request: ${error.detail || error.error || 'Unknown error'}`, 'danger');
+                showModalError(`Failed to update request: ${error.detail || error.error || 'Unknown error'}`);
             }
         } catch (error) {
-            // console.error('Error updating request:', error);
-            showAlert('Failed to update leave request', 'danger');
+            showModalError('Failed to update leave request');
         } finally {
             setSubmitting(false);
         }
@@ -242,6 +246,7 @@ const EmployeeLeavePage = () => {
 
         try {
             setSubmitting(true);
+            clearCancelModalError(); // Clear any previous errors
             const response = await fetch(`${API_BASE_URL}/api/service_leave_management/employee/${cancelRequestId}/cancel-request/`, {
                 method: 'POST',
                 headers: {
@@ -259,11 +264,10 @@ const EmployeeLeavePage = () => {
                 setCancelRequestDetails(null);
             } else {
                 const error = await response.json();
-                showAlert(`Failed to cancel request: ${error.detail || error.error || 'Unknown error'}`, 'danger');
+                showCancelModalError(`Failed to cancel request: ${error.detail || error.error || 'Unknown error'}`);
             }
         } catch (error) {
-            // console.error('Error cancelling request:', error);
-            showAlert('Failed to cancel leave request', 'danger');
+            showCancelModalError('Failed to cancel leave request');
         } finally {
             setSubmitting(false);
         }
@@ -273,6 +277,7 @@ const EmployeeLeavePage = () => {
         setShowCancelModal(false);
         setCancelRequestId(null);
         setCancelRequestDetails(null);
+        clearCancelModalError(); // Clear cancel modal errors when closing
     };
 
     // Modal Handlers
@@ -336,6 +341,7 @@ const EmployeeLeavePage = () => {
             leave_end_date: '',
             leave_reason: ''
         });
+        clearModalError(); // Clear modal errors when closing
     };
 
     const handleSubmit = () => {
@@ -382,6 +388,24 @@ const EmployeeLeavePage = () => {
         }
         return 0;
     };
+
+    // Helper function to show modal errors
+    const showModalError = useCallback((message) => {
+        setModalError({ show: true, message });
+    }, []);
+
+    const clearModalError = useCallback(() => {
+        setModalError({ show: false, message: '' });
+    }, []);
+
+    // Helper function to show cancel modal errors  
+    const showCancelModalError = useCallback((message) => {
+        setCancelModalError({ show: true, message });
+    }, []);
+
+    const clearCancelModalError = useCallback(() => {
+        setCancelModalError({ show: false, message: '' });
+    }, []);
 
     // ✅ PERMISSIONS: Modified initial data loading
     useEffect(() => {
@@ -701,7 +725,7 @@ const EmployeeLeavePage = () => {
                                                                                 <IconifyIcon icon="solar:pen-2-broken" />
                                                                             </Button>
                                                                         )}
-                                                                        {uiPermissions.canUpdate && request.status === 'Pending' && (
+                                                                        {uiPermissions.canDelete && request.status === 'Pending' && (
                                                                             <Button
                                                                                 variant="soft-danger"
                                                                                 onClick={() => cancelLeaveRequest(request)}
@@ -859,6 +883,11 @@ const EmployeeLeavePage = () => {
                         </Modal.Title>
                     </Modal.Header>
                     <Modal.Body>
+                        {modalError.show && (
+                            <Alert variant="danger" dismissible onClose={clearModalError} className="mb-3">
+                                {modalError.message}
+                            </Alert>
+                        )}
                         <Form>
                             <Form.Group className="mb-3">
                                 <Form.Label>Leave Type <span className="text-danger">*</span></Form.Label>
@@ -1087,6 +1116,12 @@ const EmployeeLeavePage = () => {
                         </Modal.Title>
                     </Modal.Header>
                     <Modal.Body>
+                        {/* Add error display */}
+                        {cancelModalError.show && (
+                            <Alert variant="danger" dismissible onClose={clearCancelModalError} className="mb-3">
+                                {cancelModalError.message}
+                            </Alert>
+                        )}
                         {cancelRequestDetails && (
                             <div>
                                 <Alert variant="warning" className="d-flex align-items-center">
