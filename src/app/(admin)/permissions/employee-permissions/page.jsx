@@ -54,7 +54,9 @@ const EmployeePermissionPage = () => {
         actions: false,
         permissions: false,
         userPermissions: false,
-        saving: false
+        userExtendedPermissions: false, // Add this line
+        saving: false,
+        savingExtended: false // Add this line
     });
 
     // Data states
@@ -95,6 +97,24 @@ const EmployeePermissionPage = () => {
     const [filteredDepartments, setFilteredDepartments] = useState([]);
     const [filteredLocations, setFilteredLocations] = useState([]);
     const [filteredEmployees, setFilteredEmployees] = useState([]);
+
+    // Extended permissions states
+    const [userExtendedPermissions, setUserExtendedPermissions] = useState([]);
+    const [selectedCompanies, setSelectedCompanies] = useState(new Set());
+    const [selectedLocations, setSelectedLocations] = useState(new Set());
+    const [expandedCompaniesForAccess, setExpandedCompaniesForAccess] = useState(new Set());
+    const [extendedPermissionsError, setExtendedPermissionsError] = useState(null);
+    const [companiesToRemove, setCompaniesToRemove] = useState(new Set());
+    const [locationsToRemove, setLocationsToRemove] = useState(new Set());
+    const [showCompanyAccessModal, setShowCompanyAccessModal] = useState(false);
+    const [modalAlert, setModalAlert] = useState({ show: false, message: '', type: '' });
+
+    // ADD modal-specific alert function
+    const showModalAlert = useCallback((message, type) => {
+        setModalAlert({ show: true, message, type });
+        setTimeout(() => setModalAlert({ show: false, message: '', type: '' }), 5000);
+    }, []);
+
 
     // Utility functions
     const updateLoadingState = useCallback((key, value) => {
@@ -372,6 +392,182 @@ const EmployeePermissionPage = () => {
         }
     }, [API_BASE_URL, API_TOKEN, updateLoadingState, showAlert]);
 
+    const fetchUserExtendedPermissions = useCallback(async (employeeId) => {
+        if (!employeeId) return;
+
+        try {
+            updateLoadingState('userExtendedPermissions', true);
+            setExtendedPermissionsError(null); // Clear previous errors
+
+            const response = await fetch(`${API_BASE_URL}/api/service_permission/user-extended-permission/by-user/${employeeId}/`, {
+                headers: {
+                    'Authorization': `Bearer ${API_TOKEN}`,
+                    'Content-Type': 'application/json',
+                },
+            });
+
+            if (response.ok) {
+                const data = await response.json();
+                setUserExtendedPermissions(data || []);
+
+                // Always include employee's working company and location as selected
+                const employee = selectedEmployee;
+                if (employee) {
+                    const workingCompanyId = employee.company_id;
+                    const workingLocationId = employee.location_id;
+
+                    // Start with working company and location
+                    const companyIds = new Set([workingCompanyId]);
+                    const locationIds = new Set([workingLocationId]);
+
+                    // Add existing permissions
+                    if (data && data.length > 0) {
+                        const extendedPerm = data[0];
+                        extendedPerm.companies_detail?.forEach(c => companyIds.add(c.id));
+                        extendedPerm.locations_detail?.forEach(l => locationIds.add(l.id));
+                    }
+
+                    setSelectedCompanies(companyIds);
+                    setSelectedLocations(locationIds);
+                }
+            } else {
+                const errorData = await response.json().catch(() => ({}));
+                const errorMessage = errorData.error || errorData.message || `HTTP ${response.status}: Failed to fetch company access settings`;
+                throw new Error(errorMessage);
+            }
+        } catch (error) {
+            console.error('Error fetching user extended permissions:', error);
+            setExtendedPermissionsError(error.message);
+
+            // Always include employee's working company and location even if fetch fails
+            const employee = selectedEmployee;
+            if (employee) {
+                setSelectedCompanies(new Set([employee.company_id]));
+                setSelectedLocations(new Set([employee.location_id]));
+            }
+            setUserExtendedPermissions([]);
+        } finally {
+            updateLoadingState('userExtendedPermissions', false);
+        }
+    }, [API_BASE_URL, API_TOKEN, updateLoadingState, selectedEmployee]);
+
+    const saveUserExtendedPermissions = useCallback(async () => {
+        if (!selectedEmployee || !uiPermissions.canCreate) {
+            showModalAlert('You do not have permission to manage company access', 'warning');
+            return;
+        }
+
+        try {
+            updateLoadingState('savingExtended', true);
+            setExtendedPermissionsError(null); // Clear previous errors
+
+            const requestData = {
+                user_id: selectedEmployee.employee_id,
+                company_ids: Array.from(selectedCompanies),
+                location_ids: Array.from(selectedLocations)
+            };
+
+            const response = await fetch(`${API_BASE_URL}/api/service_permission/user-extended-permission/assign/`, {
+                method: 'POST',
+                headers: {
+                    'Authorization': `Bearer ${API_TOKEN}`,
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify(requestData)
+            });
+
+            if (response.ok) {
+                const result = await response.json();
+                showModalAlert('Company and location access updated successfully!', 'success');
+                fetchUserExtendedPermissions(selectedEmployee.employee_id);
+            } else {
+                const errorData = await response.json().catch(() => ({}));
+                let errorMessage = 'Failed to save company access settings';
+
+                if (response.status === 400) {
+                    errorMessage = errorData.error || errorData.message || `HTTP 400: Bad Request - ${JSON.stringify(errorData)}`;
+                } else if (response.status === 403) {
+                    errorMessage = 'You do not have permission to perform this action';
+                } else if (response.status === 404) {
+                    errorMessage = 'User or resource not found';
+                } else {
+                    errorMessage = errorData.error || errorData.message || `HTTP ${response.status}: ${response.statusText}`;
+                }
+
+                throw new Error(errorMessage);
+            }
+        } catch (error) {
+            console.error('Error saving user extended permissions:', error);
+            setExtendedPermissionsError(error.message);
+            showModalAlert(error.message || 'Failed to save company access settings', 'danger');
+        } finally {
+            updateLoadingState('savingExtended', false);
+        }
+    }, [selectedEmployee, selectedCompanies, selectedLocations, API_BASE_URL, API_TOKEN, updateLoadingState, showModalAlert, uiPermissions.canCreate, fetchUserExtendedPermissions]);
+
+
+
+    const removeUserExtendedPermissions = useCallback(async () => {
+        if (!selectedEmployee || !uiPermissions.canDelete) {
+            showModalAlert('You do not have permission to remove company access', 'warning');
+            return;
+        }
+
+        if (companiesToRemove.size === 0 && locationsToRemove.size === 0) {
+            showModalAlert('Please select companies or locations to remove', 'warning');
+            return;
+        }
+
+        try {
+            updateLoadingState('savingExtended', true);
+            setExtendedPermissionsError(null);
+
+            const requestData = {
+                user_id: selectedEmployee.employee_id,
+                company_ids: Array.from(companiesToRemove),
+                location_ids: Array.from(locationsToRemove)
+            };
+
+            const response = await fetch(`${API_BASE_URL}/api/service_permission/user-extended-permission/remove/`, {
+                method: 'POST',
+                headers: {
+                    'Authorization': `Bearer ${API_TOKEN}`,
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify(requestData)
+            });
+
+            if (response.ok) {
+                const result = await response.json();
+                showModalAlert('Company and location access removed successfully!', 'success');
+                setCompaniesToRemove(new Set());
+                setLocationsToRemove(new Set());
+                fetchUserExtendedPermissions(selectedEmployee.employee_id);
+            } else {
+                const errorData = await response.json().catch(() => ({}));
+                let errorMessage = 'Failed to remove company access settings';
+
+                if (response.status === 400) {
+                    errorMessage = errorData.error || errorData.message || `HTTP 400: Bad Request - ${JSON.stringify(errorData)}`;
+                } else if (response.status === 403) {
+                    errorMessage = 'You do not have permission to perform this action';
+                } else if (response.status === 404) {
+                    errorMessage = 'User or extended permissions not found';
+                } else {
+                    errorMessage = errorData.error || errorData.message || `HTTP ${response.status}: ${response.statusText}`;
+                }
+
+                throw new Error(errorMessage);
+            }
+        } catch (error) {
+            console.error('Error removing user extended permissions:', error);
+            setExtendedPermissionsError(error.message);
+            showModalAlert(error.message || 'Failed to remove company access settings', 'danger');
+        } finally {
+            updateLoadingState('savingExtended', false);
+        }
+    }, [selectedEmployee, companiesToRemove, locationsToRemove, API_BASE_URL, API_TOKEN, updateLoadingState, showModalAlert, uiPermissions.canDelete, fetchUserExtendedPermissions]);
+
     // Initial data fetching
     const fetchInitialData = useCallback(async () => {
         if (initialDataFetched.current) return;
@@ -413,10 +609,18 @@ const EmployeePermissionPage = () => {
     useEffect(() => {
         if (selectedEmployee?.employee_id) {
             fetchUserPermissions(selectedEmployee.employee_id);
+            fetchUserExtendedPermissions(selectedEmployee.employee_id);
         } else {
             setUserPermissions([]);
+            setUserExtendedPermissions([]);
+            setSelectedCompanies(new Set());
+            setSelectedLocations(new Set());
+            setCompaniesToRemove(new Set());
+            setLocationsToRemove(new Set());
+            setExtendedPermissionsError(null);
         }
-    }, [selectedEmployee, fetchUserPermissions]);
+    }, [selectedEmployee, fetchUserPermissions, fetchUserExtendedPermissions]);
+
 
     // Effect for filtering departments and locations based on company
     useEffect(() => {
@@ -482,6 +686,139 @@ const EmployeePermissionPage = () => {
     }, [selectedEmployee, fetchUserPermissions]);
 
     // Helper functions
+
+    const toggleCompanySelection = useCallback((companyId) => {
+        // Don't allow deselecting employee's working company
+        if (selectedEmployee && selectedEmployee.company_id === companyId) {
+            showModalAlert('Cannot deselect employee\'s working company', 'warning');
+            return;
+        }
+
+        setExtendedPermissionsError(null); // Clear errors when user makes changes
+
+        setSelectedCompanies(prev => {
+            const newSet = new Set(prev);
+            if (newSet.has(companyId)) {
+                newSet.delete(companyId);
+                // Also remove all locations from this company
+                const companyLocations = locations.filter(loc => loc.company === companyId);
+                companyLocations.forEach(loc => {
+                    if (selectedEmployee && selectedEmployee.location_id !== loc.id) {
+                        setSelectedLocations(prevLoc => {
+                            const newLocSet = new Set(prevLoc);
+                            newLocSet.delete(loc.id);
+                            return newLocSet;
+                        });
+                    }
+                });
+            } else {
+                newSet.add(companyId);
+            }
+            return newSet;
+        });
+    }, [selectedEmployee, locations, showModalAlert]);
+
+    const toggleLocationSelection = useCallback((locationId) => {
+        const location = locations.find(loc => loc.id === locationId);
+        if (!location) return;
+
+        // Don't allow deselecting employee's working location
+        if (selectedEmployee && selectedEmployee.location_id === locationId) {
+            showModalAlert('Cannot deselect employee\'s working location', 'warning');
+            return;
+        }
+
+        setExtendedPermissionsError(null); // Clear errors when user makes changes
+
+        setSelectedLocations(prev => {
+            const newSet = new Set(prev);
+            if (newSet.has(locationId)) {
+                newSet.delete(locationId);
+            } else {
+                newSet.add(locationId);
+                // Also ensure the company is selected
+                setSelectedCompanies(prevComp => {
+                    const newCompSet = new Set(prevComp);
+                    newCompSet.add(location.company);
+                    return newCompSet;
+                });
+            }
+            return newSet;
+        });
+    }, [selectedEmployee, locations, showModalAlert]);
+
+    const toggleCompanyExpansionForAccess = useCallback((companyId) => {
+        setExpandedCompaniesForAccess(prev => {
+            const newSet = new Set(prev);
+            if (newSet.has(companyId)) {
+                newSet.delete(companyId);
+            } else {
+                newSet.add(companyId);
+            }
+            return newSet;
+        });
+    }, []);
+
+    const isEmployeeWorkingCompany = useCallback((companyId) => {
+        return selectedEmployee && selectedEmployee.company_id === companyId;
+    }, [selectedEmployee]);
+
+    const isEmployeeWorkingLocation = useCallback((locationId) => {
+        return selectedEmployee && selectedEmployee.location_id === locationId;
+    }, [selectedEmployee]);
+
+    const isCompanyCurrentlyAssigned = useCallback((companyId) => {
+        if (!userExtendedPermissions.length) return false;
+        const extendedPerm = userExtendedPermissions[0];
+        return extendedPerm.companies_detail?.some(c => c.id === companyId) || false;
+    }, [userExtendedPermissions]);
+
+    const isLocationCurrentlyAssigned = useCallback((locationId) => {
+        if (!userExtendedPermissions.length) return false;
+        const extendedPerm = userExtendedPermissions[0];
+        return extendedPerm.locations_detail?.some(l => l.id === locationId) || false;
+    }, [userExtendedPermissions]);
+
+    const toggleCompanyRemoval = useCallback((companyId) => {
+        // Don't allow removing employee's working company
+        if (selectedEmployee && selectedEmployee.company_id === companyId) {
+            showModalAlert('Cannot remove employee\'s working company', 'warning');
+            return;
+        }
+
+        setExtendedPermissionsError(null);
+
+        setCompaniesToRemove(prev => {
+            const newSet = new Set(prev);
+            if (newSet.has(companyId)) {
+                newSet.delete(companyId);
+            } else {
+                newSet.add(companyId);
+            }
+            return newSet;
+        });
+    }, [selectedEmployee, showModalAlert]);
+
+    const toggleLocationRemoval = useCallback((locationId) => {
+        // Don't allow removing employee's working location
+        if (selectedEmployee && selectedEmployee.location_id === locationId) {
+            showModalAlert('Cannot remove employee\'s working location', 'warning');
+            return;
+        }
+
+        setExtendedPermissionsError(null);
+
+        setLocationsToRemove(prev => {
+            const newSet = new Set(prev);
+            if (newSet.has(locationId)) {
+                newSet.delete(locationId);
+            } else {
+                newSet.add(locationId);
+            }
+            return newSet;
+        });
+    }, [selectedEmployee, showModalAlert]);
+
     const getFeatureHierarchy = useCallback(() => {
         const rootFeatures = features.filter(feature => !feature.parent_feature);
 
@@ -621,10 +958,18 @@ const EmployeePermissionPage = () => {
         setSelectedEmployee(null);
         setEmployeeSearchTerm('');
         setUserPermissions([]);
+        setUserExtendedPermissions([]);
         setSelectedPermissions(new Set());
+        setSelectedCompanies(new Set());
+        setSelectedLocations(new Set());
+        setExpandedCompaniesForAccess(new Set());
+        setExtendedPermissionsError(null);
+        setCompaniesToRemove(new Set());
+        setLocationsToRemove(new Set());
         setFeatureSearchTerm('');
         setPermissionFilter('all');
         setShowEmployeeList(true);
+        setShowCompanyAccessModal(false); // Close modal when clearing filters
     };
 
     const handleEmployeeSelect = (employee) => {
@@ -636,7 +981,15 @@ const EmployeePermissionPage = () => {
         setShowEmployeeList(true);
         setSelectedEmployee(null);
         setUserPermissions([]);
+        setUserExtendedPermissions([]);
         setSelectedPermissions(new Set());
+        setSelectedCompanies(new Set());
+        setSelectedLocations(new Set());
+        setExpandedCompaniesForAccess(new Set());
+        setExtendedPermissionsError(null);
+        setCompaniesToRemove(new Set());
+        setLocationsToRemove(new Set());
+        setShowCompanyAccessModal(false); // Close modal when changing employee
     };
 
     const assignPermissions = async () => {
@@ -764,6 +1117,268 @@ const EmployeePermissionPage = () => {
         } finally {
             updateLoadingState('saving', false);
         }
+    };
+
+    const renderCompanyLocationAccess = () => {
+        if (!selectedEmployee) return null;
+
+        const availableCompanies = companies.filter(company => company.is_active !== false);
+
+        // Calculate counts for new assignments and removals
+        const newCompaniesCount = Array.from(selectedCompanies).filter(companyId =>
+            !isCompanyCurrentlyAssigned(companyId) && !isEmployeeWorkingCompany(companyId)
+        ).length;
+
+        const newLocationsCount = Array.from(selectedLocations).filter(locationId =>
+            !isLocationCurrentlyAssigned(locationId) && !isEmployeeWorkingLocation(locationId)
+        ).length;
+
+        return (
+            <div>
+                {/* Summary Stats */}
+                <div className="row mb-4">
+                    <div className="col-md-6">
+                        <div className="d-flex justify-content-between align-items-center p-3 bg-success bg-opacity-10 rounded border border-success">
+                            <div>
+                                <h6 className="text-success mb-1">New Access to Assign</h6>
+                                <p className="mb-0 small text-muted">Companies and locations that will be newly assigned</p>
+                            </div>
+                            <div className="text-center">
+                                <div className="fs-20 fw-bold text-success">{newCompaniesCount + newLocationsCount}</div>
+                                <small className="text-muted">
+                                    {newCompaniesCount}C + {newLocationsCount}L
+                                </small>
+                            </div>
+                        </div>
+                    </div>
+                    <div className="col-md-6">
+                        <div className="d-flex justify-content-between align-items-center p-3 bg-danger bg-opacity-10 rounded border border-danger">
+                            <div>
+                                <h6 className="text-danger mb-1">Access to Remove</h6>
+                                <p className="mb-0 small text-muted">Companies and locations that will be removed</p>
+                            </div>
+                            <div className="text-center">
+                                <div className="fs-20 fw-bold text-danger">{companiesToRemove.size + locationsToRemove.size}</div>
+                                <small className="text-muted">
+                                    {companiesToRemove.size}C + {locationsToRemove.size}L
+                                </small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                {availableCompanies.map(company => {
+                    const isSelected = selectedCompanies.has(company.id);
+                    const isCurrentlyAssigned = isCompanyCurrentlyAssigned(company.id);
+                    const isWorkingCompany = isEmployeeWorkingCompany(company.id);
+                    const isExpanded = expandedCompaniesForAccess.has(company.id);
+                    const isSelectedForRemoval = companiesToRemove.has(company.id);
+                    const companyLocations = locations.filter(loc =>
+                        loc.company === company.id && loc.is_active !== false
+                    );
+
+                    return (
+                        <div key={company.id} className="mb-3">
+                            <div className={`card company-access-card ${isSelected ? 'border-success' : ''} ${isCurrentlyAssigned ? 'border-primary' : ''} ${isWorkingCompany ? 'border-warning' : ''} ${isSelectedForRemoval ? 'border-danger' : ''}`}>
+                                <div
+                                    className="card-header py-2 cursor-pointer"
+                                    onClick={() => toggleCompanyExpansionForAccess(company.id)}
+                                >
+                                    <div className="d-flex justify-content-between align-items-center">
+                                        <div className="d-flex align-items-center flex-grow-1">
+                                            {/* Add/Remove Checkboxes */}
+                                            <div className="d-flex align-items-center me-3">
+                                                {/* Add Checkbox - only show if not currently assigned and not working company */}
+                                                {!isCurrentlyAssigned && !isWorkingCompany && (
+                                                    <div className="me-2">
+                                                        <input
+                                                            type="checkbox"
+                                                            className="form-check-input text-success"
+                                                            checked={isSelected}
+                                                            onChange={(e) => {
+                                                                e.stopPropagation();
+                                                                toggleCompanySelection(company.id);
+                                                            }}
+                                                            disabled={uiPermissions.isReadOnly}
+                                                            title="Add this company"
+                                                        />
+                                                        <small className="text-success d-block">Add</small>
+                                                    </div>
+                                                )}
+
+                                                {/* Remove Checkbox - only show if currently assigned and not working company */}
+                                                {isCurrentlyAssigned && !isWorkingCompany && uiPermissions.canDelete && (
+                                                    <div className="me-2">
+                                                        <input
+                                                            type="checkbox"
+                                                            className="form-check-input text-danger"
+                                                            checked={isSelectedForRemoval}
+                                                            onChange={(e) => {
+                                                                e.stopPropagation();
+                                                                toggleCompanyRemoval(company.id);
+                                                            }}
+                                                            title="Remove this company"
+                                                        />
+                                                        <small className="text-danger d-block">Remove</small>
+                                                    </div>
+                                                )}
+                                            </div>
+
+                                            <div className="me-2">
+                                                <i className={`fas ${isExpanded ? 'fa-chevron-down' : 'fa-chevron-right'} text-primary`}></i>
+                                            </div>
+                                            <div className="flex-grow-1">
+                                                <h6 className="mb-1">{company.name}</h6>
+                                                {company.description && (
+                                                    <small className="text-muted">{company.description}</small>
+                                                )}
+                                            </div>
+                                        </div>
+                                        <div className="d-flex align-items-center gap-2">
+                                            {isWorkingCompany && (
+                                                <span className="badge bg-warning fs-11">
+                                                    Working Company
+                                                </span>
+                                            )}
+                                            {isCurrentlyAssigned && !isWorkingCompany && (
+                                                <span className="badge bg-primary fs-11">
+                                                    Currently Assigned
+                                                </span>
+                                            )}
+                                            {isSelected && !isCurrentlyAssigned && !isWorkingCompany && (
+                                                <span className="badge bg-success fs-11">
+                                                    Selected to Add
+                                                </span>
+                                            )}
+                                            {isSelectedForRemoval && (
+                                                <span className="badge bg-danger fs-11">
+                                                    Selected to Remove
+                                                </span>
+                                            )}
+                                            <span className="badge bg-light text-dark fs-11">
+                                                {companyLocations.length} locations
+                                            </span>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                {isExpanded && companyLocations.length > 0 && (
+                                    <div className="card-body py-2 bg-light">
+                                        <div className="ms-4">
+                                            <h6 className="mb-3 text-muted">Locations:</h6>
+                                            <div className="row g-2">
+                                                {companyLocations.map(location => {
+                                                    const isLocationSelected = selectedLocations.has(location.id);
+                                                    const isLocationAssigned = isLocationCurrentlyAssigned(location.id);
+                                                    const isWorkingLocation = isEmployeeWorkingLocation(location.id);
+                                                    const isLocationSelectedForRemoval = locationsToRemove.has(location.id);
+
+                                                    return (
+                                                        <div className="col-md-6" key={location.id}>
+                                                            <div className={`p-2 rounded border ${isLocationSelected ? 'border-success bg-success bg-opacity-10' : ''} ${isLocationAssigned ? 'border-primary bg-primary bg-opacity-10' : ''} ${isWorkingLocation ? 'border-warning bg-warning bg-opacity-10' : ''} ${isLocationSelectedForRemoval ? 'border-danger bg-danger bg-opacity-10' : ''}`}>
+                                                                <div className="d-flex align-items-center">
+                                                                    {/* Add/Remove Checkboxes for locations */}
+                                                                    <div className="d-flex flex-column me-2">
+                                                                        {/* Add Checkbox - only show if not assigned and not working location */}
+                                                                        {!isLocationAssigned && !isWorkingLocation && (
+                                                                            <div className="mb-1">
+                                                                                <input
+                                                                                    type="checkbox"
+                                                                                    className="form-check-input form-check-input-sm text-success"
+                                                                                    checked={isLocationSelected}
+                                                                                    onChange={() => toggleLocationSelection(location.id)}
+                                                                                    disabled={(!isSelected && !isCurrentlyAssigned) || uiPermissions.isReadOnly}
+                                                                                    title="Add this location"
+                                                                                />
+                                                                            </div>
+                                                                        )}
+
+                                                                        {/* Remove Checkbox - only show if assigned and not working location */}
+                                                                        {isLocationAssigned && !isWorkingLocation && uiPermissions.canDelete && (
+                                                                            <div>
+                                                                                <input
+                                                                                    type="checkbox"
+                                                                                    className="form-check-input form-check-input-sm text-danger"
+                                                                                    checked={isLocationSelectedForRemoval}
+                                                                                    onChange={() => toggleLocationRemoval(location.id)}
+                                                                                    title="Remove this location"
+                                                                                />
+                                                                            </div>
+                                                                        )}
+                                                                    </div>
+
+                                                                    <div className="flex-grow-1">
+                                                                        <div className="fw-medium fs-14">{location.name}</div>
+                                                                        <div className="small text-muted">
+                                                                            {location.city && `${location.city}, `}
+                                                                            {location.country && location.country}
+                                                                        </div>
+                                                                        <div className="d-flex gap-1 mt-1">
+                                                                            {isWorkingLocation && (
+                                                                                <span className="badge bg-warning fs-10">
+                                                                                    Working Location
+                                                                                </span>
+                                                                            )}
+                                                                            {isLocationAssigned && !isWorkingLocation && (
+                                                                                <span className="badge bg-primary fs-10">
+                                                                                    Assigned
+                                                                                </span>
+                                                                            )}
+                                                                            {isLocationSelected && !isLocationAssigned && !isWorkingLocation && (
+                                                                                <span className="badge bg-success fs-10">
+                                                                                    To Add
+                                                                                </span>
+                                                                            )}
+                                                                            {isLocationSelectedForRemoval && (
+                                                                                <span className="badge bg-danger fs-10">
+                                                                                    To Remove
+                                                                                </span>
+                                                                            )}
+                                                                            <span className="badge bg-light text-dark fs-10">
+                                                                                {location.location_type || 'Office'}
+                                                                            </span>
+                                                                        </div>
+                                                                    </div>
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                                                    );
+                                                })}
+                                            </div>
+                                        </div>
+                                    </div>
+                                )}
+                            </div>
+                        </div>
+                    );
+                })}
+
+                {availableCompanies.length === 0 && (
+                    <div className="text-center py-4">
+                        <i className="fas fa-building fs-48 text-muted mb-3"></i>
+                        <h6 className="text-muted">No Companies Available</h6>
+                        <p className="text-muted mb-0">No companies are configured in the system.</p>
+                    </div>
+                )}
+
+                <div className="mt-3 p-3 bg-info bg-opacity-10 rounded">
+                    <div className="d-flex align-items-start">
+                        <i className="fas fa-info-circle text-info me-2 mt-1"></i>
+                        <div>
+                            <strong className="text-info">Access Control Information:</strong>
+                            <ul className="mb-0 mt-2 small">
+                                <li><span className="text-primary fw-medium">Blue border/badge:</span> Currently assigned companies and locations</li>
+                                <li><span className="text-success fw-medium">Green border/badge:</span> Selected to add (new assignments)</li>
+                                <li><span className="text-danger fw-medium">Red border/badge:</span> Selected to remove (will be removed)</li>
+                                <li><span className="text-warning fw-medium">Yellow border/badge:</span> Employee&apos;s working company/location (always accessible, cannot be changed)</li>
+                                <li>Working company and location are automatically selected and cannot be modified</li>
+                                <li>Changes are applied when you click &quot;Save Access Settings&quot; or &quot;Remove Selected Access&quot;</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        );
     };
 
     // Render permission actions for a feature
@@ -1247,6 +1862,14 @@ const EmployeePermissionPage = () => {
                                                             <small className="text-muted">Denied</small>
                                                         </div>
                                                         <Button
+                                                            variant="outline-info"
+                                                            size="sm"
+                                                            onClick={() => setShowCompanyAccessModal(true)}
+                                                        >
+                                                            <IconifyIcon icon="solar:buildings-2-broken" className="me-1" />
+                                                            Company Access
+                                                        </Button>
+                                                        <Button
                                                             variant="outline-primary"
                                                             size="sm"
                                                             onClick={handleChangeEmployee}
@@ -1381,6 +2004,15 @@ const EmployeePermissionPage = () => {
                         </Col>
                     </Row>
                 )}
+
+                {/* Company & Location Access Management */}
+                {/* {selectedEmployee && !showEmployeeList && (
+                    <Row className="mt-4">
+                        <Col xl={12}>
+                            {renderCompanyLocationAccess()}
+                        </Col>
+                    </Row>
+                )} */}
 
                 {/* Assign Permissions Modal */}
                 <Modal show={showAssignModal} onHide={() => setShowAssignModal(false)} size="lg" centered>
@@ -1612,6 +2244,116 @@ const EmployeePermissionPage = () => {
                         </Button>
                     </Modal.Footer>
                 </Modal>
+                {/* Company & Location Access Modal */}
+                <Modal
+                    show={showCompanyAccessModal}
+                    onHide={() => setShowCompanyAccessModal(false)}
+                    size="xl"
+                    centered
+                    backdrop="static"
+                >
+                    <Modal.Header closeButton>
+                        <Modal.Title>
+                            <IconifyIcon icon="solar:buildings-2-broken" className="me-2" />
+                            Company & Location Access - {selectedEmployee?.full_name}
+                        </Modal.Title>
+                    </Modal.Header>
+                    <Modal.Body style={{ maxHeight: '70vh', overflowY: 'auto' }}>
+                        {/* Modal Alert */}
+                        {modalAlert.show && (
+                            <Alert variant={modalAlert.type} dismissible onClose={() => setModalAlert({ show: false, message: '', type: '' })} className="mb-3">
+                                {modalAlert.message}
+                            </Alert>
+                        )}
+
+                        {/* Loading State */}
+                        {loadingStates.userExtendedPermissions ? (
+                            <div className="text-center py-5">
+                                <Spinner animation="border" variant="primary" />
+                                <p className="mt-3">Loading company access settings...</p>
+                            </div>
+                        ) : (
+                            <>
+                                {/* Error Display */}
+                                {extendedPermissionsError && (
+                                    <Alert variant="danger" className="mb-3">
+                                        <IconifyIcon icon="solar:danger-triangle-broken" className="me-2" />
+                                        <strong>Error:</strong> {extendedPermissionsError}
+                                    </Alert>
+                                )}
+
+                                {/* Company & Location Access Management */}
+                                {renderCompanyLocationAccess()}
+                            </>
+                        )}
+                    </Modal.Body>
+                    <Modal.Footer>
+                        <div className="d-flex justify-content-between w-100">
+                            <div className="d-flex gap-2">
+                                {/* Save Access Settings Button */}
+                                {(() => {
+                                    const newCompaniesCount = Array.from(selectedCompanies).filter(companyId =>
+                                        !isCompanyCurrentlyAssigned(companyId) && !isEmployeeWorkingCompany(companyId)
+                                    ).length;
+                                    const newLocationsCount = Array.from(selectedLocations).filter(locationId =>
+                                        !isLocationCurrentlyAssigned(locationId) && !isEmployeeWorkingLocation(locationId)
+                                    ).length;
+                                    const newItemsCount = newCompaniesCount + newLocationsCount;
+
+                                    return newItemsCount > 0 && uiPermissions.canCreate && (
+                                        <Button
+                                            variant="success"
+                                            onClick={saveUserExtendedPermissions}
+                                            disabled={loadingStates.savingExtended}
+                                        >
+                                            {loadingStates.savingExtended ? (
+                                                <>
+                                                    <Spinner animation="border" size="sm" className="me-2" />
+                                                    Saving...
+                                                </>
+                                            ) : (
+                                                <>
+                                                    <IconifyIcon icon="solar:check-circle-broken" className="me-1" />
+                                                    Save Access Settings ({newItemsCount})
+                                                </>
+                                            )}
+                                        </Button>
+                                    );
+                                })()}
+
+                                {/* Remove Selected Access Button */}
+                                {(companiesToRemove.size > 0 || locationsToRemove.size > 0) && uiPermissions.canDelete && (
+                                    <Button
+                                        variant="danger"
+                                        onClick={removeUserExtendedPermissions}
+                                        disabled={loadingStates.savingExtended}
+                                    >
+                                        {loadingStates.savingExtended ? (
+                                            <>
+                                                <Spinner animation="border" size="sm" className="me-2" />
+                                                Removing...
+                                            </>
+                                        ) : (
+                                            <>
+                                                <IconifyIcon icon="solar:trash-bin-minimalistic-broken" className="me-1" />
+                                                Remove Selected Access ({companiesToRemove.size + locationsToRemove.size})
+                                            </>
+                                        )}
+                                    </Button>
+                                )}
+                            </div>
+
+                            {/* Close Button */}
+                            <Button
+                                variant="secondary"
+                                onClick={() => setShowCompanyAccessModal(false)}
+                                disabled={loadingStates.savingExtended}
+                            >
+                                Close
+                            </Button>
+                        </div>
+                    </Modal.Footer>
+                </Modal>
 
                 <style jsx>{`
                 .cursor-pointer {
@@ -1804,6 +2546,50 @@ const EmployeePermissionPage = () => {
     color: #2196f3;
     transition: all 0.2s ease;
 }
+.company-access-card {
+    transition: all 0.2s ease;
+}
+
+.company-access-card:hover {
+    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+}
+
+.company-access-card.border-primary {
+    border-color: #0d6efd !important;
+    box-shadow: 0 0 0 0.1rem rgba(13, 110, 253, 0.25);
+}
+
+.company-access-card.border-warning {
+    border-color: #ffc107 !important;
+    box-shadow: 0 0 0 0.1rem rgba(255, 193, 7, 0.25);
+}
+
+.fs-10 {
+    font-size: 0.625rem;
+}
+
+.bg-opacity-10 {
+    background-color: rgba(var(--bs-primary-rgb), 0.1) !important;
+}
+
+.company-access-card.border-success {
+    border-color: #198754 !important;
+    box-shadow: 0 0 0 0.1rem rgba(25, 135, 84, 0.25);
+}
+
+.company-access-card.border-danger {
+    border-color: #dc3545 !important;
+    box-shadow: 0 0 0 0.1rem rgba(220, 53, 69, 0.25);
+}
+
+.bg-success.bg-opacity-10 {
+    background-color: rgba(var(--bs-success-rgb), 0.1) !important;
+}
+
+.bg-danger.bg-opacity-10 {
+    background-color: rgba(var(--bs-danger-rgb), 0.1) !important;
+}
+
             `}</style>
             </>
         </PageAccessGuard>
