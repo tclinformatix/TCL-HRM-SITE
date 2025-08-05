@@ -9,7 +9,15 @@ import { usePagePermissions } from '@/hooks/usePermissions';
 import PageAccessGuard from '@/components/PageAccessGuard';
 
 // Searchable Employee Dropdown Component
-const SearchableEmployeeDropdown = ({ employees, value, onChange, placeholder = "Select Employee", isInvalid = false, name = "employee" }) => {
+const SearchableEmployeeDropdown = ({
+    employees,
+    value,
+    onChange,
+    placeholder = "Select Employee",
+    isInvalid = false,
+    name = "employee",
+    assignments = [] // Add this prop to show assignment status
+}) => {
     const [isOpen, setIsOpen] = useState(false);
     const [searchTerm, setSearchTerm] = useState('');
     const [selectedEmployee, setSelectedEmployee] = useState(null);
@@ -31,6 +39,13 @@ const SearchableEmployeeDropdown = ({ employees, value, onChange, placeholder = 
         );
     }, [employees, searchTerm]);
 
+    // Check if employee has active assignment
+    const hasActiveAssignment = (employeeId) => {
+        return assignments.some(assignment =>
+            assignment.employee === employeeId && assignment.is_active
+        );
+    };
+
     const handleSelect = (employee) => {
         setSelectedEmployee(employee);
         onChange({
@@ -42,6 +57,22 @@ const SearchableEmployeeDropdown = ({ employees, value, onChange, placeholder = 
         setIsOpen(false);
         setSearchTerm('');
     };
+
+    // Group employees by assignment status
+    const groupedEmployees = useMemo(() => {
+        const assigned = [];
+        const unassigned = [];
+
+        filteredEmployees.forEach(employee => {
+            if (hasActiveAssignment(employee.employee_id)) {
+                assigned.push(employee);
+            } else {
+                unassigned.push(employee);
+            }
+        });
+
+        return { assigned, unassigned };
+    }, [filteredEmployees, assignments]);
 
     return (
         <div className="position-relative">
@@ -65,7 +96,7 @@ const SearchableEmployeeDropdown = ({ employees, value, onChange, placeholder = 
                         left: 0,
                         right: 0,
                         zIndex: 1050,
-                        maxHeight: '300px',
+                        maxHeight: '350px',
                         overflow: 'auto'
                     }}
                 >
@@ -73,36 +104,77 @@ const SearchableEmployeeDropdown = ({ employees, value, onChange, placeholder = 
                         <input
                             type="text"
                             className="form-control form-control-sm"
-                            placeholder="Search employees..."
+                            placeholder="Search employees by name or ID..."
                             value={searchTerm}
                             onChange={(e) => setSearchTerm(e.target.value)}
                             autoFocus
                         />
                     </div>
 
-                    {filteredEmployees.length === 0 ? (
+                    {groupedEmployees.assigned.length === 0 && groupedEmployees.unassigned.length === 0 ? (
                         <div className="dropdown-item-text text-muted text-center py-3">
                             No employees found
                         </div>
                     ) : (
-                        filteredEmployees.map(employee => (
-                            <button
-                                key={employee.employee_id}
-                                type="button"
-                                className="dropdown-item d-flex align-items-center"
-                                onClick={() => handleSelect(employee)}
-                            >
-                                <div className="me-2">
-                                    <div className="avatar-xs bg-primary bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center">
-                                        <IconifyIcon icon="solar:user-broken" className="text-primary fs-12" />
+                        <>
+                            {/* Unassigned Employees Section */}
+                            {groupedEmployees.unassigned.length > 0 && (
+                                <>
+                                    <div className="dropdown-header bg-success bg-opacity-10 text-success fw-medium">
+                                        <IconifyIcon icon="solar:user-plus-broken" className="me-1" />
+                                        Available for Assignment ({groupedEmployees.unassigned.length})
                                     </div>
-                                </div>
-                                <div>
-                                    <div className="fw-medium">{employee.full_name}</div>
-                                    <small className="text-muted">ID: {employee.employee_id}</small>
-                                </div>
-                            </button>
-                        ))
+                                    {groupedEmployees.unassigned.map(employee => (
+                                        <button
+                                            key={`unassigned-${employee.employee_id}`}
+                                            type="button"
+                                            className="dropdown-item d-flex align-items-center"
+                                            onClick={() => handleSelect(employee)}
+                                        >
+                                            <div className="me-2">
+                                                <div className="avatar-xs bg-success bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center">
+                                                    <IconifyIcon icon="solar:user-broken" className="text-success fs-12" />
+                                                </div>
+                                            </div>
+                                            <div className="flex-grow-1">
+                                                <div className="fw-medium">{employee.full_name}</div>
+                                                <small className="text-muted">ID: {employee.employee_id}</small>
+                                            </div>
+                                            <Badge bg="success" className="fs-10">Available</Badge>
+                                        </button>
+                                    ))}
+                                </>
+                            )}
+
+                            {/* Assigned Employees Section */}
+                            {groupedEmployees.assigned.length > 0 && (
+                                <>
+                                    <div className="dropdown-header bg-warning bg-opacity-10 text-warning fw-medium">
+                                        <IconifyIcon icon="solar:user-check-broken" className="me-1" />
+                                        Already Assigned ({groupedEmployees.assigned.length})
+                                    </div>
+                                    {groupedEmployees.assigned.map(employee => (
+                                        <button
+                                            key={`assigned-${employee.employee_id}`}
+                                            type="button"
+                                            className="dropdown-item d-flex align-items-center"
+                                            onClick={() => handleSelect(employee)}
+                                        >
+                                            <div className="me-2">
+                                                <div className="avatar-xs bg-warning bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center">
+                                                    <IconifyIcon icon="solar:user-broken" className="text-warning fs-12" />
+                                                </div>
+                                            </div>
+                                            <div className="flex-grow-1">
+                                                <div className="fw-medium">{employee.full_name}</div>
+                                                <small className="text-muted">ID: {employee.employee_id}</small>
+                                            </div>
+                                            <Badge bg="warning" className="fs-10">Assigned</Badge>
+                                        </button>
+                                    ))}
+                                </>
+                            )}
+                        </>
                     )}
                 </div>
             )}
@@ -753,7 +825,8 @@ const EmployeeSalaryStructurePage = () => {
         return assignments.filter(assignment => {
             const matchesSearch = searchTerm === '' ||
                 assignment.employee_full_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                assignment.structure_name?.toLowerCase().includes(searchTerm.toLowerCase());
+                assignment.structure_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                assignment.employee?.toString().includes(searchTerm); // Add employee ID search
 
             const matchesEmployee = employeeFilter === '' || assignment.employee.toString() === employeeFilter;
             const matchesStatus = statusFilter === '' ||
@@ -935,7 +1008,7 @@ const EmployeeSalaryStructurePage = () => {
                                             </InputGroup.Text>
                                             <Form.Control
                                                 type="text"
-                                                placeholder="Search assignments..."
+                                                placeholder="Search by employee name, ID, or structure name..."
                                                 value={searchTerm}
                                                 onChange={(e) => setSearchTerm(e.target.value)}
                                             />
@@ -1233,6 +1306,7 @@ const EmployeeSalaryStructurePage = () => {
                                         placeholder="Select Employee"
                                         isInvalid={!!formErrors.employee}
                                         name="employee"
+                                        assignments={assignments} // Add this prop
                                     />
                                     {formErrors.employee && (
                                         <div className="invalid-feedback d-block">
@@ -1400,6 +1474,7 @@ const EmployeeSalaryStructurePage = () => {
                                         placeholder="Select Employee"
                                         isInvalid={!!formErrors.employee}
                                         name="employee"
+                                        assignments={assignments} // Add this prop
                                     />
                                     {formErrors.employee && (
                                         <div className="invalid-feedback d-block">
@@ -2149,6 +2224,29 @@ const EmployeeSalaryStructurePage = () => {
                     .dropdown-item:active {
                         background-color: #e9ecef;
                     }
+
+                    .fs-10 {
+        font-size: 0.625rem;
+    }
+    
+    .dropdown-header {
+        padding: 0.5rem 1rem;
+        margin-bottom: 0;
+        font-size: 0.75rem;
+        color: inherit;
+        white-space: nowrap;
+        background-color: transparent;
+        border-bottom: 1px solid #dee2e6;
+    }
+    
+    .dropdown-item .badge {
+        font-size: 0.625rem;
+        padding: 0.25rem 0.5rem;
+    }
+    
+    .dropdown-item:hover .badge {
+        background-color: inherit !important;
+    }
                 `}</style>
             </>
         </PageAccessGuard>
