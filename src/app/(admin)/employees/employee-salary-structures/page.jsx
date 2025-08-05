@@ -72,7 +72,7 @@ const SearchableEmployeeDropdown = ({
         });
 
         return { assigned, unassigned };
-    }, [filteredEmployees, assignments]);
+    }, [filteredEmployees, hasActiveAssignment]);
 
     return (
         <div className="position-relative">
