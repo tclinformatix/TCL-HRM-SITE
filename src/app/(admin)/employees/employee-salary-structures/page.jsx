@@ -39,12 +39,12 @@ const SearchableEmployeeDropdown = ({
         );
     }, [employees, searchTerm]);
 
-    // Check if employee has active assignment
-    const hasActiveAssignment = (employeeId) => {
+    // Check if employee has active assignment - wrapped in useCallback
+    const hasActiveAssignment = useCallback((employeeId) => {
         return assignments.some(assignment =>
             assignment.employee === employeeId && assignment.is_active
         );
-    };
+    }, [assignments]);
 
     const handleSelect = (employee) => {
         setSelectedEmployee(employee);
