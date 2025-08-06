@@ -1414,7 +1414,7 @@ const EmployeePermissionPage = () => {
                                     <ul className="list-unstyled mb-0">
                                         <li className="mb-2">
                                             <span className="badge bg-warning me-2">WORKING</span>
-                                            <span className="fw-medium">Employee's primary workplace (protected)</span>
+                                            <span className="fw-medium">Employee&apos;s primary workplace (protected)</span>
                                         </li>
                                         <li className="mb-2">
                                             <IconifyIcon icon="solar:check-circle-bold" className="text-success me-2" />
