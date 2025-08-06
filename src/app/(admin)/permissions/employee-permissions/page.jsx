@@ -700,7 +700,7 @@ const EmployeePermissionPage = () => {
             const newSet = new Set(prev);
             if (newSet.has(companyId)) {
                 newSet.delete(companyId);
-                // Also remove all locations from this company
+                // Remove all locations from this company (except working location)
                 const companyLocations = locations.filter(loc => loc.company === companyId);
                 companyLocations.forEach(loc => {
                     if (selectedEmployee && selectedEmployee.location_id !== loc.id) {
@@ -736,7 +736,7 @@ const EmployeePermissionPage = () => {
                 newSet.delete(locationId);
             } else {
                 newSet.add(locationId);
-                // Also ensure the company is selected
+                // Auto-select the parent company
                 setSelectedCompanies(prevComp => {
                     const newCompSet = new Set(prevComp);
                     newCompSet.add(location.company);
@@ -758,6 +758,32 @@ const EmployeePermissionPage = () => {
             return newSet;
         });
     }, []);
+
+    const validateSelectionState = useCallback(() => {
+        // Ensure all selected locations have their parent companies selected
+        const locationsToUpdate = new Set();
+        const companiesToAdd = new Set();
+
+        selectedLocations.forEach(locationId => {
+            const location = locations.find(loc => loc.id === locationId);
+            if (location && !selectedCompanies.has(location.company)) {
+                companiesToAdd.add(location.company);
+            }
+        });
+
+        if (companiesToAdd.size > 0) {
+            setSelectedCompanies(prev => {
+                const newSet = new Set(prev);
+                companiesToAdd.forEach(companyId => newSet.add(companyId));
+                return newSet;
+            });
+        }
+    }, [selectedLocations, selectedCompanies, locations]);
+
+    // Add this useEffect after other useEffects:
+    useEffect(() => {
+        validateSelectionState();
+    }, [selectedLocations, validateSelectionState]);
 
     const isEmployeeWorkingCompany = useCallback((companyId) => {
         return selectedEmployee && selectedEmployee.company_id === companyId;
@@ -1138,29 +1164,29 @@ const EmployeePermissionPage = () => {
                 {/* Summary Stats */}
                 <div className="row mb-4">
                     <div className="col-md-6">
-                        <div className="d-flex justify-content-between align-items-center p-3 bg-success bg-opacity-10 rounded border border-success">
+                        <div className="d-flex justify-content-between align-items-center p-4 bg-success bg-opacity-10 rounded border border-success">
                             <div>
-                                <h6 className="text-success mb-1">New Access to Assign</h6>
-                                <p className="mb-0 small text-muted">Companies and locations that will be newly assigned</p>
+                                <h5 className="text-success mb-2 fw-bold">New Access to Grant</h5>
+                                <p className="mb-0 text-muted">Companies and locations that will be newly accessible</p>
                             </div>
                             <div className="text-center">
-                                <div className="fs-20 fw-bold text-success">{newCompaniesCount + newLocationsCount}</div>
-                                <small className="text-muted">
-                                    {newCompaniesCount}C + {newLocationsCount}L
+                                <div className="display-6 fw-bold text-success">{newCompaniesCount + newLocationsCount}</div>
+                                <small className="text-success fw-medium">
+                                    {newCompaniesCount} Companies • {newLocationsCount} Locations
                                 </small>
                             </div>
                         </div>
                     </div>
                     <div className="col-md-6">
-                        <div className="d-flex justify-content-between align-items-center p-3 bg-danger bg-opacity-10 rounded border border-danger">
+                        <div className="d-flex justify-content-between align-items-center p-4 bg-danger bg-opacity-10 rounded border border-danger">
                             <div>
-                                <h6 className="text-danger mb-1">Access to Remove</h6>
-                                <p className="mb-0 small text-muted">Companies and locations that will be removed</p>
+                                <h5 className="text-danger mb-2 fw-bold">Access to Revoke</h5>
+                                <p className="mb-0 text-muted">Companies and locations that will be removed</p>
                             </div>
                             <div className="text-center">
-                                <div className="fs-20 fw-bold text-danger">{companiesToRemove.size + locationsToRemove.size}</div>
-                                <small className="text-muted">
-                                    {companiesToRemove.size}C + {locationsToRemove.size}L
+                                <div className="display-6 fw-bold text-danger">{companiesToRemove.size + locationsToRemove.size}</div>
+                                <small className="text-danger fw-medium">
+                                    {companiesToRemove.size} Companies • {locationsToRemove.size} Locations
                                 </small>
                             </div>
                         </div>
@@ -1228,10 +1254,8 @@ const EmployeePermissionPage = () => {
                                                 <i className={`fas ${isExpanded ? 'fa-chevron-down' : 'fa-chevron-right'} text-primary`}></i>
                                             </div>
                                             <div className="flex-grow-1">
-                                                <h6 className="mb-1">{company.name}</h6>
-                                                {company.description && (
-                                                    <small className="text-muted">{company.description}</small>
-                                                )}
+                                                <h5 className="mb-1 fw-semibold">{company.name}</h5>
+                                                <small className="text-primary fw-medium">Click to expand locations</small>
                                             </div>
                                         </div>
                                         <div className="d-flex align-items-center gap-2">
@@ -1265,7 +1289,10 @@ const EmployeePermissionPage = () => {
                                 {isExpanded && companyLocations.length > 0 && (
                                     <div className="card-body py-2 bg-light">
                                         <div className="ms-4">
-                                            <h6 className="mb-3 text-muted">Locations:</h6>
+                                            <h5 className="mb-3 text-dark fw-bold">
+                                                <IconifyIcon icon="solar:map-point-wave-broken" className="me-2 text-primary" />
+                                                Available Locations
+                                            </h5>
                                             <div className="row g-2">
                                                 {companyLocations.map(location => {
                                                     const isLocationSelected = selectedLocations.has(location.id);
@@ -1361,19 +1388,45 @@ const EmployeePermissionPage = () => {
                     </div>
                 )}
 
-                <div className="mt-3 p-3 bg-info bg-opacity-10 rounded">
+                <div className="mt-4 p-4 bg-info bg-opacity-10 rounded border border-info">
                     <div className="d-flex align-items-start">
-                        <i className="fas fa-info-circle text-info me-2 mt-1"></i>
+                        <IconifyIcon icon="solar:shield-check-broken" className="text-info me-3 fs-24 mt-1" />
                         <div>
-                            <strong className="text-info">Access Control Information:</strong>
-                            <ul className="mb-0 mt-2 small">
-                                <li><span className="text-primary fw-medium">Blue border/badge:</span> Currently assigned companies and locations</li>
-                                <li><span className="text-success fw-medium">Green border/badge:</span> Selected to add (new assignments)</li>
-                                <li><span className="text-danger fw-medium">Red border/badge:</span> Selected to remove (will be removed)</li>
-                                <li><span className="text-warning fw-medium">Yellow border/badge:</span> Employee&apos;s working company/location (always accessible, cannot be changed)</li>
-                                <li>Working company and location are automatically selected and cannot be modified</li>
-                                <li>Changes are applied when you click &quot;Save Access Settings&quot; or &quot;Remove Selected Access&quot;</li>
-                            </ul>
+                            <h5 className="text-info fw-bold mb-3">Access Control Guide</h5>
+                            <div className="row">
+                                <div className="col-md-6">
+                                    <ul className="list-unstyled mb-0">
+                                        <li className="mb-2">
+                                            <span className="badge bg-primary me-2">CURRENT</span>
+                                            <span className="fw-medium">Currently assigned access</span>
+                                        </li>
+                                        <li className="mb-2">
+                                            <span className="badge bg-success me-2">TO ADD</span>
+                                            <span className="fw-medium">New access to be granted</span>
+                                        </li>
+                                        <li className="mb-2">
+                                            <span className="badge bg-danger me-2">TO REMOVE</span>
+                                            <span className="fw-medium">Access to be revoked</span>
+                                        </li>
+                                    </ul>
+                                </div>
+                                <div className="col-md-6">
+                                    <ul className="list-unstyled mb-0">
+                                        <li className="mb-2">
+                                            <span className="badge bg-warning me-2">WORKING</span>
+                                            <span className="fw-medium">Employee's primary workplace (protected)</span>
+                                        </li>
+                                        <li className="mb-2">
+                                            <IconifyIcon icon="solar:check-circle-bold" className="text-success me-2" />
+                                            <span className="fw-medium">Auto-selection: Location → Company</span>
+                                        </li>
+                                        <li className="mb-2">
+                                            <IconifyIcon icon="solar:close-circle-bold" className="text-danger me-2" />
+                                            <span className="fw-medium">Auto-deselection: Company → Locations</span>
+                                        </li>
+                                    </ul>
+                                </div>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -1862,12 +1915,13 @@ const EmployeePermissionPage = () => {
                                                             <small className="text-muted">Denied</small>
                                                         </div>
                                                         <Button
-                                                            variant="outline-info"
+                                                            variant="info"
                                                             size="sm"
                                                             onClick={() => setShowCompanyAccessModal(true)}
+                                                            className="fw-semibold"
                                                         >
-                                                            <IconifyIcon icon="solar:buildings-2-broken" className="me-1" />
-                                                            Company Access
+                                                            <IconifyIcon icon="solar:buildings-3-broken" className="me-2" />
+                                                            Manage Access Companies & Locations
                                                         </Button>
                                                         <Button
                                                             variant="outline-primary"
@@ -2253,9 +2307,9 @@ const EmployeePermissionPage = () => {
                     backdrop="static"
                 >
                     <Modal.Header closeButton>
-                        <Modal.Title>
-                            <IconifyIcon icon="solar:buildings-2-broken" className="me-2" />
-                            Company & Location Access - {selectedEmployee?.full_name}
+                        <Modal.Title className="fs-18">
+                            <IconifyIcon icon="solar:buildings-3-broken" className="me-2" />
+                            Manage Access Locations for {selectedEmployee?.full_name}
                         </Modal.Title>
                     </Modal.Header>
                     <Modal.Body style={{ maxHeight: '70vh', overflowY: 'auto' }}>
@@ -2546,50 +2600,131 @@ const EmployeePermissionPage = () => {
     color: #2196f3;
     transition: all 0.2s ease;
 }
+
+.display-6 {
+    font-size: 2.5rem;
+}
+
+.fs-24 {
+    font-size: 1.5rem;
+}
+
+/* Enhanced company access button styling */
+.btn-info.fw-semibold {
+    font-weight: 600 !important;
+    box-shadow: 0 2px 4px rgba(13, 202, 240, 0.2);
+    border: none;
+}
+
+.btn-info.fw-semibold:hover {
+    box-shadow: 0 4px 8px rgba(13, 202, 240, 0.3);
+    transform: translateY(-1px);
+}
+
+/* Enhanced company cards */
 .company-access-card {
-    transition: all 0.2s ease;
+    transition: all 0.3s ease;
+    border-radius: 8px;
 }
 
 .company-access-card:hover {
-    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+    transform: translateY(-2px);
 }
 
-.company-access-card.border-primary {
-    border-color: #0d6efd !important;
-    box-shadow: 0 0 0 0.1rem rgba(13, 110, 253, 0.25);
+.company-access-card .card-header {
+    border-radius: 8px 8px 0 0;
+    font-weight: 500;
 }
 
-.company-access-card.border-warning {
-    border-color: #ffc107 !important;
-    box-shadow: 0 0 0 0.1rem rgba(255, 193, 7, 0.25);
+/* Enhanced location cards */
+.company-access-card .card-body .p-2.rounded {
+    border-radius: 6px !important;
+    transition: all 0.2s ease;
 }
 
-.fs-10 {
-    font-size: 0.625rem;
+.company-access-card .card-body .p-2.rounded:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 2px 6px rgba(0,0,0,0.1);
 }
 
-.bg-opacity-10 {
-    background-color: rgba(var(--bs-primary-rgb), 0.1) !important;
+/* Enhanced badges */
+.badge.fs-11 {
+    font-size: 0.7rem;
+    padding: 0.35em 0.65em;
+    font-weight: 500;
 }
 
-.company-access-card.border-success {
-    border-color: #198754 !important;
-    box-shadow: 0 0 0 0.1rem rgba(25, 135, 84, 0.25);
+.badge.fs-10 {
+    font-size: 0.65rem;
+    padding: 0.3em 0.6em;
+    font-weight: 500;
 }
 
-.company-access-card.border-danger {
-    border-color: #dc3545 !important;
-    box-shadow: 0 0 0 0.1rem rgba(220, 53, 69, 0.25);
+/* Enhanced info section */
+.bg-info.bg-opacity-10 {
+    background-color: rgba(13, 202, 240, 0.08) !important;
 }
 
+.border-info {
+    border-color: rgba(13, 202, 240, 0.3) !important;
+}
+
+/* Enhanced summary cards */
 .bg-success.bg-opacity-10 {
-    background-color: rgba(var(--bs-success-rgb), 0.1) !important;
+    background-color: rgba(25, 135, 84, 0.08) !important;
 }
 
 .bg-danger.bg-opacity-10 {
-    background-color: rgba(var(--bs-danger-rgb), 0.1) !important;
+    background-color: rgba(220, 53, 69, 0.08) !important;
 }
 
+.border-success {
+    border-color: rgba(25, 135, 84, 0.3) !important;
+}
+
+.border-danger {
+    border-color: rgba(220, 53, 69, 0.3) !important;
+}
+
+/* Enhanced checkbox styling */
+.form-check-input:checked {
+    border-color: transparent;
+}
+
+.form-check-input.text-success:checked {
+    background-color: #198754;
+}
+
+.form-check-input.text-danger:checked {
+    background-color: #dc3545;
+}
+
+/* Enhanced modal styling */
+.modal-title.fs-18 {
+    font-size: 1.25rem;
+    font-weight: 600;
+}
+
+/* Loading states */
+.spinner-border {
+    animation: spinner-border 0.75s linear infinite;
+}
+
+/* Responsive improvements */
+@media (max-width: 768px) {
+    .display-6 {
+        font-size: 1.8rem;
+    }
+    
+    .company-access-card .card-header {
+        padding: 0.75rem;
+    }
+    
+    .p-4 {
+        padding: 1rem !important;
+    }
+}
             `}</style>
             </>
         </PageAccessGuard>
