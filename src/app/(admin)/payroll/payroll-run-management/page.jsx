@@ -90,7 +90,6 @@ const PayrollRunManagementPage = () => {
         overtime_taxable: true,
         bonus_taxable: true,
         employee_ids: [],
-        generate_excel_file: true
     });
 
     // Excel-like data for payroll calculation results
@@ -739,8 +738,6 @@ const PayrollRunManagementPage = () => {
                 [name]: value
             }));
         }
-
-        // No API calls needed - filtering happens automatically through useMemo
     };
 
     const handleFormChange = (e) => {
@@ -1216,6 +1213,8 @@ const PayrollRunManagementPage = () => {
     if (currentView === 'excel' && currentPayrollRun) {
         const totals = calculateTotals();
 
+        const isPaid = currentPayrollRun.status === 'PAID';
+
         // Define consistent column widths
         const columnWidths = {
             employee: '180px',
@@ -1321,7 +1320,7 @@ const PayrollRunManagementPage = () => {
                                             )}
 
                                             {/* Export Button - Always visible if user has permission */}
-                                            {uiPermissions.canExport && (
+                                            {uiPermissions.canExport && currentPayrollRun.status !== 'DRAFT' && (
                                                 <Button
                                                     variant="outline-success"
                                                     size="sm"
@@ -1341,7 +1340,7 @@ const PayrollRunManagementPage = () => {
                                             )}
 
                                             {/* Action Buttons */}
-                                            {hasExcelChanges && uiPermissions.canUpdate && (
+                                            {hasExcelChanges && uiPermissions.canUpdate && !isPaid && (
                                                 <>
                                                     <Button
                                                         variant="outline-secondary"
@@ -1620,7 +1619,7 @@ const PayrollRunManagementPage = () => {
                                                                 size="sm"
                                                                 value={record.total_allowances || 0}
                                                                 onChange={(e) => handleExcelDataUpdate(record.id, 'total_allowances', e.target.value)}
-                                                                disabled={uiPermissions.isReadOnly}
+                                                                disabled={uiPermissions.isReadOnly || isPaid}
                                                                 style={{
                                                                     fontSize: '13px',
                                                                     border: '1px solid var(--bs-border-color)',
@@ -1647,7 +1646,7 @@ const PayrollRunManagementPage = () => {
                                                                 size="sm"
                                                                 value={record.total_overtime || 0}
                                                                 onChange={(e) => handleExcelDataUpdate(record.id, 'total_overtime', e.target.value)}
-                                                                disabled={uiPermissions.isReadOnly}
+                                                                disabled={uiPermissions.isReadOnly || isPaid}
                                                                 style={{
                                                                     fontSize: '13px',
                                                                     border: '1px solid var(--bs-border-color)',
@@ -1674,7 +1673,7 @@ const PayrollRunManagementPage = () => {
                                                                 size="sm"
                                                                 value={record.total_bonuses || 0}
                                                                 onChange={(e) => handleExcelDataUpdate(record.id, 'total_bonuses', e.target.value)}
-                                                                disabled={uiPermissions.isReadOnly}
+                                                                disabled={uiPermissions.isReadOnly || isPaid}
                                                                 style={{
                                                                     fontSize: '13px',
                                                                     border: '1px solid var(--bs-border-color)',
@@ -1715,7 +1714,7 @@ const PayrollRunManagementPage = () => {
                                                                 size="sm"
                                                                 value={record.total_deductions || 0}
                                                                 onChange={(e) => handleExcelDataUpdate(record.id, 'total_deductions', e.target.value)}
-                                                                disabled={uiPermissions.isReadOnly}
+                                                                disabled={uiPermissions.isReadOnly || isPaid}
                                                                 style={{
                                                                     fontSize: '13px',
                                                                     border: '1px solid var(--bs-border-color)',
@@ -1742,7 +1741,7 @@ const PayrollRunManagementPage = () => {
                                                                 size="sm"
                                                                 value={record.tax_deductions || 0}
                                                                 onChange={(e) => handleExcelDataUpdate(record.id, 'tax_deductions', e.target.value)}
-                                                                disabled={uiPermissions.isReadOnly}
+                                                                disabled={uiPermissions.isReadOnly || isPaid}
                                                                 title={`Tax Deductions - Changes will affect Net Salary\nCurrent: ${formatCurrency(record.tax_deductions || 0)}\nNet Salary will be: ${formatCurrency((record.gross_salary || 0) - (record.total_deductions || 0) - (parseFloat(record.tax_deductions) || 0))}`}
                                                                 style={{
                                                                     fontSize: '13px',
@@ -1779,7 +1778,7 @@ const PayrollRunManagementPage = () => {
                                                                 size="sm"
                                                                 value={record.days_absent || 0}
                                                                 onChange={(e) => handleExcelDataUpdate(record.id, 'days_absent', e.target.value)}
-                                                                disabled={uiPermissions.isReadOnly}
+                                                                disabled={uiPermissions.isReadOnly || isPaid}
                                                                 title={validationErrors[`${record.id}_days_absent`] || ''}
                                                                 style={{
                                                                     fontSize: '13px',
@@ -1814,7 +1813,7 @@ const PayrollRunManagementPage = () => {
                                                                 size="sm"
                                                                 value={record.days_on_leave || 0}
                                                                 onChange={(e) => handleExcelDataUpdate(record.id, 'days_on_leave', e.target.value)}
-                                                                disabled={uiPermissions.isReadOnly}
+                                                                disabled={uiPermissions.isReadOnly || isPaid}
                                                                 title={validationErrors[`${record.id}_days_on_leave`] || ''}
                                                                 style={{
                                                                     fontSize: '13px',
@@ -1850,7 +1849,7 @@ const PayrollRunManagementPage = () => {
                                                                     size="sm"
                                                                     value={record.days_worked || 0}
                                                                     onChange={(e) => handleExcelDataUpdate(record.id, 'days_worked', e.target.value)}
-                                                                    disabled={uiPermissions.isReadOnly}
+                                                                    disabled={uiPermissions.isReadOnly || isPaid}
                                                                     title={validationErrors[`${record.id}_days_worked`] || ''}
                                                                     style={{
                                                                         fontSize: '13px',
@@ -2228,14 +2227,14 @@ const PayrollRunManagementPage = () => {
                                 <div className="d-flex justify-content-between align-items-center">
                                     <CardTitle as={'h4'} className="mb-0">
                                         Payroll Runs
-                                        {uiPermissions.isReadOnly && (
-                                            <Badge bg="secondary" className="ms-2">Read Only</Badge>
-                                        )}
                                     </CardTitle>
                                     {uiPermissions.canCreate && (
                                         <Button
                                             variant="primary"
-                                            onClick={() => setShowCreateModal(true)}
+                                            onClick={() => {
+                                                resetForm();
+                                                setShowCreateModal(true);
+                                            }}
                                         >
                                             <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
                                             Create Payroll Run
@@ -2384,7 +2383,10 @@ const PayrollRunManagementPage = () => {
                                         {uiPermissions.canCreate && (
                                             <Button
                                                 variant="primary"
-                                                onClick={() => setShowCreateModal(true)}
+                                                onClick={() => {
+                                                    resetForm();
+                                                    setShowCreateModal(true);
+                                                }}
                                             >
                                                 <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
                                                 Create Payroll Run
@@ -2504,7 +2506,7 @@ const PayrollRunManagementPage = () => {
                                                                     )}
 
                                                                     {/* Export Button - Always visible if user has permission */}
-                                                                    {uiPermissions.canExport && (
+                                                                    {uiPermissions.canExport && run.status !== 'DRAFT' && (
                                                                         <Button
                                                                             variant="soft-success"
                                                                             onClick={() => {
@@ -2867,15 +2869,6 @@ const PayrollRunManagementPage = () => {
                                         checked={calculationData.bonus_taxable}
                                         onChange={handleCalculationChange}
                                         label="Tax Bonus Pay"
-                                    />
-                                </Col>
-                                <Col md={6}>
-                                    <Form.Check
-                                        type="checkbox"
-                                        name="generate_excel_file"
-                                        checked={calculationData.generate_excel_file}
-                                        onChange={handleCalculationChange}
-                                        label="Generate Excel Report"
                                     />
                                 </Col>
                             </Row>

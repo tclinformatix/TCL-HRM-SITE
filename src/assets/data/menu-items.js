@@ -136,6 +136,11 @@ export const MENU_ITEMS = [
       label: 'Employee Salary Structures',
       url: '/employees/employee-salary-structures',
       parentKey: 'employees'
+    }, {
+      key: 'employee-hierarchy',
+      label: 'Employee Hierarchy',
+      url: '/employees/employee-hierarchy',
+      parentKey: 'employees'
     }]
   }, {
     key: 'attendance',

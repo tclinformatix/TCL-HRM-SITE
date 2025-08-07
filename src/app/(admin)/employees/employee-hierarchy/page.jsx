@@ -1,0 +1,1765 @@
+'use client';
+
+import PageTitle from '@/components/PageTitle';
+import IconifyIcon from '@/components/wrappers/IconifyIcon';
+import { Button, Card, CardBody, CardFooter, CardHeader, CardTitle, Col, Row, Form, Modal, InputGroup, Alert, Badge, Tab, Tabs, Dropdown } from 'react-bootstrap';
+import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
+import { usePagePermissions } from '@/hooks/usePermissions';
+import PageAccessGuard from '@/components/PageAccessGuard';
+import BaseURL from '@/components/BaseURL';
+
+const EmployeeHierarchyManagementPage = () => {
+    const API_BASE_URL = BaseURL;
+    const API_TOKEN = localStorage.getItem('access_token') || '';
+
+    // Permission Management
+    const {
+        permissions,
+        loading: permissionsLoading,
+        hasPermission,
+        hasAnyPermission,
+        isSuperUser
+    } = usePagePermissions('employee-hierarchy', ['view', 'create', 'update', 'delete', 'analysis']);
+
+    const uiPermissions = useMemo(() => ({
+        canView: hasPermission('view'),
+        canCreate: hasPermission('create'),
+        canUpdate: hasPermission('update'),
+        canDelete: hasPermission('delete'),
+        canAnalysis: hasPermission('analysis'),
+        canManage: hasAnyPermission(),
+        isReadOnly: hasPermission('view') && !hasAnyPermission(['create', 'update', 'delete']),
+        isSuperUser: isSuperUser
+    }), [hasPermission, hasAnyPermission, isSuperUser]);
+
+    // State Management
+    const [hierarchies, setHierarchies] = useState([]);
+    const [employees, setEmployees] = useState([]);
+    const [companies, setCompanies] = useState([]);
+    const [departments, setDepartments] = useState([]);
+    const [analytics, setAnalytics] = useState({});
+    const [hierarchyTree, setHierarchyTree] = useState([]);
+
+    // Loading States
+    const [loadingStates, setLoadingStates] = useState({
+        initial: true,
+        hierarchies: false,
+        employees: false,
+        companies: false,
+        departments: false,
+        analytics: false,
+        tree: false
+    });
+
+    // Modal States
+    const [showAddModal, setShowAddModal] = useState(false);
+    const [showEditModal, setShowEditModal] = useState(false);
+    const [showDeleteModal, setShowDeleteModal] = useState(false);
+    const [showViewModal, setShowViewModal] = useState(false);
+    const [showBulkUpdateModal, setShowBulkUpdateModal] = useState(false);
+    const [showTreeModal, setShowTreeModal] = useState(false);
+    const [showAnalyticsModal, setShowAnalyticsModal] = useState(false);
+
+    // Form States
+    const [selectedHierarchy, setSelectedHierarchy] = useState(null);
+    const [formData, setFormData] = useState({
+        employee: '',
+        manager: '',
+        hierarchy_level: 1,
+        is_active: true
+    });
+
+    // Bulk Update State
+    const [bulkUpdateData, setBulkUpdateData] = useState({
+        hierarchy_updates: []
+    });
+
+    // Filter States
+    const [searchTerm, setSearchTerm] = useState('');
+    const [levelFilter, setLevelFilter] = useState('');
+    const [statusFilter, setStatusFilter] = useState('');
+    const [managerFilter, setManagerFilter] = useState('');
+    const [currentPage, setCurrentPage] = useState(1);
+    const [itemsPerPage] = useState(10);
+
+    // Hierarchy Tree View State
+    const [selectedEmployeeForTree, setSelectedEmployeeForTree] = useState('');
+    const [treeViewMode, setTreeViewMode] = useState('full'); // 'full', 'employee'
+
+    const [formErrors, setFormErrors] = useState({});
+    const [submitLoading, setSubmitLoading] = useState(false);
+    const [alert, setAlert] = useState({ show: false, message: '', type: '' });
+
+    // Cache refs
+    const initialDataFetched = useRef(false);
+
+    // Helper Functions
+    const updateLoadingState = useCallback((key, value) => {
+        setLoadingStates(prev => ({ ...prev, [key]: value }));
+    }, []);
+
+    const showAlert = useCallback((message, type) => {
+        setAlert({ show: true, message, type });
+        setTimeout(() => setAlert({ show: false, message: '', type: '' }), 5000);
+    }, []);
+
+    // API Functions
+    const fetchHierarchies = useCallback(async () => {
+        try {
+            updateLoadingState('hierarchies', true);
+            const response = await fetch(`${API_BASE_URL}/api/employee/employee-hierarchy/fetch-all/`, {
+                headers: {
+                    'Authorization': `Bearer ${API_TOKEN}`,
+                    'Content-Type': 'application/json',
+                },
+            });
+
+            if (response.ok) {
+                const data = await response.json();
+                setHierarchies(Array.isArray(data) ? data : []);
+            } else {
+                throw new Error('Failed to fetch hierarchies');
+            }
+        } catch (error) {
+            console.error('Error fetching hierarchies:', error);
+            showAlert('Failed to fetch hierarchies', 'danger');
+        } finally {
+            updateLoadingState('hierarchies', false);
+        }
+    }, [API_BASE_URL, API_TOKEN, updateLoadingState, showAlert]);
+
+    const fetchEmployees = useCallback(async () => {
+        try {
+            updateLoadingState('employees', true);
+            const response = await fetch(`${API_BASE_URL}/api/employee/employees/fetch-all/`, {
+                headers: {
+                    'Authorization': `Bearer ${API_TOKEN}`,
+                    'Content-Type': 'application/json',
+                },
+            });
+
+            if (response.ok) {
+                const data = await response.json();
+                setEmployees(Array.isArray(data) ? data : []);
+            } else {
+                throw new Error('Failed to fetch employees');
+            }
+        } catch (error) {
+            console.error('Error fetching employees:', error);
+            showAlert('Failed to fetch employees', 'danger');
+        } finally {
+            updateLoadingState('employees', false);
+        }
+    }, [API_BASE_URL, API_TOKEN, updateLoadingState, showAlert]);
+
+    const fetchCompanies = useCallback(async () => {
+        try {
+            updateLoadingState('companies', true);
+            const response = await fetch(`${API_BASE_URL}/api/business_company/company/fetch-all/`, {
+                headers: {
+                    'Authorization': `Bearer ${API_TOKEN}`,
+                    'Content-Type': 'application/json',
+                },
+            });
+
+            if (response.ok) {
+                const data = await response.json();
+                setCompanies(Array.isArray(data) ? data : []);
+            } else {
+                throw new Error('Failed to fetch companies');
+            }
+        } catch (error) {
+            console.error('Error fetching companies:', error);
+            showAlert('Failed to fetch companies', 'danger');
+        } finally {
+            updateLoadingState('companies', false);
+        }
+    }, [API_BASE_URL, API_TOKEN, updateLoadingState, showAlert]);
+
+    const fetchDepartments = useCallback(async () => {
+        try {
+            updateLoadingState('departments', true);
+            const response = await fetch(`${API_BASE_URL}/api/business_company/company-department/fetch-all/`, {
+                headers: {
+                    'Authorization': `Bearer ${API_TOKEN}`,
+                    'Content-Type': 'application/json',
+                },
+            });
+
+            if (response.ok) {
+                const data = await response.json();
+                setDepartments(Array.isArray(data) ? data : []);
+            } else {
+                throw new Error('Failed to fetch departments');
+            }
+        } catch (error) {
+            console.error('Error fetching departments:', error);
+            showAlert('Failed to fetch departments', 'danger');
+        } finally {
+            updateLoadingState('departments', false);
+        }
+    }, [API_BASE_URL, API_TOKEN, updateLoadingState, showAlert]);
+
+    const fetchHierarchyTree = useCallback(async () => {
+        try {
+            updateLoadingState('tree', true);
+            const response = await fetch(`${API_BASE_URL}/api/employee/employee-hierarchy/hierarchy-tree/`, {
+                headers: {
+                    'Authorization': `Bearer ${API_TOKEN}`,
+                    'Content-Type': 'application/json',
+                },
+            });
+
+            if (response.ok) {
+                const data = await response.json();
+                setHierarchyTree(Array.isArray(data) ? data : []);
+            } else {
+                throw new Error('Failed to fetch hierarchy tree');
+            }
+        } catch (error) {
+            console.error('Error fetching hierarchy tree:', error);
+            showAlert('Failed to fetch hierarchy tree', 'danger');
+        } finally {
+            updateLoadingState('tree', false);
+        }
+    }, [API_BASE_URL, API_TOKEN, updateLoadingState, showAlert]);
+
+    const fetchAnalytics = useCallback(async () => {
+        if (!uiPermissions.canAnalysis) return;
+
+        try {
+            updateLoadingState('analytics', true);
+            const response = await fetch(`${API_BASE_URL}/api/employee/employee-hierarchy/analytics/`, {
+                headers: {
+                    'Authorization': `Bearer ${API_TOKEN}`,
+                    'Content-Type': 'application/json',
+                },
+            });
+
+            if (response.ok) {
+                const data = await response.json();
+                setAnalytics(data);
+            } else {
+                throw new Error('Failed to fetch analytics');
+            }
+        } catch (error) {
+            console.error('Error fetching analytics:', error);
+            showAlert('Failed to fetch analytics', 'danger');
+        } finally {
+            updateLoadingState('analytics', false);
+        }
+    }, [API_BASE_URL, API_TOKEN, updateLoadingState, showAlert, uiPermissions.canAnalysis]);
+
+    // CRUD Operations
+    const createHierarchy = async (hierarchyData) => {
+        const response = await fetch(`${API_BASE_URL}/api/employee/employee-hierarchy/create/`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${API_TOKEN}`,
+            },
+            body: JSON.stringify(hierarchyData),
+        });
+
+        if (!response.ok) {
+            const errorData = await response.json();
+            throw new Error(errorData.error || 'Failed to create hierarchy');
+        }
+
+        return response.json();
+    };
+
+    const updateHierarchy = async (id, hierarchyData) => {
+        const response = await fetch(`${API_BASE_URL}/api/employee/employee-hierarchy/${id}/update/`, {
+            method: 'PUT',
+            headers: {
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${API_TOKEN}`,
+            },
+            body: JSON.stringify(hierarchyData),
+        });
+
+        if (!response.ok) {
+            const errorData = await response.json();
+            throw new Error(errorData.error || 'Failed to update hierarchy');
+        }
+
+        return response.json();
+    };
+
+    const deleteHierarchy = async (id) => {
+        const response = await fetch(`${API_BASE_URL}/api/employee/employee-hierarchy/${id}/delete/`, {
+            method: 'DELETE',
+            headers: {
+                'Authorization': `Bearer ${API_TOKEN}`,
+            },
+        });
+
+        if (!response.ok) {
+            const errorData = await response.json();
+            throw new Error(errorData.error || 'Failed to delete hierarchy');
+        }
+    };
+
+    const deactivateHierarchy = async (employeeId) => {
+        const response = await fetch(`${API_BASE_URL}/api/employee/employee-hierarchy/deactivate/`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${API_TOKEN}`,
+            },
+            body: JSON.stringify({ employee_id: employeeId }),
+        });
+
+        if (!response.ok) {
+            const errorData = await response.json();
+            throw new Error(errorData.error || 'Failed to deactivate hierarchy');
+        }
+
+        return response.json();
+    };
+
+    const bulkUpdateHierarchies = async (bulkData) => {
+        const response = await fetch(`${API_BASE_URL}/api/employee/employee-hierarchy/bulk-update/`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${API_TOKEN}`,
+            },
+            body: JSON.stringify(bulkData),
+        });
+
+        if (!response.ok) {
+            const errorData = await response.json();
+            throw new Error(errorData.error || 'Failed to bulk update hierarchies');
+        }
+
+        return response.json();
+    };
+
+    // Initial Data Fetching
+    const fetchInitialData = useCallback(async () => {
+        if (initialDataFetched.current) return;
+
+        try {
+            updateLoadingState('initial', true);
+            initialDataFetched.current = true;
+
+            await Promise.all([
+                fetchHierarchies(),
+                fetchEmployees(),
+                fetchCompanies(),
+                fetchDepartments(),
+                fetchHierarchyTree(),
+                fetchAnalytics()
+            ]);
+
+        } catch (error) {
+            console.error('Error fetching initial data:', error);
+            showAlert('Failed to load initial data', 'danger');
+            initialDataFetched.current = false;
+        } finally {
+            updateLoadingState('initial', false);
+        }
+    }, [fetchHierarchies, fetchEmployees, fetchCompanies, fetchDepartments, fetchHierarchyTree, fetchAnalytics, updateLoadingState, showAlert]);
+
+    useEffect(() => {
+        if (!permissionsLoading && uiPermissions.canView) {
+            fetchInitialData();
+        }
+    }, [fetchInitialData, permissionsLoading, uiPermissions.canView]);
+
+    // Form Handlers
+    const resetForm = () => {
+        setFormData({
+            employee: '',
+            manager: '',
+            hierarchy_level: 1,
+            is_active: true
+        });
+        setFormErrors({});
+        setSelectedHierarchy(null);
+    };
+
+    const validateForm = () => {
+        const errors = {};
+
+        if (!formData.employee) {
+            errors.employee = 'Employee is required';
+        }
+
+        if (formData.hierarchy_level < 1) {
+            errors.hierarchy_level = 'Hierarchy level must be at least 1';
+        }
+
+        if (formData.employee === formData.manager) {
+            errors.manager = 'Employee cannot report to themselves';
+        }
+
+        setFormErrors(errors);
+        return Object.keys(errors).length === 0;
+    };
+
+    const handleInputChange = (e) => {
+        const { name, value, type, checked } = e.target;
+        setFormData(prev => ({
+            ...prev,
+            [name]: type === 'checkbox' ? checked : value
+        }));
+
+        if (formErrors[name]) {
+            setFormErrors(prev => ({
+                ...prev,
+                [name]: ''
+            }));
+        }
+    };
+
+    // Modal Handlers
+    const handleAddClick = () => {
+        if (!uiPermissions.canCreate) {
+            showAlert('You do not have permission to create hierarchies', 'warning');
+            return;
+        }
+        resetForm();
+        setShowAddModal(true);
+    };
+
+    const handleEditClick = (hierarchy) => {
+        if (!uiPermissions.canUpdate) {
+            showAlert('You do not have permission to edit hierarchies', 'warning');
+            return;
+        }
+        setSelectedHierarchy(hierarchy);
+        setFormData({
+            employee: hierarchy.employee || '',
+            manager: hierarchy.manager || '',
+            hierarchy_level: hierarchy.hierarchy_level || 1,
+            is_active: hierarchy.is_active !== undefined ? hierarchy.is_active : true
+        });
+        setFormErrors({});
+        setShowEditModal(true);
+    };
+
+    const handleViewClick = (hierarchy) => {
+        setSelectedHierarchy(hierarchy);
+        setShowViewModal(true);
+    };
+
+    const handleDeleteClick = (hierarchy) => {
+        if (!uiPermissions.canDelete) {
+            showAlert('You do not have permission to delete hierarchies', 'warning');
+            return;
+        }
+        setSelectedHierarchy(hierarchy);
+        setShowDeleteModal(true);
+    };
+
+    // CRUD Submit Handlers
+    const handleAddSubmit = async () => {
+        if (!validateForm()) return;
+
+        setSubmitLoading(true);
+        try {
+            await createHierarchy(formData);
+            setShowAddModal(false);
+            resetForm();
+            await fetchHierarchies();
+            await fetchHierarchyTree();
+            showAlert('Hierarchy created successfully!', 'success');
+        } catch (error) {
+            showAlert(error.message, 'danger');
+        } finally {
+            setSubmitLoading(false);
+        }
+    };
+
+    const handleEditSubmit = async () => {
+        if (!validateForm()) return;
+
+        setSubmitLoading(true);
+        try {
+            await updateHierarchy(selectedHierarchy.id, formData);
+            setShowEditModal(false);
+            resetForm();
+            await fetchHierarchies();
+            await fetchHierarchyTree();
+            showAlert('Hierarchy updated successfully!', 'success');
+        } catch (error) {
+            showAlert(error.message, 'danger');
+        } finally {
+            setSubmitLoading(false);
+        }
+    };
+
+    const handleDeleteConfirm = async () => {
+        setSubmitLoading(true);
+        try {
+            await deleteHierarchy(selectedHierarchy.id);
+            setShowDeleteModal(false);
+            await fetchHierarchies();
+            await fetchHierarchyTree();
+            showAlert('Hierarchy deleted successfully!', 'success');
+        } catch (error) {
+            showAlert(error.message, 'danger');
+        } finally {
+            setSubmitLoading(false);
+            setSelectedHierarchy(null);
+        }
+    };
+
+    const handleDeactivateHierarchy = async (employeeId) => {
+        if (!uiPermissions.canUpdate) {
+            showAlert('You do not have permission to deactivate hierarchies', 'warning');
+            return;
+        }
+
+        try {
+            await deactivateHierarchy(employeeId);
+            await fetchHierarchies();
+            await fetchHierarchyTree();
+            showAlert('Hierarchy deactivated successfully!', 'success');
+        } catch (error) {
+            showAlert(error.message, 'danger');
+        }
+    };
+
+    // Utility Functions
+    const getEmployeeName = useCallback((employeeId) => {
+        const employee = employees.find(emp => emp.employee_id === employeeId);
+        return employee ? employee.employee_full_name || `${employee.employee_first_name || ''} ${employee.employee_last_name || ''}`.trim() : employeeId;
+    }, [employees]); // Add employees dependency
+
+    const getEmployeeDetails = useCallback((employeeId) => {
+        return employees.find(emp => emp.employee_id === employeeId);
+    }, [employees]); // Add employees dependency
+
+    // Filter Logic
+    const filteredHierarchies = useMemo(() => {
+        return hierarchies.filter(hierarchy => {
+            const matchesSearch = searchTerm === '' ||
+                getEmployeeName(hierarchy.employee).toLowerCase().includes(searchTerm.toLowerCase()) ||
+                getEmployeeName(hierarchy.manager || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
+                hierarchy.employee_full_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                hierarchy.manager_full_name?.toLowerCase().includes(searchTerm.toLowerCase());
+
+            const matchesLevel = levelFilter === '' || hierarchy.hierarchy_level.toString() === levelFilter;
+            const matchesStatus = statusFilter === '' || hierarchy.is_active.toString() === statusFilter;
+            const matchesManager = managerFilter === '' || hierarchy.manager === managerFilter;
+
+            return matchesSearch && matchesLevel && matchesStatus && matchesManager;
+        });
+    }, [hierarchies, searchTerm, levelFilter, statusFilter, managerFilter, getEmployeeName]);
+
+    // Pagination
+    const totalPages = Math.ceil(filteredHierarchies.length / itemsPerPage);
+    const startIndex = (currentPage - 1) * itemsPerPage;
+    const endIndex = startIndex + itemsPerPage;
+    const currentHierarchies = filteredHierarchies.slice(startIndex, endIndex);
+
+    useEffect(() => {
+        setCurrentPage(1);
+    }, [searchTerm, levelFilter, statusFilter, managerFilter]);
+
+    const clearFilters = () => {
+        setSearchTerm('');
+        setLevelFilter('');
+        setStatusFilter('');
+        setManagerFilter('');
+        setCurrentPage(1);
+    };
+
+    // Tree Visualization Component
+    const HierarchyTreeVisualizer = () => {
+        if (!hierarchyTree.length) {
+            return (
+                <div className="text-center py-5">
+                    <IconifyIcon icon="solar:hierarchy-square-2-broken" className="fs-48 text-muted mb-3" />
+                    <h6 className="text-muted">No hierarchy data available</h6>
+                    <p className="text-muted mb-0">Create some hierarchy relationships to see the tree view</p>
+                </div>
+            );
+        }
+
+        const renderTreeNode = (node, x, y, level = 0) => {
+            const nodeWidth = 200;
+            const nodeHeight = 80;
+            const cornerRadius = 12;
+
+            return (
+                <g key={`tree-node-${node.employee_id}-${level}`}>
+                    {/* Node background */}
+                    <rect
+                        x={x}
+                        y={y}
+                        width={nodeWidth}
+                        height={nodeHeight}
+                        rx={cornerRadius}
+                        ry={cornerRadius}
+                        fill="#ffffff"
+                        stroke="#d1d5db"
+                        strokeWidth="2"
+                        className="tree-node"
+                    />
+
+                    {/* Employee photo/avatar */}
+                    <circle
+                        cx={x + 35}
+                        cy={y + nodeHeight / 2}
+                        r="22"
+                        fill="#f3f4f6"
+                        stroke="#d1d5db"
+                        strokeWidth="2"
+                    />
+
+                    <text
+                        x={x + 35}
+                        y={y + nodeHeight / 2 + 6}
+                        textAnchor="middle"
+                        fontSize="18"
+                        fill="#6b7280"
+                    >
+                        👤
+                    </text>
+
+                    {/* Employee name */}
+                    <text
+                        x={x + 70}
+                        y={y + nodeHeight / 2 - 5}
+                        textAnchor="start"
+                        fontSize="14"
+                        fontWeight="600"
+                        fill="#111827"
+                    >
+                        {node.employee_name && node.employee_name.length > 18 ?
+                            node.employee_name.substring(0, 18) + '...' :
+                            node.employee_name || 'Unknown'}
+                    </text>
+
+                    {/* Hierarchy level */}
+                    <text
+                        x={x + 70}
+                        y={y + nodeHeight / 2 + 12}
+                        textAnchor="start"
+                        fontSize="12"
+                        fill="#6b7280"
+                    >
+                        Level {node.hierarchy_level}
+                    </text>
+
+                    {/* Subordinate count */}
+                    {node.total_subordinates > 0 && (
+                        <>
+                            <circle
+                                cx={x + nodeWidth - 20}
+                                cy={y + 20}
+                                r="12"
+                                fill="#2563eb"
+                                stroke="#ffffff"
+                                strokeWidth="2"
+                            />
+                            <text
+                                x={x + nodeWidth - 20}
+                                y={y + 25}
+                                textAnchor="middle"
+                                fontSize="10"
+                                fontWeight="600"
+                                fill="#ffffff"
+                            >
+                                {node.total_subordinates}
+                            </text>
+                        </>
+                    )}
+
+                    {/* Status indicator */}
+                    <rect
+                        x={x + nodeWidth - 10}
+                        y={y + nodeHeight - 10}
+                        width="8"
+                        height="8"
+                        fill={node.is_active ? "#10b981" : "#ef4444"}
+                        rx="2"
+                    />
+                </g>
+            );
+        };
+
+        const buildTreeLayout = (nodes) => {
+            if (!nodes.length) return [];
+
+            const nodePositions = [];
+            const nodeWidth = 220;
+            const nodeHeight = 100;
+            const levelHeight = 150;
+            let currentY = 50;
+
+            // Simple vertical layout for now
+            nodes.forEach((node, index) => {
+                nodePositions.push({
+                    ...node,
+                    x: 50 + (index % 3) * nodeWidth,
+                    y: currentY + Math.floor(index / 3) * levelHeight
+                });
+            });
+
+            return nodePositions;
+        };
+
+        const treeNodes = buildTreeLayout(hierarchyTree);
+        const svgWidth = Math.max(800, treeNodes.length > 0 ? Math.max(...treeNodes.map(n => n.x)) + 250 : 800);
+        const svgHeight = Math.max(600, treeNodes.length > 0 ? Math.max(...treeNodes.map(n => n.y)) + 150 : 600);
+
+        return (
+            <div className="border rounded p-3" style={{ overflowX: 'auto' }}>
+                <svg width={svgWidth} height={svgHeight} style={{ minWidth: '600px', minHeight: '400px' }}>
+                    {treeNodes.map(node => renderTreeNode(node, node.x, node.y))}
+                </svg>
+            </div>
+        );
+    };
+
+    // Permission Loading Check
+    if (permissionsLoading) {
+        return (
+            <>
+                <PageTitle subName="Employee Management" title="Employee Hierarchy Management" />
+                <Row>
+                    <Col xl={12}>
+                        <Card>
+                            <CardBody className="text-center py-5">
+                                <div className="d-flex justify-content-center align-items-center">
+                                    <div className="spinner-border text-primary" role="status">
+                                        <span className="visually-hidden">Loading...</span>
+                                    </div>
+                                    <span className="ms-2">Checking permissions...</span>
+                                </div>
+                            </CardBody>
+                        </Card>
+                    </Col>
+                </Row>
+            </>
+        );
+    }
+
+    // Initial Loading Screen
+    if (loadingStates.initial) {
+        return (
+            <>
+                <PageTitle subName="Employee Management" title="Employee Hierarchy Management" />
+                <Row>
+                    <Col xl={12}>
+                        <Card>
+                            <CardBody className="text-center py-5">
+                                <div className="d-flex justify-content-center align-items-center">
+                                    <div className="spinner-border text-primary" role="status">
+                                        <span className="visually-hidden">Loading...</span>
+                                    </div>
+                                    <span className="ms-2">Loading hierarchy data...</span>
+                                </div>
+                                <div className="d-flex justify-content-center gap-3 mt-3">
+                                    <Badge bg={loadingStates.hierarchies ? 'primary' : 'success'}>
+                                        Hierarchies {loadingStates.hierarchies ? '...' : '✓'}
+                                    </Badge>
+                                    <Badge bg={loadingStates.employees ? 'primary' : 'success'}>
+                                        Employees {loadingStates.employees ? '...' : '✓'}
+                                    </Badge>
+                                    <Badge bg={loadingStates.companies ? 'primary' : 'success'}>
+                                        Companies {loadingStates.companies ? '...' : '✓'}
+                                    </Badge>
+                                    <Badge bg={loadingStates.tree ? 'primary' : 'success'}>
+                                        Tree View {loadingStates.tree ? '...' : '✓'}
+                                    </Badge>
+                                </div>
+                            </CardBody>
+                        </Card>
+                    </Col>
+                </Row>
+            </>
+        );
+    }
+
+    return (
+        <PageAccessGuard featureName="employee-hierarchy" requiredAction="view">
+            <>
+                <PageTitle subName="Employee Management" title="Employee Hierarchy Management" />
+
+                {/* Alert */}
+                {alert.show && (
+                    <Row>
+                        <Col xl={12}>
+                            <Alert variant={alert.type} dismissible onClose={() => setAlert({ show: false, message: '', type: '' })}>
+                                {alert.message}
+                            </Alert>
+                        </Col>
+                    </Row>
+                )}
+
+                {/* Analytics Cards */}
+                {uiPermissions.canAnalysis && analytics && Object.keys(analytics).length > 0 && (
+                    <Row className="mb-4">
+                        <Col md={3}>
+                            <Card className="border-0 shadow-sm">
+                                <CardBody className="text-center">
+                                    <div className="avatar-md bg-primary bg-opacity-10 rounded-circle mx-auto mb-3">
+                                        <IconifyIcon icon="solar:users-group-rounded-broken" className="text-primary fs-24" />
+                                    </div>
+                                    <h4 className="text-primary mb-1">{analytics.total_employees || 0}</h4>
+                                    <p className="text-muted mb-0 fs-14">Total Employees</p>
+                                </CardBody>
+                            </Card>
+                        </Col>
+                        <Col md={3}>
+                            <Card className="border-0 shadow-sm">
+                                <CardBody className="text-center">
+                                    <div className="avatar-md bg-success bg-opacity-10 rounded-circle mx-auto mb-3">
+                                        <IconifyIcon icon="solar:crown-broken" className="text-success fs-24" />
+                                    </div>
+                                    <h4 className="text-success mb-1">{analytics.total_managers || 0}</h4>
+                                    <p className="text-muted mb-0 fs-14">Total Managers</p>
+                                </CardBody>
+                            </Card>
+                        </Col>
+                        <Col md={3}>
+                            <Card className="border-0 shadow-sm">
+                                <CardBody className="text-center">
+                                    <div className="avatar-md bg-warning bg-opacity-10 rounded-circle mx-auto mb-3">
+                                        <IconifyIcon icon="solar:hierarchy-square-2-broken" className="text-warning fs-24" />
+                                    </div>
+                                    <h4 className="text-warning mb-1">{Object.keys(analytics.hierarchy_levels || {}).length}</h4>
+                                    <p className="text-muted mb-0 fs-14">Hierarchy Levels</p>
+                                </CardBody>
+                            </Card>
+                        </Col>
+                        <Col md={3}>
+                            <Card className="border-0 shadow-sm">
+                                <CardBody className="text-center">
+                                    <div className="avatar-md bg-info bg-opacity-10 rounded-circle mx-auto mb-3">
+                                        <IconifyIcon icon="solar:diagram-down-broken" className="text-info fs-24" />
+                                    </div>
+                                    <h4 className="text-info mb-1">{analytics.average_span_of_control?.toFixed(1) || '0.0'}</h4>
+                                    <p className="text-muted mb-0 fs-14">Avg Span Control</p>
+                                </CardBody>
+                            </Card>
+                        </Col>
+                    </Row>
+                )}
+
+                <Row>
+                    {/* Main Hierarchy List */}
+                    <Col xl={8}>
+                        <Card>
+                            <CardHeader className="border-bottom">
+                                <div className="d-flex justify-content-between align-items-center mb-3">
+                                    <CardTitle as={'h4'} className="mb-0">Employee Hierarchies</CardTitle>
+                                    <div className="d-flex gap-2">
+                                        {uiPermissions.canAnalysis && (
+                                            <Button variant="outline-info" size="sm" onClick={() => setShowAnalyticsModal(true)}>
+                                                <IconifyIcon icon="solar:chart-square-broken" className="me-1" />
+                                                Analytics
+                                            </Button>
+                                        )}
+                                        <Button variant="outline-secondary" size="sm" onClick={() => setShowTreeModal(true)}>
+                                            <IconifyIcon icon="solar:hierarchy-square-2-broken" className="me-1" />
+                                            Tree View
+                                        </Button>
+                                        {uiPermissions.canUpdate && (
+                                            <Button variant="outline-primary" size="sm" onClick={() => setShowBulkUpdateModal(true)}>
+                                                <IconifyIcon icon="solar:layers-minimalistic-broken" className="me-1" />
+                                                Bulk Update
+                                            </Button>
+                                        )}
+                                        {uiPermissions.canCreate && (
+                                            <Button variant="primary" size="sm" onClick={handleAddClick}>
+                                                <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
+                                                Add Hierarchy
+                                            </Button>
+                                        )}
+                                    </div>
+                                </div>
+
+                                {/* Search and Filters */}
+                                <Row className="g-3">
+                                    <Col md={4}>
+                                        <InputGroup>
+                                            <InputGroup.Text>
+                                                <IconifyIcon icon="solar:magnifer-broken" />
+                                            </InputGroup.Text>
+                                            <Form.Control
+                                                type="text"
+                                                placeholder="Search employees..."
+                                                value={searchTerm}
+                                                onChange={(e) => setSearchTerm(e.target.value)}
+                                            />
+                                        </InputGroup>
+                                    </Col>
+                                    <Col md={2}>
+                                        <Form.Select
+                                            value={levelFilter}
+                                            onChange={(e) => setLevelFilter(e.target.value)}
+                                        >
+                                            <option value="">All Levels</option>
+                                            {[...new Set(hierarchies.map(h => h.hierarchy_level))].sort().map(level => (
+                                                <option key={level} value={level}>Level {level}</option>
+                                            ))}
+                                        </Form.Select>
+                                    </Col>
+                                    <Col md={2}>
+                                        <Form.Select
+                                            value={statusFilter}
+                                            onChange={(e) => setStatusFilter(e.target.value)}
+                                        >
+                                            <option value="">All Status</option>
+                                            <option value="true">Active</option>
+                                            <option value="false">Inactive</option>
+                                        </Form.Select>
+                                    </Col>
+                                    <Col md={2}>
+                                        <Form.Select
+                                            value={managerFilter}
+                                            onChange={(e) => setManagerFilter(e.target.value)}
+                                        >
+                                            <option value="">All Managers</option>
+                                            {[...new Set(hierarchies.map(h => h.manager).filter(Boolean))].map(managerId => (
+                                                <option key={managerId} value={managerId}>
+                                                    {getEmployeeName(managerId)}
+                                                </option>
+                                            ))}
+                                        </Form.Select>
+                                    </Col>
+                                    <Col md={2}>
+                                        <Button
+                                            variant="outline-secondary"
+                                            className="w-100"
+                                            onClick={clearFilters}
+                                            disabled={!searchTerm && !levelFilter && !statusFilter && !managerFilter}
+                                        >
+                                            <IconifyIcon icon="solar:refresh-broken" className="me-1" />
+                                            Clear
+                                        </Button>
+                                    </Col>
+                                </Row>
+
+                                {/* Filter Summary */}
+                                {(searchTerm || levelFilter || statusFilter || managerFilter) && (
+                                    <div className="mt-3">
+                                        <small className="text-muted">
+                                            Showing {filteredHierarchies.length} of {hierarchies.length} hierarchies
+                                            {searchTerm && <span className="ms-1">• Search: &quot;{searchTerm}&quot;</span>}
+                                            {levelFilter && <span className="ms-1">• Level: {levelFilter}</span>}
+                                            {statusFilter && <span className="ms-1">• Status: {statusFilter === 'true' ? 'Active' : 'Inactive'}</span>}
+                                            {managerFilter && <span className="ms-1">• Manager: {getEmployeeName(managerFilter)}</span>}
+                                        </small>
+                                    </div>
+                                )}
+                            </CardHeader>
+
+                            <CardBody className="p-0">
+                                {currentHierarchies.length === 0 ? (
+                                    <div className="text-center py-5">
+                                        <IconifyIcon icon="solar:hierarchy-square-2-broken" className="fs-48 text-muted mb-3" />
+                                        <h5 className="text-muted">No Hierarchies Found</h5>
+                                        <p className="text-muted mb-3">
+                                            {filteredHierarchies.length === 0 && hierarchies.length > 0
+                                                ? "Try adjusting your search or filter criteria"
+                                                : "Get started by creating employee hierarchies"
+                                            }
+                                        </p>
+                                        {filteredHierarchies.length === 0 && hierarchies.length > 0 ? (
+                                            <Button variant="outline-primary" onClick={clearFilters}>
+                                                <IconifyIcon icon="solar:refresh-broken" className="me-1" />
+                                                Clear Filters
+                                            </Button>
+                                        ) : (
+                                            <Button variant="primary" onClick={handleAddClick}>
+                                                <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
+                                                Add Hierarchy
+                                            </Button>
+                                        )}
+                                    </div>
+                                ) : (
+                                    <div className="table-responsive">
+                                        <table className="table align-middle text-nowrap table-hover table-centered mb-0">
+                                            <thead className="bg-light-subtle">
+                                                <tr>
+                                                    <th style={{ width: '50px' }}>#</th>
+                                                    <th>Employee</th>
+                                                    <th>Manager</th>
+                                                    <th>Level</th>
+                                                    <th>Status</th>
+                                                    <th>Company</th>
+                                                    <th>Department</th>
+                                                    <th style={{ width: '150px' }}>Actions</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                {currentHierarchies.map((hierarchy, idx) => {
+                                                    const employee = getEmployeeDetails(hierarchy.employee);
+                                                    const manager = getEmployeeDetails(hierarchy.manager);
+
+                                                    return (
+                                                        <tr key={hierarchy.id}>
+                                                            <td>{startIndex + idx + 1}</td>
+                                                            <td>
+                                                                <div className="d-flex align-items-center gap-2">
+                                                                    <div className="avatar-sm bg-primary bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center">
+                                                                        <IconifyIcon icon="solar:user-broken" className="text-primary fs-16" />
+                                                                    </div>
+                                                                    <div>
+                                                                        <span className="text-dark fw-medium fs-15">
+                                                                            {hierarchy.employee_full_name || getEmployeeName(hierarchy.employee)}
+                                                                        </span>
+                                                                        <br />
+                                                                        <small className="text-muted">{hierarchy.employee}</small>
+                                                                    </div>
+                                                                </div>
+                                                            </td>
+                                                            <td>
+                                                                {hierarchy.manager ? (
+                                                                    <div className="d-flex align-items-center gap-2">
+                                                                        <div className="avatar-sm bg-success bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center">
+                                                                            <IconifyIcon icon="solar:crown-broken" className="text-success fs-16" />
+                                                                        </div>
+                                                                        <div>
+                                                                            <span className="text-dark fw-medium fs-14">
+                                                                                {hierarchy.manager_full_name || getEmployeeName(hierarchy.manager)}
+                                                                            </span>
+                                                                            <br />
+                                                                            <small className="text-muted">{hierarchy.manager}</small>
+                                                                        </div>
+                                                                    </div>
+                                                                ) : (
+                                                                    <span className="text-muted fs-13">No Manager</span>
+                                                                )}
+                                                            </td>
+                                                            <td>
+                                                                <Badge bg="info" className="fs-12">
+                                                                    Level {hierarchy.hierarchy_level}
+                                                                </Badge>
+                                                            </td>
+                                                            <td>
+                                                                <Badge bg={hierarchy.is_active ? 'success' : 'danger'} className="fs-12">
+                                                                    {hierarchy.is_active ? 'Active' : 'Inactive'}
+                                                                </Badge>
+                                                            </td>
+                                                            <td>
+                                                                <span className="text-muted fs-13">
+                                                                    {employee?.employee_company_name || 'N/A'}
+                                                                </span>
+                                                            </td>
+                                                            <td>
+                                                                <span className="text-muted fs-13">
+                                                                    {employee?.employee_department_name || 'N/A'}
+                                                                </span>
+                                                            </td>
+                                                            <td>
+                                                                <div className="d-flex gap-1">
+                                                                    <Button
+                                                                        variant="light"
+                                                                        size="sm"
+                                                                        title="View Hierarchy"
+                                                                        onClick={() => handleViewClick(hierarchy)}
+                                                                    >
+                                                                        <IconifyIcon icon="solar:eye-broken" className="align-middle fs-16" />
+                                                                    </Button>
+                                                                    {uiPermissions.canUpdate && (
+                                                                        <Button
+                                                                            variant="soft-primary"
+                                                                            size="sm"
+                                                                            title="Edit Hierarchy"
+                                                                            onClick={() => handleEditClick(hierarchy)}
+                                                                        >
+                                                                            <IconifyIcon icon="solar:pen-2-broken" className="align-middle fs-16" />
+                                                                        </Button>
+                                                                    )}
+                                                                    {uiPermissions.canUpdate && hierarchy.is_active && (
+                                                                        <Button
+                                                                            variant="soft-warning"
+                                                                            size="sm"
+                                                                            title="Deactivate"
+                                                                            onClick={() => handleDeactivateHierarchy(hierarchy.employee)}
+                                                                        >
+                                                                            <IconifyIcon icon="solar:pause-broken" className="align-middle fs-16" />
+                                                                        </Button>
+                                                                    )}
+                                                                    {uiPermissions.canDelete && (
+                                                                        <Button
+                                                                            variant="soft-danger"
+                                                                            size="sm"
+                                                                            title="Delete Hierarchy"
+                                                                            onClick={() => handleDeleteClick(hierarchy)}
+                                                                        >
+                                                                            <IconifyIcon icon="solar:trash-bin-minimalistic-2-broken" className="align-middle fs-16" />
+                                                                        </Button>
+                                                                    )}
+                                                                </div>
+                                                            </td>
+                                                        </tr>
+                                                    );
+                                                })}
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                )}
+                            </CardBody>
+
+                            {/* Pagination */}
+                            {totalPages > 1 && (
+                                <CardFooter>
+                                    <div className="d-flex justify-content-between align-items-center">
+                                        <div className="text-muted">
+                                            Showing {startIndex + 1} to {Math.min(endIndex, filteredHierarchies.length)} of {filteredHierarchies.length} hierarchies
+                                        </div>
+                                        <nav aria-label="Page navigation">
+                                            <ul className="pagination justify-content-end mb-0">
+                                                <li className={`page-item ${currentPage === 1 ? 'disabled' : ''}`}>
+                                                    <Button
+                                                        className="page-link"
+                                                        variant="link"
+                                                        onClick={() => setCurrentPage(currentPage - 1)}
+                                                        disabled={currentPage === 1}
+                                                    >
+                                                        Previous
+                                                    </Button>
+                                                </li>
+
+                                                {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
+                                                    let pageNum;
+                                                    if (totalPages <= 5) {
+                                                        pageNum = i + 1;
+                                                    } else if (currentPage <= 3) {
+                                                        pageNum = i + 1;
+                                                    } else if (currentPage >= totalPages - 2) {
+                                                        pageNum = totalPages - 4 + i;
+                                                    } else {
+                                                        pageNum = currentPage - 2 + i;
+                                                    }
+
+                                                    return (
+                                                        <li key={pageNum} className={`page-item ${currentPage === pageNum ? 'active' : ''}`}>
+                                                            <Button
+                                                                className="page-link"
+                                                                variant="link"
+                                                                onClick={() => setCurrentPage(pageNum)}
+                                                            >
+                                                                {pageNum}
+                                                            </Button>
+                                                        </li>
+                                                    );
+                                                })}
+
+                                                <li className={`page-item ${currentPage === totalPages ? 'disabled' : ''}`}>
+                                                    <Button
+                                                        className="page-link"
+                                                        variant="link"
+                                                        onClick={() => setCurrentPage(currentPage + 1)}
+                                                        disabled={currentPage === totalPages}
+                                                    >
+                                                        Next
+                                                    </Button>
+                                                </li>
+                                            </ul>
+                                        </nav>
+                                    </div>
+                                </CardFooter>
+                            )}
+                        </Card>
+                    </Col>
+
+                    {/* Sidebar */}
+                    <Col xl={4}>
+                        {/* Quick Stats */}
+                        <Card className="mb-3">
+                            <CardHeader>
+                                <CardTitle as={'h5'} className="mb-0">Quick Stats</CardTitle>
+                            </CardHeader>
+                            <CardBody>
+                                <div className="row text-center">
+                                    <div className="col-6">
+                                        <h4 className="text-primary mb-1">{hierarchies.filter(h => h.is_active).length}</h4>
+                                        <small className="text-muted">Active</small>
+                                    </div>
+                                    <div className="col-6">
+                                        <h4 className="text-danger mb-1">{hierarchies.filter(h => !h.is_active).length}</h4>
+                                        <small className="text-muted">Inactive</small>
+                                    </div>
+                                </div>
+                                <hr />
+                                <div className="row text-center">
+                                    <div className="col-12">
+                                        <h4 className="text-info mb-1">{[...new Set(hierarchies.map(h => h.hierarchy_level))].length}</h4>
+                                        <small className="text-muted">Total Levels</small>
+                                    </div>
+                                </div>
+                            </CardBody>
+                        </Card>
+
+                        {/* Hierarchy Tree Preview */}
+                        <Card className="mb-3">
+                            <CardHeader className="d-flex justify-content-between align-items-center">
+                                <CardTitle as={'h5'} className="mb-0">Hierarchy Tree</CardTitle>
+                                <Button variant="outline-primary" size="sm" onClick={() => setShowTreeModal(true)}>
+                                    <IconifyIcon icon="solar:eye-broken" className="me-1" />
+                                    View Full
+                                </Button>
+                            </CardHeader>
+                            <CardBody>
+                                <div style={{ maxHeight: '300px', overflowY: 'auto' }}>
+                                    {hierarchyTree.length > 0 ? (
+                                        <div className="tree-preview">
+                                            {hierarchyTree.slice(0, 5).map((node, index) => (
+                                                <div key={node.employee_id} className="d-flex align-items-center mb-2 p-2 bg-light rounded">
+                                                    <div className="avatar-sm bg-primary bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center me-2">
+                                                        <IconifyIcon icon="solar:user-broken" className="text-primary fs-14" />
+                                                    </div>
+                                                    <div className="flex-grow-1">
+                                                        <div className="fw-semibold fs-14">{node.employee_name}</div>
+                                                        <small className="text-muted">Level {node.hierarchy_level} • {node.total_subordinates} subordinates</small>
+                                                    </div>
+                                                    <Badge bg={node.is_active ? 'success' : 'secondary'} className="fs-11">
+                                                        {node.is_active ? 'Active' : 'Inactive'}
+                                                    </Badge>
+                                                </div>
+                                            ))}
+                                            {hierarchyTree.length > 5 && (
+                                                <div className="text-center">
+                                                    <small className="text-muted">
+                                                        And {hierarchyTree.length - 5} more...
+                                                    </small>
+                                                </div>
+                                            )}
+                                        </div>
+                                    ) : (
+                                        <div className="text-center py-4">
+                                            <IconifyIcon icon="solar:hierarchy-square-2-broken" className="fs-48 text-muted mb-2" />
+                                            <p className="text-muted mb-0">No hierarchy tree data</p>
+                                        </div>
+                                    )}
+                                </div>
+                            </CardBody>
+                        </Card>
+
+                        {/* Recent Activity */}
+                        <Card>
+                            <CardHeader>
+                                <CardTitle as={'h5'} className="mb-0">Recent Activity</CardTitle>
+                            </CardHeader>
+                            <CardBody>
+                                <div className="text-center py-4">
+                                    <IconifyIcon icon="solar:history-broken" className="fs-48 text-muted mb-2" />
+                                    <p className="text-muted mb-0">Activity tracking coming soon</p>
+                                </div>
+                            </CardBody>
+                        </Card>
+                    </Col>
+                </Row>
+
+                {/* Add Hierarchy Modal */}
+                <Modal
+                    show={showAddModal}
+                    onHide={() => setShowAddModal(false)}
+                    size="lg"
+                    centered
+                    backdrop="static"
+                    keyboard={false}
+                >
+                    <Modal.Header closeButton>
+                        <Modal.Title>
+                            <IconifyIcon icon="solar:add-circle-broken" className="me-2" />
+                            Add Employee Hierarchy
+                        </Modal.Title>
+                    </Modal.Header>
+                    <Modal.Body>
+                        <Form>
+                            <Row>
+                                <Col md={12}>
+                                    <Form.Group className="mb-3">
+                                        <Form.Label>Employee <span className="text-danger">*</span></Form.Label>
+                                        <Form.Select
+                                            name="employee"
+                                            value={formData.employee}
+                                            onChange={handleInputChange}
+                                            isInvalid={!!formErrors.employee}
+                                        >
+                                            <option value="">Select Employee</option>
+                                            {employees.map(emp => (
+                                                <option key={emp.employee_id} value={emp.employee_id}>
+                                                    {emp.employee_full_name || `${emp.employee_first_name || ''} ${emp.employee_last_name || ''}`.trim()} ({emp.employee_id})
+                                                </option>
+                                            ))}
+                                        </Form.Select>
+                                        <Form.Control.Feedback type="invalid">
+                                            {formErrors.employee}
+                                        </Form.Control.Feedback>
+                                    </Form.Group>
+                                </Col>
+                            </Row>
+
+                            <Row>
+                                <Col md={6}>
+                                    <Form.Group className="mb-3">
+                                        <Form.Label>Manager (Optional)</Form.Label>
+                                        <Form.Select
+                                            name="manager"
+                                            value={formData.manager}
+                                            onChange={handleInputChange}
+                                            isInvalid={!!formErrors.manager}
+                                        >
+                                            <option value="">No Manager (Top Level)</option>
+                                            {employees
+                                                .filter(emp => emp.employee_id !== formData.employee)
+                                                .map(emp => (
+                                                    <option key={emp.employee_id} value={emp.employee_id}>
+                                                        {emp.employee_full_name || `${emp.employee_first_name || ''} ${emp.employee_last_name || ''}`.trim()} ({emp.employee_id})
+                                                    </option>
+                                                ))}
+                                        </Form.Select>
+                                        <Form.Control.Feedback type="invalid">
+                                            {formErrors.manager}
+                                        </Form.Control.Feedback>
+                                    </Form.Group>
+                                </Col>
+                                <Col md={6}>
+                                    <Form.Group className="mb-3">
+                                        <Form.Label>Hierarchy Level <span className="text-danger">*</span></Form.Label>
+                                        <Form.Control
+                                            type="number"
+                                            name="hierarchy_level"
+                                            value={formData.hierarchy_level}
+                                            onChange={handleInputChange}
+                                            min="1"
+                                            max="10"
+                                            isInvalid={!!formErrors.hierarchy_level}
+                                        />
+                                        <Form.Control.Feedback type="invalid">
+                                            {formErrors.hierarchy_level}
+                                        </Form.Control.Feedback>
+                                        <Form.Text className="text-muted">
+                                            Level 1 is top level, higher numbers are lower levels
+                                        </Form.Text>
+                                    </Form.Group>
+                                </Col>
+                            </Row>
+
+                            <Row>
+                                <Col md={12}>
+                                    <Form.Check
+                                        type="checkbox"
+                                        name="is_active"
+                                        checked={formData.is_active}
+                                        onChange={handleInputChange}
+                                        label="Active Hierarchy"
+                                        className="mb-3"
+                                    />
+                                </Col>
+                            </Row>
+                        </Form>
+                    </Modal.Body>
+                    <Modal.Footer>
+                        <Button variant="secondary" onClick={() => setShowAddModal(false)}>
+                            Cancel
+                        </Button>
+                        <Button
+                            variant="primary"
+                            onClick={handleAddSubmit}
+                            disabled={submitLoading}
+                        >
+                            {submitLoading ? (
+                                <>
+                                    <div className="spinner-border spinner-border-sm me-2" role="status">
+                                        <span className="visually-hidden">Loading...</span>
+                                    </div>
+                                    Creating...
+                                </>
+                            ) : (
+                                <>
+                                    <IconifyIcon icon="solar:check-circle-broken" className="me-1" />
+                                    Create Hierarchy
+                                </>
+                            )}
+                        </Button>
+                    </Modal.Footer>
+                </Modal>
+
+                {/* Edit Hierarchy Modal */}
+                <Modal
+                    show={showEditModal}
+                    onHide={() => setShowEditModal(false)}
+                    size="lg"
+                    centered
+                    backdrop="static"
+                    keyboard={false}
+                >
+                    <Modal.Header closeButton>
+                        <Modal.Title>
+                            <IconifyIcon icon="solar:pen-2-broken" className="me-2" />
+                            Edit Employee Hierarchy
+                        </Modal.Title>
+                    </Modal.Header>
+                    <Modal.Body>
+                        {selectedHierarchy && (
+                            <Form>
+                                <Row>
+                                    <Col md={12}>
+                                        <Form.Group className="mb-3">
+                                            <Form.Label>Employee</Form.Label>
+                                            <Form.Control
+                                                type="text"
+                                                value={selectedHierarchy.employee_full_name || getEmployeeName(selectedHierarchy.employee)}
+                                                disabled
+                                                className="bg-light"
+                                            />
+                                            <Form.Text className="text-muted">
+                                                Employee cannot be changed. Create a new hierarchy instead.
+                                            </Form.Text>
+                                        </Form.Group>
+                                    </Col>
+                                </Row>
+
+                                <Row>
+                                    <Col md={6}>
+                                        <Form.Group className="mb-3">
+                                            <Form.Label>Manager (Optional)</Form.Label>
+                                            <Form.Select
+                                                name="manager"
+                                                value={formData.manager}
+                                                onChange={handleInputChange}
+                                                isInvalid={!!formErrors.manager}
+                                            >
+                                                <option value="">No Manager (Top Level)</option>
+                                                {employees
+                                                    .filter(emp => emp.employee_id !== selectedHierarchy.employee)
+                                                    .map(emp => (
+                                                        <option key={emp.employee_id} value={emp.employee_id}>
+                                                            {emp.employee_full_name || `${emp.employee_first_name || ''} ${emp.employee_last_name || ''}`.trim()} ({emp.employee_id})
+                                                        </option>
+                                                    ))}
+                                            </Form.Select>
+                                            <Form.Control.Feedback type="invalid">
+                                                {formErrors.manager}
+                                            </Form.Control.Feedback>
+                                        </Form.Group>
+                                    </Col>
+                                    <Col md={6}>
+                                        <Form.Group className="mb-3">
+                                            <Form.Label>Hierarchy Level <span className="text-danger">*</span></Form.Label>
+                                            <Form.Control
+                                                type="number"
+                                                name="hierarchy_level"
+                                                value={formData.hierarchy_level}
+                                                onChange={handleInputChange}
+                                                min="1"
+                                                max="10"
+                                                isInvalid={!!formErrors.hierarchy_level}
+                                            />
+                                            <Form.Control.Feedback type="invalid">
+                                                {formErrors.hierarchy_level}
+                                            </Form.Control.Feedback>
+                                        </Form.Group>
+                                    </Col>
+                                </Row>
+
+                                <Row>
+                                    <Col md={12}>
+                                        <Form.Check
+                                            type="checkbox"
+                                            name="is_active"
+                                            checked={formData.is_active}
+                                            onChange={handleInputChange}
+                                            label="Active Hierarchy"
+                                            className="mb-3"
+                                        />
+                                    </Col>
+                                </Row>
+                            </Form>
+                        )}
+                    </Modal.Body>
+                    <Modal.Footer>
+                        <Button variant="secondary" onClick={() => setShowEditModal(false)}>
+                            Cancel
+                        </Button>
+                        <Button
+                            variant="primary"
+                            onClick={handleEditSubmit}
+                            disabled={submitLoading}
+                        >
+                            {submitLoading ? (
+                                <>
+                                    <div className="spinner-border spinner-border-sm me-2" role="status">
+                                        <span className="visually-hidden">Loading...</span>
+                                    </div>
+                                    Updating...
+                                </>
+                            ) : (
+                                <>
+                                    <IconifyIcon icon="solar:check-circle-broken" className="me-1" />
+                                    Update Hierarchy
+                                </>
+                            )}
+                        </Button>
+                    </Modal.Footer>
+                </Modal>
+
+                {/* View Hierarchy Modal */}
+                <Modal
+                    show={showViewModal}
+                    onHide={() => setShowViewModal(false)}
+                    size="lg"
+                    centered
+                >
+                    <Modal.Header closeButton>
+                        <Modal.Title>
+                            <IconifyIcon icon="solar:eye-broken" className="me-2" />
+                            Hierarchy Details
+                        </Modal.Title>
+                    </Modal.Header>
+                    <Modal.Body>
+                        {selectedHierarchy && (
+                            <div>
+                                <div className="text-center mb-4">
+                                    <div className="avatar-xl bg-primary bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center mx-auto mb-3">
+                                        <IconifyIcon icon="solar:hierarchy-square-2-broken" className="text-primary fs-48" />
+                                    </div>
+                                    <h4 className="mb-1">{selectedHierarchy.employee_full_name || getEmployeeName(selectedHierarchy.employee)}</h4>
+                                    <p className="text-muted mb-0">Employee ID: {selectedHierarchy.employee}</p>
+                                </div>
+
+                                <Row>
+                                    <Col md={6}>
+                                        <div className="mb-3">
+                                            <label className="form-label fw-semibold">Manager</label>
+                                            <p className="mb-0">
+                                                {selectedHierarchy.manager ?
+                                                    `${selectedHierarchy.manager_full_name || getEmployeeName(selectedHierarchy.manager)} (${selectedHierarchy.manager})` :
+                                                    'No Manager (Top Level)'
+                                                }
+                                            </p>
+                                        </div>
+                                    </Col>
+                                    <Col md={6}>
+                                        <div className="mb-3">
+                                            <label className="form-label fw-semibold">Hierarchy Level</label>
+                                            <p className="mb-0">
+                                                <Badge bg="info" className="fs-12">
+                                                    Level {selectedHierarchy.hierarchy_level}
+                                                </Badge>
+                                            </p>
+                                        </div>
+                                    </Col>
+                                </Row>
+
+                                <Row>
+                                    <Col md={6}>
+                                        <div className="mb-3">
+                                            <label className="form-label fw-semibold">Status</label>
+                                            <p className="mb-0">
+                                                <Badge bg={selectedHierarchy.is_active ? 'success' : 'danger'} className="fs-12">
+                                                    {selectedHierarchy.is_active ? 'Active' : 'Inactive'}
+                                                </Badge>
+                                            </p>
+                                        </div>
+                                    </Col>
+                                    <Col md={6}>
+                                        <div className="mb-3">
+                                            <label className="form-label fw-semibold">Company</label>
+                                            <p className="mb-0 text-muted">
+                                                {getEmployeeDetails(selectedHierarchy.employee)?.employee_company_name || 'N/A'}
+                                            </p>
+                                        </div>
+                                    </Col>
+                                </Row>
+
+                                <Row>
+                                    <Col md={12}>
+                                        <div className="mb-3">
+                                            <label className="form-label fw-semibold">Department</label>
+                                            <p className="mb-0 text-muted">
+                                                {getEmployeeDetails(selectedHierarchy.employee)?.employee_department_name || 'N/A'}
+                                            </p>
+                                        </div>
+                                    </Col>
+                                </Row>
+                            </div>
+                        )}
+                    </Modal.Body>
+                    <Modal.Footer>
+                        <Button variant="secondary" onClick={() => setShowViewModal(false)}>
+                            Close
+                        </Button>
+                        {uiPermissions.canUpdate && (
+                            <Button
+                                variant="primary"
+                                onClick={() => {
+                                    setShowViewModal(false);
+                                    handleEditClick(selectedHierarchy);
+                                }}
+                            >
+                                <IconifyIcon icon="solar:pen-2-broken" className="me-1" />
+                                Edit Hierarchy
+                            </Button>
+                        )}
+                    </Modal.Footer>
+                </Modal>
+
+                {/* Tree View Modal */}
+                <Modal
+                    show={showTreeModal}
+                    onHide={() => setShowTreeModal(false)}
+                    size="xl"
+                    centered
+                    backdrop="static"
+                >
+                    <Modal.Header closeButton>
+                        <Modal.Title>
+                            <IconifyIcon icon="solar:hierarchy-square-2-broken" className="me-2" />
+                            Hierarchy Tree View
+                        </Modal.Title>
+                    </Modal.Header>
+                    <Modal.Body style={{ maxHeight: '70vh', overflowY: 'auto' }}>
+                        <div className="mb-3">
+                            <Row className="g-3 align-items-center">
+                                <Col md={4}>
+                                    <Form.Select
+                                        value={treeViewMode}
+                                        onChange={(e) => setTreeViewMode(e.target.value)}
+                                    >
+                                        <option value="full">Full Organization Tree</option>
+                                        <option value="employee">Employee Specific</option>
+                                    </Form.Select>
+                                </Col>
+                                {treeViewMode === 'employee' && (
+                                    <Col md={4}>
+                                        <Form.Select
+                                            value={selectedEmployeeForTree}
+                                            onChange={(e) => setSelectedEmployeeForTree(e.target.value)}
+                                        >
+                                            <option value="">Select Employee</option>
+                                            {employees.map(emp => (
+                                                <option key={emp.employee_id} value={emp.employee_id}>
+                                                    {emp.employee_full_name || `${emp.employee_first_name || ''} ${emp.employee_last_name || ''}`.trim()}
+                                                </option>
+                                            ))}
+                                        </Form.Select>
+                                    </Col>
+                                )}
+                                <Col md={4}>
+                                    <Button
+                                        variant="outline-primary"
+                                        onClick={fetchHierarchyTree}
+                                        disabled={loadingStates.tree}
+                                    >
+                                        <IconifyIcon icon="solar:refresh-broken" className="me-1" />
+                                        {loadingStates.tree ? 'Loading...' : 'Refresh'}
+                                    </Button>
+                                </Col>
+                            </Row>
+                        </div>
+
+                        <HierarchyTreeVisualizer />
+                    </Modal.Body>
+                    <Modal.Footer>
+                        <Button variant="secondary" onClick={() => setShowTreeModal(false)}>
+                            Close
+                        </Button>
+                    </Modal.Footer>
+                </Modal>
+
+                {/* Delete Confirmation Modal */}
+                <Modal
+                    show={showDeleteModal}
+                    onHide={() => setShowDeleteModal(false)}
+                    centered
+                    backdrop="static"
+                    keyboard={false}
+                >
+                    <Modal.Header closeButton>
+                        <Modal.Title className="text-danger">
+                            <IconifyIcon icon="solar:danger-circle-broken" className="me-2" />
+                            Confirm Delete
+                        </Modal.Title>
+                    </Modal.Header>
+                    <Modal.Body>
+                        {selectedHierarchy && (
+                            <div>
+                                <p className="mb-3">Are you sure you want to delete this hierarchy relationship? This action cannot be undone.</p>
+                                <div className="bg-light p-3 rounded">
+                                    <div className="d-flex align-items-center gap-3">
+                                        <div className="avatar-md bg-danger bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center">
+                                            <IconifyIcon icon="solar:hierarchy-square-2-broken" className="text-danger fs-24" />
+                                        </div>
+                                        <div>
+                                            <h6 className="mb-1">
+                                                {selectedHierarchy.employee_full_name || getEmployeeName(selectedHierarchy.employee)}
+                                            </h6>
+                                            <p className="text-muted mb-0">
+                                                Reports to: {selectedHierarchy.manager ?
+                                                    (selectedHierarchy.manager_full_name || getEmployeeName(selectedHierarchy.manager)) :
+                                                    'No Manager'}
+                                            </p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        )}
+                    </Modal.Body>
+                    <Modal.Footer>
+                        <Button variant="secondary" onClick={() => setShowDeleteModal(false)}>
+                            Cancel
+                        </Button>
+                        <Button
+                            variant="danger"
+                            onClick={handleDeleteConfirm}
+                            disabled={submitLoading}
+                        >
+                            {submitLoading ? (
+                                <>
+                                    <div className="spinner-border spinner-border-sm me-2" role="status">
+                                        <span className="visually-hidden">Loading...</span>
+                                    </div>
+                                    Deleting...
+                                </>
+                            ) : (
+                                <>
+                                    <IconifyIcon icon="solar:trash-bin-minimalistic-2-broken" className="me-1" />
+                                    Delete Hierarchy
+                                </>
+                            )}
+                        </Button>
+                    </Modal.Footer>
+                </Modal>
+
+                <style jsx>{`
+                .tree-node {
+                    transition: all 0.3s ease;
+                    cursor: pointer;
+                }
+                
+                .tree-node:hover {
+                    filter: drop-shadow(0 4px 8px rgba(0,0,0,0.1));
+                }
+
+                .tree-preview .bg-light:hover {
+                    background-color: #e9ecef !important;
+                    cursor: pointer;
+                }
+
+                .avatar-sm {
+                    width: 32px;
+                    height: 32px;
+                }
+
+                .avatar-md {
+                    width: 48px;
+                    height: 48px;
+                }
+
+                .avatar-xl {
+                    width: 80px;
+                    height: 80px;
+                }
+                `}</style>
+            </>
+        </PageAccessGuard>
+    );
+};
+
+export default EmployeeHierarchyManagementPage;
