@@ -1446,7 +1446,7 @@ const PayrollRecordManagementPage = () => {
                                     {filters.employeeId && (
                                         <li>Employee: {employees.find(e => e.employee_id === filters.employeeId)?.employee_first_name} {employees.find(e => e.employee_id === filters.employeeId)?.employee_last_name}</li>
                                     )}
-                                    {searchTerm && <li>Search: "{searchTerm}"</li>}
+                                    {searchTerm && <li>Search: &quot;{searchTerm}&quot;</li>}
                                     {!filters.companyId && !filters.locationId && !filters.payrollRunId && !filters.employeeId && !searchTerm && (
                                         <li>No filters applied - All records will be exported</li>
                                     )}
