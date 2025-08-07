@@ -367,7 +367,7 @@ const HRDashboardPage = () => {
                         counts.absent || 0,
                         counts.late || 0,
                         counts.half_day || 0,
-                        counts.on_leave || 0
+                        counts.on_leave || 0,
                     ],
                     backgroundColor: [
                         '#28a745',
@@ -685,7 +685,7 @@ const HRDashboardPage = () => {
                     <Col md={3} sm={6}>
                         <StatCard
                             title="Present Today"
-                            value={attendanceData?.attendance_summary?.attendance_counts?.present || 0}
+                            value={attendanceData?.attendance_summary?.attendance_counts?.total_attendance || 0}
                             icon="solar:user-check-broken"
                             iconColor="success"
                             bgColor="success"
@@ -703,7 +703,7 @@ const HRDashboardPage = () => {
                     </Col>
                     <Col md={3} sm={6}>
                         <StatCard
-                            title="Holidays This Month"
+                            title="Remaining Holidays This Month"
                             value={holidaysData?.summary?.upcoming_holidays_count || 0}
                             icon="solar:calendar-date-broken"
                             iconColor="info"
