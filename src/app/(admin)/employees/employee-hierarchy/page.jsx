@@ -525,14 +525,14 @@ const EmployeeHierarchyManagementPage = () => {
     };
 
     // Utility Functions
-    const getEmployeeName = (employeeId) => {
+    const getEmployeeName = useCallback((employeeId) => {
         const employee = employees.find(emp => emp.employee_id === employeeId);
         return employee ? employee.employee_full_name || `${employee.employee_first_name || ''} ${employee.employee_last_name || ''}`.trim() : employeeId;
-    };
+    }, [employees]); // Add employees dependency
 
-    const getEmployeeDetails = (employeeId) => {
+    const getEmployeeDetails = useCallback((employeeId) => {
         return employees.find(emp => emp.employee_id === employeeId);
-    };
+    }, [employees]); // Add employees dependency
 
     // Filter Logic
     const filteredHierarchies = useMemo(() => {
@@ -944,7 +944,7 @@ const EmployeeHierarchyManagementPage = () => {
                                     <div className="mt-3">
                                         <small className="text-muted">
                                             Showing {filteredHierarchies.length} of {hierarchies.length} hierarchies
-                                            {searchTerm && <span className="ms-1">• Search: "{searchTerm}"</span>}
+                                            {searchTerm && <span className="ms-1">• Search: &quot;{searchTerm}&quot;</span>}
                                             {levelFilter && <span className="ms-1">• Level: {levelFilter}</span>}
                                             {statusFilter && <span className="ms-1">• Status: {statusFilter === 'true' ? 'Active' : 'Inactive'}</span>}
                                             {managerFilter && <span className="ms-1">• Manager: {getEmployeeName(managerFilter)}</span>}
