@@ -106,6 +106,8 @@ const UserRoleAssignmentPage = () => {
     // Add these new state variables after the existing ones
     const [selectedAssignedEmployees, setSelectedAssignedEmployees] = useState(new Set());
     const [selectedUnassignedEmployees, setSelectedUnassignedEmployees] = useState(new Set());
+    const [modalError, setModalError] = useState({ show: false, message: '', type: '' });
+
 
     // Selected data for operations
     const [selectedUserRole, setSelectedUserRole] = useState(null);
@@ -304,12 +306,23 @@ const UserRoleAssignmentPage = () => {
         }
     };
 
+    const handleCloseRoleAssignmentModal = () => {
+        setShowRoleAssignmentModal(false);
+        setModalError({ show: false, message: '', type: '' });
+        setSelectedAssignedEmployees(new Set());
+        setSelectedUnassignedEmployees(new Set());
+        if (hasChanges) {
+            setPendingChanges({ toAssign: [], toRemove: [] });
+            setHasChanges(false);
+        }
+    };
+
     const resetChanges = () => {
         setPendingChanges({ toAssign: [], toRemove: [] });
         setHasChanges(false);
-        // Add these lines to reset selections
         setSelectedAssignedEmployees(new Set());
         setSelectedUnassignedEmployees(new Set());
+        setModalError({ show: false, message: '', type: '' }); // Clear modal errors
         // Refresh modal data
         if (selectedRole) {
             updateRoleAssignmentModal(selectedRole);
@@ -318,7 +331,7 @@ const UserRoleAssignmentPage = () => {
 
     const saveChanges = async () => {
         if (!uiPermissions.canManage) {
-            showAlert('You do not have permission to modify role assignments', 'warning');
+            setModalError({ show: true, message: 'You do not have permission to modify role assignments', type: 'warning' });
             return;
         }
 
@@ -326,15 +339,14 @@ const UserRoleAssignmentPage = () => {
 
         try {
             updateLoadingState('saving', true);
+            setModalError({ show: false, message: '', type: '' }); // Clear any existing errors
 
             // Process removals first using the new remove-roles endpoint
             for (const employee of pendingChanges.toRemove) {
                 const payload = {
-                    user_id: employee.employee_id || employee.id, // Use employee_id or fallback to id
+                    user_id: employee.employee_id || employee.id,
                     role_ids: [selectedRole.id]
                 };
-
-                // console.log('Removing role:', payload);
 
                 const response = await fetch(`${API_BASE_URL}/api/service_permission/user-role/remove-roles/`, {
                     method: 'POST',
@@ -347,18 +359,16 @@ const UserRoleAssignmentPage = () => {
 
                 if (!response.ok) {
                     const errorData = await response.json();
-                    throw new Error(`Failed to remove role: ${errorData.error || response.statusText}`);
+                    throw new Error(`Failed to remove role from ${employee.full_name || employee.employee_id}: ${errorData.error || response.statusText}`);
                 }
             }
 
             // Process assignments using the new add-roles endpoint
             for (const employee of pendingChanges.toAssign) {
                 const payload = {
-                    user_id: employee.employee_id || employee.id, // Use employee_id or fallback to id
+                    user_id: employee.employee_id || employee.id,
                     role_ids: [selectedRole.id]
                 };
-
-                // console.log('Adding role:', payload);
 
                 const response = await fetch(`${API_BASE_URL}/api/service_permission/user-role/add-roles/`, {
                     method: 'POST',
@@ -371,10 +381,11 @@ const UserRoleAssignmentPage = () => {
 
                 if (!response.ok) {
                     const errorData = await response.json();
-                    throw new Error(`Failed to assign role: ${errorData.error || response.statusText}`);
+                    throw new Error(`Failed to assign role to ${employee.full_name || employee.employee_id}: ${errorData.error || response.statusText}`);
                 }
             }
 
+            // Success - show page-level success alert and close modal
             showAlert('Role assignments updated successfully!', 'success');
 
             // Refresh data and reset changes
@@ -383,13 +394,19 @@ const UserRoleAssignmentPage = () => {
             setHasChanges(false);
             setSelectedAssignedEmployees(new Set());
             setSelectedUnassignedEmployees(new Set());
+            setModalError({ show: false, message: '', type: '' });
 
             // Close the modal after successful save
             setShowRoleAssignmentModal(false);
 
         } catch (error) {
-            // console.error('Error saving changes:', error);
-            showAlert(error.message || 'Failed to save changes', 'danger');
+            console.error('Error saving changes:', error);
+            // Show error in modal instead of page-level alert
+            setModalError({
+                show: true,
+                message: error.message || 'Failed to save role assignments. Please try again.',
+                type: 'danger'
+            });
         } finally {
             updateLoadingState('saving', false);
         }
@@ -997,28 +1014,24 @@ const UserRoleAssignmentPage = () => {
 
     // Updated handleRoleClick function with debugging
     const handleRoleClick = useCallback((role) => {
-
         if (!uiPermissions.canManage) {
             showAlert('You do not have permission to manage role assignments', 'warning');
             return;
         }
 
-
         setSelectedRole(role);
         setEmployeeFilters({ company: '', location: '', department: '', search: '' });
-        setPendingChanges({ toAssign: [], toRemove: [] }); // Reset pending changes
+        setPendingChanges({ toAssign: [], toRemove: [] });
         setHasChanges(false);
-
         setSelectedAssignedEmployees(new Set());
         setSelectedUnassignedEmployees(new Set());
-
+        setModalError({ show: false, message: '', type: '' }); // Clear any existing modal errors
 
         // Use a timeout to ensure the role is set before updating the modal
         setTimeout(() => {
             updateRoleAssignmentModal(role);
             setShowRoleAssignmentModal(true);
         }, 100);
-
     }, [uiPermissions.canManage, showAlert, updateRoleAssignmentModal]);
 
     // Initial data fetching
@@ -1512,10 +1525,16 @@ const UserRoleAssignmentPage = () => {
                                                     <Form.Select
                                                         value={userRoleFilters.department}
                                                         onChange={(e) => setUserRoleFilters(prev => ({ ...prev, department: e.target.value }))}
-                                                        disabled={!userRoleFilters.company}
+                                                        disabled={!userRoleFilters.company || !userRoleFilters.location}
                                                     >
                                                         <option value="">All Departments</option>
-                                                        {departments.filter(dept => dept.company.toString() === userRoleFilters.company).map(department => (
+                                                        {departments.filter(dept => {
+                                                            // Filter by company first
+                                                            if (userRoleFilters.company && dept.company.toString() !== userRoleFilters.company) return false;
+                                                            // Then filter by location
+                                                            if (userRoleFilters.location && dept.location.toString() !== userRoleFilters.location) return false;
+                                                            return true;
+                                                        }).map(department => (
                                                             <option key={department.id} value={department.id}>
                                                                 {department.name}
                                                             </option>
@@ -1774,7 +1793,7 @@ const UserRoleAssignmentPage = () => {
                 </Tabs>
 
                 {/* Role Assignment Modal */}
-                <Modal show={showRoleAssignmentModal} onHide={() => setShowRoleAssignmentModal(false)} size="xl" centered backdrop="static">
+                <Modal show={showRoleAssignmentModal} onHide={handleCloseRoleAssignmentModal} size="xl" centered backdrop="static">
                     <Modal.Header closeButton>
                         <Modal.Title>
                             <IconifyIcon icon="solar:shield-user-broken" className="me-2" />
@@ -1849,7 +1868,11 @@ const UserRoleAssignmentPage = () => {
                                                             <Form.Label>Location</Form.Label>
                                                             <Form.Select
                                                                 value={employeeFilters.location}
-                                                                onChange={(e) => setEmployeeFilters(prev => ({ ...prev, location: e.target.value }))}
+                                                                onChange={(e) => setEmployeeFilters(prev => ({
+                                                                    ...prev,
+                                                                    location: e.target.value,
+                                                                    department: '' // Reset department when location changes
+                                                                }))}
                                                                 disabled={!employeeFilters.company}
                                                             >
                                                                 <option value="">All Locations</option>
@@ -1867,10 +1890,16 @@ const UserRoleAssignmentPage = () => {
                                                             <Form.Select
                                                                 value={employeeFilters.department}
                                                                 onChange={(e) => setEmployeeFilters(prev => ({ ...prev, department: e.target.value }))}
-                                                                disabled={!employeeFilters.company}
+                                                                disabled={!employeeFilters.company || !employeeFilters.location}
                                                             >
                                                                 <option value="">All Departments</option>
-                                                                {departments.filter(dept => dept.company.toString() === employeeFilters.company).map(department => (
+                                                                {departments.filter(dept => {
+                                                                    // Filter by company first
+                                                                    if (employeeFilters.company && dept.company.toString() !== employeeFilters.company) return false;
+                                                                    // Then filter by location
+                                                                    if (employeeFilters.location && dept.location.toString() !== employeeFilters.location) return false;
+                                                                    return true;
+                                                                }).map(department => (
                                                                     <option key={department.id} value={department.id}>
                                                                         {department.name}
                                                                     </option>
@@ -2134,44 +2163,64 @@ const UserRoleAssignmentPage = () => {
                         )}
                     </Modal.Body>
                     <Modal.Footer>
-                        <div className="d-flex justify-content-between align-items-center w-100">
-                            <div>
-                                {hasChanges && (
-                                    <div className="d-flex align-items-center gap-2">
-                                        <Badge bg="warning" className="fs-11">
-                                            {pendingChanges.toAssign.length} to assign, {pendingChanges.toRemove.length} to remove
-                                        </Badge>
-                                    </div>
-                                )}
-                            </div>
-                            <div className="d-flex gap-2">
-                                {hasChanges && (
-                                    <Button variant="outline-secondary" onClick={resetChanges}>
-                                        Reset Changes
+                        <div className="w-100">
+                            {/* Error Display */}
+                            {modalError.show && (
+                                <div className="mb-3">
+                                    <Alert variant={modalError.type} className="mb-0" dismissible onClose={() => setModalError({ show: false, message: '', type: '' })}>
+                                        <div className="d-flex align-items-center">
+                                            <IconifyIcon
+                                                icon={modalError.type === 'danger' ? 'solar:danger-triangle-broken' :
+                                                    modalError.type === 'warning' ? 'solar:info-circle-broken' :
+                                                        'solar:check-circle-broken'}
+                                                className="me-2"
+                                            />
+                                            {modalError.message}
+                                        </div>
+                                    </Alert>
+                                </div>
+                            )}
+
+                            {/* Footer Controls */}
+                            <div className="d-flex justify-content-between align-items-center">
+                                <div>
+                                    {hasChanges && (
+                                        <div className="d-flex align-items-center gap-2">
+                                            <Badge bg="warning" className="fs-11">
+                                                {pendingChanges.toAssign.length} to assign, {pendingChanges.toRemove.length} to remove
+                                            </Badge>
+                                        </div>
+                                    )}
+                                </div>
+                                <div className="d-flex gap-2">
+                                    {hasChanges && (
+                                        <Button variant="outline-secondary" onClick={resetChanges}>
+                                            Reset Changes
+                                        </Button>
+                                    )}
+                                    <Button variant="secondary" onClick={handleCloseRoleAssignmentModal}>
+                                        Close
                                     </Button>
-                                )}
-                                <Button variant="secondary" onClick={() => setShowRoleAssignmentModal(false)}>
-                                    Close
-                                </Button>
-                                {hasChanges && uiPermissions.canManage && (
-                                    <Button
-                                        variant="primary"
-                                        onClick={saveChanges}
-                                        disabled={loadingStates.saving}
-                                    >
-                                        {loadingStates.saving ? (
-                                            <>
-                                                <Spinner animation="border" size="sm" className="me-2" />
-                                                Saving...
-                                            </>
-                                        ) : (
-                                            <>
-                                                <IconifyIcon icon="solar:diskette-broken" className="me-1" />
-                                                Save Changes
-                                            </>
-                                        )}
-                                    </Button>
-                                )}
+                                    {hasChanges && uiPermissions.canManage && (
+                                        <Button
+                                            variant="primary"
+                                            onClick={saveChanges}
+                                            disabled={loadingStates.saving}
+                                        >
+                                            {loadingStates.saving ? (
+                                                <>
+                                                    <Spinner animation="border" size="sm" className="me-2" />
+                                                    Saving...
+                                                </>
+                                            ) : (
+                                                <>
+                                                    <IconifyIcon icon="solar:diskette-broken" className="me-1" />
+                                                    Save Changes
+                                                </>
+                                            )}
+                                        </Button>
+                                    )}
+                                </div>
                             </div>
                         </div>
                     </Modal.Footer>
