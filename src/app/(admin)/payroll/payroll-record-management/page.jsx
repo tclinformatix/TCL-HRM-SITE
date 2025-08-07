@@ -727,9 +727,6 @@ const PayrollRecordManagementPage = () => {
                                 <div className="d-flex justify-content-between align-items-center">
                                     <CardTitle as={'h4'} className="mb-0">
                                         Payroll Records
-                                        {uiPermissions.isReadOnly && (
-                                            <Badge bg="secondary" className="ms-2">Read Only</Badge>
-                                        )}
                                     </CardTitle>
                                     {uiPermissions.canExport && (
                                         <Button
