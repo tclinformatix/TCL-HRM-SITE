@@ -1047,7 +1047,6 @@ const UserRoleAssignmentPage = () => {
     }, [fetchCompanies, fetchDepartments, fetchLocations, fetchEmployees, fetchRoles, fetchUserRoles, updateLoadingState, showAlert]);
 
     // Effects
-    // ✅ PERMISSIONS: Modified initial data loading with permission check
     useEffect(() => {
         if (!permissionsLoading && uiPermissions.canView) {
             // console.log('✅ User has view permission, loading initial data...');
