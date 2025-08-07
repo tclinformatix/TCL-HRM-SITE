@@ -1795,7 +1795,7 @@ const EmployeeHierarchyManagementPage = () => {
                             {bulkUpdateData.hierarchy_updates.length === 0 ? (
                                 <div className="text-center py-5">
                                     <IconifyIcon icon="solar:layers-minimalistic-broken" className="fs-48 text-muted mb-3" />
-                                    <p className="text-muted">No updates added yet. Click "Add Row" to start.</p>
+                                    <p className="text-muted">No updates added yet. Click &quot;Add Row&quot; to start.</p>
                                 </div>
                             ) : (
                                 <div className="table-responsive">
