@@ -8,6 +8,120 @@ import { usePagePermissions } from '@/hooks/usePermissions';
 import PageAccessGuard from '@/components/PageAccessGuard';
 import BaseURL from '@/components/BaseURL';
 
+const SearchableEmployeeDropdown = ({
+    employees,
+    value,
+    onChange,
+    placeholder = "Select Employee",
+    isInvalid = false,
+    name = "employee"
+}) => {
+    const [isOpen, setIsOpen] = useState(false);
+    const [searchTerm, setSearchTerm] = useState('');
+    const [selectedEmployee, setSelectedEmployee] = useState(null);
+
+    useEffect(() => {
+        if (value) {
+            const employee = employees.find(emp => emp.employee_id.toString() === value.toString());
+            setSelectedEmployee(employee);
+        } else {
+            setSelectedEmployee(null);
+        }
+    }, [value, employees]);
+
+    const filteredEmployees = useMemo(() => {
+        if (!searchTerm) return employees;
+        return employees.filter(employee =>
+            `${employee.employee_first_name} ${employee.employee_last_name}`
+                .toLowerCase().includes(searchTerm.toLowerCase()) ||
+            employee.employee_id?.toString().includes(searchTerm)
+        );
+    }, [employees, searchTerm]);
+
+    const handleSelect = (employee) => {
+        setSelectedEmployee(employee);
+        onChange({
+            target: {
+                name: name,
+                value: employee.employee_id
+            }
+        });
+        setIsOpen(false);
+        setSearchTerm('');
+    };
+
+    return (
+        <div className="position-relative">
+            <div
+                className={`form-control d-flex align-items-center justify-content-between ${isInvalid ? 'is-invalid' : ''}`}
+                style={{ cursor: 'pointer' }}
+                onClick={() => setIsOpen(!isOpen)}
+            >
+                <span className={selectedEmployee ? 'text-dark' : 'text-muted'}>
+                    {selectedEmployee ?
+                        `${selectedEmployee.employee_first_name} ${selectedEmployee.employee_last_name} (ID: ${selectedEmployee.employee_id})` :
+                        placeholder
+                    }
+                </span>
+                <IconifyIcon icon={isOpen ? "solar:alt-arrow-up-broken" : "solar:alt-arrow-down-broken"} />
+            </div>
+
+            {isOpen && (
+                <div
+                    className="dropdown-menu show w-100 shadow-lg"
+                    style={{
+                        position: 'absolute',
+                        top: '100%',
+                        left: 0,
+                        right: 0,
+                        zIndex: 1050,
+                        maxHeight: '350px',
+                        overflow: 'auto'
+                    }}
+                >
+                    <div className="p-2">
+                        <input
+                            type="text"
+                            className="form-control form-control-sm"
+                            placeholder="Search employees by name or ID..."
+                            value={searchTerm}
+                            onChange={(e) => setSearchTerm(e.target.value)}
+                            autoFocus
+                        />
+                    </div>
+
+                    {filteredEmployees.length === 0 ? (
+                        <div className="dropdown-item-text text-muted text-center py-3">
+                            No employees found
+                        </div>
+                    ) : (
+                        filteredEmployees.map(employee => (
+                            <button
+                                key={employee.employee_id}
+                                type="button"
+                                className="dropdown-item d-flex align-items-center"
+                                onClick={() => handleSelect(employee)}
+                            >
+                                <div className="me-2">
+                                    <div className="avatar-xs bg-light rounded-circle d-flex align-items-center justify-content-center">
+                                        <IconifyIcon icon="solar:user-broken" className="text-muted fs-12" />
+                                    </div>
+                                </div>
+                                <div className="flex-grow-1">
+                                    <div className="fw-medium">
+                                        {employee.employee_first_name} {employee.employee_last_name}
+                                    </div>
+                                    <small className="text-muted">ID: {employee.employee_id}</small>
+                                </div>
+                            </button>
+                        ))
+                    )}
+                </div>
+            )}
+        </div>
+    );
+};
+
 const EmployeeHierarchyManagementPage = () => {
     const API_BASE_URL = BaseURL;
     const API_TOKEN = localStorage.getItem('access_token') || '';
@@ -39,6 +153,7 @@ const EmployeeHierarchyManagementPage = () => {
     const [departments, setDepartments] = useState([]);
     const [analytics, setAnalytics] = useState({});
     const [hierarchyTree, setHierarchyTree] = useState([]);
+    const [selectedCompany, setSelectedCompany] = useState('');
 
     // Loading States
     const [loadingStates, setLoadingStates] = useState({
@@ -441,6 +556,48 @@ const EmployeeHierarchyManagementPage = () => {
         setShowEditModal(true);
     };
 
+    const handleBulkUpdate = async () => {
+        if (bulkUpdateData.hierarchy_updates.length === 0) {
+            showAlert('Please add at least one hierarchy update', 'warning');
+            return;
+        }
+
+        // Validate that all rows have employee selected
+        const invalidRows = bulkUpdateData.hierarchy_updates.filter(update => !update.employee_id);
+        if (invalidRows.length > 0) {
+            showAlert('Please select an employee for all rows', 'warning');
+            return;
+        }
+
+        setSubmitLoading(true);
+        try {
+            const response = await fetch(`${API_BASE_URL}/api/employee/employee-hierarchy/bulk-update/`, {
+                method: 'POST',
+                headers: {
+                    'Authorization': `Bearer ${API_TOKEN}`,
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify(bulkUpdateData)
+            });
+
+            if (response.ok) {
+                const result = await response.json();
+                setShowBulkUpdateModal(false);
+                setBulkUpdateData({ hierarchy_updates: [] });
+                await fetchHierarchies();
+                await fetchHierarchyTree();
+                showAlert(result.message || 'Bulk update completed successfully!', 'success');
+            } else {
+                const error = await response.json();
+                showAlert(`Failed to update hierarchies: ${error.error || 'Unknown error'}`, 'danger');
+            }
+        } catch (error) {
+            showAlert('Failed to update hierarchies', 'danger');
+        } finally {
+            setSubmitLoading(false);
+        }
+    };
+
     const handleViewClick = (hierarchy) => {
         setSelectedHierarchy(hierarchy);
         setShowViewModal(true);
@@ -537,9 +694,12 @@ const EmployeeHierarchyManagementPage = () => {
     // Filter Logic
     const filteredHierarchies = useMemo(() => {
         return hierarchies.filter(hierarchy => {
+            // Enhanced search including employee IDs
             const matchesSearch = searchTerm === '' ||
                 getEmployeeName(hierarchy.employee).toLowerCase().includes(searchTerm.toLowerCase()) ||
                 getEmployeeName(hierarchy.manager || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
+                hierarchy.employee?.toString().includes(searchTerm) ||
+                hierarchy.manager?.toString().includes(searchTerm) ||
                 hierarchy.employee_full_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
                 hierarchy.manager_full_name?.toLowerCase().includes(searchTerm.toLowerCase());
 
@@ -852,12 +1012,6 @@ const EmployeeHierarchyManagementPage = () => {
                                 <div className="d-flex justify-content-between align-items-center mb-3">
                                     <CardTitle as={'h4'} className="mb-0">Employee Hierarchies</CardTitle>
                                     <div className="d-flex gap-2">
-                                        {uiPermissions.canAnalysis && (
-                                            <Button variant="outline-info" size="sm" onClick={() => setShowAnalyticsModal(true)}>
-                                                <IconifyIcon icon="solar:chart-square-broken" className="me-1" />
-                                                Analytics
-                                            </Button>
-                                        )}
                                         <Button variant="outline-secondary" size="sm" onClick={() => setShowTreeModal(true)}>
                                             <IconifyIcon icon="solar:hierarchy-square-2-broken" className="me-1" />
                                             Tree View
@@ -886,7 +1040,7 @@ const EmployeeHierarchyManagementPage = () => {
                                             </InputGroup.Text>
                                             <Form.Control
                                                 type="text"
-                                                placeholder="Search employees..."
+                                                placeholder="Search by employee name, ID, or manager..."
                                                 value={searchTerm}
                                                 onChange={(e) => setSearchTerm(e.target.value)}
                                             />
@@ -1274,22 +1428,19 @@ const EmployeeHierarchyManagementPage = () => {
                                 <Col md={12}>
                                     <Form.Group className="mb-3">
                                         <Form.Label>Employee <span className="text-danger">*</span></Form.Label>
-                                        <Form.Select
-                                            name="employee"
+                                        <SearchableEmployeeDropdown
+                                            employees={employees}
                                             value={formData.employee}
                                             onChange={handleInputChange}
+                                            placeholder="Select Employee"
                                             isInvalid={!!formErrors.employee}
-                                        >
-                                            <option value="">Select Employee</option>
-                                            {employees.map(emp => (
-                                                <option key={emp.employee_id} value={emp.employee_id}>
-                                                    {emp.employee_full_name || `${emp.employee_first_name || ''} ${emp.employee_last_name || ''}`.trim()} ({emp.employee_id})
-                                                </option>
-                                            ))}
-                                        </Form.Select>
-                                        <Form.Control.Feedback type="invalid">
-                                            {formErrors.employee}
-                                        </Form.Control.Feedback>
+                                            name="employee"
+                                        />
+                                        {formErrors.employee && (
+                                            <div className="invalid-feedback d-block">
+                                                {formErrors.employee}
+                                            </div>
+                                        )}
                                     </Form.Group>
                                 </Col>
                             </Row>
@@ -1298,24 +1449,19 @@ const EmployeeHierarchyManagementPage = () => {
                                 <Col md={6}>
                                     <Form.Group className="mb-3">
                                         <Form.Label>Manager (Optional)</Form.Label>
-                                        <Form.Select
-                                            name="manager"
+                                        <SearchableEmployeeDropdown
+                                            employees={employees.filter(emp => emp.employee_id !== formData.employee)}
                                             value={formData.manager}
                                             onChange={handleInputChange}
+                                            placeholder="No Manager (Top Level)"
                                             isInvalid={!!formErrors.manager}
-                                        >
-                                            <option value="">No Manager (Top Level)</option>
-                                            {employees
-                                                .filter(emp => emp.employee_id !== formData.employee)
-                                                .map(emp => (
-                                                    <option key={emp.employee_id} value={emp.employee_id}>
-                                                        {emp.employee_full_name || `${emp.employee_first_name || ''} ${emp.employee_last_name || ''}`.trim()} ({emp.employee_id})
-                                                    </option>
-                                                ))}
-                                        </Form.Select>
-                                        <Form.Control.Feedback type="invalid">
-                                            {formErrors.manager}
-                                        </Form.Control.Feedback>
+                                            name="manager"
+                                        />
+                                        {formErrors.manager && (
+                                            <div className="invalid-feedback d-block">
+                                                {formErrors.manager}
+                                            </div>
+                                        )}
                                     </Form.Group>
                                 </Col>
                                 <Col md={6}>
@@ -1600,6 +1746,170 @@ const EmployeeHierarchyManagementPage = () => {
                     </Modal.Footer>
                 </Modal>
 
+                <Modal
+                    show={showBulkUpdateModal}
+                    onHide={() => setShowBulkUpdateModal(false)}
+                    size="xl"
+                    centered
+                    backdrop="static"
+                >
+                    <Modal.Header closeButton>
+                        <Modal.Title>
+                            <IconifyIcon icon="solar:layers-minimalistic-broken" className="me-2" />
+                            Bulk Update Employee Hierarchies
+                        </Modal.Title>
+                    </Modal.Header>
+                    <Modal.Body>
+                        <div className="mb-3">
+                            <Alert variant="info">
+                                <IconifyIcon icon="solar:info-circle-broken" className="me-2" />
+                                Update multiple employee hierarchies at once. You can modify manager assignments and hierarchy levels.
+                            </Alert>
+                        </div>
+
+                        <div className="d-flex justify-content-between align-items-center mb-3">
+                            <h6 className="mb-0">Hierarchy Updates</h6>
+                            <Button
+                                variant="outline-primary"
+                                size="sm"
+                                onClick={() => {
+                                    setBulkUpdateData({
+                                        ...bulkUpdateData,
+                                        hierarchy_updates: [
+                                            ...bulkUpdateData.hierarchy_updates,
+                                            {
+                                                employee_id: '',
+                                                manager_id: '',
+                                                hierarchy_level: 1
+                                            }
+                                        ]
+                                    });
+                                }}
+                            >
+                                <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
+                                Add Row
+                            </Button>
+                        </div>
+
+                        <div style={{ maxHeight: '400px', overflowY: 'auto' }}>
+                            {bulkUpdateData.hierarchy_updates.length === 0 ? (
+                                <div className="text-center py-5">
+                                    <IconifyIcon icon="solar:layers-minimalistic-broken" className="fs-48 text-muted mb-3" />
+                                    <p className="text-muted">No updates added yet. Click "Add Row" to start.</p>
+                                </div>
+                            ) : (
+                                <div className="table-responsive">
+                                    <table className="table table-bordered">
+                                        <thead className="bg-light">
+                                            <tr>
+                                                <th style={{ width: '35%' }}>Employee</th>
+                                                <th style={{ width: '35%' }}>Manager</th>
+                                                <th style={{ width: '15%' }}>Level</th>
+                                                <th style={{ width: '15%' }}>Action</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            {bulkUpdateData.hierarchy_updates.map((update, index) => (
+                                                <tr key={index}>
+                                                    <td>
+                                                        <SearchableEmployeeDropdown
+                                                            employees={employees}
+                                                            value={update.employee_id}
+                                                            onChange={(e) => {
+                                                                const newUpdates = [...bulkUpdateData.hierarchy_updates];
+                                                                newUpdates[index].employee_id = e.target.value;
+                                                                setBulkUpdateData({
+                                                                    ...bulkUpdateData,
+                                                                    hierarchy_updates: newUpdates
+                                                                });
+                                                            }}
+                                                            placeholder="Select Employee"
+                                                            name={`employee_${index}`}
+                                                        />
+                                                    </td>
+                                                    <td>
+                                                        <SearchableEmployeeDropdown
+                                                            employees={employees.filter(emp =>
+                                                                emp.employee_id !== update.employee_id
+                                                            )}
+                                                            value={update.manager_id}
+                                                            onChange={(e) => {
+                                                                const newUpdates = [...bulkUpdateData.hierarchy_updates];
+                                                                newUpdates[index].manager_id = e.target.value;
+                                                                setBulkUpdateData({
+                                                                    ...bulkUpdateData,
+                                                                    hierarchy_updates: newUpdates
+                                                                });
+                                                            }}
+                                                            placeholder="No Manager"
+                                                            name={`manager_${index}`}
+                                                        />
+                                                    </td>
+                                                    <td>
+                                                        <Form.Control
+                                                            type="number"
+                                                            min="1"
+                                                            max="10"
+                                                            value={update.hierarchy_level}
+                                                            onChange={(e) => {
+                                                                const newUpdates = [...bulkUpdateData.hierarchy_updates];
+                                                                newUpdates[index].hierarchy_level = parseInt(e.target.value) || 1;
+                                                                setBulkUpdateData({
+                                                                    ...bulkUpdateData,
+                                                                    hierarchy_updates: newUpdates
+                                                                });
+                                                            }}
+                                                        />
+                                                    </td>
+                                                    <td>
+                                                        <Button
+                                                            variant="soft-danger"
+                                                            size="sm"
+                                                            onClick={() => {
+                                                                const newUpdates = bulkUpdateData.hierarchy_updates.filter((_, i) => i !== index);
+                                                                setBulkUpdateData({
+                                                                    ...bulkUpdateData,
+                                                                    hierarchy_updates: newUpdates
+                                                                });
+                                                            }}
+                                                        >
+                                                            <IconifyIcon icon="solar:trash-bin-minimalistic-2-broken" />
+                                                        </Button>
+                                                    </td>
+                                                </tr>
+                                            ))}
+                                        </tbody>
+                                    </table>
+                                </div>
+                            )}
+                        </div>
+                    </Modal.Body>
+                    <Modal.Footer>
+                        <Button variant="secondary" onClick={() => setShowBulkUpdateModal(false)}>
+                            Cancel
+                        </Button>
+                        <Button
+                            variant="primary"
+                            onClick={handleBulkUpdate}
+                            disabled={submitLoading || bulkUpdateData.hierarchy_updates.length === 0}
+                        >
+                            {submitLoading ? (
+                                <>
+                                    <div className="spinner-border spinner-border-sm me-2" role="status">
+                                        <span className="visually-hidden">Loading...</span>
+                                    </div>
+                                    Updating...
+                                </>
+                            ) : (
+                                <>
+                                    <IconifyIcon icon="solar:check-circle-broken" className="me-1" />
+                                    Update Hierarchies
+                                </>
+                            )}
+                        </Button>
+                    </Modal.Footer>
+                </Modal>
+
                 {/* Tree View Modal */}
                 <Modal
                     show={showTreeModal}
@@ -1617,31 +1927,43 @@ const EmployeeHierarchyManagementPage = () => {
                     <Modal.Body style={{ maxHeight: '70vh', overflowY: 'auto' }}>
                         <div className="mb-3">
                             <Row className="g-3 align-items-center">
-                                <Col md={4}>
+                                <Col md={3}>
                                     <Form.Select
                                         value={treeViewMode}
                                         onChange={(e) => setTreeViewMode(e.target.value)}
                                     >
                                         <option value="full">Full Organization Tree</option>
+                                        <option value="company">Company Specific</option>
                                         <option value="employee">Employee Specific</option>
                                     </Form.Select>
                                 </Col>
-                                {treeViewMode === 'employee' && (
-                                    <Col md={4}>
+                                {treeViewMode === 'company' && (
+                                    <Col md={3}>
                                         <Form.Select
-                                            value={selectedEmployeeForTree}
-                                            onChange={(e) => setSelectedEmployeeForTree(e.target.value)}
+                                            value={selectedCompany}
+                                            onChange={(e) => setSelectedCompany(e.target.value)}
                                         >
-                                            <option value="">Select Employee</option>
-                                            {employees.map(emp => (
-                                                <option key={emp.employee_id} value={emp.employee_id}>
-                                                    {emp.employee_full_name || `${emp.employee_first_name || ''} ${emp.employee_last_name || ''}`.trim()}
+                                            <option value="">Select Company</option>
+                                            {companies.map(company => (
+                                                <option key={company.id} value={company.id}>
+                                                    {company.name}
                                                 </option>
                                             ))}
                                         </Form.Select>
                                     </Col>
                                 )}
-                                <Col md={4}>
+                                {treeViewMode === 'employee' && (
+                                    <Col md={4}>
+                                        <SearchableEmployeeDropdown
+                                            employees={employees}
+                                            value={selectedEmployeeForTree}
+                                            onChange={(e) => setSelectedEmployeeForTree(e.target.value)}
+                                            placeholder="Select Employee"
+                                            name="treeEmployee"
+                                        />
+                                    </Col>
+                                )}
+                                <Col md={2}>
                                     <Button
                                         variant="outline-primary"
                                         onClick={fetchHierarchyTree}
