@@ -540,7 +540,7 @@ const SignatoryLayersPage = () => {
                                                     setSelectedPolicy('');
                                                 }}
                                             >
-                                                <option value="">All Companies</option>
+                                                <option value="">Select Company</option>
                                                 {companies.map(company => (
                                                     <option key={company.id} value={company.id}>
                                                         {company.name}
