@@ -1266,7 +1266,7 @@ const EmployeeHierarchyManagementPage = () => {
                                     <div className="mt-3">
                                         <small className="text-muted">
                                             Showing {filteredHierarchies.length} of {hierarchies.length} hierarchies
-                                            {searchTerm && <span className="ms-1">• Search: "{searchTerm}"</span>}
+                                            {searchTerm && <span className="ms-1">• Search: &quot;{searchTerm}&quot;</span>}
                                             {selectedCompany && <span className="ms-1">• Company: {companies.find(c => c.id.toString() === selectedCompany)?.name}</span>}
                                             {departmentFilter && <span className="ms-1">• Department: {departments.find(d => d.id.toString() === departmentFilter)?.name}</span>}
                                             {levelFilter && <span className="ms-1">• Level: {levelFilter}</span>}
@@ -1961,7 +1961,7 @@ const EmployeeHierarchyManagementPage = () => {
                         {bulkUpdateData.hierarchy_updates.length === 0 ? (
                             <div className="text-center py-5">
                                 <IconifyIcon icon="solar:layers-minimalistic-broken" className="fs-48 text-muted mb-3" />
-                                <p className="text-muted">No updates added yet. Click "Add Row" to start.</p>
+                                <p className="text-muted">No updates added yet. Click &quot;Add Row&quot; to start.</p>
                             </div>
                         ) : (
                             <div className="border rounded">
