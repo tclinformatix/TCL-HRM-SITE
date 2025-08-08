@@ -890,7 +890,7 @@ const SignatoryLayersPage = () => {
                                             onChange={(e) => setFormData({ ...formData, signatory_layer: e.target.value })}
                                             disabled={submitting}
                                             min="1"
-                                            placeholder="e.g., 1, 2, 3..."
+                                            placeholder="e.g.,2, 3..."
                                             required
                                         />
                                         <Form.Text className="text-muted">
