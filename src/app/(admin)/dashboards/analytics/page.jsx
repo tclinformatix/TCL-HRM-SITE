@@ -265,7 +265,7 @@ const EmployeeDashboardPage = () => {
     } finally {
       setCalendarLoading(false);
     }
-  }, [API_BASE_URL, API_TOKEN, calendarFilters.event_types, profileData?.employee_id]);
+  }, [API_BASE_URL, API_TOKEN, calendarFilters, profileData?.employee_id]);
 
   useEffect(() => {
     const loadData = async () => {
