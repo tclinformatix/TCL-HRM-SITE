@@ -76,37 +76,6 @@ const EmployeeDashboardPage = () => {
   const API_BASE_URL = BaseURL;
   const API_TOKEN = localStorage.getItem('access_token') || '';
 
-  // Mock activities and events (keeping for demo)
-  const mockActivities = [
-    {
-      id: 1,
-      type: 'attendance',
-      title: 'Checked In',
-      description: 'You checked in at 9:15 AM',
-      timestamp: '2 hours ago',
-      icon: 'solar:login-broken',
-      color: 'success'
-    },
-    {
-      id: 2,
-      type: 'task',
-      title: 'Task Completed',
-      description: 'Dashboard UI improvements completed',
-      timestamp: '5 hours ago',
-      icon: 'solar:check-circle-broken',
-      color: 'info'
-    },
-    {
-      id: 3,
-      type: 'meeting',
-      title: 'Team Meeting',
-      description: 'Sprint planning meeting attended',
-      timestamp: '1 day ago',
-      icon: 'solar:video-broken',
-      color: 'warning'
-    }
-  ];
-
   // Helper function to check if date is in future
   const isFutureDate = (month, year) => {
     const today = new Date();
@@ -116,6 +85,13 @@ const EmployeeDashboardPage = () => {
     if (year > currentYear) return true;
     if (year === currentYear && month > currentMonth) return true;
     return false;
+  };
+
+  const formatDateToLocal = (date) => {
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
   };
 
   // New function to fetch stats data (only called on initial load, not on month/year change)
@@ -245,6 +221,52 @@ const EmployeeDashboardPage = () => {
     }
   }, [API_BASE_URL, API_TOKEN, calendarFilters, profileData?.employee_id]);
 
+  const fetchEmployeeCalendarWithFilters = useCallback(async (filters = null) => {
+    try {
+      setCalendarLoading(true);
+      setCalendarError(null);
+
+      const headers = {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${API_TOKEN}`
+      };
+
+      // Check if employee ID exists before making API call
+      if (!profileData?.employee_id) {
+        console.warn('No employee ID available for calendar fetch');
+        setCalendarLoading(false);
+        return;
+      }
+
+      // Use provided filters or current calendarFilters
+      const activeFilters = filters || calendarFilters;
+
+      const params = new URLSearchParams({
+        employee_id: profileData.employee_id,
+        month: activeFilters.month.toString(),
+        year: activeFilters.year.toString(),
+        event_types: calendarFilters.event_types
+      });
+
+      const response = await fetch(`${API_BASE_URL}/api/dashboard/employee-dashboard/employee-calendar/?${params}`, {
+        method: 'GET',
+        headers: headers
+      });
+
+      if (!response.ok) {
+        throw new Error(`Failed to fetch calendar data: ${response.status}`);
+      }
+
+      const data = await response.json();
+      setCalendarData(data);
+    } catch (error) {
+      console.error('Error fetching employee calendar:', error);
+      setCalendarError(error.message);
+    } finally {
+      setCalendarLoading(false);
+    }
+  }, [API_BASE_URL, API_TOKEN, calendarFilters.event_types, profileData?.employee_id]);
+
   useEffect(() => {
     const loadData = async () => {
       if (!userLoading) {
@@ -259,7 +281,7 @@ const EmployeeDashboardPage = () => {
           setLoading(true);
           await Promise.all([
             fetchEmployeeHierarchy(),
-            fetchEmployeeCalendar(),
+            fetchEmployeeCalendarWithFilters(), // Use the new function
             fetchStatsData()
           ]);
           setLoading(false);
@@ -268,13 +290,13 @@ const EmployeeDashboardPage = () => {
     };
 
     loadData();
-  }, [userLoading, profileData, profileData?.employee_id, fetchEmployeeHierarchy, fetchEmployeeCalendar, fetchStatsData]);
+  }, [userLoading, profileData, profileData?.employee_id, fetchEmployeeHierarchy, fetchEmployeeCalendarWithFilters, fetchStatsData]);
 
 
   const handleRetry = () => {
     if (profileData?.employee_id) {
       fetchEmployeeHierarchy();
-      fetchEmployeeCalendar();
+      fetchEmployeeCalendarWithFilters(); // Use the new function
       fetchStatsData();
     } else {
       console.warn('Cannot retry: No employee ID available');
@@ -307,19 +329,19 @@ const EmployeeDashboardPage = () => {
 
   // Calendar functions
   const handleDateSelect = (date) => {
-    const dateStr = date.toISOString().split('T')[0];
+    const dateStr = formatDateToLocal(date); // Changed from date.toISOString().split('T')[0]
     const events = calendarData?.calendar_events?.[dateStr] || [];
     setSelectedDate(date);
     setSelectedDateEvents(events);
   };
 
   const hasEventsOnDate = (date) => {
-    const dateStr = date.toISOString().split('T')[0];
+    const dateStr = formatDateToLocal(date); // Changed from date.toISOString().split('T')[0]
     return calendarData?.calendar_events?.[dateStr]?.length > 0;
   };
 
   const getEventTypeForDate = (date) => {
-    const dateStr = date.toISOString().split('T')[0];
+    const dateStr = formatDateToLocal(date); // Changed from date.toISOString().split('T')[0]
     const events = calendarData?.calendar_events?.[dateStr] || [];
     if (events.length === 0) return null;
 
@@ -345,26 +367,29 @@ const EmployeeDashboardPage = () => {
     setCalendarFilters(prev => ({ ...prev, ...newFilters }));
     setSelectedDate(today);
 
-    // Call only calendar API for today (not stats)
-    setTimeout(() => {
-      fetchEmployeeCalendar();
-    }, 100);
+    // Call the new function with new filters
+    fetchEmployeeCalendarWithFilters(newFilters);
   };
 
   // Function to apply the pending changes and trigger ONLY calendar API calls
   const applyFilters = () => {
-    setCalendarFilters(prev => ({
-      ...prev,
+    const newFilters = {
       month: pendingFilters.month,
       year: pendingFilters.year
+    };
+
+    // Update the calendar filters state
+    setCalendarFilters(prev => ({
+      ...prev,
+      ...newFilters
     }));
+
     setShowMonthYearPicker(false);
 
-    // Call ONLY calendar API after state update (not stats API)
-    setTimeout(() => {
-      fetchEmployeeCalendar();
-    }, 100);
+    // Call fetchEmployeeCalendar with the new values directly
+    fetchEmployeeCalendarWithFilters(newFilters);
   };
+
 
   const generateYearOptions = () => {
     const currentYear = new Date().getFullYear();
@@ -684,14 +709,39 @@ const EmployeeDashboardPage = () => {
         <Calendar
           value={selectedDate}
           onChange={handleDateSelect}
-          activeStartDate={new Date(pendingFilters.year, pendingFilters.month - 1)}
+          activeStartDate={new Date(calendarFilters.year, calendarFilters.month - 1)}
+          onActiveStartDateChange={({ activeStartDate }) => {
+            // This handles when user navigates to different months
+            if (activeStartDate) {
+              const newMonth = activeStartDate.getMonth() + 1;
+              const newYear = activeStartDate.getFullYear();
+
+              // Only update if month/year actually changed
+              if (newMonth !== calendarFilters.month || newYear !== calendarFilters.year) {
+                const newFilters = {
+                  month: newMonth,
+                  year: newYear
+                };
+
+                setCalendarFilters(prev => ({
+                  ...prev,
+                  ...newFilters
+                }));
+
+                // Update pending filters to stay in sync
+                setPendingFilters(newFilters);
+
+                // Fetch new calendar data with new filters
+                fetchEmployeeCalendarWithFilters(newFilters);
+              }
+            }
+          }}
           tileContent={tileContent}
           tileClassName={tileClassName}
           showNavigation={false}
           showNeighboringMonth={true}
-          maxDate={maxDate} // Disable future dates
+          maxDate={maxDate}
           tileDisabled={({ date }) => {
-            // Disable future dates beyond current month
             return date > maxDate;
           }}
         />
@@ -1769,7 +1819,7 @@ const EmployeeDashboardPage = () => {
               <Button
                 variant="outline-primary"
                 size="sm"
-                onClick={fetchEmployeeCalendar}
+                onClick={() => fetchEmployeeCalendarWithFilters()} // Use the new function
                 disabled={calendarLoading}
               >
                 <IconifyIcon icon="solar:refresh-broken" className="me-1" />
