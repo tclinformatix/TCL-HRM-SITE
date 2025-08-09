@@ -766,7 +766,7 @@ const TerminationApprovalAdminPage = () => {
                                                                                 >
                                                                                     <IconifyIcon icon="solar:eye-broken" className="fs-16" />
                                                                                 </Button>
-                                                                                {uiPermissions.canCreate && (
+                                                                                {/* {uiPermissions.canCreate && (
                                                                                     <Button
                                                                                         variant="soft-success"
                                                                                         size="sm"
@@ -776,7 +776,7 @@ const TerminationApprovalAdminPage = () => {
                                                                                     >
                                                                                         <IconifyIcon icon="solar:settings-broken" className="fs-16" />
                                                                                     </Button>
-                                                                                )}
+                                                                                )} */}
                                                                             </div>
                                                                         </td>
                                                                     </tr>
