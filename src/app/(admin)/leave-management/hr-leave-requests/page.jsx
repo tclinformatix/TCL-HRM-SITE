@@ -44,6 +44,9 @@ const HRLeaveRequestsPage = () => {
     const [leaveRequests, setLeaveRequests] = useState([]);
     const [filteredRequests, setFilteredRequests] = useState([]);
 
+    const [holidays, setHolidays] = useState([]);
+    const [loadingHolidays, setLoadingHolidays] = useState(false);
+
     const [showConfirmModal, setShowConfirmModal] = useState(false);
     const [confirmAction, setConfirmAction] = useState(null); // { type: 'approve'|'reject'|'delete', request: leaveRequest }
     const [rejectReason, setRejectReason] = useState(''); // For reject confirmation
@@ -65,8 +68,12 @@ const HRLeaveRequestsPage = () => {
     const [modalMode, setModalMode] = useState('create'); // 'create', 'edit', 'view'
     const [selectedRequest, setSelectedRequest] = useState(null);
 
+    const [filteredEmployees, setFilteredEmployees] = useState([]);
+    const [filteredLeavePolicies, setFilteredLeavePolicies] = useState([]);
+
     // Form States
     const [formData, setFormData] = useState({
+        company: '',
         employee: '',
         leave_policy: '',
         leave_start_date: '',
@@ -135,7 +142,8 @@ const HRLeaveRequestsPage = () => {
         onChange,
         placeholder = "Select Employee",
         isInvalid = false,
-        name = "employee"
+        name = "employee",
+        disabled = false
     }) => {
         const [isOpen, setIsOpen] = useState(false);
         const [searchTerm, setSearchTerm] = useState('');
@@ -174,9 +182,9 @@ const HRLeaveRequestsPage = () => {
         return (
             <div className="position-relative">
                 <div
-                    className={`form-control d-flex align-items-center justify-content-between ${isInvalid ? 'is-invalid' : ''}`}
-                    style={{ cursor: 'pointer' }}
-                    onClick={() => setIsOpen(!isOpen)}
+                    className={`form-control d-flex align-items-center justify-content-between ${isInvalid ? 'is-invalid' : ''} ${disabled ? 'bg-light' : ''}`}
+                    style={{ cursor: disabled ? 'not-allowed' : 'pointer' }}
+                    onClick={() => !disabled && setIsOpen(!isOpen)}
                 >
                     <span className={selectedEmployee ? 'text-dark' : 'text-muted'}>
                         {selectedEmployee ?
@@ -187,7 +195,7 @@ const HRLeaveRequestsPage = () => {
                     <IconifyIcon icon={isOpen ? "solar:alt-arrow-up-broken" : "solar:alt-arrow-down-broken"} />
                 </div>
 
-                {isOpen && (
+                {isOpen && !disabled && (
                     <div
                         className="dropdown-menu show w-100 shadow-lg"
                         style={{
@@ -213,7 +221,7 @@ const HRLeaveRequestsPage = () => {
 
                         {filteredEmployees.length === 0 ? (
                             <div className="dropdown-item-text text-muted text-center py-3">
-                                No employees found
+                                No employees found for this company
                             </div>
                         ) : (
                             filteredEmployees.map(employee => (
@@ -242,6 +250,79 @@ const HRLeaveRequestsPage = () => {
             </div>
         );
     };
+
+    // Add this function after existing API functions
+    const fetchCompanyHolidays = useCallback(async (companyId) => {
+        if (!companyId) return [];
+
+        try {
+            setLoadingHolidays(true);
+            const response = await fetch(`${API_BASE_URL}/api/business_company/holidays/company/${companyId}/holidays/`, {
+                headers: {
+                    'Authorization': `Bearer ${API_TOKEN}`,
+                    'Content-Type': 'application/json',
+                },
+            });
+            if (response.ok) {
+                const data = await response.json();
+                setHolidays(data.holidays || []);
+                return data.holidays || [];
+            }
+        } catch (error) {
+            console.error('Error fetching holidays:', error);
+        } finally {
+            setLoadingHolidays(false);
+        }
+        return [];
+    }, [API_BASE_URL, API_TOKEN]);
+
+    // Add this function to check if a date is a holiday
+    const isHoliday = useCallback((date, holidaysList = holidays) => {
+        const checkDate = new Date(date);
+        const dayName = checkDate.toLocaleDateString('en-US', { weekday: 'long' }).toLowerCase();
+
+        for (const holiday of holidaysList) {
+            // Non-recurring holidays
+            if (!holiday.is_recurring_weekly && !holiday.is_recurring_monthly && !holiday.is_recurring_yearly) {
+                const holidayDate = new Date(holiday.date);
+                if (holiday.end_date) {
+                    const endDate = new Date(holiday.end_date);
+                    if (checkDate >= holidayDate && checkDate <= endDate) {
+                        return true;
+                    }
+                } else if (checkDate.toDateString() === holidayDate.toDateString()) {
+                    return true;
+                }
+            }
+
+            // Weekly recurring holidays
+            if (holiday.is_recurring_weekly && holiday.non_working_days) {
+                const nonWorkingDays = holiday.non_working_days.split(',').map(day => day.trim().toLowerCase());
+                if (nonWorkingDays.includes(dayName)) {
+                    return true;
+                }
+            }
+
+            // Monthly recurring holidays
+            if (holiday.is_recurring_monthly && holiday.date) {
+                const holidayDate = new Date(holiday.date);
+                if (checkDate.getDate() === holidayDate.getDate()) {
+                    return true;
+                }
+            }
+
+            // Yearly recurring holidays
+            if (holiday.is_recurring_yearly && holiday.date) {
+                const holidayDate = new Date(holiday.date);
+                if (checkDate.getDate() === holidayDate.getDate() &&
+                    checkDate.getMonth() === holidayDate.getMonth()) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }, [holidays]);
 
     // API Functions
     const fetchCompanies = useCallback(async () => {
@@ -355,6 +436,28 @@ const HRLeaveRequestsPage = () => {
             setSubmitting(false);
         }
     };
+
+    const calculateLeaveDays = useCallback(() => {
+        if (formData.leave_start_date && formData.leave_end_date) {
+            const startDate = new Date(formData.leave_start_date);
+            const endDate = new Date(formData.leave_end_date);
+
+            if (startDate > endDate) return 0;
+
+            let workingDays = 0;
+            const currentDate = new Date(startDate);
+
+            while (currentDate <= endDate) {
+                if (!isHoliday(currentDate)) {
+                    workingDays++;
+                }
+                currentDate.setDate(currentDate.getDate() + 1);
+            }
+
+            return workingDays;
+        }
+        return 0;
+    }, [formData.leave_start_date, formData.leave_end_date, isHoliday]);
 
     const updateRequest = async () => {
         if (!uiPermissions.canUpdate) {
@@ -499,6 +602,7 @@ const HRLeaveRequestsPage = () => {
 
         if (mode === 'create') {
             setFormData({
+                company: '',
                 employee: '',
                 leave_policy: '',
                 leave_start_date: '',
@@ -506,8 +610,16 @@ const HRLeaveRequestsPage = () => {
                 leave_reason: '',
                 status: 'Pending'
             });
+            // Reset filtered data
+            setFilteredEmployees([]);
+            setFilteredLeavePolicies([]);
         } else if (request) {
+            // For edit mode, we need to get the company from the employee
+            const employee = employees.find(emp => emp.employee_id === request.employee);
+            const companyId = employee ? employee.employee_company : '';
+
             setFormData({
+                company: companyId,
                 employee: request.employee,
                 leave_policy: request.leave_policy,
                 leave_start_date: request.leave_start_date,
@@ -515,6 +627,12 @@ const HRLeaveRequestsPage = () => {
                 leave_reason: request.leave_reason || '',
                 status: request.status
             });
+
+            // Set filtered data for edit mode
+            if (companyId) {
+                setFilteredEmployees(employees.filter(emp => emp.employee_company.toString() === companyId.toString()));
+                setFilteredLeavePolicies(leavePolicies.filter(policy => policy.company.toString() === companyId.toString()));
+            }
         }
 
         setShowModal(true);
@@ -543,6 +661,7 @@ const HRLeaveRequestsPage = () => {
         setShowModal(false);
         setSelectedRequest(null);
         setFormData({
+            company: '',
             employee: '',
             leave_policy: '',
             leave_start_date: '',
@@ -550,6 +669,9 @@ const HRLeaveRequestsPage = () => {
             leave_reason: '',
             status: 'Pending'
         });
+        // Reset filtered data
+        setFilteredEmployees([]);
+        setFilteredLeavePolicies([]);
     };
 
     const handleSubmit = () => {
@@ -599,6 +721,45 @@ const HRLeaveRequestsPage = () => {
             setLoading(false);
         }
     }, [permissionsLoading, uiPermissions.canView, fetchCompanies, fetchEmployees, fetchLeavePolicies]);
+
+    // Add this useEffect after existing useEffects
+    useEffect(() => {
+        if (selectedCompany) {
+            fetchCompanyHolidays(selectedCompany);
+        }
+    }, [selectedCompany, fetchCompanyHolidays]);
+
+    // Add this useEffect after existing useEffects
+    useEffect(() => {
+        if (formData.company) {
+            // Filter employees by selected company
+            const companyEmployees = employees.filter(emp =>
+                emp.employee_company.toString() === formData.company.toString()
+            );
+            setFilteredEmployees(companyEmployees);
+
+            // Filter leave policies by selected company
+            const companyPolicies = leavePolicies.filter(policy =>
+                policy.company.toString() === formData.company.toString()
+            );
+            setFilteredLeavePolicies(companyPolicies);
+
+            // Fetch holidays for the selected company
+            fetchCompanyHolidays(formData.company);
+
+            // Reset employee and leave policy if they don't belong to the new company
+            if (formData.employee && !companyEmployees.find(emp => emp.employee_id.toString() === formData.employee.toString())) {
+                setFormData(prev => ({ ...prev, employee: '' }));
+            }
+            if (formData.leave_policy && !companyPolicies.find(policy => policy.id.toString() === formData.leave_policy.toString())) {
+                setFormData(prev => ({ ...prev, leave_policy: '' }));
+            }
+        } else {
+            setFilteredEmployees([]);
+            setFilteredLeavePolicies([]);
+            setFormData(prev => ({ ...prev, employee: '', leave_policy: '' }));
+        }
+    }, [formData.company, formData.employee, formData.leave_policy, employees, leavePolicies, fetchCompanyHolidays]);
 
     // Load requests when filters change
     useEffect(() => {
@@ -944,16 +1105,40 @@ const HRLeaveRequestsPage = () => {
                     </Modal.Header>
                     <Modal.Body>
                         <Form>
+                            <Form.Group className="mb-3">
+                                <Form.Label>Company <span className="text-danger">*</span></Form.Label>
+                                <Form.Select
+                                    value={formData.company}
+                                    onChange={(e) => setFormData({ ...formData, company: e.target.value })}
+                                    disabled={submitting}
+                                    required
+                                >
+                                    <option value="">Select Company</option>
+                                    {companies.map(company => (
+                                        <option key={company.id} value={company.id}>
+                                            {company.name}
+                                        </option>
+                                    ))}
+                                </Form.Select>
+                            </Form.Group>
+
                             <Row>
                                 <Col md={6}>
                                     <Form.Group className="mb-3">
                                         <Form.Label>Employee <span className="text-danger">*</span></Form.Label>
                                         <SearchableEmployeeDropdown
-                                            employees={employees}
+                                            employees={filteredEmployees}
                                             value={formData.employee}
                                             onChange={(e) => setFormData({ ...formData, employee: e.target.value })}
-                                            placeholder="Select Employee"
+                                            placeholder={formData.company ? "Select Employee" : "Select Company First"}
+                                            isInvalid={false}
+                                            disabled={!formData.company || submitting}
                                         />
+                                        {!formData.company && (
+                                            <Form.Text className="text-muted">
+                                                Please select a company first to see employees
+                                            </Form.Text>
+                                        )}
                                     </Form.Group>
                                 </Col>
                                 <Col md={6}>
@@ -962,16 +1147,23 @@ const HRLeaveRequestsPage = () => {
                                         <Form.Select
                                             value={formData.leave_policy}
                                             onChange={(e) => setFormData({ ...formData, leave_policy: e.target.value })}
-                                            disabled={submitting}
+                                            disabled={!formData.company || submitting}
                                             required
                                         >
-                                            <option value="">Select Leave Policy</option>
-                                            {leavePolicies.map(policy => (
+                                            <option value="">
+                                                {formData.company ? "Select Leave Policy" : "Select Company First"}
+                                            </option>
+                                            {filteredLeavePolicies.map(policy => (
                                                 <option key={policy.id} value={policy.id}>
                                                     {policy.leave_type}
                                                 </option>
                                             ))}
                                         </Form.Select>
+                                        {!formData.company && (
+                                            <Form.Text className="text-muted">
+                                                Please select a company first to see leave policies
+                                            </Form.Text>
+                                        )}
                                     </Form.Group>
                                 </Col>
                             </Row>
@@ -1004,6 +1196,24 @@ const HRLeaveRequestsPage = () => {
                                 </Col>
                             </Row>
 
+                            {formData.leave_start_date && formData.leave_end_date && (
+                                <Alert variant="info" className="mb-3">
+                                    <small>
+                                        <IconifyIcon icon="solar:info-circle-broken" className="me-1" />
+                                        Total working days: <strong>{calculateLeaveDays()} days</strong>
+                                        {loadingHolidays && (
+                                            <span className="ms-2">
+                                                <Spinner animation="border" size="sm" />
+                                                <span className="ms-1">Checking holidays...</span>
+                                            </span>
+                                        )}
+                                        {/* <div className="mt-1 text-muted">
+                                            (Holidays and non-working days are excluded from the calculation)
+                                        </div> */}
+                                    </small>
+                                </Alert>
+                            )}
+
                             <Form.Group className="mb-3">
                                 <Form.Label>Reason</Form.Label>
                                 <Form.Control
@@ -1024,7 +1234,7 @@ const HRLeaveRequestsPage = () => {
                         <Button
                             variant="primary"
                             onClick={handleSubmit}
-                            disabled={submitting || !formData.employee || !formData.leave_policy || !formData.leave_start_date || !formData.leave_end_date}
+                            disabled={submitting || !formData.company || !formData.employee || !formData.leave_policy || !formData.leave_start_date || !formData.leave_end_date}
                         >
                             {submitting ? (
                                 <>

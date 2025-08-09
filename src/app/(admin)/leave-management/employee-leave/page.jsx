@@ -53,6 +53,10 @@ const EmployeeLeavePage = () => {
     const [loading, setLoading] = useState(true);
     const [submitting, setSubmitting] = useState(false);
 
+    // Add this state near other state declarations
+    const [holidays, setHolidays] = useState([]);
+    const [loadingHolidays, setLoadingHolidays] = useState(false);
+
     // Filter States
     const [selectedStatus, setSelectedStatus] = useState('');
     const [selectedYear, setSelectedYear] = useState(new Date().getFullYear().toString());
@@ -144,6 +148,80 @@ const EmployeeLeavePage = () => {
         }
     }, [API_BASE_URL, API_TOKEN, selectedYear, showAlert]);
 
+    // Add this function after existing API functions
+    const fetchCompanyHolidays = useCallback(async (companyId) => {
+        if (!companyId) return [];
+
+        try {
+            setLoadingHolidays(true);
+            const response = await fetch(`${API_BASE_URL}/api/business_company/holidays/company/${companyId}/holidays/`, {
+                headers: {
+                    'Authorization': `Bearer ${API_TOKEN}`,
+                    'Content-Type': 'application/json',
+                },
+            });
+            if (response.ok) {
+                const data = await response.json();
+                setHolidays(data.holidays || []);
+                return data.holidays || [];
+            }
+        } catch (error) {
+            console.error('Error fetching holidays:', error);
+        } finally {
+            setLoadingHolidays(false);
+        }
+        return [];
+    }, [API_BASE_URL, API_TOKEN]);
+
+
+    // Add this function to check if a date is a holiday
+    const isHoliday = useCallback((date, holidaysList = holidays) => {
+        const checkDate = new Date(date);
+        const dayName = checkDate.toLocaleDateString('en-US', { weekday: 'long' }).toLowerCase();
+
+        for (const holiday of holidaysList) {
+            // Non-recurring holidays
+            if (!holiday.is_recurring_weekly && !holiday.is_recurring_monthly && !holiday.is_recurring_yearly) {
+                const holidayDate = new Date(holiday.date);
+                if (holiday.end_date) {
+                    const endDate = new Date(holiday.end_date);
+                    if (checkDate >= holidayDate && checkDate <= endDate) {
+                        return true;
+                    }
+                } else if (checkDate.toDateString() === holidayDate.toDateString()) {
+                    return true;
+                }
+            }
+
+            // Weekly recurring holidays
+            if (holiday.is_recurring_weekly && holiday.non_working_days) {
+                const nonWorkingDays = holiday.non_working_days.split(',').map(day => day.trim().toLowerCase());
+                if (nonWorkingDays.includes(dayName)) {
+                    return true;
+                }
+            }
+
+            // Monthly recurring holidays
+            if (holiday.is_recurring_monthly && holiday.date) {
+                const holidayDate = new Date(holiday.date);
+                if (checkDate.getDate() === holidayDate.getDate()) {
+                    return true;
+                }
+            }
+
+            // Yearly recurring holidays
+            if (holiday.is_recurring_yearly && holiday.date) {
+                const holidayDate = new Date(holiday.date);
+                if (checkDate.getDate() === holidayDate.getDate() &&
+                    checkDate.getMonth() === holidayDate.getMonth()) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }, [holidays]);
+
     const fetchAvailableLeaveTypes = useCallback(async () => {
         try {
             const response = await fetch(`${API_BASE_URL}/api/service_leave_management/employee/available-types/`, {
@@ -155,12 +233,19 @@ const EmployeeLeavePage = () => {
             if (response.ok) {
                 const data = await response.json();
                 setLeavePolicies(data);
+
+                // Fetch holidays for the first company found in policies
+                if (data.length > 0 && data[0].company) {
+                    fetchCompanyHolidays(data[0].company);
+                }
             }
         } catch (error) {
             // console.error('Error fetching leave types:', error);
             showAlert('Failed to load available leave types', 'danger');
         }
-    }, [API_BASE_URL, API_TOKEN, showAlert]);
+    }, [API_BASE_URL, API_TOKEN, showAlert, fetchCompanyHolidays]);
+
+
 
     const createLeaveRequest = async () => {
         if (!uiPermissions.canCreate) {
@@ -378,16 +463,27 @@ const EmployeeLeavePage = () => {
         return 'danger';
     };
 
-    const calculateLeaveDays = () => {
+    const calculateLeaveDays = useCallback(() => {
         if (formData.leave_start_date && formData.leave_end_date) {
             const startDate = new Date(formData.leave_start_date);
             const endDate = new Date(formData.leave_end_date);
-            const timeDiff = endDate.getTime() - startDate.getTime();
-            const dayDiff = Math.ceil(timeDiff / (1000 * 3600 * 24)) + 1;
-            return dayDiff > 0 ? dayDiff : 0;
+
+            if (startDate > endDate) return 0;
+
+            let workingDays = 0;
+            const currentDate = new Date(startDate);
+
+            while (currentDate <= endDate) {
+                if (!isHoliday(currentDate)) {
+                    workingDays++;
+                }
+                currentDate.setDate(currentDate.getDate() + 1);
+            }
+
+            return workingDays;
         }
         return 0;
-    };
+    }, [formData.leave_start_date, formData.leave_end_date, isHoliday]);
 
     // Helper function to show modal errors
     const showModalError = useCallback((message) => {
@@ -939,7 +1035,16 @@ const EmployeeLeavePage = () => {
                                 <Alert variant="info" className="mb-3">
                                     <small>
                                         <IconifyIcon icon="solar:info-circle-broken" className="me-1" />
-                                        Total leave days: <strong>{calculateLeaveDays()} days</strong>
+                                        Total working days: <strong>{calculateLeaveDays()} days</strong>
+                                        {loadingHolidays && (
+                                            <span className="ms-2">
+                                                <Spinner animation="border" size="sm" />
+                                                <span className="ms-1">Checking holidays...</span>
+                                            </span>
+                                        )}
+                                        {/* <div className="mt-1 text-muted">
+                                            (Holidays and non-working days are excluded from the calculation)
+                                        </div> */}
                                     </small>
                                 </Alert>
                             )}
