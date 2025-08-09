@@ -44,6 +44,13 @@ const HRLeaveRequestsPage = () => {
     const [leaveRequests, setLeaveRequests] = useState([]);
     const [filteredRequests, setFilteredRequests] = useState([]);
 
+    const [holidays, setHolidays] = useState([]);
+    const [loadingHolidays, setLoadingHolidays] = useState(false);
+
+    const [showConfirmModal, setShowConfirmModal] = useState(false);
+    const [confirmAction, setConfirmAction] = useState(null); // { type: 'approve'|'reject'|'delete', request: leaveRequest }
+    const [rejectReason, setRejectReason] = useState(''); // For reject confirmation
+
     // Loading states
     const [loading, setLoading] = useState(true);
     const [submitting, setSubmitting] = useState(false);
@@ -61,8 +68,12 @@ const HRLeaveRequestsPage = () => {
     const [modalMode, setModalMode] = useState('create'); // 'create', 'edit', 'view'
     const [selectedRequest, setSelectedRequest] = useState(null);
 
+    const [filteredEmployees, setFilteredEmployees] = useState([]);
+    const [filteredLeavePolicies, setFilteredLeavePolicies] = useState([]);
+
     // Form States
     const [formData, setFormData] = useState({
+        company: '',
         employee: '',
         leave_policy: '',
         leave_start_date: '',
@@ -89,6 +100,230 @@ const HRLeaveRequestsPage = () => {
         setTimeout(() => setAlert({ show: false, message: '', type: '' }), 5000);
     }, []);
 
+
+    // Confirmation Modal Handlers
+    const handleConfirmAction = (action, request) => {
+        setConfirmAction({ type: action, request });
+        setShowConfirmModal(true);
+    };
+
+    const handleConfirmCancel = () => {
+        setShowConfirmModal(false);
+        setConfirmAction(null);
+        setRejectReason('');
+    };
+
+    const executeConfirmAction = () => {
+        if (!confirmAction) return;
+
+        switch (confirmAction.type) {
+            case 'approve':
+                approveRequest(confirmAction.request.id);
+                break;
+            case 'reject':
+                rejectRequest(confirmAction.request.id, rejectReason);
+                break;
+            case 'delete':
+                deleteRequest(confirmAction.request.id);
+                break;
+            default:
+                break;
+        }
+
+        setShowConfirmModal(false);
+        setConfirmAction(null);
+        setRejectReason('');
+    };
+
+    // Searchable Employee Dropdown Component
+    const SearchableEmployeeDropdown = ({
+        employees,
+        value,
+        onChange,
+        placeholder = "Select Employee",
+        isInvalid = false,
+        name = "employee",
+        disabled = false
+    }) => {
+        const [isOpen, setIsOpen] = useState(false);
+        const [searchTerm, setSearchTerm] = useState('');
+        const [selectedEmployee, setSelectedEmployee] = useState(null);
+
+        useEffect(() => {
+            if (value) {
+                const employee = employees.find(emp => emp.employee_id.toString() === value.toString());
+                setSelectedEmployee(employee);
+            } else {
+                setSelectedEmployee(null);
+            }
+        }, [value, employees]);
+
+        const filteredEmployees = useMemo(() => {
+            if (!searchTerm) return employees;
+            return employees.filter(employee =>
+                `${employee.employee_first_name} ${employee.employee_last_name}`
+                    .toLowerCase().includes(searchTerm.toLowerCase()) ||
+                employee.employee_id?.toString().includes(searchTerm)
+            );
+        }, [employees, searchTerm]);
+
+        const handleSelect = (employee) => {
+            setSelectedEmployee(employee);
+            onChange({
+                target: {
+                    name: name,
+                    value: employee.employee_id
+                }
+            });
+            setIsOpen(false);
+            setSearchTerm('');
+        };
+
+        return (
+            <div className="position-relative">
+                <div
+                    className={`form-control d-flex align-items-center justify-content-between ${isInvalid ? 'is-invalid' : ''} ${disabled ? 'bg-light' : ''}`}
+                    style={{ cursor: disabled ? 'not-allowed' : 'pointer' }}
+                    onClick={() => !disabled && setIsOpen(!isOpen)}
+                >
+                    <span className={selectedEmployee ? 'text-dark' : 'text-muted'}>
+                        {selectedEmployee ?
+                            `${selectedEmployee.employee_first_name} ${selectedEmployee.employee_last_name} (ID: ${selectedEmployee.employee_id})` :
+                            placeholder
+                        }
+                    </span>
+                    <IconifyIcon icon={isOpen ? "solar:alt-arrow-up-broken" : "solar:alt-arrow-down-broken"} />
+                </div>
+
+                {isOpen && !disabled && (
+                    <div
+                        className="dropdown-menu show w-100 shadow-lg"
+                        style={{
+                            position: 'absolute',
+                            top: '100%',
+                            left: 0,
+                            right: 0,
+                            zIndex: 1050,
+                            maxHeight: '350px',
+                            overflow: 'auto'
+                        }}
+                    >
+                        <div className="p-2">
+                            <input
+                                type="text"
+                                className="form-control form-control-sm"
+                                placeholder="Search employees by name or ID..."
+                                value={searchTerm}
+                                onChange={(e) => setSearchTerm(e.target.value)}
+                                autoFocus
+                            />
+                        </div>
+
+                        {filteredEmployees.length === 0 ? (
+                            <div className="dropdown-item-text text-muted text-center py-3">
+                                No employees found for this company
+                            </div>
+                        ) : (
+                            filteredEmployees.map(employee => (
+                                <button
+                                    key={employee.employee_id}
+                                    type="button"
+                                    className="dropdown-item d-flex align-items-center"
+                                    onClick={() => handleSelect(employee)}
+                                >
+                                    <div className="me-2">
+                                        <div className="avatar-xs bg-light rounded-circle d-flex align-items-center justify-content-center">
+                                            <IconifyIcon icon="solar:user-broken" className="text-muted fs-12" />
+                                        </div>
+                                    </div>
+                                    <div className="flex-grow-1">
+                                        <div className="fw-medium">
+                                            {employee.employee_first_name} {employee.employee_last_name}
+                                        </div>
+                                        <small className="text-muted">ID: {employee.employee_id}</small>
+                                    </div>
+                                </button>
+                            ))
+                        )}
+                    </div>
+                )}
+            </div>
+        );
+    };
+
+    // Add this function after existing API functions
+    const fetchCompanyHolidays = useCallback(async (companyId) => {
+        if (!companyId) return [];
+
+        try {
+            setLoadingHolidays(true);
+            const response = await fetch(`${API_BASE_URL}/api/business_company/holidays/company/${companyId}/holidays/`, {
+                headers: {
+                    'Authorization': `Bearer ${API_TOKEN}`,
+                    'Content-Type': 'application/json',
+                },
+            });
+            if (response.ok) {
+                const data = await response.json();
+                setHolidays(data.holidays || []);
+                return data.holidays || [];
+            }
+        } catch (error) {
+            console.error('Error fetching holidays:', error);
+        } finally {
+            setLoadingHolidays(false);
+        }
+        return [];
+    }, [API_BASE_URL, API_TOKEN]);
+
+    // Add this function to check if a date is a holiday
+    const isHoliday = useCallback((date, holidaysList = holidays) => {
+        const checkDate = new Date(date);
+        const dayName = checkDate.toLocaleDateString('en-US', { weekday: 'long' }).toLowerCase();
+
+        for (const holiday of holidaysList) {
+            // Non-recurring holidays
+            if (!holiday.is_recurring_weekly && !holiday.is_recurring_monthly && !holiday.is_recurring_yearly) {
+                const holidayDate = new Date(holiday.date);
+                if (holiday.end_date) {
+                    const endDate = new Date(holiday.end_date);
+                    if (checkDate >= holidayDate && checkDate <= endDate) {
+                        return true;
+                    }
+                } else if (checkDate.toDateString() === holidayDate.toDateString()) {
+                    return true;
+                }
+            }
+
+            // Weekly recurring holidays
+            if (holiday.is_recurring_weekly && holiday.non_working_days) {
+                const nonWorkingDays = holiday.non_working_days.split(',').map(day => day.trim().toLowerCase());
+                if (nonWorkingDays.includes(dayName)) {
+                    return true;
+                }
+            }
+
+            // Monthly recurring holidays
+            if (holiday.is_recurring_monthly && holiday.date) {
+                const holidayDate = new Date(holiday.date);
+                if (checkDate.getDate() === holidayDate.getDate()) {
+                    return true;
+                }
+            }
+
+            // Yearly recurring holidays
+            if (holiday.is_recurring_yearly && holiday.date) {
+                const holidayDate = new Date(holiday.date);
+                if (checkDate.getDate() === holidayDate.getDate() &&
+                    checkDate.getMonth() === holidayDate.getMonth()) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }, [holidays]);
+
     // API Functions
     const fetchCompanies = useCallback(async () => {
         try {
@@ -101,9 +336,6 @@ const HRLeaveRequestsPage = () => {
             if (response.ok) {
                 const data = await response.json();
                 setCompanies(data);
-                if (data.length > 0) {
-                    setSelectedCompany(data[0].id.toString());
-                }
             }
         } catch (error) {
             // console.error('Error fetching companies:', error);
@@ -205,6 +437,28 @@ const HRLeaveRequestsPage = () => {
         }
     };
 
+    const calculateLeaveDays = useCallback(() => {
+        if (formData.leave_start_date && formData.leave_end_date) {
+            const startDate = new Date(formData.leave_start_date);
+            const endDate = new Date(formData.leave_end_date);
+
+            if (startDate > endDate) return 0;
+
+            let workingDays = 0;
+            const currentDate = new Date(startDate);
+
+            while (currentDate <= endDate) {
+                if (!isHoliday(currentDate)) {
+                    workingDays++;
+                }
+                currentDate.setDate(currentDate.getDate() + 1);
+            }
+
+            return workingDays;
+        }
+        return 0;
+    }, [formData.leave_start_date, formData.leave_end_date, isHoliday]);
+
     const updateRequest = async () => {
         if (!uiPermissions.canUpdate) {
             showAlert('You do not have permission to update leave requests', 'warning');
@@ -241,10 +495,6 @@ const HRLeaveRequestsPage = () => {
     const deleteRequest = async (requestId) => {
         if (!uiPermissions.canDelete) {
             showAlert('You do not have permission to delete leave requests', 'warning');
-            return;
-        }
-
-        if (!confirm('Are you sure you want to delete this leave request?')) {
             return;
         }
 
@@ -352,6 +602,7 @@ const HRLeaveRequestsPage = () => {
 
         if (mode === 'create') {
             setFormData({
+                company: '',
                 employee: '',
                 leave_policy: '',
                 leave_start_date: '',
@@ -359,8 +610,16 @@ const HRLeaveRequestsPage = () => {
                 leave_reason: '',
                 status: 'Pending'
             });
+            // Reset filtered data
+            setFilteredEmployees([]);
+            setFilteredLeavePolicies([]);
         } else if (request) {
+            // For edit mode, we need to get the company from the employee
+            const employee = employees.find(emp => emp.employee_id === request.employee);
+            const companyId = employee ? employee.employee_company : '';
+
             setFormData({
+                company: companyId,
                 employee: request.employee,
                 leave_policy: request.leave_policy,
                 leave_start_date: request.leave_start_date,
@@ -368,6 +627,12 @@ const HRLeaveRequestsPage = () => {
                 leave_reason: request.leave_reason || '',
                 status: request.status
             });
+
+            // Set filtered data for edit mode
+            if (companyId) {
+                setFilteredEmployees(employees.filter(emp => emp.employee_company.toString() === companyId.toString()));
+                setFilteredLeavePolicies(leavePolicies.filter(policy => policy.company.toString() === companyId.toString()));
+            }
         }
 
         setShowModal(true);
@@ -396,6 +661,7 @@ const HRLeaveRequestsPage = () => {
         setShowModal(false);
         setSelectedRequest(null);
         setFormData({
+            company: '',
             employee: '',
             leave_policy: '',
             leave_start_date: '',
@@ -403,6 +669,9 @@ const HRLeaveRequestsPage = () => {
             leave_reason: '',
             status: 'Pending'
         });
+        // Reset filtered data
+        setFilteredEmployees([]);
+        setFilteredLeavePolicies([]);
     };
 
     const handleSubmit = () => {
@@ -453,12 +722,56 @@ const HRLeaveRequestsPage = () => {
         }
     }, [permissionsLoading, uiPermissions.canView, fetchCompanies, fetchEmployees, fetchLeavePolicies]);
 
+    // Add this useEffect after existing useEffects
+    useEffect(() => {
+        if (selectedCompany) {
+            fetchCompanyHolidays(selectedCompany);
+        }
+    }, [selectedCompany, fetchCompanyHolidays]);
+
+    // Add this useEffect after existing useEffects
+    useEffect(() => {
+        if (formData.company) {
+            // Filter employees by selected company
+            const companyEmployees = employees.filter(emp =>
+                emp.employee_company.toString() === formData.company.toString()
+            );
+            setFilteredEmployees(companyEmployees);
+
+            // Filter leave policies by selected company
+            const companyPolicies = leavePolicies.filter(policy =>
+                policy.company.toString() === formData.company.toString()
+            );
+            setFilteredLeavePolicies(companyPolicies);
+
+            // Fetch holidays for the selected company
+            fetchCompanyHolidays(formData.company);
+
+            // Reset employee and leave policy if they don't belong to the new company
+            if (formData.employee && !companyEmployees.find(emp => emp.employee_id.toString() === formData.employee.toString())) {
+                setFormData(prev => ({ ...prev, employee: '' }));
+            }
+            if (formData.leave_policy && !companyPolicies.find(policy => policy.id.toString() === formData.leave_policy.toString())) {
+                setFormData(prev => ({ ...prev, leave_policy: '' }));
+            }
+        } else {
+            setFilteredEmployees([]);
+            setFilteredLeavePolicies([]);
+            setFormData(prev => ({ ...prev, employee: '', leave_policy: '' }));
+        }
+    }, [formData.company, formData.employee, formData.leave_policy, employees, leavePolicies, fetchCompanyHolidays]);
+
     // Load requests when filters change
     useEffect(() => {
         if (selectedCompany && uiPermissions.canView) {
             fetchLeaveRequests();
         }
     }, [selectedCompany, uiPermissions.canView, fetchLeaveRequests]);
+
+    // Add this useEffect to reset employee filter when company changes
+    useEffect(() => {
+        setSelectedEmployee('');
+    }, [selectedCompany]);
 
     // Filter requests
     useEffect(() => {
@@ -537,9 +850,6 @@ const HRLeaveRequestsPage = () => {
                                 <div className="d-flex justify-content-between align-items-center mb-3">
                                     <CardTitle as={'h4'} className="mb-0">
                                         Leave Requests Management
-                                        {uiPermissions.isReadOnly && (
-                                            <Badge bg="secondary" className="ms-2">Read Only</Badge>
-                                        )}
                                     </CardTitle>
                                     {uiPermissions.canCreate && (
                                         <Button
@@ -562,7 +872,7 @@ const HRLeaveRequestsPage = () => {
                                                 value={selectedCompany}
                                                 onChange={(e) => setSelectedCompany(e.target.value)}
                                             >
-                                                <option value="">All Companies</option>
+                                                <option value="">Select Company</option>
                                                 {companies.map(company => (
                                                     <option key={company.id} value={company.id}>
                                                         {company.name}
@@ -592,16 +902,23 @@ const HRLeaveRequestsPage = () => {
                                             <Form.Select
                                                 value={selectedEmployee}
                                                 onChange={(e) => setSelectedEmployee(e.target.value)}
+                                                disabled={!selectedCompany}
                                             >
                                                 <option value="">All Employees</option>
-                                                {employees.map(emp => (
-                                                    <option key={emp.employee_id} value={emp.employee_id}>
-                                                        {emp.employee_first_name} {emp.employee_last_name} ({emp.employee_id})
-                                                    </option>
-                                                ))}
+                                                {employees
+                                                    .filter(emp =>
+                                                        !selectedCompany ||
+                                                        emp.employee_company.toString() === selectedCompany.toString()
+                                                    )
+                                                    .map(emp => (
+                                                        <option key={emp.employee_id} value={emp.employee_id}>
+                                                            {emp.employee_first_name} {emp.employee_last_name} ({emp.employee_id})
+                                                        </option>
+                                                    ))}
                                             </Form.Select>
                                         </Form.Group>
                                     </Col>
+
                                     <Col md={4}>
                                         <Form.Group>
                                             <Form.Label className="small">Search</Form.Label>
@@ -611,7 +928,7 @@ const HRLeaveRequestsPage = () => {
                                                 </InputGroup.Text>
                                                 <Form.Control
                                                     type="text"
-                                                    placeholder="Search by employee name..."
+                                                    placeholder="Search by employee name or id..."
                                                     value={searchTerm}
                                                     onChange={(e) => setSearchTerm(e.target.value)}
                                                 />
@@ -711,8 +1028,7 @@ const HRLeaveRequestsPage = () => {
                                                         <td>
                                                             <div className="d-flex gap-1">
                                                                 <Button
-                                                                    variant="outline-info"
-                                                                    size="sm"
+                                                                    variant="soft-info"
                                                                     onClick={() => handleShowDetails(request)}
                                                                     title="View Details"
                                                                 >
@@ -720,8 +1036,7 @@ const HRLeaveRequestsPage = () => {
                                                                 </Button>
                                                                 {uiPermissions.canUpdate && request.status === 'Pending' && (
                                                                     <Button
-                                                                        variant="outline-primary"
-                                                                        size="sm"
+                                                                        variant="soft-primary"
                                                                         onClick={() => handleShowModal('edit', request)}
                                                                         disabled={submitting}
                                                                         title="Edit Request"
@@ -729,11 +1044,10 @@ const HRLeaveRequestsPage = () => {
                                                                         <IconifyIcon icon="solar:pen-2-broken" />
                                                                     </Button>
                                                                 )}
-                                                                {uiPermissions.canApprove && request.status === 'Pending' && (
+                                                                {/* {uiPermissions.canApprove && request.status === 'Pending' && (
                                                                     <Button
-                                                                        variant="outline-success"
-                                                                        size="sm"
-                                                                        onClick={() => approveRequest(request.id)}
+                                                                        variant="soft-success"
+                                                                        onClick={() => handleConfirmAction('approve', request)}
                                                                         disabled={submitting}
                                                                         title="Approve Request"
                                                                     >
@@ -742,24 +1056,22 @@ const HRLeaveRequestsPage = () => {
                                                                 )}
                                                                 {uiPermissions.canReject && request.status === 'Pending' && (
                                                                     <Button
-                                                                        variant="outline-danger"
-                                                                        size="sm"
-                                                                        onClick={() => rejectRequest(request.id)}
+                                                                        variant="soft-danger"
+                                                                        onClick={() => handleConfirmAction('reject', request)}
                                                                         disabled={submitting}
                                                                         title="Reject Request"
                                                                     >
                                                                         <IconifyIcon icon="solar:close-circle-broken" />
                                                                     </Button>
-                                                                )}
-                                                                {uiPermissions.canDelete && (
+                                                                )} */}
+                                                                {uiPermissions.canDelete && request.status !== 'Approved' && (
                                                                     <Button
-                                                                        variant="outline-danger"
-                                                                        size="sm"
-                                                                        onClick={() => deleteRequest(request.id)}
+                                                                        variant="soft-danger"
+                                                                        onClick={() => handleConfirmAction('delete', request)}
                                                                         disabled={submitting}
                                                                         title="Delete Request"
                                                                     >
-                                                                        <IconifyIcon icon="solar:trash-bin-broken" />
+                                                                        <IconifyIcon icon="solar:trash-bin-trash-broken" />
                                                                     </Button>
                                                                 )}
                                                             </div>
@@ -793,23 +1105,40 @@ const HRLeaveRequestsPage = () => {
                     </Modal.Header>
                     <Modal.Body>
                         <Form>
+                            <Form.Group className="mb-3">
+                                <Form.Label>Company <span className="text-danger">*</span></Form.Label>
+                                <Form.Select
+                                    value={formData.company}
+                                    onChange={(e) => setFormData({ ...formData, company: e.target.value })}
+                                    disabled={submitting}
+                                    required
+                                >
+                                    <option value="">Select Company</option>
+                                    {companies.map(company => (
+                                        <option key={company.id} value={company.id}>
+                                            {company.name}
+                                        </option>
+                                    ))}
+                                </Form.Select>
+                            </Form.Group>
+
                             <Row>
                                 <Col md={6}>
                                     <Form.Group className="mb-3">
                                         <Form.Label>Employee <span className="text-danger">*</span></Form.Label>
-                                        <Form.Select
+                                        <SearchableEmployeeDropdown
+                                            employees={filteredEmployees}
                                             value={formData.employee}
                                             onChange={(e) => setFormData({ ...formData, employee: e.target.value })}
-                                            disabled={submitting}
-                                            required
-                                        >
-                                            <option value="">Select Employee</option>
-                                            {employees.map(emp => (
-                                                <option key={emp.employee_id} value={emp.employee_id}>
-                                                    {emp.employee_first_name} {emp.employee_last_name} ({emp.employee_id})
-                                                </option>
-                                            ))}
-                                        </Form.Select>
+                                            placeholder={formData.company ? "Select Employee" : "Select Company First"}
+                                            isInvalid={false}
+                                            disabled={!formData.company || submitting}
+                                        />
+                                        {!formData.company && (
+                                            <Form.Text className="text-muted">
+                                                Please select a company first to see employees
+                                            </Form.Text>
+                                        )}
                                     </Form.Group>
                                 </Col>
                                 <Col md={6}>
@@ -818,16 +1147,23 @@ const HRLeaveRequestsPage = () => {
                                         <Form.Select
                                             value={formData.leave_policy}
                                             onChange={(e) => setFormData({ ...formData, leave_policy: e.target.value })}
-                                            disabled={submitting}
+                                            disabled={!formData.company || submitting}
                                             required
                                         >
-                                            <option value="">Select Leave Policy</option>
-                                            {leavePolicies.map(policy => (
+                                            <option value="">
+                                                {formData.company ? "Select Leave Policy" : "Select Company First"}
+                                            </option>
+                                            {filteredLeavePolicies.map(policy => (
                                                 <option key={policy.id} value={policy.id}>
                                                     {policy.leave_type}
                                                 </option>
                                             ))}
                                         </Form.Select>
+                                        {!formData.company && (
+                                            <Form.Text className="text-muted">
+                                                Please select a company first to see leave policies
+                                            </Form.Text>
+                                        )}
                                     </Form.Group>
                                 </Col>
                             </Row>
@@ -860,6 +1196,24 @@ const HRLeaveRequestsPage = () => {
                                 </Col>
                             </Row>
 
+                            {formData.leave_start_date && formData.leave_end_date && (
+                                <Alert variant="info" className="mb-3">
+                                    <small>
+                                        <IconifyIcon icon="solar:info-circle-broken" className="me-1" />
+                                        Total working days: <strong>{calculateLeaveDays()} days</strong>
+                                        {loadingHolidays && (
+                                            <span className="ms-2">
+                                                <Spinner animation="border" size="sm" />
+                                                <span className="ms-1">Checking holidays...</span>
+                                            </span>
+                                        )}
+                                        {/* <div className="mt-1 text-muted">
+                                            (Holidays and non-working days are excluded from the calculation)
+                                        </div> */}
+                                    </small>
+                                </Alert>
+                            )}
+
                             <Form.Group className="mb-3">
                                 <Form.Label>Reason</Form.Label>
                                 <Form.Control
@@ -880,7 +1234,7 @@ const HRLeaveRequestsPage = () => {
                         <Button
                             variant="primary"
                             onClick={handleSubmit}
-                            disabled={submitting || !formData.employee || !formData.leave_policy || !formData.leave_start_date || !formData.leave_end_date}
+                            disabled={submitting || !formData.company || !formData.employee || !formData.leave_policy || !formData.leave_start_date || !formData.leave_end_date}
                         >
                             {submitting ? (
                                 <>
@@ -891,6 +1245,86 @@ const HRLeaveRequestsPage = () => {
                                 <>
                                     <IconifyIcon icon="solar:check-circle-broken" className="me-1" />
                                     {modalMode === 'create' ? 'Create Request' : 'Update Request'}
+                                </>
+                            )}
+                        </Button>
+                    </Modal.Footer>
+                </Modal>
+
+                {/* Confirmation Modal */}
+                <Modal show={showConfirmModal} onHide={handleConfirmCancel} centered>
+                    <Modal.Header closeButton>
+                        <Modal.Title>
+                            <IconifyIcon
+                                icon={
+                                    confirmAction?.type === 'approve' ? "solar:check-circle-broken" :
+                                        confirmAction?.type === 'reject' ? "solar:close-circle-broken" :
+                                            "solar:trash-bin-trash-broken"
+                                }
+                                className="me-2"
+                            />
+                            {confirmAction?.type === 'approve' && 'Approve Leave Request'}
+                            {confirmAction?.type === 'reject' && 'Reject Leave Request'}
+                            {confirmAction?.type === 'delete' && 'Delete Leave Request'}
+                        </Modal.Title>
+                    </Modal.Header>
+                    <Modal.Body>
+                        {confirmAction && (
+                            <>
+                                <p>
+                                    {confirmAction.type === 'approve' &&
+                                        `Are you sure you want to approve the leave request for ${getEmployeeName(confirmAction.request.employee)}?`}
+
+                                    {confirmAction.type === 'reject' &&
+                                        `Are you sure you want to reject the leave request for ${getEmployeeName(confirmAction.request.employee)}?`}
+
+                                    {confirmAction.type === 'delete' &&
+                                        `Are you sure you want to delete the leave request for ${getEmployeeName(confirmAction.request.employee)}?`}
+                                </p>
+
+                                {confirmAction.type === 'reject' && (
+                                    <Form.Group className="mt-3">
+                                        <Form.Label>Reason for Rejection</Form.Label>
+                                        <Form.Control
+                                            as="textarea"
+                                            rows={3}
+                                            value={rejectReason}
+                                            onChange={(e) => setRejectReason(e.target.value)}
+                                            placeholder="Enter reason for rejection..."
+                                        />
+                                    </Form.Group>
+                                )}
+                            </>
+                        )}
+                    </Modal.Body>
+                    <Modal.Footer>
+                        <Button variant="secondary" onClick={handleConfirmCancel}>
+                            Cancel
+                        </Button>
+                        <Button
+                            variant={
+                                confirmAction?.type === 'approve' ? 'success' :
+                                    confirmAction?.type === 'reject' ? 'danger' :
+                                        'danger'
+                            }
+                            onClick={executeConfirmAction}
+                            disabled={
+                                submitting ||
+                                (confirmAction?.type === 'reject' && !rejectReason.trim())
+                            }
+                        >
+                            {submitting ? (
+                                <>
+                                    <Spinner animation="border" size="sm" className="me-1" />
+                                    {confirmAction?.type === 'approve' && 'Approving...'}
+                                    {confirmAction?.type === 'reject' && 'Rejecting...'}
+                                    {confirmAction?.type === 'delete' && 'Deleting...'}
+                                </>
+                            ) : (
+                                <>
+                                    {confirmAction?.type === 'approve' && 'Approve Request'}
+                                    {confirmAction?.type === 'reject' && 'Reject Request'}
+                                    {confirmAction?.type === 'delete' && 'Delete Request'}
                                 </>
                             )}
                         </Button>

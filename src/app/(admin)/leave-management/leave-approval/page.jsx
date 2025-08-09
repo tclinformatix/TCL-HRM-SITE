@@ -45,7 +45,7 @@ const LeaveApprovalsPage = () => {
     // Filter States
     const [selectedStatus, setSelectedStatus] = useState('');
     const [searchTerm, setSearchTerm] = useState('');
-    const [showPendingOnly, setShowPendingOnly] = useState(true);
+    // const [showPendingOnly, setShowPendingOnly] = useState(true);
     const [currentPage, setCurrentPage] = useState(1);
     const [itemsPerPage] = useState(10);
 
@@ -272,17 +272,16 @@ const LeaveApprovalsPage = () => {
         return approval.status === 'pending';
     };
 
-    // ✅ FIXED: Client-side filtering using useMemo
     const filteredApprovals = useMemo(() => {
-        // Choose data source based on toggle
-        const dataToFilter = showPendingOnly ? pendingApprovals : allApprovals;
+        // Always use allApprovals data
+        const dataToFilter = allApprovals;
 
         // Ensure we're working with an array
         if (!Array.isArray(dataToFilter)) {
             return [];
         }
 
-        return dataToFilter.filter(approval => {
+        let filtered = dataToFilter.filter(approval => {
             const matchesSearch = searchTerm === '' ||
                 approval.leave_request_details?.employee_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
                 approval.leave_request_details?.employee_id?.toString().includes(searchTerm) ||
@@ -292,7 +291,17 @@ const LeaveApprovalsPage = () => {
 
             return matchesSearch && matchesStatus;
         });
-    }, [allApprovals, pendingApprovals, searchTerm, selectedStatus, showPendingOnly]);
+
+        // Sort by status: pending first, then others
+        filtered.sort((a, b) => {
+            const statusOrder = { 'pending': 0, 'approved': 1, 'rejected': 2 };
+            const aOrder = statusOrder[a.status?.toLowerCase()] ?? 3;
+            const bOrder = statusOrder[b.status?.toLowerCase()] ?? 3;
+            return aOrder - bOrder;
+        });
+
+        return filtered;
+    }, [allApprovals, searchTerm, selectedStatus]);
 
     // ✅ NEW: Pagination logic
     const totalPages = Math.ceil(filteredApprovals.length / itemsPerPage);
@@ -303,7 +312,7 @@ const LeaveApprovalsPage = () => {
     // Reset to first page when filters change
     useEffect(() => {
         setCurrentPage(1);
-    }, [searchTerm, selectedStatus, showPendingOnly]);
+    }, [searchTerm, selectedStatus]);
 
     // ✅ PERMISSIONS: Modified initial data loading
     useEffect(() => {
@@ -374,46 +383,6 @@ const LeaveApprovalsPage = () => {
                     </Row>
                 )}
 
-                {/* Stats Cards */}
-                {/* <Row className="mb-4">
-                    <Col md={3}>
-                        <Card className="border-0 bg-primary text-white">
-                            <CardBody className="text-center">
-                                <IconifyIcon icon="solar:clock-circle-broken" className="fs-24 mb-2" />
-                                <h4 className="mb-1">{pendingApprovals.length}</h4>
-                                <small>Pending Approvals</small>
-                            </CardBody>
-                        </Card>
-                    </Col>
-                    <Col md={3}>
-                        <Card className="border-0 bg-success text-white">
-                            <CardBody className="text-center">
-                                <IconifyIcon icon="solar:check-circle-broken" className="fs-24 mb-2" />
-                                <h4 className="mb-1">{allApprovals.filter(a => a.status === 'approved').length}</h4>
-                                <small>Approved</small>
-                            </CardBody>
-                        </Card>
-                    </Col>
-                    <Col md={3}>
-                        <Card className="border-0 bg-danger text-white">
-                            <CardBody className="text-center">
-                                <IconifyIcon icon="solar:close-circle-broken" className="fs-24 mb-2" />
-                                <h4 className="mb-1">{allApprovals.filter(a => a.status === 'rejected').length}</h4>
-                                <small>Rejected</small>
-                            </CardBody>
-                        </Card>
-                    </Col>
-                    <Col md={3}>
-                        <Card className="border-0 bg-info text-white">
-                            <CardBody className="text-center">
-                                <IconifyIcon icon="solar:document-broken" className="fs-24 mb-2" />
-                                <h4 className="mb-1">{allApprovals.length}</h4>
-                                <small>Total Approvals</small>
-                            </CardBody>
-                        </Card>
-                    </Col>
-                </Row> */}
-
                 {/* Main Content */}
                 <Row>
                     <Col xl={12}>
@@ -422,11 +391,8 @@ const LeaveApprovalsPage = () => {
                                 <div className="d-flex justify-content-between align-items-center mb-3">
                                     <CardTitle as={'h4'} className="mb-0">
                                         Leave Approvals Management
-                                        {uiPermissions.isReadOnly && (
-                                            <Badge bg="secondary" className="ms-2">Read Only</Badge>
-                                        )}
                                     </CardTitle>
-                                    <div className="d-flex gap-2">
+                                    {/* <div className="d-flex gap-2">
                                         <Form.Check
                                             type="switch"
                                             id="show-pending-only"
@@ -434,7 +400,7 @@ const LeaveApprovalsPage = () => {
                                             checked={showPendingOnly}
                                             onChange={(e) => setShowPendingOnly(e.target.checked)}
                                         />
-                                    </div>
+                                    </div> */}
                                 </div>
 
                                 {/* Filters */}
@@ -475,14 +441,14 @@ const LeaveApprovalsPage = () => {
                                 {(searchTerm || selectedStatus) && (
                                     <div className="mt-3">
                                         <small className="text-muted">
-                                            Showing {filteredApprovals.length} of {showPendingOnly ? pendingApprovals.length : allApprovals.length} approvals
+                                            Showing {filteredApprovals.length} of {allApprovals.length} approvals
                                             {searchTerm && <span className="ms-1">• Search: &quot;{searchTerm}&quot;</span>}
                                             {selectedStatus && <span className="ms-1">• Status: {statusOptions.find(s => s.value === selectedStatus)?.label}</span>}
                                         </small>
                                     </div>
                                 )}
 
-                                {showPendingOnly && (
+                                {/* {showPendingOnly && (
                                     <div className="mt-3">
                                         <div className="bg-light rounded p-3">
                                             <h6 className="mb-2">
@@ -494,25 +460,21 @@ const LeaveApprovalsPage = () => {
                                             </small>
                                         </div>
                                     </div>
-                                )}
+                                )} */}
                             </CardHeader>
 
                             <CardBody className="p-0">
                                 {currentApprovals.length === 0 ? (
                                     <div className="text-center py-5">
                                         <IconifyIcon icon="solar:clipboard-check-broken" className="fs-48 text-muted mb-3" />
-                                        <h5 className="text-muted">
-                                            {showPendingOnly ? 'No Pending Approvals' : 'No Approvals Found'}
-                                        </h5>
+                                        <h5 className="text-muted">No Approvals Found</h5>
                                         <p className="text-muted mb-3">
-                                            {filteredApprovals.length === 0 && (showPendingOnly ? pendingApprovals.length : allApprovals.length) > 0
+                                            {filteredApprovals.length === 0 && allApprovals.length > 0
                                                 ? 'Try adjusting your search or filter criteria'
-                                                : showPendingOnly
-                                                    ? 'You have no pending leave requests to approve at this time.'
-                                                    : 'No approvals found in the system.'
+                                                : 'No approvals found in the system.'
                                             }
                                         </p>
-                                        {filteredApprovals.length === 0 && (showPendingOnly ? pendingApprovals.length : allApprovals.length) > 0 && (
+                                        {filteredApprovals.length === 0 && allApprovals.length > 0 && (
                                             <Button variant="outline-primary" onClick={clearFilters}>
                                                 <IconifyIcon icon="solar:refresh-broken" className="me-1" />
                                                 Clear Filters
@@ -603,8 +565,7 @@ const LeaveApprovalsPage = () => {
                                                         <td>
                                                             <div className="d-flex gap-1">
                                                                 <Button
-                                                                    variant="outline-info"
-                                                                    size="sm"
+                                                                    variant="soft-info"
                                                                     onClick={() => handleShowDetails(approval)}
                                                                     title="View Details"
                                                                 >
@@ -613,8 +574,7 @@ const LeaveApprovalsPage = () => {
                                                                 {uiPermissions.canApprove &&
                                                                     approval.status === 'Pending' && (
                                                                         <Button
-                                                                            variant="outline-success"
-                                                                            size="sm"
+                                                                            variant="soft-success"
                                                                             onClick={() => handleShowApprovalModal('approve', approval)}
                                                                             disabled={submitting}
                                                                             title="Approve Request"
@@ -625,8 +585,7 @@ const LeaveApprovalsPage = () => {
                                                                 {uiPermissions.canReject &&
                                                                     approval.status === 'Pending' && (
                                                                         <Button
-                                                                            variant="outline-danger"
-                                                                            size="sm"
+                                                                            variant="soft-danger"
                                                                             onClick={() => handleShowApprovalModal('reject', approval)}
                                                                             disabled={submitting}
                                                                             title="Reject Request"

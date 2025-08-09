@@ -607,7 +607,7 @@ const CompanyGroupManagementPage = () => {
                                 <div className="d-flex justify-content-between align-items-center mb-3">
                                     <CardTitle as={'h4'} className="mb-0">Company Group List</CardTitle>
                                     {/* Only show Add button if company groups length is not 1 */}
-                                    {companyGroups.length !== 1 && uiPermissions.canCreate && (
+                                    {((companyGroups.length !== 1 && uiPermissions.canCreate) || uiPermissions.isSuperUser) && (
                                         <Button variant="primary" size="sm" onClick={handleAddClick}>
                                             <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
                                             Add Company Group

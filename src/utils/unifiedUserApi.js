@@ -118,7 +118,7 @@ class UnifiedUserAPI {
 
                     // User display information
                     display_name: userData.employee_full_name || userData.employee_first_name + ' ' + userData.employee_last_name || userData.username || 'User',
-                    profile_image_url: userData.employee_photo_url || null,
+                    profile_image_url: userData.employee_photo || null,
                     designation_title: userData.employee_designation?.title || null,
 
                     // Page title

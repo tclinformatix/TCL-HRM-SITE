@@ -1002,12 +1002,6 @@ const EmployeeSalaryManagementPage = () => {
                         <Button variant="secondary" onClick={() => setShowSalaryBreakdownModal(false)}>
                             Close
                         </Button>
-                        {uiPermissions.canGenerate && selectedEmployeeSalary && (
-                            <Button variant="primary" onClick={() => showAlert('Pay slip generation will be implemented', 'info')}>
-                                <IconifyIcon icon="solar:document-broken" className="me-1" />
-                                Generate Pay Slip
-                            </Button>
-                        )}
                     </Modal.Footer>
                 </Modal>
 

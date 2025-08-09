@@ -7,6 +7,7 @@ import EmployeeStatsCards from './components/EmployeeStatsCards';
 import EmployeeInformationTabs from './components/EmployeeInformationTabs';
 import EmployeeWorkSchedule from './components/EmployeeWorkSchedule';
 import EmployeeDocuments from './components/EmployeeDocuments';
+import DeleteConfirmationModal from './components/DeleteConfirmationModal';
 import { Card, CardBody, Col, Row, Alert, Button } from 'react-bootstrap';
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import { useParams, useRouter } from 'next/navigation';
@@ -43,6 +44,10 @@ const EmployeeDetailsPage = () => {
     const [workScheduleData, setWorkScheduleData] = useState(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
+    const [deleteLoading, setDeleteLoading] = useState(false);
+
+    // ✅ MODAL: State for delete confirmation modal (for sidebar button)
+    const [showDeleteModal, setShowDeleteModal] = useState(false);
 
     // Lookup data states
     const [companies, setCompanies] = useState([]);
@@ -166,6 +171,65 @@ const EmployeeDetailsPage = () => {
         }
     }, [API_BASE_URL, API_TOKEN, employeeId]);
 
+    // ✅ DELETE: Handle delete employee functionality
+    const handleDeleteEmployee = async (employeeId, employeeName) => {
+        try {
+            setDeleteLoading(true);
+            setError(null);
+
+            const headers = {
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${API_TOKEN}`
+            };
+
+            const response = await fetch(`${API_BASE_URL}/api/employee/employees/${employeeId}/delete/`, {
+                method: 'DELETE',
+                headers
+            });
+
+            if (response.ok) {
+                // Show success message
+                alert(`Employee "${employeeName}" has been successfully deleted.`);
+
+                // Redirect to employee list
+                router.push('/employees/employee-list');
+            } else {
+                const errorData = await response.json().catch(() => ({}));
+                throw new Error(errorData.error || `Failed to delete employee. Status: ${response.status}`);
+            }
+        } catch (error) {
+            console.error('Error deleting employee:', error);
+            setError(`Failed to delete employee: ${error.message}`);
+
+            // Clear error after 5 seconds
+            setTimeout(() => setError(null), 5000);
+        } finally {
+            setDeleteLoading(false);
+        }
+    };
+
+    // ✅ MODAL: Handle sidebar delete button click
+    const handleSidebarDeleteClick = () => {
+        if (!uiPermissions.canDelete) {
+            setError('You do not have permission to delete employees');
+            setTimeout(() => setError(''), 3000);
+            return;
+        }
+        setShowDeleteModal(true);
+    };
+
+    // ✅ MODAL: Handle modal confirmation
+    const handleConfirmDelete = () => {
+        const employeeName = `${employeeData.employee_first_name} ${employeeData.employee_last_name}`.trim();
+        setShowDeleteModal(false);
+        handleDeleteEmployee(employeeData.employee_id, employeeName);
+    };
+
+    // ✅ MODAL: Handle modal cancellation
+    const handleCancelDelete = () => {
+        setShowDeleteModal(false);
+    };
+
     useEffect(() => {
         // ✅ PERMISSIONS: Only fetch data if user has view permission
         if (employeeId && !permissionsLoading && uiPermissions.canView) {
@@ -190,7 +254,7 @@ const EmployeeDetailsPage = () => {
     };
 
     const handleBackToList = () => {
-        router.push('/employees');
+        router.push('/employees/employee-list');
     };
 
     // Calculate completion statistics
@@ -207,6 +271,17 @@ const EmployeeDetailsPage = () => {
                 .filter(([key, value]) => !value && key !== 'work_schedule')
                 .map(([key]) => key.replace('_', ' ').replace(/\b\w/g, l => l.toUpperCase()))
         };
+    };
+
+    // Helper function to get employee name
+    const getEmployeeName = () => {
+        if (!employeeData) return 'Employee';
+        const nameParts = [
+            employeeData.employee_first_name,
+            employeeData.employee_middle_name,
+            employeeData.employee_last_name
+        ].filter(Boolean);
+        return nameParts.length > 0 ? nameParts.join(' ') : 'Employee';
     };
 
     // ✅ PERMISSIONS: Permission loading check
@@ -319,6 +394,17 @@ const EmployeeDetailsPage = () => {
             <>
                 <PageTitle subName="Employee Management" title="Employee Details" />
 
+                {/* ✅ DELETE: Delete loading overlay */}
+                {deleteLoading && (
+                    <Row>
+                        <Col xl={12}>
+                            <Alert variant="warning" className="d-flex align-items-center justify-content-center">
+                                <div className="spinner-border spinner-border-sm me-2" role="status" />
+                                Deleting employee... Please wait.
+                            </Alert>
+                        </Col>
+                    </Row>
+                )}
 
                 {/* Data Completion Alert - Enhanced with permission context */}
                 {completionStats.completionPercentage < 100 && (
@@ -346,7 +432,7 @@ const EmployeeDetailsPage = () => {
 
                 <Row>
                     <Col xl={8} lg={12}>
-                        {/* Employee Profile Section with lookup data - Pass permissions */}
+                        {/* Employee Profile Section with lookup data - Pass permissions, delete handler and loading */}
                         <EmployeeProfileCard
                             employee={employeeData}
                             companies={companies}
@@ -354,10 +440,15 @@ const EmployeeDetailsPage = () => {
                             designations={designations}
                             locations={locations}
                             uiPermissions={uiPermissions}
+                            onDeleteEmployee={handleDeleteEmployee}
+                            deleteLoading={deleteLoading}
                         />
 
-                        {/* Stats Cards */}
-                        <EmployeeStatsCards employee={employeeData} />
+                        {/* Stats Cards - Pass completion stats */}
+                        <EmployeeStatsCards
+                            employee={employeeData}
+                            completionStats={completionStats}
+                        />
 
                         {/* Detailed Information Tabs */}
                         <EmployeeInformationTabs employee={employeeData} />
@@ -416,6 +507,17 @@ const EmployeeDetailsPage = () => {
                                         </Button>
                                     )}
 
+                                    {uiPermissions.canDelete && (
+                                        <Button
+                                            variant="outline-danger"
+                                            onClick={handleSidebarDeleteClick}
+                                            disabled={deleteLoading}
+                                        >
+                                            <IconifyIcon icon="solar:trash-bin-broken" className="me-1" />
+                                            {deleteLoading ? 'Deleting...' : 'Delete Employee'}
+                                        </Button>
+                                    )}
+
                                     <Button variant="outline-secondary" onClick={handleBackToList}>
                                         <IconifyIcon icon="solar:arrow-left-broken" className="me-1" />
                                         Back to List
@@ -425,6 +527,16 @@ const EmployeeDetailsPage = () => {
                         </Card>
                     </Col>
                 </Row>
+
+                {/* ✅ MODAL: Delete Confirmation Modal for sidebar button */}
+                <DeleteConfirmationModal
+                    show={showDeleteModal}
+                    onHide={handleCancelDelete}
+                    onConfirm={handleConfirmDelete}
+                    loading={deleteLoading}
+                    employeeName={getEmployeeName()}
+                    employeeId={employeeData?.employee_id}
+                />
             </>
         </PageAccessGuard>
     );

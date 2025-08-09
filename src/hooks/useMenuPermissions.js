@@ -6,6 +6,12 @@ import BaseURL from '@/components/BaseURL';
 
 const API_BASE_URL = BaseURL;
 
+// Define public menu items that everyone can access (no permission check needed)
+const PUBLIC_MENU_ITEMS = [
+    'analytics', // Dashboard analytics is public
+    'settings'   // Settings page is also public
+];
+
 export const useMenuPermissions = () => {
     const [menuPermissions, setMenuPermissions] = useState({});
     const [filteredMenuItems, setFilteredMenuItems] = useState([]);
@@ -16,7 +22,14 @@ export const useMenuPermissions = () => {
     // Use ref to prevent multiple concurrent loads
     const loadingRef = useRef(false);
 
-    // ✅ STABLE: Pure function - no dependencies
+    /**
+     * Check if a menu item is public (accessible to everyone)
+     */
+    const isPublicMenuItem = useCallback((menuKey) => {
+        return PUBLIC_MENU_ITEMS.includes(menuKey);
+    }, []);
+
+    // ✅ STABLE: Enhanced filter function that handles public items
     const filterMenuItemsHierarchical = useCallback((menuItems, permissionMap) => {
         const filteredItems = [];
 
@@ -38,15 +51,15 @@ export const useMenuPermissions = () => {
                     });
                 }
             } else {
-                // Leaf item - check if user has permission
-                if (permissionMap[item.key] === true) {
+                // Leaf item - check if it's public OR user has permission
+                if (isPublicMenuItem(item.key) || permissionMap[item.key] === true) {
                     filteredItems.push(item);
                 }
             }
         }
 
         return filteredItems;
-    }, []);
+    }, [isPublicMenuItem]);
 
     // ✅ Get user ID based on superuser status
     const getUserId = useCallback(() => {
@@ -95,6 +108,18 @@ export const useMenuPermissions = () => {
         return permissionMap;
     }, []);
 
+    // ✅ Create base permission map with public items always granted
+    const createBasePermissionMap = useCallback(() => {
+        const baseMap = {};
+
+        // Grant permission to all public items by default
+        PUBLIC_MENU_ITEMS.forEach(publicKey => {
+            baseMap[publicKey] = true;
+        });
+
+        return baseMap;
+    }, []);
+
     // ✅ LOAD MENU PERMISSIONS ONLY ONCE using feature-permissions API
     const loadMenuPermissions = useCallback(async () => {
         // Prevent multiple concurrent loads
@@ -110,6 +135,9 @@ export const useMenuPermissions = () => {
 
             // console.log('📋 INITIAL LOAD: Menu permissions using feature-permissions API...');
 
+            // Start with base permissions (public items)
+            const basePermissions = createBasePermissionMap();
+
             // ✅ IMMEDIATE SUPERUSER CHECK - No API calls needed
             const isSuperUser = localStorage.getItem('super_user') === 'true';
             // console.log(`👤 Menu permissions - User type: ${isSuperUser ? 'SUPERUSER' : 'REGULAR'}`);
@@ -117,8 +145,8 @@ export const useMenuPermissions = () => {
             if (isSuperUser) {
                 // console.log('👑 SUPERUSER: Auto-granting ALL menu permissions (NO API CALLS)');
 
-                // Create permission map for all menu items
-                const allPermissions = {};
+                // Create permission map for all menu items (including public ones)
+                const allPermissions = { ...basePermissions };
                 const extractAllKeys = (items) => {
                     items.forEach(item => {
                         if (!item.isTitle) {
@@ -132,6 +160,7 @@ export const useMenuPermissions = () => {
 
                 extractAllKeys(MENU_ITEMS);
                 // console.log('📊 SUPERUSER menu permissions:', Object.keys(allPermissions).length, 'features granted');
+                // console.log('📊 Public items auto-granted:', PUBLIC_MENU_ITEMS);
 
                 setMenuPermissions(allPermissions);
                 setFilteredMenuItems(MENU_ITEMS); // Show all menu items for superuser
@@ -141,6 +170,7 @@ export const useMenuPermissions = () => {
 
             // ✅ REGULAR USER - Call feature-permissions API
             // console.log('📡 REGULAR USER: Calling feature-permissions API...');
+            // console.log('📊 Public items auto-granted:', PUBLIC_MENU_ITEMS);
 
             // Get user ID based on user type
             const userId = getUserId();
@@ -170,14 +200,17 @@ export const useMenuPermissions = () => {
             // console.log('📊 Feature permissions response:', featurePermissions);
 
             // Parse the hierarchical response into a flat permission map
-            const permissionMap = parseFeaturePermissions(featurePermissions);
+            const apiPermissionMap = parseFeaturePermissions(featurePermissions);
 
-            // console.log('📋 Parsed permission map:', permissionMap);
+            // Merge with base permissions (public items take precedence)
+            const finalPermissionMap = { ...basePermissions, ...apiPermissionMap };
 
-            // Filter menu items based on permissions
-            const filtered = filterMenuItemsHierarchical(MENU_ITEMS, permissionMap);
+            // console.log('📋 Final permission map (including public items):', finalPermissionMap);
 
-            setMenuPermissions(permissionMap);
+            // Filter menu items based on permissions (including public items)
+            const filtered = filterMenuItemsHierarchical(MENU_ITEMS, finalPermissionMap);
+
+            setMenuPermissions(finalPermissionMap);
             setFilteredMenuItems(filtered);
             setInitialized(true);
 
@@ -185,27 +218,35 @@ export const useMenuPermissions = () => {
             // console.error('❌ Failed to load menu permissions:', error);
             setError(error.message);
 
-            // Fallback: show no menu items on error (safer approach)
-            setFilteredMenuItems([]);
-            setMenuPermissions({});
+            // Fallback: show only public menu items on error (safer approach)
+            const fallbackPermissions = createBasePermissionMap();
+            const fallbackFiltered = filterMenuItemsHierarchical(MENU_ITEMS, fallbackPermissions);
+
+            setFilteredMenuItems(fallbackFiltered);
+            setMenuPermissions(fallbackPermissions);
             setInitialized(true);
 
         } finally {
             setLoading(false);
             loadingRef.current = false;
         }
-    }, [getUserId, parseFeaturePermissions, filterMenuItemsHierarchical, initialized]);
+    }, [getUserId, parseFeaturePermissions, filterMenuItemsHierarchical, createBasePermissionMap, initialized]);
 
     // ✅ LOAD ONLY ONCE ON MOUNT
     useEffect(() => {
         if (!initialized && !loadingRef.current) {
             loadMenuPermissions();
         }
-    }, [initialized, loadMenuPermissions]); // ✅ Empty dependency array - only run once
+    }, [initialized, loadMenuPermissions]);
 
+    // ✅ Enhanced permission check that considers public items
     const hasMenuPermission = useCallback((menuKey) => {
+        // Public items are always accessible
+        if (isPublicMenuItem(menuKey)) {
+            return true;
+        }
         return menuPermissions[menuKey] || false;
-    }, [menuPermissions]);
+    }, [menuPermissions, isPublicMenuItem]);
 
     const refreshMenuPermissions = useCallback(() => {
         // console.log('🔄 Refreshing menu permissions...');
@@ -213,18 +254,36 @@ export const useMenuPermissions = () => {
         loadMenuPermissions();
     }, [loadMenuPermissions]);
 
+    // ✅ Enhanced stats that separate public and protected items
     const getMenuStats = useCallback(() => {
-        const totalFeatures = Object.keys(menuPermissions).length;
-        const allowedFeatures = Object.values(menuPermissions).filter(Boolean).length;
-        const deniedFeatures = totalFeatures - allowedFeatures;
+        const allPermissionKeys = Object.keys(menuPermissions);
+        const publicKeys = allPermissionKeys.filter(key => isPublicMenuItem(key));
+        const protectedKeys = allPermissionKeys.filter(key => !isPublicMenuItem(key));
+        const allowedProtectedKeys = protectedKeys.filter(key => menuPermissions[key]);
+        const deniedProtectedKeys = protectedKeys.filter(key => !menuPermissions[key]);
 
         return {
-            totalFeatures,
-            allowedFeatures,
-            deniedFeatures,
-            permissionRate: totalFeatures > 0 ? Math.round((allowedFeatures / totalFeatures) * 100) : 0
+            totalFeatures: allPermissionKeys.length,
+            publicFeatures: publicKeys.length,
+            protectedFeatures: protectedKeys.length,
+            allowedFeatures: publicKeys.length + allowedProtectedKeys.length, // Public + allowed protected
+            deniedFeatures: deniedProtectedKeys.length, // Only denied protected items
+            publicKeys,
+            allowedProtectedKeys,
+            deniedProtectedKeys,
+            permissionRate: protectedKeys.length > 0 ?
+                Math.round((allowedProtectedKeys.length / protectedKeys.length) * 100) : 100
         };
-    }, [menuPermissions]);
+    }, [menuPermissions, isPublicMenuItem]);
+
+    // ✅ Get public menu items info
+    const getPublicMenuInfo = useCallback(() => {
+        return {
+            publicItems: PUBLIC_MENU_ITEMS,
+            count: PUBLIC_MENU_ITEMS.length,
+            isPublic: isPublicMenuItem
+        };
+    }, [isPublicMenuItem]);
 
     return {
         loading,
@@ -234,6 +293,8 @@ export const useMenuPermissions = () => {
         hasMenuPermission,
         refreshMenuPermissions,
         getMenuStats,
+        getPublicMenuInfo,
+        isPublicMenuItem,
         initialized
     };
 };

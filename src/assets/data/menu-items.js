@@ -13,7 +13,13 @@ export const MENU_ITEMS = [
       label: 'Analytics',
       url: '/dashboards/analytics',
       parentKey: 'dashboards'
-    }
+    },
+    {
+      key: 'hr-dashboard',
+      label: 'HR Dashboard',
+      url: '/dashboards/hr-dashboard',
+      parentKey: 'dashboards'
+    },
     ]
   }, {
     key: 'business-company',
@@ -116,6 +122,11 @@ export const MENU_ITEMS = [
       url: '/employees/employee-loans',
       parentKey: 'employees'
     }, {
+      key: 'my-loan-requests',
+      label: 'Employee Loan Requests',
+      url: '/employees/my-loan-requests',
+      parentKey: 'employees'
+    }, {
       key: 'employee-salary-management',
       label: 'Employee Salary Management',
       url: '/employees/employee-salary-management',
@@ -124,6 +135,11 @@ export const MENU_ITEMS = [
       key: 'employee-salary-structures',
       label: 'Employee Salary Structures',
       url: '/employees/employee-salary-structures',
+      parentKey: 'employees'
+    }, {
+      key: 'employee-hierarchy',
+      label: 'Employee Hierarchy',
+      url: '/employees/employee-hierarchy',
       parentKey: 'employees'
     }]
   }, {
@@ -207,7 +223,7 @@ export const MENU_ITEMS = [
       parentKey: 'leave-management'
     }, {
       key: 'employee-leave',
-      label: 'Employee Leave',
+      label: 'Employee Leave Request',
       url: '/leave-management/employee-leave',
       parentKey: 'leave-management'
     }]

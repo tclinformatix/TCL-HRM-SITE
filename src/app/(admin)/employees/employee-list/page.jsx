@@ -10,6 +10,7 @@ import { useState, useEffect, useMemo, useCallback } from 'react';
 import { usePagePermissions } from '@/hooks/usePermissions';
 import PageAccessGuard from '@/components/PageAccessGuard';
 import BaseURL from '@/components/BaseURL';
+import * as XLSX from 'xlsx';
 
 const EmployeeListPage = () => {
     // ✅ PERMISSIONS: Hook for employee-list permissions
@@ -19,7 +20,7 @@ const EmployeeListPage = () => {
         hasPermission,
         hasAnyPermission,
         isSuperUser
-    } = usePagePermissions('employee-list', ['view', 'create', 'update', 'delete']);
+    } = usePagePermissions('employee-list', ['view', 'create', 'update', 'delete', 'export']);
 
     // ✅ PERMISSIONS: UI permissions object
     const uiPermissions = useMemo(() => ({
@@ -27,7 +28,8 @@ const EmployeeListPage = () => {
         canCreate: hasPermission('create'),
         canUpdate: hasPermission('update'),
         canDelete: hasPermission('delete'),
-        isReadOnly: hasPermission('view') && !hasPermission('create') && !hasPermission('update') && !hasPermission('delete'),
+        canExport: hasPermission('export'),
+        isReadOnly: hasPermission('view') && !hasPermission('create') && !hasPermission('update') && !hasPermission('delete') && !hasPermission('export'),
         isSuperUser: isSuperUser
     }), [hasPermission, isSuperUser]);
 
@@ -46,12 +48,42 @@ const EmployeeListPage = () => {
     const [locationFilter, setLocationFilter] = useState('');
     const [designationFilter, setDesignationFilter] = useState('');
 
+    const [showBulkModal, setShowBulkModal] = useState(false);
+    const [selectedCompany, setSelectedCompany] = useState('');
+    const [bulkFile, setBulkFile] = useState(null);
+    const [bulkLoading, setBulkLoading] = useState(false);
+    const [bulkResults, setBulkResults] = useState(null);
+    const [downloadingTemplate, setDownloadingTemplate] = useState(false);
+
+    const [validatingFile, setValidatingFile] = useState(false);
+    const [validationResults, setValidationResults] = useState(null);
+    const [validationErrors, setValidationErrors] = useState([]);
+    const [isValidFile, setIsValidFile] = useState(false);
+
+
     // Dropdown data states
     const [companies, setCompanies] = useState([]);
     const [departments, setDepartments] = useState([]);
     const [designations, setDesignations] = useState([]);
     const [locations, setLocations] = useState([]);
     const [dropdownLoading, setDropdownLoading] = useState(false);
+
+    const [showExportModal, setShowExportModal] = useState(false);
+    const [exportFormats, setExportFormats] = useState({});
+    const [exportLoading, setExportLoading] = useState(false);
+    const [exportPreviewLoading, setExportPreviewLoading] = useState(false);
+    const [exportPreview, setExportPreview] = useState(null);
+    const [exportConfig, setExportConfig] = useState({
+        company_id: '',
+        department_id: '',
+        location_id: '',
+        status: '',
+        hire_date_from: '',
+        hire_date_to: '',
+        search: '',
+        detailed: false,
+        layout: 'portrait' // for PDF
+    });
 
     // API Configuration
     const API_BASE_URL = BaseURL;
@@ -132,6 +164,674 @@ const EmployeeListPage = () => {
             setLoading(false);
         }
     }, [permissionsLoading, uiPermissions.canView, fetchEmployees, fetchDropdownData]);
+
+
+
+    const fetchExportFormats = useCallback(async () => {
+        try {
+            const response = await fetch(
+                `${API_BASE_URL}/api/employee/employee-export-data/export-formats/`,
+                {
+                    headers: {
+                        'Authorization': `Bearer ${API_TOKEN}`
+                    }
+                }
+            );
+
+            if (response.ok) {
+                const data = await response.json();
+                setExportFormats(data);
+            }
+        } catch (error) {
+            console.error('Error fetching export formats:', error);
+        }
+    }, [API_BASE_URL, API_TOKEN]);
+
+    // Handle export modal open
+    const handleExportModalOpen = () => {
+        if (!uiPermissions.canView) {
+            showPermissionAlert('export');
+            return;
+        }
+
+        setShowExportModal(true);
+        setExportConfig({
+            company_id: companyFilter || '',
+            department_id: departmentFilter || '',
+            location_id: locationFilter || '',
+            status: statusFilter || '',
+            hire_date_from: '',
+            hire_date_to: '',
+            search: searchTerm || '',
+            detailed: false,
+            layout: 'portrait'
+        });
+        setExportPreview(null);
+        fetchExportFormats();
+    };
+
+    // Handle export modal close
+    const handleExportModalClose = () => {
+        setShowExportModal(false);
+        setExportConfig({
+            company_id: '',
+            department_id: '',
+            location_id: '',
+            status: '',
+            hire_date_from: '',
+            hire_date_to: '',
+            search: '',
+            detailed: false,
+            layout: 'portrait'
+        });
+        setExportPreview(null);
+    };
+
+    // Handle export preview
+    const handleExportPreview = async () => {
+        if (!exportConfig.company_id) {
+            alert('Please select a company first');
+            return;
+        }
+
+        try {
+            setExportPreviewLoading(true);
+
+            const queryParams = new URLSearchParams();
+            Object.entries(exportConfig).forEach(([key, value]) => {
+                if (value && value !== '') {
+                    queryParams.append(key, value);
+                }
+            });
+
+            const response = await fetch(
+                `${API_BASE_URL}/api/employee/employee-export-data/export-preview/?${queryParams.toString()}`,
+                {
+                    headers: {
+                        'Authorization': `Bearer ${API_TOKEN}`
+                    }
+                }
+            );
+
+            if (response.ok) {
+                const data = await response.json();
+                setExportPreview(data);
+            } else {
+                const errorData = await response.json();
+                alert(errorData.error || 'Failed to preview export data');
+            }
+        } catch (error) {
+            console.error('Error previewing export:', error);
+            alert('Failed to preview export data. Please try again.');
+        } finally {
+            setExportPreviewLoading(false);
+        }
+    };
+
+    // Handle export download
+    const handleExportDownload = async (format) => {
+        if (!exportConfig.company_id) {
+            alert('Please select a company first');
+            return;
+        }
+
+        try {
+            setExportLoading(true);
+
+            const queryParams = new URLSearchParams();
+            Object.entries(exportConfig).forEach(([key, value]) => {
+                if (value && value !== '') {
+                    queryParams.append(key, value);
+                }
+            });
+
+            let endpoint = '';
+            let contentType = '';
+            let fileExtension = '';
+
+            switch (format) {
+                case 'csv':
+                    endpoint = 'export-csv';
+                    contentType = 'text/csv';
+                    fileExtension = 'csv';
+                    break;
+                case 'excel':
+                    endpoint = 'export-excel';
+                    contentType = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+                    fileExtension = 'xlsx';
+                    break;
+                case 'pdf':
+                    endpoint = 'export-pdf';
+                    contentType = 'application/pdf';
+                    fileExtension = 'pdf';
+                    break;
+                default:
+                    throw new Error('Invalid export format');
+            }
+
+            const response = await fetch(
+                `${API_BASE_URL}/api/employee/employee-export-data/${endpoint}/?${queryParams.toString()}`,
+                {
+                    headers: {
+                        'Authorization': `Bearer ${API_TOKEN}`
+                    }
+                }
+            );
+
+            if (response.ok) {
+                // Get filename from response headers
+                const contentDisposition = response.headers.get('content-disposition');
+                let filename = `employees_export_${new Date().getTime()}.${fileExtension}`;
+
+                if (contentDisposition) {
+                    const filenameMatch = contentDisposition.match(/filename[^;=\n]*=((['"]).*?\2|[^;\n]*)/);
+                    if (filenameMatch && filenameMatch[1]) {
+                        filename = filenameMatch[1].replace(/['"]/g, '');
+                    }
+                }
+
+                // Create blob and download
+                const blob = await response.blob();
+                const url = window.URL.createObjectURL(blob);
+                const link = document.createElement('a');
+                link.href = url;
+                link.download = filename;
+                document.body.appendChild(link);
+                link.click();
+                link.remove();
+                window.URL.revokeObjectURL(url);
+
+                // Close modal after successful download
+                setShowExportModal(false);
+            } else {
+                const errorData = await response.json();
+                alert(errorData.error || `Failed to export ${format.toUpperCase()} file`);
+            }
+        } catch (error) {
+            console.error(`Error exporting ${format}:`, error);
+            alert(`Failed to export ${format.toUpperCase()} file. Please try again.`);
+        } finally {
+            setExportLoading(false);
+        }
+    };
+
+    const convertToDate = (value) => {
+        if (!value || value === '') {
+            return null;
+        }
+
+        if (value instanceof Date) {
+            return value;
+        }
+
+        try {
+            // Handle Excel date numbers
+            if (typeof value === 'number') {
+                // Excel date number to JS date
+                const date = new Date((value - 25569) * 86400 * 1000);
+                return date;
+            }
+
+            // Handle string dates
+            const dateStr = String(value).trim();
+            if (!dateStr) return null;
+
+            // Try parsing various formats
+            const date = new Date(dateStr);
+            if (!isNaN(date.getTime())) {
+                return date;
+            }
+
+            throw new Error('Invalid date format');
+        } catch (error) {
+            throw new Error('Invalid date format, expected YYYY-MM-DD or DD/MM/YYYY');
+        }
+    };
+
+    // Excel file validation function
+    const validateExcelFile = async (file) => {
+        try {
+            setValidatingFile(true);
+            setValidationResults(null);
+            setValidationErrors([]);
+            setIsValidFile(false);
+
+            // Read the Excel file
+            const data = await file.arrayBuffer();
+            const workbook = XLSX.read(data, { type: 'array', cellDates: true });
+
+            // Check if template sheet exists
+            const templateSheetName = 'Template - Bulk Employee Add';
+            if (!workbook.SheetNames.includes(templateSheetName)) {
+                throw new Error('Template sheet "Template - Bulk Employee Add" not found in the uploaded file!');
+            }
+
+            const worksheet = workbook.Sheets[templateSheetName];
+            const jsonData = XLSX.utils.sheet_to_json(worksheet, { header: 1 });
+
+            if (jsonData.length < 2) {
+                throw new Error('No data rows found in the template sheet');
+            }
+
+            // Get headers and validate structure
+            const headers = jsonData[0];
+            const expectedHeaders = [
+                'Employee ID', 'Employee First Name', 'Employee Middle Name', 'Employee Last Name',
+                'Department Code', 'Designation Code',
+                'Appointment Location Code', 'Working Location Code',
+                'Employee Hiring Date', 'Employee Joining Date'
+            ];
+
+            // Check header structure
+            const headerErrors = [];
+            expectedHeaders.forEach((expectedHeader, index) => {
+                if (headers[index] !== expectedHeader) {
+                    headerErrors.push(`Column ${index + 1}: Expected "${expectedHeader}", found "${headers[index] || 'empty'}"`);
+                }
+            });
+
+            if (headerErrors.length > 0) {
+                throw new Error(`Invalid template structure:\n${headerErrors.join('\n')}`);
+            }
+
+            // Get data rows (skip header)
+            const dataRows = jsonData.slice(1).filter(row =>
+                row.some(cell => cell !== null && cell !== undefined && cell !== '')
+            );
+
+            if (dataRows.length === 0) {
+                throw new Error('No data rows found in the template');
+            }
+
+            // Validate each row
+            const errors = [];
+            const validRows = [];
+            const employeeIds = new Set();
+
+            for (let i = 0; i < dataRows.length; i++) {
+                const rowIndex = i + 2; // +2 because we skip header and array is 0-indexed
+                const row = dataRows[i];
+                const rowErrors = [];
+
+                // Extract row data
+                const [
+                    employee_id, employee_first_name, employee_middle_name, employee_last_name,
+                    department_code, designation_code,
+                    appointment_location_code, working_location_code,
+                    employee_hiring_date, employee_joining_date
+                ] = row;
+
+                // Validate required fields
+                if (!employee_id || String(employee_id).trim() === '') {
+                    rowErrors.push('Employee ID is required');
+                } else {
+                    const empId = String(employee_id).trim();
+                    if (employeeIds.has(empId)) {
+                        rowErrors.push(`Duplicate Employee ID: ${empId}`);
+                    } else {
+                        employeeIds.add(empId);
+                    }
+                }
+
+                if (!department_code || String(department_code).trim() === '') {
+                    rowErrors.push('Department Code is required');
+                }
+
+                if (!designation_code || String(designation_code).trim() === '') {
+                    rowErrors.push('Designation Code is required');
+                }
+
+                if (!working_location_code || String(working_location_code).trim() === '') {
+                    rowErrors.push('Working Location Code is required');
+                }
+
+                // Validate dates
+                if (employee_hiring_date) {
+                    try {
+                        convertToDate(employee_hiring_date);
+                    } catch (error) {
+                        rowErrors.push(`Invalid hiring date format: ${error.message}`);
+                    }
+                }
+
+                if (employee_joining_date) {
+                    try {
+                        convertToDate(employee_joining_date);
+                    } catch (error) {
+                        rowErrors.push(`Invalid joining date format: ${error.message}`);
+                    }
+                }
+
+                // Validate against company data (if available)
+                if (selectedCompany && companies.length > 0) {
+                    const selectedCompanyData = companies.find(c => c.id.toString() === selectedCompany);
+                    if (selectedCompanyData) {
+                        // Validate department code
+                        if (department_code) {
+                            const departmentExists = departments.some(dept =>
+                                dept.department_code === String(department_code).trim() &&
+                                dept.company && dept.company.toString() === selectedCompany
+                            );
+                            if (!departmentExists) {
+                                rowErrors.push(`Department code '${department_code}' not found for selected company`);
+                            }
+                        }
+
+                        // Validate designation code
+                        if (designation_code) {
+                            const designationExists = designations.some(desig =>
+                                desig.designation_code === String(designation_code).trim() &&
+                                desig.company && desig.company.toString() === selectedCompany
+                            );
+                            if (!designationExists) {
+                                rowErrors.push(`Designation code '${designation_code}' not found for selected company`);
+                            }
+                        }
+
+                        // Validate location codes
+                        if (appointment_location_code) {
+                            const appointmentLocationExists = locations.some(loc =>
+                                loc.location_code === String(appointment_location_code).trim() &&
+                                loc.company && loc.company.toString() === selectedCompany
+                            );
+                            if (!appointmentLocationExists) {
+                                rowErrors.push(`Appointment location code '${appointment_location_code}' not found for selected company`);
+                            }
+                        }
+
+                        if (working_location_code) {
+                            const workingLocationExists = locations.some(loc =>
+                                loc.location_code === String(working_location_code).trim() &&
+                                loc.company && loc.company.toString() === selectedCompany
+                            );
+                            if (!workingLocationExists) {
+                                rowErrors.push(`Working location code '${working_location_code}' not found for selected company`);
+                            }
+                        }
+                    }
+                }
+
+                if (rowErrors.length > 0) {
+                    errors.push({
+                        row: rowIndex,
+                        errors: rowErrors,
+                        data: {
+                            employee_id: employee_id || '',
+                            employee_first_name: employee_first_name || '',
+                            department_code: department_code || '',
+                            designation_code: designation_code || ''
+                        }
+                    });
+                } else {
+                    validRows.push({
+                        row: rowIndex,
+                        data: {
+                            employee_id,
+                            employee_first_name,
+                            employee_middle_name,
+                            employee_last_name,
+                            department_code,
+                            designation_code,
+                            appointment_location_code,
+                            working_location_code,
+                            employee_hiring_date,
+                            employee_joining_date
+                        }
+                    });
+                }
+            }
+
+            // Set validation results
+            const results = {
+                totalRows: dataRows.length,
+                validRows: validRows.length,
+                errorRows: errors.length,
+                validRowsData: validRows,
+                fileName: file.name,
+                fileSize: file.size
+            };
+
+            setValidationResults(results);
+            setValidationErrors(errors);
+            setIsValidFile(errors.length === 0);
+
+            return {
+                isValid: errors.length === 0,
+                results,
+                errors
+            };
+
+        } catch (error) {
+            const errorMsg = error.message || 'Failed to validate Excel file';
+            setValidationResults({
+                error: errorMsg,
+                fileName: file.name,
+                fileSize: file.size
+            });
+            setValidationErrors([]);
+            setIsValidFile(false);
+            throw new Error(errorMsg);
+        } finally {
+            setValidatingFile(false);
+        }
+    };
+
+    const downloadBulkTemplate = async (companyId) => {
+        try {
+            setDownloadingTemplate(true);
+            const response = await fetch(
+                `${API_BASE_URL}/api/employee/employee-bulk-operations/download-bulk-employee-add-template/?company_pk=${companyId}`,
+                {
+                    method: 'GET',
+                    headers: {
+                        'Authorization': `Bearer ${API_TOKEN}`
+                    }
+                }
+            );
+
+            if (!response.ok) {
+                throw new Error('Failed to download template');
+            }
+
+            // Get filename from response headers with improved parsing
+            const contentDisposition = response.headers.get('content-disposition');
+            let filename = 'bulk_employee_template.xlsx'; // Default fallback
+
+            if (contentDisposition) {
+                // More robust parsing of Content-Disposition header
+                const filenameMatch = contentDisposition.match(/filename[^;=\n]*=((['"]).*?\2|[^;\n]*)/);
+                if (filenameMatch && filenameMatch[1]) {
+                    filename = filenameMatch[1].replace(/['"]/g, '');
+                }
+            }
+
+            // Fallback: If header parsing fails, generate filename using selected company
+            if (filename === 'bulk_employee_template.xlsx' && selectedCompany) {
+                const selectedCompanyData = companies.find(c => c.id.toString() === selectedCompany);
+                if (selectedCompanyData) {
+                    filename = `${selectedCompanyData.name.replace(/\s+/g, '_')}_bulk_employee_add_template.xlsx`;
+                }
+            }
+
+            // Create blob and download
+            const blob = await response.blob();
+            const url = window.URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = filename;
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+            window.URL.revokeObjectURL(url);
+
+            return { success: true };
+        } catch (error) {
+            console.error('Download template error:', error);
+            throw error;
+        } finally {
+            setDownloadingTemplate(false);
+        }
+    };
+
+    const uploadBulkEmployees = async (companyId, file) => {
+        try {
+            setBulkLoading(true);
+            const formData = new FormData();
+            formData.append('company_pk', companyId);
+            formData.append('file', file);
+
+            const response = await fetch(
+                `${API_BASE_URL}/api/employee/employee-bulk-operations/bulk-add-employee/`,
+                {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': `Bearer ${API_TOKEN}`
+                    },
+                    body: formData
+                }
+            );
+
+            const data = await response.json();
+
+            if (!response.ok) {
+                throw new Error(data.error || 'Failed to upload employees');
+            }
+
+            return data;
+        } catch (error) {
+            console.error('Bulk upload error:', error);
+            throw error;
+        } finally {
+            setBulkLoading(false);
+        }
+    };
+
+    const handleBulkModalOpen = () => {
+        if (!uiPermissions.canCreate) {
+            showPermissionAlert('create');
+            return;
+        }
+        setShowBulkModal(true);
+        setSelectedCompany('');
+        setBulkFile(null);
+        setBulkResults(null);
+    };
+
+    const handleBulkModalClose = () => {
+        setShowBulkModal(false);
+        setSelectedCompany('');
+        setBulkFile(null);
+        setBulkResults(null);
+
+        // Reset validation states to clear file validation results
+        setValidatingFile(false);
+        setValidationResults(null);
+        setValidationErrors([]);
+        setIsValidFile(false);
+    };
+
+    const handleDownloadTemplate = async () => {
+        if (!selectedCompany) {
+            alert('Please select a company first');
+            return;
+        }
+
+        try {
+            await downloadBulkTemplate(selectedCompany);
+        } catch (error) {
+            alert('Failed to download template. Please try again.');
+        }
+    };
+
+    const handleCompanyChange = async (e) => {
+        const companyId = e.target.value;
+        setSelectedCompany(companyId);
+
+        // Reset validation when company changes
+        setValidationResults(null);
+        setValidationErrors([]);
+        setIsValidFile(false);
+
+        // Re-validate file if exists and company is selected
+        if (bulkFile && companyId) {
+            try {
+                await validateExcelFile(bulkFile);
+            } catch (error) {
+                console.error('Validation error:', error);
+            }
+        }
+    };
+
+    const handleFileChange = async (e) => {
+        const file = e.target.files[0];
+        if (file) {
+            // Reset previous validation
+            setValidationResults(null);
+            setValidationErrors([]);
+            setIsValidFile(false);
+            setBulkResults(null);
+
+            // Validate file type
+            const allowedTypes = [
+                'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+                'application/vnd.ms-excel'
+            ];
+
+            if (!allowedTypes.includes(file.type)) {
+                alert('Please select a valid Excel file (.xlsx or .xls)');
+                e.target.value = '';
+                setBulkFile(null);
+                return;
+            }
+
+            // Validate file size (10MB max)
+            const maxSize = 10 * 1024 * 1024; // 10MB
+            if (file.size > maxSize) {
+                alert('File size should not exceed 10MB');
+                e.target.value = '';
+                setBulkFile(null);
+                return;
+            }
+
+            setBulkFile(file);
+
+            // Start validation if company is selected
+            if (selectedCompany) {
+                try {
+                    await validateExcelFile(file);
+                } catch (error) {
+                    console.error('Validation error:', error);
+                }
+            }
+        } else {
+            setBulkFile(null);
+            setValidationResults(null);
+            setValidationErrors([]);
+            setIsValidFile(false);
+        }
+    };
+
+    const handleBulkUpload = async () => {
+        if (!selectedCompany || !bulkFile) {
+            alert('Please select a company and choose a file');
+            return;
+        }
+
+        try {
+            const result = await uploadBulkEmployees(selectedCompany, bulkFile);
+            setBulkResults(result);
+
+            // Refresh employee list if any employees were created
+            if (result.msg && result.msg.includes('Successfully created')) {
+                fetchEmployees();
+            }
+        } catch (error) {
+            setBulkResults({
+                error: error.message || 'Failed to upload employees'
+            });
+        }
+    };
+
 
     // Get filtered dropdown options based on hierarchy
     const filterOptions = useMemo(() => {
@@ -368,15 +1068,38 @@ const EmployeeListPage = () => {
                             <CardHeader className="border-bottom">
                                 <div className="d-flex justify-content-between align-items-center mb-3">
                                     <CardTitle as={'h4'} className="mb-0">All Employee List</CardTitle>
-                                    {/* ✅ PERMISSIONS: Add Employee button with permission check */}
-                                    {uiPermissions.canCreate && (
-                                        <Link href="/employees/add-employee">
-                                            <Button variant="primary" size="sm">
-                                                <IconifyIcon icon="solar:user-plus-broken" className="me-1" />
-                                                Add Employee
+                                    <div className="d-flex gap-2">
+
+                                        {uiPermissions.canExport && (
+                                            <Button
+                                                variant="success"
+                                                size="sm"
+                                                onClick={handleExportModalOpen}
+                                            >
+                                                <IconifyIcon icon="solar:export-broken" className="me-1" />
+                                                Export
                                             </Button>
-                                        </Link>
-                                    )}
+                                        )}
+                                        {uiPermissions.canCreate && (
+                                            <Button
+                                                variant="info"
+                                                size="sm"
+                                                onClick={handleBulkModalOpen}
+                                            >
+                                                <IconifyIcon icon="solar:upload-broken" className="me-1" />
+                                                Bulk Add Employee
+                                            </Button>
+                                        )}
+
+                                        {uiPermissions.canCreate && (
+                                            <Link href="/employees/add-employee">
+                                                <Button variant="primary" size="sm">
+                                                    <IconifyIcon icon="solar:user-plus-broken" className="me-1" />
+                                                    Add Employee
+                                                </Button>
+                                            </Link>
+                                        )}
+                                    </div>
                                 </div>
 
                                 {/* Search and Filters */}
@@ -778,6 +1501,744 @@ const EmployeeListPage = () => {
                         >
                             <IconifyIcon icon="solar:trash-bin-minimalistic-2-broken" className="me-1" />
                             {uiPermissions.canDelete ? 'Delete Employee' : 'No Permission'}
+                        </Button>
+                    </Modal.Footer>
+                </Modal>
+                <Modal
+                    show={showBulkModal}
+                    onHide={handleBulkModalClose}
+                    size="lg"
+                    centered
+                >
+                    <Modal.Header closeButton>
+                        <Modal.Title>
+                            <IconifyIcon icon="solar:upload-broken" className="me-2" />
+                            Bulk Add Employees
+                        </Modal.Title>
+                    </Modal.Header>
+                    <Modal.Body>
+                        {!bulkResults ? (
+                            <div>
+                                <Alert variant="info" className="mb-4">
+                                    <h6 className="alert-heading">
+                                        <IconifyIcon icon="solar:info-circle-broken" className="me-2" />
+                                        How to bulk add employees:
+                                    </h6>
+                                    <ol className="mb-0 ps-3">
+                                        <li>Select your company</li>
+                                        <li>Download the Excel template</li>
+                                        <li>Fill in employee information in the template</li>
+                                        <li>Upload the completed file</li>
+                                    </ol>
+                                </Alert>
+
+                                {/* Company Selection */}
+                                <Row className="mb-3">
+                                    <Col md={12}>
+                                        <Form.Group>
+                                            <Form.Label className="fw-medium">
+                                                Select Company <span className="text-danger">*</span>
+                                            </Form.Label>
+                                            <Form.Select
+                                                value={selectedCompany}
+                                                onChange={handleCompanyChange}  // Changed from setSelectedCompany to handleCompanyChange
+                                                disabled={bulkLoading || validatingFile}
+                                            >
+                                                <option value="">Choose a company...</option>
+                                                {companies.map(company => (
+                                                    <option key={company.id} value={company.id}>
+                                                        {company.name}
+                                                    </option>
+                                                ))}
+                                            </Form.Select>
+                                        </Form.Group>
+                                    </Col>
+                                </Row>
+
+                                {/* Template Download */}
+                                <Row className="mb-3">
+                                    <Col md={12}>
+                                        <div className="bg-light p-3 rounded">
+                                            <div className="d-flex justify-content-between align-items-center">
+                                                <div>
+                                                    <h6 className="mb-1">Step 1: Download Template</h6>
+                                                    <small className="text-muted">
+                                                        Download the Excel template with your company&apos;s departments,
+                                                        designations, and locations
+                                                    </small>
+                                                </div>
+                                                <Button
+                                                    variant="outline-primary"
+                                                    onClick={handleDownloadTemplate}
+                                                    disabled={!selectedCompany || downloadingTemplate}
+                                                >
+                                                    {downloadingTemplate ? (
+                                                        <>
+                                                            <div className="spinner-border spinner-border-sm me-2" />
+                                                            Downloading...
+                                                        </>
+                                                    ) : (
+                                                        <>
+                                                            <IconifyIcon icon="solar:download-broken" className="me-1" />
+                                                            Download Template
+                                                        </>
+                                                    )}
+                                                </Button>
+                                            </div>
+                                        </div>
+                                    </Col>
+                                </Row>
+
+                                {/* File Upload with Validation */}
+                                <Row className="mb-3">
+                                    <Col md={12}>
+                                        <Form.Group>
+                                            <Form.Label className="fw-medium">
+                                                Step 2: Upload Completed File <span className="text-danger">*</span>
+                                            </Form.Label>
+                                            <Form.Control
+                                                type="file"
+                                                accept=".xlsx,.xls"
+                                                onChange={handleFileChange}
+                                                disabled={!selectedCompany || bulkLoading || validatingFile}
+                                            />
+                                            <Form.Text className="text-muted">
+                                                {!selectedCompany
+                                                    ? "Please select a company first to enable file upload"
+                                                    : "Supported formats: .xlsx, .xls (Max size: 10MB)"
+                                                }
+                                            </Form.Text>
+
+                                            {/* File Selection Status */}
+                                            {bulkFile && (
+                                                <div className="mt-2">
+                                                    <small className="text-info">
+                                                        <IconifyIcon icon="solar:document-broken" className="me-1" />
+                                                        Selected: {bulkFile.name} ({(bulkFile.size / 1024 / 1024).toFixed(2)} MB)
+                                                    </small>
+                                                </div>
+                                            )}
+                                        </Form.Group>
+                                    </Col>
+                                </Row>
+
+                                {/* Validation Progress */}
+                                {validatingFile && (
+                                    <Row className="mb-3">
+                                        <Col md={12}>
+                                            <Alert variant="info" className="mb-0">
+                                                <div className="d-flex align-items-center">
+                                                    <div className="spinner-border spinner-border-sm me-3" />
+                                                    <div>
+                                                        <h6 className="mb-1">Validating Excel File...</h6>
+                                                        <small>Please wait while we check your data for errors</small>
+                                                    </div>
+                                                </div>
+                                            </Alert>
+                                        </Col>
+                                    </Row>
+                                )}
+
+                                {/* Validation Results */}
+                                {validationResults && !validatingFile && (
+                                    <Row className="mb-3">
+                                        <Col md={12}>
+                                            {validationResults.error ? (
+                                                <Alert variant="danger">
+                                                    <h6 className="alert-heading">
+                                                        <IconifyIcon icon="solar:danger-circle-broken" className="me-2" />
+                                                        File Validation Failed
+                                                    </h6>
+                                                    <p className="mb-0">{validationResults.error}</p>
+                                                </Alert>
+                                            ) : (
+                                                <div>
+                                                    {/* Success Summary */}
+                                                    {isValidFile ? (
+                                                        <Alert variant="success">
+                                                            <h6 className="alert-heading">
+                                                                <IconifyIcon icon="solar:check-circle-broken" className="me-2" />
+                                                                File Validation Successful!
+                                                            </h6>
+                                                            <p className="mb-2">
+                                                                All {validationResults.validRows} rows are valid and ready for upload.
+                                                            </p>
+                                                            <small className="text-success">
+                                                                ✓ {validationResults.validRows} employees will be created
+                                                            </small>
+                                                        </Alert>
+                                                    ) : (
+                                                        <Alert variant="danger">
+                                                            <h6 className="alert-heading">
+                                                                <IconifyIcon icon="solar:danger-circle-broken" className="me-2" />
+                                                                File Validation Failed
+                                                            </h6>
+                                                            <p className="mb-2">
+                                                                Found {validationErrors.length} rows with errors out of {validationResults.totalRows} total rows.
+                                                            </p>
+                                                            {validationResults.validRows > 0 && (
+                                                                <small className="text-success d-block">
+                                                                    ✓ {validationResults.validRows} rows are valid
+                                                                </small>
+                                                            )}
+                                                            <small className="text-danger">
+                                                                ✗ {validationErrors.length} rows have errors (see details below)
+                                                            </small>
+                                                        </Alert>
+                                                    )}
+
+                                                    {/* Error Details */}
+                                                    {validationErrors.length > 0 && (
+                                                        <div className="mt-3">
+                                                            <h6 className="text-danger mb-3">
+                                                                <IconifyIcon icon="solar:warning-circle-broken" className="me-2" />
+                                                                Validation Errors ({validationErrors.length} rows)
+                                                            </h6>
+                                                            <div
+                                                                className="border rounded p-3 bg-light"
+                                                                style={{ maxHeight: '300px', overflowY: 'auto' }}
+                                                            >
+                                                                {validationErrors.map((error, index) => (
+                                                                    <div key={index} className="mb-3 pb-2 border-bottom">
+                                                                        <div className="d-flex justify-content-between align-items-start mb-2">
+                                                                            <strong className="text-danger">
+                                                                                Row {error.row}
+                                                                            </strong>
+                                                                            {error.data.employee_id && (
+                                                                                <small className="text-muted">
+                                                                                    ID: {error.data.employee_id}
+                                                                                </small>
+                                                                            )}
+                                                                        </div>
+                                                                        {error.data.employee_first_name && (
+                                                                            <div className="small text-muted mb-1">
+                                                                                Employee: {error.data.employee_first_name}
+                                                                            </div>
+                                                                        )}
+                                                                        <ul className="small text-danger mb-0 ps-3">
+                                                                            {error.errors.map((err, errIndex) => (
+                                                                                <li key={errIndex}>{err}</li>
+                                                                            ))}
+                                                                        </ul>
+                                                                    </div>
+                                                                ))}
+                                                            </div>
+
+                                                            <div className="mt-3 p-3 bg-warning bg-opacity-10 rounded">
+                                                                <h6 className="text-warning mb-2">
+                                                                    <IconifyIcon icon="solar:info-circle-broken" className="me-2" />
+                                                                    How to fix these errors:
+                                                                </h6>
+                                                                <ul className="small mb-0">
+                                                                    <li>Download a fresh template to ensure correct format</li>
+                                                                    <li>Check that all required fields are filled</li>
+                                                                    <li>Verify department, designation, and location codes exist in your company</li>
+                                                                    <li>Ensure dates are in YYYY-MM-DD format</li>
+                                                                    <li>Make sure Employee IDs are unique</li>
+                                                                </ul>
+                                                            </div>
+                                                        </div>
+                                                    )}
+                                                </div>
+                                            )}
+                                        </Col>
+                                    </Row>
+                                )}
+                            </div>
+                        ) : (
+                            // Results Display
+                            <div>
+                                {bulkResults.error ? (
+                                    <Alert variant="danger">
+                                        <h6 className="alert-heading">
+                                            <IconifyIcon icon="solar:danger-circle-broken" className="me-2" />
+                                            Upload Failed
+                                        </h6>
+                                        <p className="mb-0">{bulkResults.error}</p>
+                                    </Alert>
+                                ) : (
+                                    <div>
+                                        <Alert variant="success">
+                                            <h6 className="alert-heading">
+                                                <IconifyIcon icon="solar:check-circle-broken" className="me-2" />
+                                                Upload Successful!
+                                            </h6>
+                                            <p className="mb-0">{bulkResults.msg}</p>
+                                        </Alert>
+
+                                        {bulkResults.errors && bulkResults.errors.length > 0 && (
+                                            <Alert variant="warning" className="mt-3">
+                                                <h6 className="alert-heading">
+                                                    <IconifyIcon icon="solar:warning-circle-broken" className="me-2" />
+                                                    Some Issues Found
+                                                </h6>
+                                                <div className="mt-2" style={{ maxHeight: '200px', overflowY: 'auto' }}>
+                                                    {bulkResults.errors.map((error, index) => (
+                                                        <div key={index} className="small text-dark mb-1">
+                                                            • {error}
+                                                        </div>
+                                                    ))}
+                                                </div>
+                                            </Alert>
+                                        )}
+                                    </div>
+                                )}
+
+                                <div className="text-center mt-3">
+                                    <Button
+                                        variant="outline-primary"
+                                        onClick={() => setBulkResults(null)}
+                                        className="me-2"
+                                    >
+                                        Upload Another File
+                                    </Button>
+                                    <Button variant="primary" onClick={handleBulkModalClose}>
+                                        Close
+                                    </Button>
+                                </div>
+                            </div>
+                        )}
+                    </Modal.Body>
+                    {!bulkResults && (
+                        <Modal.Footer>
+                            <Button variant="secondary" onClick={handleBulkModalClose}>
+                                Cancel
+                            </Button>
+                            <Button
+                                variant="primary"
+                                onClick={handleBulkUpload}
+                                disabled={!selectedCompany || !bulkFile || bulkLoading || validatingFile || !isValidFile}
+                            >
+                                {bulkLoading ? (
+                                    <>
+                                        <div className="spinner-border spinner-border-sm me-2" />
+                                        Processing...
+                                    </>
+                                ) : validatingFile ? (
+                                    <>
+                                        <div className="spinner-border spinner-border-sm me-2" />
+                                        Validating...
+                                    </>
+                                ) : (
+                                    <>
+                                        <IconifyIcon icon="solar:upload-broken" className="me-1" />
+                                        Upload {validationResults?.validRows || 0} Employees
+                                    </>
+                                )}
+                            </Button>
+                        </Modal.Footer>
+                    )}
+                </Modal>
+                {/* Export Modal */}
+                <Modal
+                    show={showExportModal}
+                    onHide={handleExportModalClose}
+                    size="lg"
+                    centered
+                >
+                    <Modal.Header closeButton>
+                        <Modal.Title>
+                            <IconifyIcon icon="solar:export-broken" className="me-2" />
+                            Export Employee Data
+                        </Modal.Title>
+                    </Modal.Header>
+                    <Modal.Body>
+                        <div>
+                            <Alert variant="info" className="mb-4">
+                                <h6 className="alert-heading">
+                                    <IconifyIcon icon="solar:info-circle-broken" className="me-2" />
+                                    Export Instructions
+                                </h6>
+                                <ul className="mb-0 ps-3">
+                                    <li>Select a company (required)</li>
+                                    <li>Apply optional filters to narrow down data</li>
+                                    <li>Preview data before export</li>
+                                    <li>Choose your preferred export format</li>
+                                </ul>
+                            </Alert>
+
+                            {/* Export Configuration */}
+                            <Row className="mb-4">
+                                <Col md={6}>
+                                    <Form.Group className="mb-3">
+                                        <Form.Label className="fw-medium">
+                                            Company <span className="text-danger">*</span>
+                                        </Form.Label>
+                                        <Form.Select
+                                            value={exportConfig.company_id}
+                                            onChange={(e) => setExportConfig(prev => ({
+                                                ...prev,
+                                                company_id: e.target.value,
+                                                // Reset dependent fields when company changes
+                                                department_id: '',
+                                                location_id: ''
+                                            }))}
+                                            disabled={exportLoading}
+                                        >
+                                            <option value="">Select Company...</option>
+                                            {companies.map(company => (
+                                                <option key={company.id} value={company.id}>
+                                                    {company.name}
+                                                </option>
+                                            ))}
+                                        </Form.Select>
+                                    </Form.Group>
+                                </Col>
+                                <Col md={6}>
+                                    <Form.Group className="mb-3">
+                                        <Form.Label className="fw-medium">Location</Form.Label>
+                                        <Form.Select
+                                            value={exportConfig.location_id}
+                                            onChange={(e) => setExportConfig(prev => ({
+                                                ...prev,
+                                                location_id: e.target.value
+                                            }))}
+                                            disabled={!exportConfig.company_id || exportLoading}
+                                        >
+                                            <option value="">All Locations</option>
+                                            {filterOptions.locations
+                                                .filter(loc => !exportConfig.company_id || loc.company?.toString() === exportConfig.company_id)
+                                                .map(location => (
+                                                    <option key={location.id} value={location.id}>
+                                                        {location.name} - {location.location_type}
+                                                    </option>
+                                                ))
+                                            }
+                                        </Form.Select>
+                                    </Form.Group>
+                                </Col>
+
+                            </Row>
+
+                            <Row className="mb-4">
+                                <Col md={6}>
+                                    <Form.Group className="mb-3">
+                                        <Form.Label className="fw-medium">Department</Form.Label>
+                                        <Form.Select
+                                            value={exportConfig.department_id}
+                                            onChange={(e) => setExportConfig(prev => ({
+                                                ...prev,
+                                                department_id: e.target.value
+                                            }))}
+                                            disabled={!exportConfig.company_id || exportLoading}
+                                        >
+                                            <option value="">All Departments</option>
+                                            {departments
+                                                .filter(dept => {
+                                                    // Filter by company first
+                                                    const companyMatch = dept.company?.toString() === exportConfig.company_id;
+
+                                                    // If location is selected, also filter by location
+                                                    if (exportConfig.location_id) {
+                                                        return companyMatch && dept.location?.toString() === exportConfig.location_id;
+                                                    }
+                                                    return companyMatch;
+                                                })
+                                                .map(dept => (
+                                                    <option key={dept.id} value={dept.id}>
+                                                        {dept.name}
+                                                    </option>
+                                                ))
+                                            }
+                                        </Form.Select>
+                                    </Form.Group>
+                                </Col>
+                                <Col md={6}>
+                                    <Form.Group className="mb-3">
+                                        <Form.Label className="fw-medium">Status</Form.Label>
+                                        <Form.Select
+                                            value={exportConfig.status}
+                                            onChange={(e) => setExportConfig(prev => ({
+                                                ...prev,
+                                                status: e.target.value
+                                            }))}
+                                            disabled={exportLoading}
+                                        >
+                                            <option value="">All Statuses</option>
+                                            {filterOptions.statuses.map(status => (
+                                                <option key={status} value={status}>{status}</option>
+                                            ))}
+                                        </Form.Select>
+                                    </Form.Group>
+                                </Col>
+                            </Row>
+
+                            <Row className="mb-4">
+                                <Col md={6}>
+                                    <Form.Group className="mb-3">
+                                        <Form.Label className="fw-medium">Hire Date From</Form.Label>
+                                        <Form.Control
+                                            type="date"
+                                            value={exportConfig.hire_date_from}
+                                            onChange={(e) => setExportConfig(prev => ({
+                                                ...prev,
+                                                hire_date_from: e.target.value
+                                            }))}
+                                            disabled={exportLoading}
+                                        />
+                                    </Form.Group>
+                                </Col>
+                                <Col md={6}>
+                                    <Form.Group className="mb-3">
+                                        <Form.Label className="fw-medium">Hire Date To</Form.Label>
+                                        <Form.Control
+                                            type="date"
+                                            value={exportConfig.hire_date_to}
+                                            onChange={(e) => setExportConfig(prev => ({
+                                                ...prev,
+                                                hire_date_to: e.target.value
+                                            }))}
+                                            disabled={exportLoading}
+                                        />
+                                    </Form.Group>
+                                </Col>
+                            </Row>
+
+                            <Row className="mb-4">
+                                <Col md={8}>
+                                    <Form.Group className="mb-3">
+                                        <Form.Label className="fw-medium">Search Term</Form.Label>
+                                        <Form.Control
+                                            type="text"
+                                            placeholder="Search by ID, name, email..."
+                                            value={exportConfig.search}
+                                            onChange={(e) => setExportConfig(prev => ({
+                                                ...prev,
+                                                search: e.target.value
+                                            }))}
+                                            disabled={exportLoading}
+                                        />
+                                    </Form.Group>
+                                </Col>
+                                <Col md={4}>
+                                    <Form.Group className="mb-3">
+                                        <Form.Label className="fw-medium">PDF Layout</Form.Label>
+                                        <Form.Select
+                                            value={exportConfig.layout}
+                                            onChange={(e) => setExportConfig(prev => ({
+                                                ...prev,
+                                                layout: e.target.value
+                                            }))}
+                                            disabled={exportLoading}
+                                        >
+                                            <option value="portrait">Portrait</option>
+                                            <option value="landscape">Landscape</option>
+                                        </Form.Select>
+                                    </Form.Group>
+                                </Col>
+                            </Row>
+
+                            <Row className="mb-4">
+                                <Col md={12}>
+                                    <Form.Check
+                                        type="checkbox"
+                                        label="Include detailed information (personal, contact, education, etc.)"
+                                        checked={exportConfig.detailed}
+                                        onChange={(e) => setExportConfig(prev => ({
+                                            ...prev,
+                                            detailed: e.target.checked
+                                        }))}
+                                        disabled={exportLoading}
+                                    />
+                                </Col>
+                            </Row>
+
+                            {/* Preview Section */}
+                            <div className="border rounded p-3 bg-light mb-4">
+                                <div className="d-flex justify-content-between align-items-center mb-3">
+                                    <h6 className="mb-0">Data Preview</h6>
+                                    <Button
+                                        variant="outline-primary"
+                                        size="sm"
+                                        onClick={handleExportPreview}
+                                        disabled={!exportConfig.company_id || exportPreviewLoading}
+                                    >
+                                        {exportPreviewLoading ? (
+                                            <>
+                                                <div className="spinner-border spinner-border-sm me-2" />
+                                                Loading...
+                                            </>
+                                        ) : (
+                                            <>
+                                                <IconifyIcon icon="solar:eye-broken" className="me-1" />
+                                                Preview Data
+                                            </>
+                                        )}
+                                    </Button>
+                                </div>
+
+                                {exportPreview ? (
+                                    <div>
+                                        <div className="row text-center mb-3">
+                                            <div className="col-md-3">
+                                                <div className="border rounded p-2">
+                                                    <h5 className="mb-1 text-primary">{exportPreview.total_records_found}</h5>
+                                                    <small className="text-muted">Total Records</small>
+                                                </div>
+                                            </div>
+                                            <div className="col-md-3">
+                                                <div className="border rounded p-2">
+                                                    <h5 className="mb-1 text-info">{exportPreview.preview_records}</h5>
+                                                    <small className="text-muted">Preview Records</small>
+                                                </div>
+                                            </div>
+                                            <div className="col-md-3">
+                                                <div className="border rounded p-2">
+                                                    <h5 className="mb-1 text-success">{exportPreview.fields?.length || 0}</h5>
+                                                    <small className="text-muted">Fields</small>
+                                                </div>
+                                            </div>
+                                            <div className="col-md-3">
+                                                <div className="border rounded p-2">
+                                                    <h5 className="mb-1 text-warning">
+                                                        {exportConfig.detailed ? 'Detailed' : 'Basic'}
+                                                    </h5>
+                                                    <small className="text-muted">Export Type</small>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        {exportPreview.fields && exportPreview.fields.length > 0 && (
+                                            <div>
+                                                <small className="text-muted d-block mb-2">
+                                                    <strong>Fields to be exported:</strong>
+                                                </small>
+                                                <div className="bg-white p-2 rounded border" style={{ maxHeight: '100px', overflowY: 'auto' }}>
+                                                    <small className="text-muted">
+                                                        {exportPreview.fields.join(', ')}
+                                                    </small>
+                                                </div>
+                                            </div>
+                                        )}
+                                    </div>
+                                ) : (
+                                    <div className="text-center text-muted py-3">
+                                        <IconifyIcon icon="solar:document-broken" className="fs-48 mb-2" />
+                                        <p className="mb-0">Click &quot;Preview Data&quot; to see export summary</p>
+                                    </div>
+                                )}
+                            </div>
+
+                            {/* Export Format Options */}
+                            <div>
+                                <h6 className="mb-3">
+                                    <IconifyIcon icon="solar:download-broken" className="me-2" />
+                                    Choose Export Format
+                                </h6>
+
+                                <Row className="g-3">
+                                    {/* CSV Export */}
+                                    <Col md={4}>
+                                        <div className={`border rounded p-3 h-100 ${!exportFormats.csv?.available ? 'bg-light opacity-50' : 'bg-white'}`}>
+                                            <div className="text-center">
+                                                <IconifyIcon
+                                                    icon="solar:document-text-broken"
+                                                    className={`fs-48 mb-2 ${exportFormats.csv?.available ? 'text-success' : 'text-muted'}`}
+                                                />
+                                                <h6 className="mb-2">CSV Format</h6>
+                                                <small className="text-muted d-block mb-3">
+                                                    {exportFormats.csv?.description || 'Comma-separated values format'}
+                                                </small>
+                                                <Button
+                                                    variant="outline-success"
+                                                    size="sm"
+                                                    className="w-100"
+                                                    onClick={() => handleExportDownload('csv')}
+                                                    disabled={!exportConfig.company_id || exportLoading || !exportFormats.csv?.available}
+                                                >
+                                                    {exportLoading ? (
+                                                        <div className="spinner-border spinner-border-sm" />
+                                                    ) : (
+                                                        <>
+                                                            <IconifyIcon icon="solar:download-broken" className="me-1" />
+                                                            Export CSV
+                                                        </>
+                                                    )}
+                                                </Button>
+                                            </div>
+                                        </div>
+                                    </Col>
+
+                                    {/* Excel Export */}
+                                    <Col md={4}>
+                                        <div className={`border rounded p-3 h-100 ${!exportFormats.excel?.available ? 'bg-light opacity-50' : 'bg-white'}`}>
+                                            <div className="text-center">
+                                                <IconifyIcon
+                                                    icon="solar:document-broken"
+                                                    className={`fs-48 mb-2 ${exportFormats.excel?.available ? 'text-primary' : 'text-muted'}`}
+                                                />
+                                                <h6 className="mb-2">Excel Format</h6>
+                                                <small className="text-muted d-block mb-3">
+                                                    {exportFormats.excel?.description || 'Microsoft Excel format'}
+                                                </small>
+                                                {!exportFormats.excel?.available && exportFormats.excel?.requirements && (
+                                                    <small className="text-danger d-block mb-2">
+                                                        Missing: {exportFormats.excel.requirements}
+                                                    </small>
+                                                )}
+                                                <Button
+                                                    variant="outline-primary"
+                                                    size="sm"
+                                                    className="w-100"
+                                                    onClick={() => handleExportDownload('excel')}
+                                                    disabled={!exportConfig.company_id || exportLoading || !exportFormats.excel?.available}
+                                                >
+                                                    {exportLoading ? (
+                                                        <div className="spinner-border spinner-border-sm" />
+                                                    ) : (
+                                                        <>
+                                                            <IconifyIcon icon="solar:download-broken" className="me-1" />
+                                                            Export Excel
+                                                        </>
+                                                    )}
+                                                </Button>
+                                            </div>
+                                        </div>
+                                    </Col>
+
+                                    {/* PDF Export */}
+                                    <Col md={4}>
+                                        <div className={`border rounded p-3 h-100 ${!exportFormats.pdf?.available ? 'bg-light opacity-50' : 'bg-white'}`}>
+                                            <div className="text-center">
+                                                <IconifyIcon
+                                                    icon="solar:document-medicine-broken"
+                                                    className={`fs-48 mb-2 ${exportFormats.pdf?.available ? 'text-danger' : 'text-muted'}`}
+                                                />
+                                                <h6 className="mb-2">PDF Format</h6>
+                                                <small className="text-muted d-block mb-3">
+                                                    {exportFormats.pdf?.description || 'Portable Document Format'}
+                                                </small>
+                                                {!exportFormats.pdf?.available && exportFormats.pdf?.requirements && (
+                                                    <small className="text-danger d-block mb-2">
+                                                        Missing: {exportFormats.pdf.requirements}
+                                                    </small>
+                                                )}
+                                                <Button
+                                                    variant="outline-danger"
+                                                    size="sm"
+                                                    className="w-100"
+                                                    onClick={() => handleExportDownload('pdf')}
+                                                    disabled={!exportConfig.company_id || exportLoading || !exportFormats.pdf?.available}
+                                                >
+                                                    {exportLoading ? (
+                                                        <div className="spinner-border spinner-border-sm" />
+                                                    ) : (
+                                                        <>
+                                                            <IconifyIcon icon="solar:download-broken" className="me-1" />
+                                                            Export PDF
+                                                        </>
+                                                    )}
+                                                </Button>
+                                            </div>
+                                        </div>
+                                    </Col>
+                                </Row>
+                            </div>
+                        </div>
+                    </Modal.Body>
+                    <Modal.Footer>
+                        <Button variant="secondary" onClick={handleExportModalClose}>
+                            Close
                         </Button>
                     </Modal.Footer>
                 </Modal>

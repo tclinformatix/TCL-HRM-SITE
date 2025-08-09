@@ -966,9 +966,10 @@ const HolidayManagementPage = () => {
                                             name="location"
                                             value={formData.location}
                                             onChange={handleInputChange}
+                                            disabled={!formData.company}
                                         >
-                                            <option value="">All Locations</option>
-                                            {locations.map(location => (
+                                            <option value="">{!formData.company ? "Select Company First" : "All Locations"}</option>
+                                            {getLocationsByCompany(formData.company).map(location => (
                                                 <option key={location.id} value={location.id}>
                                                     {location.name}
                                                 </option>

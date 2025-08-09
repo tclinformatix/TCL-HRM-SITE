@@ -113,10 +113,23 @@ const OvertimeTypePage = () => {
 
             if (response.ok) {
                 const data = await response.json();
-                setCompanies(data.results || []);
+                // Log to see the actual structure
+                console.log('Companies API response:', data);
+
+                // Adjust based on actual API response structure
+                if (Array.isArray(data)) {
+                    setCompanies(data);
+                } else if (data.results && Array.isArray(data.results)) {
+                    setCompanies(data.results);
+                } else if (data.data && Array.isArray(data.data)) {
+                    setCompanies(data.data);
+                } else {
+                    setCompanies([]);
+                }
             }
         } catch (error) {
-            // console.error('Error fetching companies:', error);
+            console.error('Error fetching companies:', error);
+            setCompanies([]);
         }
     }, [API_BASE_URL, API_TOKEN]);
 
@@ -128,6 +141,12 @@ const OvertimeTypePage = () => {
             setLoading(false);
         }
     }, [permissionsLoading, uiPermissions.canView, fetchOvertimeTypes, fetchCompanies]);
+
+    // Add these console.logs to debug:
+    useEffect(() => {
+        console.log('Companies in state:', companies);
+        console.log('Overtime types in state:', overtimeTypes);
+    }, [companies, overtimeTypes]);
 
     const createOvertimeType = async (overtimeTypeData) => {
         const response = await fetch(`${API_BASE_URL}/api/service_payroll/overtime-types/create/`, {
@@ -704,51 +723,44 @@ const OvertimeTypePage = () => {
                                                         <td>
                                                             <div className="d-flex gap-1 flex-wrap align-items-center">
                                                                 <Button
-                                                                    variant="outline-primary"
-                                                                    size="sm"
+                                                                    variant="light"
                                                                     onClick={() => handleViewClick(overtimeType)}
                                                                     className="d-flex align-items-center"
                                                                     title="View overtime type details"
                                                                 >
-                                                                    <IconifyIcon icon="solar:eye-broken" className="me-1" />
-                                                                    <span className="d-none d-xl-inline">View</span>
+                                                                    <IconifyIcon icon="solar:eye-broken" />
                                                                 </Button>
+                                                                {uiPermissions.canUpdate && (
+                                                                    <>
 
-                                                                <Dropdown>
-                                                                    <Dropdown.Toggle
-                                                                        variant="outline-secondary"
-                                                                        size="sm"
+                                                                        <Button
+                                                                            variant="soft-primary"
+                                                                            onClick={() => handleEditClick(overtimeType)}
+                                                                            className="d-flex align-items-center"
+                                                                            title="Edit overtime type"
+                                                                        >
+                                                                            <IconifyIcon icon="solar:pen-2-broken" />
+                                                                        </Button>
+                                                                        <Button
+                                                                            variant="soft-warning"
+                                                                            onClick={() => handleToggleStatus(overtimeType)}
+                                                                            className="d-flex align-items-center"
+                                                                            title={overtimeType.is_active ? 'Deactivate overtime type' : 'Activate overtime type'}
+                                                                        >
+                                                                            <IconifyIcon icon={overtimeType.is_active ? "solar:pause-broken" : "solar:play-broken"} />
+                                                                        </Button>
+                                                                    </>
+                                                                )}
+                                                                {uiPermissions.canDelete && (
+                                                                    <Button
+                                                                        variant="soft-danger"
+                                                                        onClick={() => handleDeleteClick(overtimeType)}
                                                                         className="d-flex align-items-center"
+                                                                        title="Delete overtime type"
                                                                     >
-                                                                        <IconifyIcon icon="solar:menu-dots-broken" className="me-1" />
-                                                                        <span className="d-none d-xl-inline">More</span>
-                                                                    </Dropdown.Toggle>
-
-                                                                    <Dropdown.Menu align="end">
-                                                                        {uiPermissions.canUpdate && (
-                                                                            <>
-                                                                                <Dropdown.Item onClick={() => handleEditClick(overtimeType)}>
-                                                                                    <IconifyIcon icon="solar:pen-2-broken" className="me-2 text-primary" />
-                                                                                    Edit Type
-                                                                                </Dropdown.Item>
-                                                                                <Dropdown.Item onClick={() => handleToggleStatus(overtimeType)}>
-                                                                                    <IconifyIcon icon={overtimeType.is_active ? "solar:pause-broken" : "solar:play-broken"} className="me-2 text-warning" />
-                                                                                    {overtimeType.is_active ? 'Deactivate' : 'Activate'}
-                                                                                </Dropdown.Item>
-                                                                                <Dropdown.Divider />
-                                                                            </>
-                                                                        )}
-                                                                        {uiPermissions.canDelete && (
-                                                                            <Dropdown.Item
-                                                                                onClick={() => handleDeleteClick(overtimeType)}
-                                                                                className="text-danger"
-                                                                            >
-                                                                                <IconifyIcon icon="solar:trash-bin-minimalistic-2-broken" className="me-2" />
-                                                                                Delete Type
-                                                                            </Dropdown.Item>
-                                                                        )}
-                                                                    </Dropdown.Menu>
-                                                                </Dropdown>
+                                                                        <IconifyIcon icon="solar:trash-bin-minimalistic-2-broken" />
+                                                                    </Button>
+                                                                )}
                                                             </div>
                                                         </td>
                                                     </tr>

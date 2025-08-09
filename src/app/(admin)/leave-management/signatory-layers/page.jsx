@@ -514,9 +514,6 @@ const SignatoryLayersPage = () => {
                                 <div className="d-flex justify-content-between align-items-center mb-3">
                                     <CardTitle as={'h4'} className="mb-0">
                                         Signatory Layers Management
-                                        {uiPermissions.isReadOnly && (
-                                            <Badge bg="secondary" className="ms-2">Read Only</Badge>
-                                        )}
                                     </CardTitle>
                                     {uiPermissions.canCreate && (
                                         <Button
@@ -543,7 +540,7 @@ const SignatoryLayersPage = () => {
                                                     setSelectedPolicy('');
                                                 }}
                                             >
-                                                <option value="">All Companies</option>
+                                                <option value="">Select Company</option>
                                                 {companies.map(company => (
                                                     <option key={company.id} value={company.id}>
                                                         {company.name}
@@ -713,8 +710,7 @@ const SignatoryLayersPage = () => {
                                                             <td>
                                                                 <div className="d-flex gap-1">
                                                                     <Button
-                                                                        variant="outline-info"
-                                                                        size="sm"
+                                                                        variant="soft-info"
                                                                         onClick={() => handleViewClick(layer)}
                                                                         title="View Details"
                                                                     >
@@ -722,8 +718,7 @@ const SignatoryLayersPage = () => {
                                                                     </Button>
                                                                     {uiPermissions.canUpdate && (
                                                                         <Button
-                                                                            variant="outline-primary"
-                                                                            size="sm"
+                                                                            variant="soft-primary"
                                                                             onClick={() => handleShowModal('edit', layer)}
                                                                             disabled={submitting}
                                                                             title="Edit Layer"
@@ -733,13 +728,12 @@ const SignatoryLayersPage = () => {
                                                                     )}
                                                                     {uiPermissions.canDelete && (
                                                                         <Button
-                                                                            variant="outline-danger"
-                                                                            size="sm"
+                                                                            variant="soft-danger"
                                                                             onClick={() => handleDeleteClick(layer)}
                                                                             disabled={submitting}
                                                                             title="Delete Layer"
                                                                         >
-                                                                            <IconifyIcon icon="solar:trash-bin-broken" />
+                                                                            <IconifyIcon icon="solar:trash-bin-trash-broken" />
                                                                         </Button>
                                                                     )}
                                                                 </div>
@@ -896,7 +890,7 @@ const SignatoryLayersPage = () => {
                                             onChange={(e) => setFormData({ ...formData, signatory_layer: e.target.value })}
                                             disabled={submitting}
                                             min="1"
-                                            placeholder="e.g., 1, 2, 3..."
+                                            placeholder="e.g.,2, 3..."
                                             required
                                         />
                                         <Form.Text className="text-muted">
