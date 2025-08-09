@@ -53,6 +53,12 @@ const SignatoryLayersPage = () => {
     const [currentPage, setCurrentPage] = useState(1);
     const [itemsPerPage] = useState(10);
 
+    // Add this to your existing state declarations
+    const [locations, setLocations] = useState([]);
+
+    // Add locationId to your filters if you have them
+    const [selectedLocation, setSelectedLocation] = useState('');
+
     // Modal States
     const [showModal, setShowModal] = useState(false);
     const [showViewModal, setShowViewModal] = useState(false);
@@ -96,6 +102,26 @@ const SignatoryLayersPage = () => {
             // console.error('Error fetching companies:', error);
             showAlert('Failed to load companies', 'danger');
             setCompanies([]);
+        }
+    }, [API_BASE_URL, API_TOKEN, showAlert]);
+
+    const fetchLocations = useCallback(async () => {
+        try {
+            const response = await fetch(`${API_BASE_URL}/api/business_company/company-location/fetch-all/`, {
+                headers: {
+                    'Authorization': `Bearer ${API_TOKEN}`,
+                    'Content-Type': 'application/json',
+                },
+            });
+            if (response.ok) {
+                const data = await response.json();
+                setLocations(Array.isArray(data) ? data : []);
+            } else {
+                throw new Error('Failed to fetch locations');
+            }
+        } catch (error) {
+            showAlert('Failed to load locations', 'danger');
+            setLocations([]);
         }
     }, [API_BASE_URL, API_TOKEN, showAlert]);
 
@@ -306,6 +332,23 @@ const SignatoryLayersPage = () => {
                 signatory: ''
             });
         } else if (layer) {
+            // ✅ FIX: Set company and location based on existing layer data
+
+            // Find the policy to get the company
+            const policy = leavePolicies.find(p => p.id === layer.company_leave_policy);
+            const layerCompany = policy ? policy.company : '';
+
+            // Find the department to get the location
+            let layerLocation = '';
+            if (layer.signatory_department) {
+                const department = departments.find(d => d.id === layer.signatory_department);
+                layerLocation = department ? department.location : '';
+            }
+
+            // Set the state variables that control the dropdowns
+            setSelectedCompany(layerCompany?.toString() || '');
+            setSelectedLocation(layerLocation?.toString() || '');
+
             setFormData({
                 company_leave_policy: layer.company_leave_policy,
                 signatory_layer: layer.signatory_layer,
@@ -336,6 +379,9 @@ const SignatoryLayersPage = () => {
     const handleCloseModal = () => {
         setShowModal(false);
         setSelectedLayer(null);
+        // Clear company and location selections
+        setSelectedCompany('');
+        setSelectedLocation('');
         setFormData({
             company_leave_policy: '',
             signatory_layer: '',
@@ -357,6 +403,7 @@ const SignatoryLayersPage = () => {
     // ✅ NEW: Clear filters function
     const clearFilters = () => {
         setSearchTerm('');
+        setSelectedLocation('');
         setSelectedPolicy('');
         setCurrentPage(1);
     };
@@ -384,15 +431,45 @@ const SignatoryLayersPage = () => {
 
     // ✅ FIXED: Get departments for selected company only
     const companyDepartments = useMemo(() => {
-        if (!selectedCompany) return [];
-        return departments.filter(dept => dept.company?.toString() === selectedCompany);
-    }, [departments, selectedCompany]);
+        if (modalMode === 'create' && !selectedCompany) return [];
+        if (modalMode === 'edit' && !selectedCompany) return departments;
+
+        let filtered = departments.filter(dept => dept.company?.toString() === selectedCompany);
+
+        // If location is selected, filter departments by location
+        if (selectedLocation) {
+            filtered = filtered.filter(dept => dept.location?.toString() === selectedLocation);
+        }
+
+        return filtered;
+    }, [departments, selectedCompany, selectedLocation, modalMode]);
+
 
     // ✅ FIXED: Get employees for selected company only
     const companyEmployees = useMemo(() => {
+        if (modalMode === 'create' && !selectedCompany) return [];
+        if (modalMode === 'edit' && !selectedCompany) return employees;
+
+        let filtered = employees.filter(emp => emp.employee_company?.toString() === selectedCompany);
+
+        // If location is selected, filter employees by location
+        if (selectedLocation) {
+            filtered = filtered.filter(emp => emp.employee_working_location?.toString() === selectedLocation);
+        }
+
+        // If department is selected, filter employees by department
+        if (formData.signatory_department) {
+            filtered = filtered.filter(emp => emp.employee_department?.toString() === formData.signatory_department);
+        }
+
+        return filtered;
+    }, [employees, selectedCompany, selectedLocation, formData.signatory_department, modalMode]);
+
+
+    const companyLocations = useMemo(() => {
         if (!selectedCompany) return [];
-        return employees.filter(emp => emp.employee_company?.toString() === selectedCompany);
-    }, [employees, selectedCompany]);
+        return locations.filter(location => location.company?.toString() === selectedCompany);
+    }, [locations, selectedCompany]);
 
     // ✅ FIXED: Client-side filtering using useMemo
     const filteredLayers = useMemo(() => {
@@ -434,11 +511,11 @@ const SignatoryLayersPage = () => {
     // ✅ PERMISSIONS: Modified initial data loading
     useEffect(() => {
         if (!permissionsLoading && uiPermissions.canView) {
-            // console.log('✅ User has view permission, loading data...');
             const loadData = async () => {
                 setLoading(true);
                 await Promise.all([
                     fetchCompanies(),
+                    fetchLocations(), // Add this line
                     fetchLeavePolicies(),
                     fetchDepartments(),
                     fetchEmployees(),
@@ -448,10 +525,11 @@ const SignatoryLayersPage = () => {
             };
             loadData();
         } else if (!permissionsLoading && !uiPermissions.canView) {
-            // console.log('❌ User does not have view permission');
             setLoading(false);
         }
-    }, [permissionsLoading, uiPermissions.canView, fetchCompanies, fetchLeavePolicies, fetchDepartments, fetchEmployees, fetchAllSignatoryLayers]);
+    }, [permissionsLoading, uiPermissions.canView, fetchCompanies, fetchLocations, fetchLeavePolicies, fetchDepartments, fetchEmployees, fetchAllSignatoryLayers]);
+
+
 
     // ✅ PERMISSIONS: Permission loading check
     if (permissionsLoading) {
@@ -529,7 +607,7 @@ const SignatoryLayersPage = () => {
 
                                 {/* ✅ FIXED: Filters with Company First */}
                                 <Row className="g-3">
-                                    <Col md={3}>
+                                    <Col md={2}>
                                         <Form.Group>
                                             <Form.Label className="small">Company</Form.Label>
                                             <Form.Select
@@ -537,6 +615,7 @@ const SignatoryLayersPage = () => {
                                                 onChange={(e) => {
                                                     setSelectedCompany(e.target.value);
                                                     // Clear dependent filters when company changes
+                                                    setSelectedLocation('');
                                                     setSelectedPolicy('');
                                                 }}
                                             >
@@ -549,7 +628,30 @@ const SignatoryLayersPage = () => {
                                             </Form.Select>
                                         </Form.Group>
                                     </Col>
-                                    <Col md={3}>
+                                    <Col md={2}>
+                                        <Form.Group>
+                                            <Form.Label className="small">Location</Form.Label>
+                                            <Form.Select
+                                                value={selectedLocation}
+                                                onChange={(e) => {
+                                                    setSelectedLocation(e.target.value);
+                                                    // Clear dependent filters when location changes
+                                                    setSelectedPolicy('');
+                                                }}
+                                                disabled={!selectedCompany}
+                                            >
+                                                <option value="">
+                                                    {selectedCompany ? 'All Locations' : 'Select Company First'}
+                                                </option>
+                                                {companyLocations.map(location => (
+                                                    <option key={location.id} value={location.id}>
+                                                        {location.name}
+                                                    </option>
+                                                ))}
+                                            </Form.Select>
+                                        </Form.Group>
+                                    </Col>
+                                    <Col md={2}>
                                         <Form.Group>
                                             <Form.Label className="small">Leave Policy</Form.Label>
                                             <Form.Select
@@ -591,7 +693,7 @@ const SignatoryLayersPage = () => {
                                                 variant="outline-secondary"
                                                 className="w-100"
                                                 onClick={clearFilters}
-                                                disabled={!searchTerm && !selectedPolicy}
+                                                disabled={!searchTerm && !selectedPolicy && !selectedLocation}
                                             >
                                                 <IconifyIcon icon="solar:refresh-broken" className="me-1" />
                                                 Clear
@@ -601,11 +703,12 @@ const SignatoryLayersPage = () => {
                                 </Row>
 
                                 {/* Filter Summary */}
-                                {(searchTerm || selectedPolicy || selectedCompany) && (
+                                {(searchTerm || selectedPolicy || selectedCompany || selectedLocation) && (
                                     <div className="mt-3">
                                         <small className="text-muted">
                                             Showing {filteredLayers.length} of {allSignatoryLayers.length} layers
                                             {selectedCompany && <span className="ms-1">• Company: {companies.find(c => c.id.toString() === selectedCompany)?.name}</span>}
+                                            {selectedLocation && <span className="ms-1">• Location: {locations.find(l => l.id.toString() === selectedLocation)?.name}</span>}
                                             {selectedPolicy && <span className="ms-1">• Policy: {getPolicyName(parseInt(selectedPolicy))}</span>}
                                             {searchTerm && <span className="ms-1">• Search: &quot;{searchTerm}&quot;</span>}
                                         </small>
@@ -821,39 +924,83 @@ const SignatoryLayersPage = () => {
                     <Modal.Body>
                         <Form>
                             {/* ✅ Company Selection First */}
-                            {modalMode === 'create' && (
-                                <Row>
-                                    <Col md={12}>
-                                        <Form.Group className="mb-3">
-                                            <Form.Label>Company <span className="text-danger">*</span></Form.Label>
-                                            <Form.Select
-                                                value={selectedCompany}
-                                                onChange={(e) => {
-                                                    setSelectedCompany(e.target.value);
-                                                    // Clear dependent fields when company changes
-                                                    setFormData({
-                                                        ...formData,
-                                                        company_leave_policy: '',
-                                                        signatory_department: '',
-                                                        signatory: ''
-                                                    });
-                                                }}
-                                                disabled={submitting}
-                                                required
-                                            >
-                                                <option value="">Select Company First</option>
-                                                {companies.map(company => (
-                                                    <option key={company.id} value={company.id}>
-                                                        {company.name}
+                            {(modalMode === 'create' || modalMode === 'edit') && (
+                                <>
+                                    <Row>
+                                        <Col md={6}>
+                                            <Form.Group className="mb-3">
+                                                <Form.Label>Company <span className="text-danger">*</span></Form.Label>
+                                                <Form.Select
+                                                    value={selectedCompany}
+                                                    onChange={(e) => {
+                                                        setSelectedCompany(e.target.value);
+                                                        // Clear dependent fields when company changes
+                                                        setSelectedLocation('');
+                                                        setFormData({
+                                                            ...formData,
+                                                            company_leave_policy: modalMode === 'edit' ? formData.company_leave_policy : '',
+                                                            signatory_department: '',
+                                                            signatory: ''
+                                                        });
+                                                    }}
+                                                    disabled={submitting}
+                                                    required
+                                                >
+                                                    <option value="">Select Company</option>
+                                                    {companies.map(company => (
+                                                        <option key={company.id} value={company.id}>
+                                                            {company.name}
+                                                        </option>
+                                                    ))}
+                                                </Form.Select>
+                                                {modalMode === 'edit' && (
+                                                    <Form.Text className="text-muted">
+                                                        Changing company will reset location, department, and employee selections
+                                                    </Form.Text>
+                                                )}
+                                            </Form.Group>
+                                        </Col>
+                                        <Col md={6}>
+                                            <Form.Group className="mb-3">
+                                                <Form.Label>Location <span className="text-danger">*</span></Form.Label>
+                                                <Form.Select
+                                                    value={selectedLocation}
+                                                    onChange={(e) => {
+                                                        setSelectedLocation(e.target.value);
+                                                        // Clear dependent fields when location changes
+                                                        setFormData({
+                                                            ...formData,
+                                                            signatory_department: '',
+                                                            signatory: ''
+                                                        });
+                                                    }}
+                                                    disabled={submitting || !selectedCompany}
+                                                    required
+                                                >
+                                                    <option value="">
+                                                        {selectedCompany ? 'Select Location' : 'Select Company First'}
                                                     </option>
-                                                ))}
-                                            </Form.Select>
-                                            <Form.Text className="text-muted">
-                                                Please select a company first to see available policies, departments, and employees.
-                                            </Form.Text>
-                                        </Form.Group>
-                                    </Col>
-                                </Row>
+                                                    {companyLocations.map(location => (
+                                                        <option key={location.id} value={location.id}>
+                                                            {location.name}
+                                                        </option>
+                                                    ))}
+                                                </Form.Select>
+                                                {modalMode === 'edit' && (
+                                                    <Form.Text className="text-muted">
+                                                        Changing location will reset department and employee selections
+                                                    </Form.Text>
+                                                )}
+                                            </Form.Group>
+                                        </Col>
+                                    </Row>
+                                    <Form.Text className="text-muted mb-3 d-block">
+                                        {modalMode === 'create'
+                                            ? 'Please select both company and location to see available policies, departments, and employees.'
+                                            : 'You can modify company and location to change available departments and employees.'
+                                        }
+                                    </Form.Text>
+                                </>
                             )}
 
                             <Row>
@@ -906,22 +1053,40 @@ const SignatoryLayersPage = () => {
                                         <Form.Label>Signatory Department</Form.Label>
                                         <Form.Select
                                             value={formData.signatory_department}
-                                            onChange={(e) => setFormData({ ...formData, signatory_department: e.target.value })}
-                                            disabled={submitting || (modalMode === 'create' && !selectedCompany)}
+                                            onChange={(e) => {
+                                                setFormData({
+                                                    ...formData,
+                                                    signatory_department: e.target.value,
+                                                    signatory: '' // Clear employee when department changes
+                                                });
+                                            }}
+                                            disabled={submitting || (!selectedCompany || !selectedLocation)}
                                         >
                                             <option value="">
-                                                {modalMode === 'create' && !selectedCompany
-                                                    ? 'Select Company First'
+                                                {(!selectedCompany || !selectedLocation)
+                                                    ? 'Select Company & Location First'
                                                     : 'Select Department'}
                                             </option>
                                             {(modalMode === 'create' ? companyDepartments : departments
-                                                .filter(dept => modalMode === 'edit' || dept.company?.toString() === selectedCompany)
+                                                .filter(dept => {
+                                                    if (!selectedCompany) return false;
+                                                    let matches = dept.company?.toString() === selectedCompany;
+                                                    if (selectedLocation) {
+                                                        matches = matches && dept.location?.toString() === selectedLocation;
+                                                    }
+                                                    return matches;
+                                                })
                                             ).map(dept => (
                                                 <option key={dept.id} value={dept.id}>
                                                     {dept.name}
                                                 </option>
                                             ))}
                                         </Form.Select>
+                                        {modalMode === 'edit' && (
+                                            <Form.Text className="text-muted">
+                                                Changing department will reset employee selection
+                                            </Form.Text>
+                                        )}
                                     </Form.Group>
                                 </Col>
                                 <Col md={6}>
@@ -930,21 +1095,39 @@ const SignatoryLayersPage = () => {
                                         <Form.Select
                                             value={formData.signatory}
                                             onChange={(e) => setFormData({ ...formData, signatory: e.target.value })}
-                                            disabled={submitting || (modalMode === 'create' && !selectedCompany)}
+                                            disabled={submitting || (modalMode === 'create' && (!selectedCompany || !selectedLocation))}
                                         >
                                             <option value="">
-                                                {modalMode === 'create' && !selectedCompany
-                                                    ? 'Select Company First'
-                                                    : 'Select Employee'}
+                                                {modalMode === 'create' && (!selectedCompany || !selectedLocation)
+                                                    ? 'Select Company & Location First'
+                                                    : formData.signatory_department
+                                                        ? 'Select Employee from Department'
+                                                        : 'Select Employee (All Departments)'}
                                             </option>
                                             {(modalMode === 'create' ? companyEmployees : employees
-                                                .filter(emp => modalMode === 'edit' || emp.employee_company?.toString() === selectedCompany)
+                                                .filter(emp => {
+                                                    if (modalMode === 'edit') return true;
+                                                    let matches = emp.employee_company?.toString() === selectedCompany;
+                                                    if (selectedLocation) {
+                                                        matches = matches && emp.employee_working_location?.toString() === selectedLocation;
+                                                    }
+                                                    // In edit mode, also filter by department if selected
+                                                    if (modalMode === 'create' && formData.signatory_department) {
+                                                        matches = matches && emp.employee_department?.toString() === formData.signatory_department;
+                                                    }
+                                                    return matches;
+                                                })
                                             ).map(emp => (
                                                 <option key={emp.employee_id} value={emp.employee_id}>
                                                     {emp.employee_first_name} {emp.employee_last_name} ({emp.employee_id})
                                                 </option>
                                             ))}
                                         </Form.Select>
+                                        {/* {formData.signatory_department && (
+                                            <Form.Text className="text-muted">
+                                                Only showing employees from the selected department ({companyEmployees.length} available)
+                                            </Form.Text>
+                                        )} */}
                                     </Form.Group>
                                 </Col>
                             </Row>
@@ -959,10 +1142,10 @@ const SignatoryLayersPage = () => {
                                 </ul>
                             </div>
 
-                            {modalMode === 'create' && !selectedCompany && (
+                            {modalMode === 'create' && (!selectedCompany || !selectedLocation) && (
                                 <Alert variant="info" className="mt-3">
                                     <IconifyIcon icon="solar:info-circle-broken" className="me-2" />
-                                    Please select a company first to see available policies, departments, and employees for that company.
+                                    Please select both company and location to see available policies, departments, and employees for that combination.
                                 </Alert>
                             )}
                         </Form>
@@ -978,7 +1161,7 @@ const SignatoryLayersPage = () => {
                                 submitting ||
                                 !formData.company_leave_policy ||
                                 !formData.signatory_layer ||
-                                (modalMode === 'create' && !selectedCompany)
+                                (modalMode === 'create' && (!selectedCompany || !selectedLocation))
                             }
                         >
                             {submitting ? (
