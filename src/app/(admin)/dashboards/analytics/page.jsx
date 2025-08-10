@@ -1,6 +1,3 @@
-// First, install react-calendar: npm install react-calendar
-
-// pages/employee-dashboard/page.jsx
 'use client';
 
 import { useState, useEffect, useCallback, useMemo } from 'react';
@@ -167,7 +164,28 @@ const EmployeeDashboardPage = () => {
       // Update the condition to check for the actual API response structure
       if (data && (data.current_employee || data.report_to || data.report_from)) {
         setHierarchyData(data);
+
+        // Enhanced debug logging to show the nested structure
         console.log('Hierarchy data loaded successfully:', data);
+
+        // Log the flattened subordinate count for debugging
+        const flattenSubordinates = (reportFromArray) => {
+          let count = 0;
+          const processSubordinates = (subordinates) => {
+            subordinates.forEach(subordinate => {
+              count++;
+              if (subordinate.report_from && subordinate.report_from.length > 0) {
+                processSubordinates(subordinate.report_from);
+              }
+            });
+          };
+          processSubordinates(reportFromArray);
+          return count;
+        };
+
+        const totalSubordinates = flattenSubordinates(data.report_from || []);
+        console.log(`Total subordinates (including nested): ${totalSubordinates}`);
+
       } else {
         console.warn('No hierarchy data received');
         setError('No hierarchy data available');
@@ -787,7 +805,12 @@ const EmployeeDashboardPage = () => {
 
   // Handle node click
   const handleNodeClick = (employee) => {
-    setSelectedEmployeeDetails(employee);
+    // Add hierarchy structure info to the selected employee
+    const enhancedEmployee = {
+      ...employee,
+      hierarchyStructure: window.currentHierarchyStructure // Will be set in HierarchyNodes
+    };
+    setSelectedEmployeeDetails(enhancedEmployee);
     setShowEmployeeModal(true);
   };
 
@@ -1013,31 +1036,69 @@ const EmployeeDashboardPage = () => {
       const managers = hierarchyData.report_to || [];
       const subordinates = hierarchyData.report_from || [];
 
-      // Process managers (people current employee reports to)
+      // Store all employees with their reporting relationships
+      const allEmployees = new Map();
+      const reportingRelationships = []; // Array of {from: employeeId, to: employeeId}
+      const directManagerMap = new Map(); // Track who each person reports to
+
+      // Helper function to recursively process subordinates and build relationships
+      const processSubordinates = (subordinateArray, managerId) => {
+        subordinateArray.forEach(subordinate => {
+          // Track direct manager relationship
+          directManagerMap.set(subordinate.employee_id, managerId);
+
+          // Add employee to map
+          allEmployees.set(subordinate.employee_id, {
+            ...subordinate,
+            relationship_type: 'manages',
+            level_from_target: subordinate.hierarchy_level || 1,
+            employee_name: subordinate.employee_full_name || 'Unknown',
+            employee_photo_url: subordinate.employee_photo,
+            is_current_employee: false,
+            company: subordinate.employee_company,
+            designation: subordinate.designation || 'N/A',
+            department: subordinate.department || 'N/A',
+            direct_manager_id: managerId
+          });
+
+          // Add reporting relationship
+          reportingRelationships.push({
+            from: managerId,
+            to: subordinate.employee_id
+          });
+
+          // Recursively process nested subordinates
+          if (subordinate.report_from && subordinate.report_from.length > 0) {
+            processSubordinates(subordinate.report_from, subordinate.employee_id);
+          }
+        });
+      };
+
+      // Process all subordinates starting from current employee
+      processSubordinates(subordinates, currentEmployee.employee_id);
+
+      // Process managers
       const processedManagers = managers.map(manager => ({
         ...manager,
         relationship_type: 'reports_to',
-        level_from_target: -(manager.hierarchy_level || 1), // Negative for managers
+        level_from_target: -(manager.hierarchy_level || 1),
         employee_name: manager.employee_full_name || 'Unknown',
         employee_photo_url: manager.employee_photo,
         is_current_employee: false,
         company: manager.employee_company,
         designation: manager.designation || 'N/A',
-        department: manager.department || 'N/A'
+        department: manager.department || 'N/A',
+        direct_manager_id: null
       }));
 
-      // Process subordinates (people who report to current employee)
-      const processedSubordinates = subordinates.map(subordinate => ({
-        ...subordinate,
-        relationship_type: 'manages',
-        level_from_target: subordinate.hierarchy_level || 1, // Positive for subordinates
-        employee_name: subordinate.employee_full_name || 'Unknown',
-        employee_photo_url: subordinate.employee_photo,
-        is_current_employee: false,
-        company: subordinate.employee_company,
-        designation: subordinate.designation || 'N/A',
-        department: subordinate.department || 'N/A'
-      }));
+      // Add manager relationships
+      processedManagers.forEach(manager => {
+        allEmployees.set(manager.employee_id, manager);
+        reportingRelationships.push({
+          from: currentEmployee.employee_id,
+          to: manager.employee_id
+        });
+      });
 
       // Process current employee
       const processedCurrentEmployee = {
@@ -1048,15 +1109,23 @@ const EmployeeDashboardPage = () => {
         level_from_target: 0,
         company: currentEmployee.employee_company,
         designation: currentEmployee.designation || 'N/A',
-        department: currentEmployee.department || 'N/A'
+        department: currentEmployee.department || 'N/A',
+        direct_manager_id: null
       };
+
+      allEmployees.set(currentEmployee.employee_id, processedCurrentEmployee);
+
+      const allSubordinates = Array.from(allEmployees.values()).filter(emp => emp.relationship_type === 'manages');
 
       return {
         currentEmployee: processedCurrentEmployee,
-        managers: processedManagers.sort((a, b) => Math.abs(b.level_from_target) - Math.abs(a.level_from_target)), // Highest level first
-        subordinates: processedSubordinates.sort((a, b) => a.level_from_target - b.level_from_target), // Lowest level first
-        peers: [], // No peers in current API structure
-        allConnectedEmployees: [...processedManagers, ...processedSubordinates]
+        managers: processedManagers.sort((a, b) => Math.abs(b.level_from_target) - Math.abs(a.level_from_target)),
+        subordinates: allSubordinates.sort((a, b) => a.level_from_target - b.level_from_target),
+        peers: [],
+        allConnectedEmployees: [...processedManagers, ...allSubordinates],
+        allEmployees: allEmployees,
+        reportingRelationships: reportingRelationships,
+        directManagerMap: directManagerMap
       };
     };
 
@@ -1096,77 +1165,87 @@ const EmployeeDashboardPage = () => {
       positions.set(manager.employee_id, { x, y, level: manager.level_from_target, angle });
     });
 
-    // Position subordinates in an arc below current employee
-    hierarchyStructure.subordinates.forEach((subordinate, index) => {
-      const totalSubordinates = hierarchyStructure.subordinates.length;
-      const startAngle = Math.PI * 0.25;  // Start from lower right
-      const endAngle = Math.PI * 0.75;    // End at lower left
-      const angleStep = totalSubordinates > 1 ? (endAngle - startAngle) / (totalSubordinates - 1) : 0;
-      const angle = totalSubordinates === 1 ? Math.PI / 2 : startAngle + (index * angleStep);
-
-      const distance = subordinateRadius + (subordinate.level_from_target - 1) * 50;
-      const x = centerX + distance * Math.cos(angle) - nodeWidth / 2;
-      const y = centerY + distance * Math.sin(angle) - nodeHeight / 2;
-
-      positions.set(subordinate.employee_id, { x, y, level: subordinate.level_from_target, angle });
+    // Group subordinates by hierarchy level for better positioning
+    const subordinatesByLevel = {};
+    hierarchyStructure.subordinates.forEach(subordinate => {
+      const level = subordinate.hierarchy_level || 1;
+      if (!subordinatesByLevel[level]) {
+        subordinatesByLevel[level] = [];
+      }
+      subordinatesByLevel[level].push(subordinate);
     });
 
-    // Minimal arrow rendering for sketch-style nodes
-    const renderMinimalArrow = (toEmployee) => {
-      if (!hierarchyStructure.currentEmployee) return null;
+    // Position subordinates by level
+    Object.keys(subordinatesByLevel).forEach(levelKey => {
+      const level = parseInt(levelKey);
+      const subordinatesAtLevel = subordinatesByLevel[level];
+      const totalSubordinatesAtLevel = subordinatesAtLevel.length;
 
-      const currentPos = positions.get(hierarchyStructure.currentEmployee.employee_id);
-      const toPos = positions.get(toEmployee.employee_id);
+      // Calculate arc parameters based on number of subordinates at this level
+      const startAngle = Math.PI * 0.25;  // Start from lower right
+      const endAngle = Math.PI * 0.75;    // End at lower left
+      const angleStep = totalSubordinatesAtLevel > 1 ? (endAngle - startAngle) / (totalSubordinatesAtLevel - 1) : 0;
 
-      if (!currentPos || !toPos) return null;
+      subordinatesAtLevel.forEach((subordinate, index) => {
+        const angle = totalSubordinatesAtLevel === 1 ? Math.PI / 2 : startAngle + (index * angleStep);
 
-      const fromX = currentPos.x + nodeWidth / 2;
-      const fromY = currentPos.y + nodeHeight / 2;
-      const toX = toPos.x + nodeWidth / 2;
-      const toY = toPos.y + nodeHeight / 2;
+        // Increase distance based on hierarchy level
+        const distance = subordinateRadius + (level - 1) * 120; // More space between levels
+        const x = centerX + distance * Math.cos(angle) - nodeWidth / 2;
+        const y = centerY + distance * Math.sin(angle) - nodeHeight / 2;
 
-      // Calculate edge points for rectangular nodes
-      let startX, startY, endX, endY;
-      const dx = toX - fromX;
-      const dy = toY - fromY;
+        positions.set(subordinate.employee_id, { x, y, level: subordinate.level_from_target, angle });
+      });
+    });
 
-      if (Math.abs(dx) > Math.abs(dy)) {
-        // Horizontal connection
-        if (dx > 0) {
-          startX = currentPos.x + nodeWidth;
-          startY = fromY;
-          endX = toPos.x;
-          endY = toY;
-        } else {
-          startX = currentPos.x;
-          startY = fromY;
-          endX = toPos.x + nodeWidth;
-          endY = toY;
-        }
-      } else {
-        // Vertical connection
-        if (dy > 0) {
-          startX = fromX;
-          startY = currentPos.y + nodeHeight;
-          endX = toX;
-          endY = toPos.y;
-        } else {
-          startX = fromX;
-          startY = currentPos.y;
-          endX = toX;
-          endY = toPos.y + nodeHeight;
-        }
-      }
+    // Updated arrow rendering function that respects hierarchy and centers with gaps
+    const renderMinimalArrow = (fromEmployeeId, toEmployeeId) => {
+      const fromPos = positions.get(fromEmployeeId);
+      const toPos = positions.get(toEmployeeId);
 
+      if (!fromPos || !toPos) return null;
+
+      const fromEmployee = hierarchyStructure.allEmployees.get(fromEmployeeId);
+      const toEmployee = hierarchyStructure.allEmployees.get(toEmployeeId);
+
+      if (!fromEmployee || !toEmployee) return null;
+
+      // Start and end from center of nodes
+      const fromCenterX = fromPos.x + nodeWidth / 2;
+      const fromCenterY = fromPos.y + nodeHeight / 2;
+      const toCenterX = toPos.x + nodeWidth / 2;
+      const toCenterY = toPos.y + nodeHeight / 2;
+
+      // Calculate direction vector
+      const dx = toCenterX - fromCenterX;
+      const dy = toCenterY - fromCenterY;
+      const distance = Math.sqrt(dx * dx + dy * dy);
+
+      // Normalize direction
+      const unitX = dx / distance;
+      const unitY = dy / distance;
+
+      // Gap from edge of node (adjust this value to control gap)
+      const gap = 45; // pixels gap from node edge
+
+      // Calculate start point (gap from source node edge)
+      const startX = fromCenterX + unitX * gap;
+      const startY = fromCenterY + unitY * gap;
+
+      // Calculate end point (gap from target node edge)
+      const endX = toCenterX - unitX * gap;
+      const endY = toCenterY - unitY * gap;
+
+      // Determine arrow color based on relationship
       const arrowColor =
         toEmployee.relationship_type === 'reports_to' ? "#ef4444" :
-          toEmployee.relationship_type === 'manages' ? "#10b981" : "#6b7280";
+          "#10b981"; // All subordinate relationships are green
 
       return (
-        <g key={`arrow-${toEmployee.employee_id}`}>
+        <g key={`arrow-${fromEmployeeId}-${toEmployeeId}`}>
           <defs>
             <marker
-              id={`arrowhead-${toEmployee.employee_id}`}
+              id={`arrowhead-${fromEmployeeId}-${toEmployeeId}`}
               markerWidth="8"
               markerHeight="6"
               refX="7"
@@ -1186,10 +1265,10 @@ const EmployeeDashboardPage = () => {
             x2={endX}
             y2={endY}
             stroke={arrowColor}
-            strokeWidth="2"
+            strokeWidth="2.5"
             strokeDasharray="0"
-            markerEnd={`url(#arrowhead-${toEmployee.employee_id})`}
-            opacity="0.8"
+            markerEnd={`url(#arrowhead-${fromEmployeeId}-${toEmployeeId})`}
+            opacity="0.9"
           />
         </g>
       );
@@ -1222,9 +1301,9 @@ const EmployeeDashboardPage = () => {
               viewBox={`${minX} ${minY} ${svgWidth} ${svgHeight}`}
               style={{ minWidth: '900px', minHeight: '600px' }}
             >
-              {/* Render all arrows first */}
-              {hierarchyStructure.allConnectedEmployees.map(employee =>
-                renderMinimalArrow(employee)
+              {/* Render arrows based on actual reporting relationships */}
+              {hierarchyStructure.reportingRelationships.map(relationship =>
+                renderMinimalArrow(relationship.from, relationship.to)
               )}
 
               {/* Render all connected nodes */}
@@ -1253,7 +1332,7 @@ const EmployeeDashboardPage = () => {
                 </div>
                 <div className="col-md-3">
                   <h6 className="text-success mb-1">{hierarchyStructure.subordinates.length}</h6>
-                  <small className="text-muted">I Manage</small>
+                  <small className="text-muted">Total Team Members</small>
                 </div>
                 <div className="col-md-3">
                   <h6 className="text-info mb-1">{hierarchyStructure.allConnectedEmployees.length + 1}</h6>
@@ -1261,12 +1340,34 @@ const EmployeeDashboardPage = () => {
                 </div>
                 <div className="col-md-3">
                   <h6 className="text-primary mb-1">
-                    {hierarchyStructure.managers.length > 0 ?
-                      Math.max(...hierarchyStructure.managers.map(m => m.hierarchy_level || 1)) : 0}
+                    {hierarchyStructure.subordinates.length > 0 ?
+                      Math.max(...hierarchyStructure.subordinates.map(s => s.hierarchy_level || 1)) : 0}
                   </h6>
-                  <small className="text-muted">Max Hierarchy Level</small>
+                  <small className="text-muted">Max Depth Level</small>
                 </div>
               </div>
+
+              {/* Show breakdown by hierarchy level */}
+              {hierarchyStructure.subordinates.length > 0 && (
+                <div className="mt-3 pt-3 border-top">
+                  <small className="text-muted fw-semibold">Team Structure:</small>
+                  <div className="row g-2 mt-1">
+                    {Object.entries(
+                      hierarchyStructure.subordinates.reduce((acc, sub) => {
+                        const level = sub.hierarchy_level || 1;
+                        acc[level] = (acc[level] || 0) + 1;
+                        return acc;
+                      }, {})
+                    ).map(([level, count]) => (
+                      <div key={level} className="col-auto">
+                        <small className="badge bg-secondary">
+                          Level {level}: {count} member{count > 1 ? 's' : ''}
+                        </small>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
             </CardBody>
           </Card>
         </div>
@@ -1276,6 +1377,91 @@ const EmployeeDashboardPage = () => {
 
   const EmployeeDetailsModal = () => {
     if (!selectedEmployeeDetails) return null;
+
+    // Get the direct manager information
+    const getDirectManagerInfo = () => {
+      if (!selectedEmployeeDetails.direct_manager_id) return null;
+
+      const managerId = selectedEmployeeDetails.direct_manager_id;
+
+      // Check if manager is current employee
+      if (managerId === profileData?.employee_id) {
+        return {
+          employee_name: 'You',
+          employee_id: profileData?.employee_id,
+          is_current_employee: true
+        };
+      }
+
+      // Check in hierarchy data
+      if (hierarchyData?.current_employee?.employee_id === managerId) {
+        return {
+          employee_name: 'You',
+          employee_id: hierarchyData.current_employee.employee_id,
+          is_current_employee: true
+        };
+      }
+
+      // Search in subordinates recursively
+      const findManager = (subordinates) => {
+        for (const sub of subordinates) {
+          if (sub.employee_id === managerId) {
+            return {
+              employee_name: sub.employee_full_name,
+              employee_id: sub.employee_id,
+              is_current_employee: false
+            };
+          }
+          if (sub.report_from && sub.report_from.length > 0) {
+            const found = findManager(sub.report_from);
+            if (found) return found;
+          }
+        }
+        return null;
+      };
+
+      return findManager(hierarchyData?.report_from || []);
+    };
+
+    const directManager = getDirectManagerInfo();
+
+    // Determine relationship text
+    const getRelationshipText = () => {
+      if (selectedEmployeeDetails.is_current_employee) {
+        return 'This is You';
+      }
+
+      if (selectedEmployeeDetails.relationship_type === 'reports_to') {
+        return 'You Report To This Person';
+      }
+
+      if (selectedEmployeeDetails.relationship_type === 'manages') {
+        if (directManager) {
+          if (directManager.is_current_employee) {
+            return 'This Person Reports To You';
+          } else {
+            return `This Person Reports To ${directManager.employee_name}`;
+          }
+        } else {
+          return 'This Person Reports To You';
+        }
+      }
+
+      return 'Peer/Colleague';
+    };
+
+    const getRelationshipBadgeColor = () => {
+      if (selectedEmployeeDetails.is_current_employee) return 'primary';
+      if (selectedEmployeeDetails.relationship_type === 'reports_to') return 'danger';
+      if (selectedEmployeeDetails.relationship_type === 'manages') {
+        // If they report to someone else (not you), use different color
+        if (directManager && !directManager.is_current_employee) {
+          return 'warning';
+        }
+        return 'success';
+      }
+      return 'info';
+    };
 
     return (
       <Modal
@@ -1353,99 +1539,41 @@ const EmployeeDashboardPage = () => {
                     {selectedEmployeeDetails.status}
                   </Badge>
                 </Col>
-              </Row>
 
-              {/* 
-              <hr className="my-3" />
-
-              <Row className="text-center">
-                <Col sm={4}>
-                  <Card className="bg-light border-0">
-                    <CardBody className="py-3">
-                      <h4 className="text-primary mb-1">{selectedEmployeeDetails.direct_subordinates_count || 0}</h4>
-                      <small className="text-muted">Direct Reports</small>
-                    </CardBody>
-                  </Card>
-                </Col>
-                <Col sm={4}>
-                  <Card className="bg-light border-0">
-                    <CardBody className="py-3">
-                      <h4 className="text-success mb-1">{selectedEmployeeDetails.total_subordinates_count || 0}</h4>
-                      <small className="text-muted">Total Team</small>
-                    </CardBody>
-                  </Card>
-                </Col>
-                <Col sm={4}>
-                  <Card className="bg-light border-0">
-                    <CardBody className="py-3">
-                      <h4 className="text-info mb-1">{Math.abs(selectedEmployeeDetails.level_from_target || 0)}</h4>
-                      <small className="text-muted">
-                        {selectedEmployeeDetails.level_from_target > 0 ? 'Levels Below' :
-                          selectedEmployeeDetails.level_from_target < 0 ? 'Levels Above' : 'Same Level'}
-                      </small>
-                    </CardBody>
-                  </Card>
-                </Col>
-              </Row>
-*/}
-              {/* Show all managers if available */}
-              {selectedEmployeeDetails.all_managers && selectedEmployeeDetails.all_managers.length > 0 && (
-                <>
-                  <hr className="my-3" />
-                  <div>
-                    <h6 className="text-primary mb-2">
-                      <IconifyIcon icon="solar:hierarchy-square-2-broken" className="me-2" />
-                      Reports To ({selectedEmployeeDetails.all_managers.length} manager{selectedEmployeeDetails.all_managers.length > 1 ? 's' : ''})
-                    </h6>
-                    <div style={{ maxHeight: '200px', overflowY: 'auto' }}>
-                      {selectedEmployeeDetails.all_managers.map((manager, index) => (
-                        <div key={index} className="d-flex align-items-center justify-content-between p-2 bg-light rounded mb-2">
-                          <div>
-                            <div className="fw-semibold">{manager.manager_name}</div>
-                            <small className="text-muted">{manager.designation} • {manager.department}</small>
-                          </div>
-                          <Badge bg="outline-primary">Level {manager.hierarchy_level}</Badge>
-                        </div>
-                      ))}
-                    </div>
+                {/* Hierarchy Level */}
+                <Col sm={6}>
+                  <div className="d-flex align-items-center mb-2">
+                    <IconifyIcon icon="solar:hierarchy-square-2-broken" className="text-primary me-2" />
+                    <strong>Hierarchy Level</strong>
                   </div>
-                </>
-              )}
+                  <p className="text-muted mb-0">Level {selectedEmployeeDetails.hierarchy_level || 'N/A'}</p>
+                </Col>
+
+                {/* Direct Manager Info */}
+                {directManager && !selectedEmployeeDetails.is_current_employee && (
+                  <Col sm={6}>
+                    <div className="d-flex align-items-center mb-2">
+                      <IconifyIcon icon="solar:user-speak-broken" className="text-primary me-2" />
+                      <strong>Direct Manager</strong>
+                    </div>
+                    <p className="text-muted mb-0">
+                      {directManager.is_current_employee ? 'You' : directManager.employee_name}
+                    </p>
+                  </Col>
+                )}
+              </Row>
 
               {/* Show relationship type */}
-              {selectedEmployeeDetails.relationship_type && (
-                <>
-                  <hr className="my-3" />
-                  <div className="text-center">
-                    <h6 className="text-muted mb-2">Relationship to You</h6>
-                    <Badge
-                      bg={
-                        selectedEmployeeDetails.relationship_type === 'reports_to' ? 'danger' :
-                          selectedEmployeeDetails.relationship_type === 'manages' ? 'success' :
-                            'info'
-                      }
-                      className="fs-6 px-3 py-2"
-                    >
-                      {selectedEmployeeDetails.relationship_type === 'reports_to' ? 'You Report To This Person' :
-                        selectedEmployeeDetails.relationship_type === 'manages' ? 'This Person Reports To You' :
-                          'Peer/Colleague'}
-                    </Badge>
-                  </div>
-                </>
-              )}
-
-              {/* Show if employee is in scope */}
-              {selectedEmployeeDetails.in_scope !== undefined && (
-                <div className="mt-3">
-                  <small className="text-muted">
-                    <IconifyIcon
-                      icon={selectedEmployeeDetails.in_scope ? "solar:check-circle-broken" : "solar:info-circle-broken"}
-                      className="me-1"
-                    />
-                    {selectedEmployeeDetails.in_scope ? 'Within current scope' : 'Outside current scope'}
-                  </small>
-                </div>
-              )}
+              <hr className="my-3" />
+              <div className="text-center">
+                <h6 className="text-muted mb-2">Relationship to You</h6>
+                <Badge
+                  bg={getRelationshipBadgeColor()}
+                  className="fs-6 px-3 py-2"
+                >
+                  {getRelationshipText()}
+                </Badge>
+              </div>
             </Col>
           </Row>
         </Modal.Body>
