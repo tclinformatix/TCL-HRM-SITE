@@ -11,6 +11,148 @@ import BaseURL from '@/components/BaseURL';
 import { usePagePermissions } from '@/hooks/usePermissions';
 import PageAccessGuard from '@/components/PageAccessGuard';
 
+const SearchableEmployeeDropdown = ({
+    employees,
+    value,
+    onChange,
+    placeholder = "Select Employee",
+    isInvalid = false,
+    name = "employeeId",
+    disabled = false
+}) => {
+    const [isOpen, setIsOpen] = useState(false);
+    const [searchTerm, setSearchTerm] = useState('');
+    const [selectedEmployee, setSelectedEmployee] = useState(null);
+
+    useEffect(() => {
+        if (value) {
+            const employee = employees.find(emp => emp.employee_id.toString() === value.toString());
+            setSelectedEmployee(employee);
+        } else {
+            setSelectedEmployee(null);
+        }
+    }, [value, employees]);
+
+    const filteredEmployees = useMemo(() => {
+        if (!searchTerm) return employees;
+        return employees.filter(employee =>
+            `${employee.employee_first_name} ${employee.employee_last_name}`
+                .toLowerCase().includes(searchTerm.toLowerCase()) ||
+            employee.employee_id?.toString().includes(searchTerm)
+        );
+    }, [employees, searchTerm]);
+
+    const handleSelect = (employee) => {
+        setSelectedEmployee(employee);
+        onChange({
+            target: {
+                name: name,
+                value: employee.employee_id
+            }
+        });
+        setIsOpen(false);
+        setSearchTerm('');
+    };
+
+    const handleClear = () => {
+        setSelectedEmployee(null);
+        onChange({
+            target: {
+                name: name,
+                value: ''
+            }
+        });
+        setIsOpen(false);
+        setSearchTerm('');
+    };
+
+    return (
+        <div className="position-relative">
+            <div
+                className={`form-control d-flex align-items-center justify-content-between ${isInvalid ? 'is-invalid' : ''} ${disabled ? 'disabled' : ''}`}
+                style={{ cursor: disabled ? 'not-allowed' : 'pointer' }}
+                onClick={() => !disabled && setIsOpen(!isOpen)}
+            >
+                <span className={selectedEmployee ? 'text-dark' : 'text-muted'}>
+                    {selectedEmployee ?
+                        `${selectedEmployee.employee_first_name} ${selectedEmployee.employee_last_name} (ID: ${selectedEmployee.employee_id})` :
+                        placeholder
+                    }
+                </span>
+                <div className="d-flex align-items-center">
+                    {selectedEmployee && (
+                        <button
+                            type="button"
+                            className="btn btn-sm p-0 me-2"
+                            onClick={(e) => {
+                                e.stopPropagation();
+                                handleClear();
+                            }}
+                            style={{ background: 'none', border: 'none' }}
+                        >
+                            <IconifyIcon icon="solar:close-circle-broken" className="text-muted" />
+                        </button>
+                    )}
+                    <IconifyIcon icon={isOpen ? "solar:alt-arrow-up-broken" : "solar:alt-arrow-down-broken"} />
+                </div>
+            </div>
+
+            {isOpen && !disabled && (
+                <div
+                    className="dropdown-menu show w-100 shadow-lg"
+                    style={{
+                        position: 'absolute',
+                        top: '100%',
+                        left: 0,
+                        right: 0,
+                        zIndex: 1050,
+                        maxHeight: '350px',
+                        overflow: 'auto'
+                    }}
+                >
+                    <div className="p-2">
+                        <input
+                            type="text"
+                            className="form-control form-control-sm"
+                            placeholder="Search employees by name or ID..."
+                            value={searchTerm}
+                            onChange={(e) => setSearchTerm(e.target.value)}
+                            autoFocus
+                        />
+                    </div>
+
+                    {filteredEmployees.length === 0 ? (
+                        <div className="dropdown-item-text text-muted text-center py-3">
+                            No employees found
+                        </div>
+                    ) : (
+                        filteredEmployees.map(employee => (
+                            <button
+                                key={employee.employee_id}
+                                type="button"
+                                className="dropdown-item d-flex align-items-center"
+                                onClick={() => handleSelect(employee)}
+                            >
+                                <div className="me-2">
+                                    <div className="avatar-xs bg-light rounded-circle d-flex align-items-center justify-content-center">
+                                        <IconifyIcon icon="solar:user-broken" className="text-muted fs-12" />
+                                    </div>
+                                </div>
+                                <div className="flex-grow-1">
+                                    <div className="fw-medium">
+                                        {employee.employee_first_name} {employee.employee_last_name}
+                                    </div>
+                                    <small className="text-muted">ID: {employee.employee_id}</small>
+                                </div>
+                            </button>
+                        ))
+                    )}
+                </div>
+            )}
+        </div>
+    );
+};
+
 const PayrollRecordManagementPage = () => {
     const API_BASE_URL = BaseURL;
     const API_TOKEN = localStorage.getItem('access_token') || '';
@@ -38,15 +180,21 @@ const PayrollRecordManagementPage = () => {
 
     // States
     const [loading, setLoading] = useState(true);
+    const [companies, setCompanies] = useState([]);
+    const [locations, setLocations] = useState([]); // Add this
+    const [employees, setEmployees] = useState([]);
     const [payrollRecords, setPayrollRecords] = useState([]);
     const [payrollRuns, setPayrollRuns] = useState([]);
-    const [companies, setCompanies] = useState([]);
-    const [employees, setEmployees] = useState([]);
 
-    // Filter states
+    const [showExportModal, setShowExportModal] = useState(false);
+    const [exportFormat, setExportFormat] = useState('excel');
+    const [exporting, setExporting] = useState(false);
+
+    // Modify filters state
     const [filters, setFilters] = useState({
-        payrollRunId: '',
         companyId: '',
+        locationId: '', // Add this
+        payrollRunId: '',
         employeeId: '',
         status: '',
         startDate: '',
@@ -101,11 +249,8 @@ const PayrollRecordManagementPage = () => {
 
     const fetchPayrollRecords = useCallback(async () => {
         try {
-            const params = new URLSearchParams();
-            if (filters.payrollRunId) params.append('payroll_run_id', filters.payrollRunId);
-            if (filters.employeeId) params.append('employee_id', filters.employeeId);
-
-            const response = await fetch(`${API_BASE_URL}/api/service_payroll/payroll-records/fetch-all/?${params}`, {
+            // Remove filter parameters - fetch all records
+            const response = await fetch(`${API_BASE_URL}/api/service_payroll/payroll-records/fetch-all/`, {
                 method: 'GET',
                 headers: {
                     'Content-Type': 'application/json',
@@ -120,7 +265,7 @@ const PayrollRecordManagementPage = () => {
         } catch (error) {
             // console.error('Error fetching payroll records:', error);
         }
-    }, [API_BASE_URL, API_TOKEN, filters]);
+    }, [API_BASE_URL, API_TOKEN]);
 
     const fetchCompanies = useCallback(async () => {
         try {
@@ -160,6 +305,25 @@ const PayrollRecordManagementPage = () => {
         }
     }, [API_BASE_URL, API_TOKEN]);
 
+    const fetchLocations = useCallback(async () => {
+        try {
+            const response = await fetch(`${API_BASE_URL}/api/business_company/company-location/fetch-all/`, {
+                method: 'GET',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${API_TOKEN}`,
+                },
+            });
+
+            if (response.ok) {
+                const data = await response.json();
+                setLocations(data || []);
+            }
+        } catch (error) {
+            // console.error('Error fetching locations:', error);
+        }
+    }, [API_BASE_URL, API_TOKEN]);
+
     const fetchEmployees = useCallback(async () => {
         try {
             const response = await fetch(`${API_BASE_URL}/api/employee/employees/fetch-all/`, {
@@ -183,8 +347,9 @@ const PayrollRecordManagementPage = () => {
         try {
             setLoading(true);
             await Promise.all([
-                fetchPayrollRecords(),
+                fetchPayrollRecords(), // This should fetch ALL records without filters
                 fetchCompanies(),
+                fetchLocations(), // Add this
                 fetchPayrollRuns(),
                 fetchEmployees()
             ]);
@@ -194,7 +359,7 @@ const PayrollRecordManagementPage = () => {
         } finally {
             setLoading(false);
         }
-    }, [fetchPayrollRecords, fetchCompanies, fetchPayrollRuns, fetchEmployees, showAlert]);
+    }, [fetchPayrollRecords, fetchCompanies, fetchLocations, fetchPayrollRuns, fetchEmployees, showAlert]);
 
     const fetchRecordDetail = async (recordId) => {
         try {
@@ -315,16 +480,32 @@ const PayrollRecordManagementPage = () => {
     const filteredRecords = useMemo(() => {
         let filtered = payrollRecords;
 
+        // Filter by company
         if (filters.companyId) {
             const selectedPayrollRuns = payrollRuns.filter(run => run.company.toString() === filters.companyId);
             const runIds = selectedPayrollRuns.map(run => run.id);
             filtered = filtered.filter(record => runIds.includes(record.payroll_run));
         }
 
+        // Filter by location
+        if (filters.locationId) {
+            filtered = filtered.filter(record => {
+                const employee = employees.find(emp => emp.employee_id === record.employee_id_display);
+                return employee?.employee_working_location?.toString() === filters.locationId;
+            });
+        }
+
+        // Filter by payroll run
         if (filters.payrollRunId) {
             filtered = filtered.filter(record => record.payroll_run.toString() === filters.payrollRunId);
         }
 
+        // Filter by employee
+        if (filters.employeeId) {
+            filtered = filtered.filter(record => record.employee_id_display === filters.employeeId);
+        }
+
+        // Filter by search term
         if (searchTerm.trim()) {
             const searchLower = searchTerm.toLowerCase().trim();
             filtered = filtered.filter(record =>
@@ -334,7 +515,60 @@ const PayrollRecordManagementPage = () => {
         }
 
         return filtered;
-    }, [payrollRecords, filters, searchTerm, payrollRuns]);
+    }, [payrollRecords, filters, searchTerm, payrollRuns, employees]);
+
+    const handleExport = async () => {
+        try {
+            setExporting(true);
+
+            // Build query parameters based on current filters
+            const params = new URLSearchParams();
+            params.append('type', exportFormat);
+
+            if (filters.companyId) params.append('company', filters.companyId);
+            if (filters.locationId) {
+                params.append('locations', filters.locationId);
+            }
+            if (filters.payrollRunId) params.append('payroll_run', filters.payrollRunId);
+            if (filters.employeeId) params.append('employee_id', filters.employeeId);
+            if (searchTerm.trim()) params.append('search', searchTerm.trim());
+
+            const response = await fetch(`${API_BASE_URL}/api/service_payroll/payroll-runs/export-payroll/?${params}`, {
+                method: 'GET',
+                headers: {
+                    'Authorization': `Bearer ${API_TOKEN}`,
+                },
+            });
+
+            if (response.ok) {
+                const blob = await response.blob();
+                const url = window.URL.createObjectURL(blob);
+                const link = document.createElement('a');
+                link.href = url;
+
+                // Set filename based on format
+                const timestamp = new Date().toISOString().slice(0, 19).replace(/:/g, '-');
+                const filename = `payroll_export_${timestamp}.${exportFormat}`;
+                link.download = filename;
+
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+                window.URL.revokeObjectURL(url);
+
+                showAlert('Export completed successfully', 'success');
+                setShowExportModal(false);
+            } else {
+                const error = await response.json();
+                showAlert(`Export failed: ${error.error || 'Unknown error'}`, 'danger');
+            }
+        } catch (error) {
+            console.error('Export error:', error);
+            showAlert('Export failed', 'danger');
+        } finally {
+            setExporting(false);
+        }
+    };
 
     // Pagination
     const totalPages = Math.ceil(filteredRecords.length / itemsPerPage);
@@ -370,11 +604,23 @@ const PayrollRecordManagementPage = () => {
         }
     }, [permissionsLoading, uiPermissions.canView, fetchInitialData]);
 
+    // useEffect(() => {
+    //     if (filters.payrollRunId || filters.employeeId) {
+    //         fetchPayrollRecords();
+    //     }
+    // }, [filters.payrollRunId, filters.employeeId, fetchPayrollRecords]);
+
     useEffect(() => {
-        if (filters.payrollRunId || filters.employeeId) {
-            fetchPayrollRecords();
+        if (!filters.companyId) {
+            setFilters(prev => ({ ...prev, locationId: '', payrollRunId: '', employeeId: '' }));
         }
-    }, [filters.payrollRunId, filters.employeeId, fetchPayrollRecords]);
+    }, [filters.companyId]);
+
+    useEffect(() => {
+        if (!filters.locationId) {
+            setFilters(prev => ({ ...prev, employeeId: '' }));
+        }
+    }, [filters.locationId]);
 
     // Loading states
     if (permissionsLoading) {
@@ -481,12 +727,13 @@ const PayrollRecordManagementPage = () => {
                                 <div className="d-flex justify-content-between align-items-center">
                                     <CardTitle as={'h4'} className="mb-0">
                                         Payroll Records
-                                        {uiPermissions.isReadOnly && (
-                                            <Badge bg="secondary" className="ms-2">Read Only</Badge>
-                                        )}
                                     </CardTitle>
                                     {uiPermissions.canExport && (
-                                        <Button variant="success" size="sm">
+                                        <Button
+                                            variant="success"
+                                            size="sm"
+                                            onClick={() => setShowExportModal(true)}
+                                        >
                                             <IconifyIcon icon="solar:download-broken" className="me-1" />
                                             Export Records
                                         </Button>
@@ -495,7 +742,7 @@ const PayrollRecordManagementPage = () => {
 
                                 {/* Filters */}
                                 <Row className="g-3 mt-3">
-                                    <Col md={3}>
+                                    <Col md={2}>
                                         <Form.Group>
                                             <Form.Label>Company</Form.Label>
                                             <Form.Select
@@ -512,7 +759,27 @@ const PayrollRecordManagementPage = () => {
                                             </Form.Select>
                                         </Form.Group>
                                     </Col>
-                                    <Col md={3}>
+                                    <Col md={2}>
+                                        <Form.Group>
+                                            <Form.Label>Location</Form.Label>
+                                            <Form.Select
+                                                name="locationId"
+                                                value={filters.locationId}
+                                                onChange={handleFilterChange}
+                                                disabled={!filters.companyId}
+                                            >
+                                                <option value="">All Locations</option>
+                                                {locations
+                                                    .filter(location => !filters.companyId || location.company.toString() === filters.companyId)
+                                                    .map(location => (
+                                                        <option key={location.id} value={location.id}>
+                                                            {location.name}
+                                                        </option>
+                                                    ))}
+                                            </Form.Select>
+                                        </Form.Group>
+                                    </Col>
+                                    <Col md={2}>
                                         <Form.Group>
                                             <Form.Label>Payroll Run</Form.Label>
                                             <Form.Select
@@ -534,18 +801,21 @@ const PayrollRecordManagementPage = () => {
                                     <Col md={3}>
                                         <Form.Group>
                                             <Form.Label>Employee</Form.Label>
-                                            <Form.Select
-                                                name="employeeId"
+                                            <SearchableEmployeeDropdown
+                                                employees={employees.filter(emp => {
+                                                    if (!filters.companyId) return true;
+                                                    if (filters.locationId) {
+                                                        return emp.employee_company.toString() === filters.companyId &&
+                                                            emp.employee_working_location?.toString() === filters.locationId;
+                                                    }
+                                                    return emp.employee_company.toString() === filters.companyId;
+                                                })}
                                                 value={filters.employeeId}
                                                 onChange={handleFilterChange}
-                                            >
-                                                <option value="">All Employees</option>
-                                                {employees.map(employee => (
-                                                    <option key={employee.employee_id} value={employee.employee_id}>
-                                                        {employee.employee_first_name} {employee.employee_last_name} ({employee.employee_id})
-                                                    </option>
-                                                ))}
-                                            </Form.Select>
+                                                placeholder="Select Employee"
+                                                name="employeeId"
+                                                disabled={!filters.companyId}
+                                            />
                                         </Form.Group>
                                     </Col>
                                     <Col md={3}>
@@ -657,8 +927,7 @@ const PayrollRecordManagementPage = () => {
                                                             <td>
                                                                 <div className="d-flex gap-1">
                                                                     <Button
-                                                                        variant="outline-primary"
-                                                                        size="sm"
+                                                                        variant="soft-primary"
                                                                         onClick={() => {
                                                                             fetchRecordDetail(record.id);
                                                                             setShowDetailModal(true);
@@ -666,7 +935,7 @@ const PayrollRecordManagementPage = () => {
                                                                     >
                                                                         <IconifyIcon icon="solar:eye-broken" />
                                                                     </Button>
-                                                                    {uiPermissions.canUpdate && (
+                                                                    {/* {uiPermissions.canUpdate && (
                                                                         <Button
                                                                             variant="outline-warning"
                                                                             size="sm"
@@ -677,7 +946,7 @@ const PayrollRecordManagementPage = () => {
                                                                         >
                                                                             <IconifyIcon icon="solar:pen-2-broken" />
                                                                         </Button>
-                                                                    )}
+                                                                    )} */}
                                                                 </div>
                                                             </td>
                                                         </tr>
@@ -883,7 +1152,7 @@ const PayrollRecordManagementPage = () => {
                         <Button variant="secondary" onClick={() => setShowDetailModal(false)}>
                             Close
                         </Button>
-                        {uiPermissions.canUpdate && (
+                        {/* {uiPermissions.canUpdate && (
                             <Button
                                 variant="primary"
                                 onClick={() => {
@@ -894,7 +1163,7 @@ const PayrollRecordManagementPage = () => {
                                 <IconifyIcon icon="solar:pen-2-broken" className="me-1" />
                                 Edit Record
                             </Button>
-                        )}
+                        )} */}
                     </Modal.Footer>
                 </Modal>
 
@@ -1114,6 +1383,94 @@ const PayrollRecordManagementPage = () => {
                                 <>
                                     <IconifyIcon icon="solar:check-circle-broken" className="me-1" />
                                     Update Record
+                                </>
+                            )}
+                        </Button>
+                    </Modal.Footer>
+                </Modal>
+                {/* Export Modal */}
+                <Modal show={showExportModal} onHide={() => setShowExportModal(false)} centered>
+                    <Modal.Header closeButton>
+                        <Modal.Title>
+                            <IconifyIcon icon="solar:download-broken" className="me-2" />
+                            Export Payroll Records
+                        </Modal.Title>
+                    </Modal.Header>
+                    <Modal.Body>
+                        <Form>
+                            <Form.Group className="mb-3">
+                                <Form.Label>Export Format</Form.Label>
+                                <div className="d-flex gap-3">
+                                    <Form.Check
+                                        type="radio"
+                                        id="excel"
+                                        name="exportFormat"
+                                        label="Excel (.xlsx)"
+                                        value="excel"
+                                        checked={exportFormat === 'excel'}
+                                        onChange={(e) => setExportFormat(e.target.value)}
+                                    />
+                                    <Form.Check
+                                        type="radio"
+                                        id="csv"
+                                        name="exportFormat"
+                                        label="CSV (.csv)"
+                                        value="csv"
+                                        checked={exportFormat === 'csv'}
+                                        onChange={(e) => setExportFormat(e.target.value)}
+                                    />
+                                    <Form.Check
+                                        type="radio"
+                                        id="pdf"
+                                        name="exportFormat"
+                                        label="PDF (.pdf)"
+                                        value="pdf"
+                                        checked={exportFormat === 'pdf'}
+                                        onChange={(e) => setExportFormat(e.target.value)}
+                                    />
+                                </div>
+                            </Form.Group>
+
+                            <div className="bg-light p-3 rounded">
+                                <h6 className="mb-2">Current Filters Applied:</h6>
+                                <ul className="mb-0 small">
+                                    {filters.companyId && (
+                                        <li>Company: {companies.find(c => c.id.toString() === filters.companyId)?.name}</li>
+                                    )}
+                                    {filters.locationId && (
+                                        <li>Location: {locations.find(l => l.id.toString() === filters.locationId)?.name}</li>
+                                    )}
+                                    {filters.payrollRunId && (
+                                        <li>Payroll Run: {payrollRuns.find(r => r.id.toString() === filters.payrollRunId)?.run_name}</li>
+                                    )}
+                                    {filters.employeeId && (
+                                        <li>Employee: {employees.find(e => e.employee_id === filters.employeeId)?.employee_first_name} {employees.find(e => e.employee_id === filters.employeeId)?.employee_last_name}</li>
+                                    )}
+                                    {searchTerm && <li>Search: &quot;{searchTerm}&quot;</li>}
+                                    {!filters.companyId && !filters.locationId && !filters.payrollRunId && !filters.employeeId && !searchTerm && (
+                                        <li>No filters applied - All records will be exported</li>
+                                    )}
+                                </ul>
+                                <div className="mt-2">
+                                    <strong>Records to export: {filteredRecords.length}</strong>
+                                </div>
+                            </div>
+                        </Form>
+                    </Modal.Body>
+                    <Modal.Footer>
+                        <Button variant="secondary" onClick={() => setShowExportModal(false)} disabled={exporting}>
+                            Cancel
+                        </Button>
+                        <Button variant="success" onClick={handleExport} disabled={exporting}>
+                            {exporting ? (
+                                <>
+                                    <Spinner animation="border" size="sm" className="me-1" />
+                                    Exporting...
+                                </>
+                            ) : (
+                                <>
+                                    <IconifyIcon icon="solar:download-broken" className="me-1" />
+                                    Export {exportFormat.toUpperCase()}
                                 </>
                             )}
                         </Button>

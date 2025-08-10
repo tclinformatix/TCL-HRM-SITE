@@ -16,7 +16,6 @@ const MyLoanRequestPage = () => {
     const [myLoans, setMyLoans] = useState([]);
     const [pendingRequests, setPendingRequests] = useState([]);
     const [loanTypes, setLoanTypes] = useState([]);
-    const [companies, setCompanies] = useState([]);
     const [loading, setLoading] = useState(true);
     const [searchTerm, setSearchTerm] = useState('');
     const [statusFilter, setStatusFilter] = useState('');
@@ -32,15 +31,12 @@ const MyLoanRequestPage = () => {
 
     // Form states
     const [selectedLoan, setSelectedLoan] = useState(null);
+    const [selectedLoanType, setSelectedLoanType] = useState(null);
     const [formData, setFormData] = useState({
         loan_type: '',
         loan_amount: '',
-        interest_rate: '',
         loan_date: new Date().toISOString().split('T')[0],
-        repayment_start_date: new Date().toISOString().split('T')[0],
         total_installments: '',
-        installment_amount: '',
-        remarks: ''
     });
 
     const [formErrors, setFormErrors] = useState({});
@@ -77,7 +73,7 @@ const MyLoanRequestPage = () => {
     const fetchMyLoans = useCallback(async () => {
         try {
             setLoading(true);
-            const response = await fetch(`${API_BASE_URL}/api/service_payroll/employee-loans/my-loans`, {
+            const response = await fetch(`${API_BASE_URL}/api/service_payroll/employee-loans/my-loans/`, {
                 method: 'GET',
                 headers: {
                     'Content-Type': 'application/json',
@@ -101,7 +97,7 @@ const MyLoanRequestPage = () => {
 
     const fetchPendingRequests = useCallback(async () => {
         try {
-            const response = await fetch(`${API_BASE_URL}/api/service_payroll/employee-loans/my-pending-requests`, {
+            const response = await fetch(`${API_BASE_URL}/api/service_payroll/employee-loans/my-pending-requests/`, {
                 method: 'GET',
                 headers: {
                     'Content-Type': 'application/json',
@@ -121,40 +117,27 @@ const MyLoanRequestPage = () => {
         }
     }, [API_BASE_URL, API_TOKEN, showAlert]);
 
-    const fetchRelatedData = useCallback(async () => {
+    const fetchAvailableLoanTypes = useCallback(async () => {
         try {
-            // Fetch companies
-            const companiesResponse = await fetch(`${API_BASE_URL}/api/business_company/company/fetch-all/`, {
+            const response = await fetch(`${API_BASE_URL}/api/service_payroll/employee-loans/available-loan-types/`, {
                 headers: {
                     'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
                 },
             });
-            if (companiesResponse.ok) {
-                const companiesData = await companiesResponse.json();
-                setCompanies(companiesData);
-            }
-
-            // Fetch loan types
-            const loanTypesResponse = await fetch(`${API_BASE_URL}/api/service_payroll/loan-types/fetch-all/`, {
-                headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
-                    'Content-Type': 'application/json',
-                },
-            });
-            if (loanTypesResponse.ok) {
-                const loanTypesData = await loanTypesResponse.json();
-                setLoanTypes(loanTypesData);
+            if (response.ok) {
+                const data = await response.json();
+                setLoanTypes(data);
             }
         } catch (error) {
-            console.error('Error fetching related data:', error);
+            console.error('Error fetching available loan types:', error);
         }
     }, [API_BASE_URL, API_TOKEN]);
 
     useEffect(() => {
         if (!permissionsLoading && uiPermissions.canView) {
             const loadData = async () => {
-                await fetchRelatedData();
+                await fetchAvailableLoanTypes();
                 await fetchMyLoans();
                 await fetchPendingRequests();
             };
@@ -162,10 +145,10 @@ const MyLoanRequestPage = () => {
         } else if (!permissionsLoading && !uiPermissions.canView) {
             setLoading(false);
         }
-    }, [permissionsLoading, uiPermissions.canView, fetchRelatedData, fetchMyLoans, fetchPendingRequests]);
+    }, [permissionsLoading, uiPermissions.canView, fetchAvailableLoanTypes, fetchMyLoans, fetchPendingRequests]);
 
     const requestLoan = async (loanData) => {
-        const response = await fetch(`${API_BASE_URL}/api/service_payroll/employee-loans/request-loan`, {
+        const response = await fetch(`${API_BASE_URL}/api/service_payroll/employee-loans/request-loan/`, {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
@@ -220,15 +203,12 @@ const MyLoanRequestPage = () => {
         setFormData({
             loan_type: '',
             loan_amount: '',
-            interest_rate: '',
             loan_date: new Date().toISOString().split('T')[0],
-            repayment_start_date: new Date().toISOString().split('T')[0],
             total_installments: '',
-            installment_amount: '',
-            remarks: ''
         });
         setFormErrors({});
         setSelectedLoan(null);
+        setSelectedLoanType(null);
     };
 
     const validateForm = () => {
@@ -240,28 +220,30 @@ const MyLoanRequestPage = () => {
         if (!formData.loan_amount || formData.loan_amount <= 0) {
             errors.loan_amount = 'Loan amount must be greater than zero';
         }
-        if (!formData.interest_rate || formData.interest_rate < 0) {
-            errors.interest_rate = 'Interest rate must be zero or greater';
-        }
-        if (!formData.installment_amount || formData.installment_amount <= 0) {
-            errors.installment_amount = 'Installment amount must be greater than zero';
-        }
         if (!formData.total_installments || formData.total_installments <= 0) {
             errors.total_installments = 'Total installments must be greater than zero';
         }
         if (!formData.loan_date) {
             errors.loan_date = 'Loan date is required';
         }
-        if (!formData.repayment_start_date) {
-            errors.repayment_start_date = 'Repayment start date is required';
-        }
-        if (formData.loan_date && formData.repayment_start_date &&
-            new Date(formData.repayment_start_date) < new Date(formData.loan_date)) {
-            errors.repayment_start_date = 'Repayment start date must be after loan date';
+
+        // Validate loan amount against loan type max amount
+        if (selectedLoanType && formData.loan_amount > selectedLoanType.max_loan_amount) {
+            errors.loan_amount = `Loan amount cannot exceed maximum limit of ৳${formatCurrency(selectedLoanType.max_loan_amount)}`;
         }
 
         setFormErrors(errors);
         return Object.keys(errors).length === 0;
+    };
+
+    // Handle loan type change
+    const handleLoanTypeChange = (loanTypeId) => {
+        const loanType = loanTypes.find(type => type.id.toString() === loanTypeId);
+        setSelectedLoanType(loanType);
+        setFormData(prev => ({
+            ...prev,
+            loan_type: loanTypeId
+        }));
     };
 
     // ==================== MODAL HANDLERS ====================
@@ -287,15 +269,13 @@ const MyLoanRequestPage = () => {
         }
 
         setSelectedLoan(loan);
+        const loanType = loanTypes.find(type => type.id === loan.loan_type);
+        setSelectedLoanType(loanType);
         setFormData({
             loan_type: loan.loan_type,
             loan_amount: loan.loan_amount,
-            interest_rate: loan.interest_rate,
             loan_date: loan.loan_date,
-            repayment_start_date: loan.repayment_start_date,
             total_installments: loan.total_installments,
-            installment_amount: loan.installment_amount,
-            remarks: loan.remarks || ''
         });
         setFormErrors({});
         setShowEditModal(true);
@@ -342,7 +322,13 @@ const MyLoanRequestPage = () => {
 
         setSubmitLoading(true);
         try {
-            await requestLoan(formData);
+            // Prepare data with automatic repayment_start_date (same as loan_date + 1 month)
+            const loanData = {
+                ...formData,
+                repayment_start_date: formData.loan_date // Backend will handle this appropriately
+            };
+
+            await requestLoan(loanData);
             setShowRequestModal(false);
             resetForm();
             await fetchMyLoans();
@@ -703,10 +689,14 @@ const MyLoanRequestPage = () => {
                                                                     Loan Date: {new Date(loan.loan_date).toLocaleDateString()}
                                                                 </small>
                                                                 <br />
-                                                                <small className="text-muted">
-                                                                    Repayment Start: {new Date(loan.repayment_start_date).toLocaleDateString()}
-                                                                </small>
-                                                                <br />
+                                                                {loan.repayment_start_date && (
+                                                                    <>
+                                                                        <small className="text-muted">
+                                                                            Repayment Start: {new Date(loan.repayment_start_date).toLocaleDateString()}
+                                                                        </small>
+                                                                        <br />
+                                                                    </>
+                                                                )}
                                                                 <small className="text-info">
                                                                     Interest: {loan.interest_rate}%
                                                                 </small>
@@ -881,7 +871,7 @@ const MyLoanRequestPage = () => {
                                     <Form.Select
                                         name="loan_type"
                                         value={formData.loan_type}
-                                        onChange={handleInputChange}
+                                        onChange={(e) => handleLoanTypeChange(e.target.value)}
                                         isInvalid={!!formErrors.loan_type}
                                     >
                                         <option value="">Select Loan Type</option>
@@ -898,6 +888,23 @@ const MyLoanRequestPage = () => {
                             </Col>
                             <Col md={6}>
                                 <Form.Group className="mb-3">
+                                    <Form.Label>Interest Rate</Form.Label>
+                                    <Form.Control
+                                        type="text"
+                                        value={selectedLoanType ? `${selectedLoanType.interest_rate}%` : 'Select loan type first'}
+                                        disabled
+                                        className="bg-light"
+                                    />
+                                    <Form.Text className="text-muted">
+                                        Interest rate is automatically set based on loan type
+                                    </Form.Text>
+                                </Form.Group>
+                            </Col>
+                        </Row>
+
+                        <Row>
+                            <Col md={6}>
+                                <Form.Group className="mb-3">
                                     <Form.Label>Loan Amount <span className="text-danger">*</span></Form.Label>
                                     <Form.Control
                                         type="number"
@@ -907,50 +914,40 @@ const MyLoanRequestPage = () => {
                                         placeholder="0.00"
                                         step="0.01"
                                         min="0"
+                                        max={selectedLoanType?.max_loan_amount || undefined}
                                         isInvalid={!!formErrors.loan_amount}
                                     />
                                     <Form.Control.Feedback type="invalid">
                                         {formErrors.loan_amount}
                                     </Form.Control.Feedback>
-                                </Form.Group>
-                            </Col>
-                        </Row>
-
-                        <Row>
-                            <Col md={6}>
-                                <Form.Group className="mb-3">
-                                    <Form.Label>Interest Rate (%) <span className="text-danger">*</span></Form.Label>
-                                    <Form.Control
-                                        type="number"
-                                        name="interest_rate"
-                                        value={formData.interest_rate}
-                                        onChange={handleInputChange}
-                                        placeholder="0.00"
-                                        step="0.01"
-                                        min="0"
-                                        isInvalid={!!formErrors.interest_rate}
-                                    />
-                                    <Form.Control.Feedback type="invalid">
-                                        {formErrors.interest_rate}
-                                    </Form.Control.Feedback>
+                                    {selectedLoanType && (
+                                        <Form.Text className="text-muted">
+                                            Maximum allowed: ৳{formatCurrency(selectedLoanType.max_loan_amount)}
+                                        </Form.Text>
+                                    )}
                                 </Form.Group>
                             </Col>
                             <Col md={6}>
                                 <Form.Group className="mb-3">
-                                    <Form.Label>Installment Amount <span className="text-danger">*</span></Form.Label>
+                                    <Form.Label>Total Installments <span className="text-danger">*</span></Form.Label>
                                     <Form.Control
                                         type="number"
-                                        name="installment_amount"
-                                        value={formData.installment_amount}
+                                        name="total_installments"
+                                        value={formData.total_installments}
                                         onChange={handleInputChange}
-                                        placeholder="0.00"
-                                        step="0.01"
-                                        min="0"
-                                        isInvalid={!!formErrors.installment_amount}
+                                        placeholder="0"
+                                        min="1"
+                                        max={selectedLoanType?.max_repayment_period_months || undefined}
+                                        isInvalid={!!formErrors.total_installments}
                                     />
                                     <Form.Control.Feedback type="invalid">
-                                        {formErrors.installment_amount}
+                                        {formErrors.total_installments}
                                     </Form.Control.Feedback>
+                                    {selectedLoanType && (
+                                        <Form.Text className="text-muted">
+                                            Maximum period: {selectedLoanType.max_repayment_period_months} months
+                                        </Form.Text>
+                                    )}
                                 </Form.Group>
                             </Col>
                         </Row>
@@ -972,55 +969,24 @@ const MyLoanRequestPage = () => {
                                 </Form.Group>
                             </Col>
                             <Col md={6}>
-                                <Form.Group className="mb-3">
-                                    <Form.Label>Repayment Start Date <span className="text-danger">*</span></Form.Label>
-                                    <Form.Control
-                                        type="date"
-                                        name="repayment_start_date"
-                                        value={formData.repayment_start_date}
-                                        onChange={handleInputChange}
-                                        isInvalid={!!formErrors.repayment_start_date}
-                                    />
-                                    <Form.Control.Feedback type="invalid">
-                                        {formErrors.repayment_start_date}
-                                    </Form.Control.Feedback>
-                                </Form.Group>
-                            </Col>
-                        </Row>
-
-                        <Row>
-                            <Col md={6}>
-                                <Form.Group className="mb-3">
-                                    <Form.Label>Total Installments <span className="text-danger">*</span></Form.Label>
-                                    <Form.Control
-                                        type="number"
-                                        name="total_installments"
-                                        value={formData.total_installments}
-                                        onChange={handleInputChange}
-                                        placeholder="0"
-                                        min="1"
-                                        isInvalid={!!formErrors.total_installments}
-                                    />
-                                    <Form.Control.Feedback type="invalid">
-                                        {formErrors.total_installments}
-                                    </Form.Control.Feedback>
-                                </Form.Group>
-                            </Col>
-                        </Row>
-
-                        <Row>
-                            <Col md={12}>
-                                <Form.Group className="mb-3">
-                                    <Form.Label>Remarks</Form.Label>
-                                    <Form.Control
-                                        as="textarea"
-                                        rows={3}
-                                        name="remarks"
-                                        value={formData.remarks}
-                                        onChange={handleInputChange}
-                                        placeholder="Additional remarks or reason for loan..."
-                                    />
-                                </Form.Group>
+                                {/* Show calculated installment amount if possible */}
+                                {selectedLoanType && formData.loan_amount && formData.total_installments && (
+                                    <Form.Group className="mb-3">
+                                        <Form.Label>Estimated Monthly Installment</Form.Label>
+                                        <Form.Control
+                                            type="text"
+                                            value={`৳${formatCurrency(
+                                                (parseFloat(formData.loan_amount) * (1 + selectedLoanType.interest_rate / 100)) /
+                                                parseInt(formData.total_installments)
+                                            )}`}
+                                            disabled
+                                            className="bg-light"
+                                        />
+                                        <Form.Text className="text-muted">
+                                            This is an estimate. Final amount will be calculated upon approval.
+                                        </Form.Text>
+                                    </Form.Group>
+                                )}
                             </Col>
                         </Row>
                     </Modal.Body>
@@ -1031,7 +997,7 @@ const MyLoanRequestPage = () => {
                         <Button
                             variant="primary"
                             onClick={handleRequestSubmit}
-                            disabled={submitLoading}
+                            disabled={submitLoading || !formData.loan_type}
                         >
                             {submitLoading ? (
                                 <>
@@ -1064,7 +1030,7 @@ const MyLoanRequestPage = () => {
                                     <Form.Select
                                         name="loan_type"
                                         value={formData.loan_type}
-                                        onChange={handleInputChange}
+                                        onChange={(e) => handleLoanTypeChange(e.target.value)}
                                         isInvalid={!!formErrors.loan_type}
                                     >
                                         <option value="">Select Loan Type</option>
@@ -1081,6 +1047,23 @@ const MyLoanRequestPage = () => {
                             </Col>
                             <Col md={6}>
                                 <Form.Group className="mb-3">
+                                    <Form.Label>Interest Rate</Form.Label>
+                                    <Form.Control
+                                        type="text"
+                                        value={selectedLoanType ? `${selectedLoanType.interest_rate}%` : 'Select loan type first'}
+                                        disabled
+                                        className="bg-light"
+                                    />
+                                    <Form.Text className="text-muted">
+                                        Interest rate is automatically set based on loan type
+                                    </Form.Text>
+                                </Form.Group>
+                            </Col>
+                        </Row>
+
+                        <Row>
+                            <Col md={6}>
+                                <Form.Group className="mb-3">
                                     <Form.Label>Loan Amount <span className="text-danger">*</span></Form.Label>
                                     <Form.Control
                                         type="number"
@@ -1090,50 +1073,40 @@ const MyLoanRequestPage = () => {
                                         placeholder="0.00"
                                         step="0.01"
                                         min="0"
+                                        max={selectedLoanType?.max_loan_amount || undefined}
                                         isInvalid={!!formErrors.loan_amount}
                                     />
                                     <Form.Control.Feedback type="invalid">
                                         {formErrors.loan_amount}
                                     </Form.Control.Feedback>
-                                </Form.Group>
-                            </Col>
-                        </Row>
-
-                        <Row>
-                            <Col md={6}>
-                                <Form.Group className="mb-3">
-                                    <Form.Label>Interest Rate (%) <span className="text-danger">*</span></Form.Label>
-                                    <Form.Control
-                                        type="number"
-                                        name="interest_rate"
-                                        value={formData.interest_rate}
-                                        onChange={handleInputChange}
-                                        placeholder="0.00"
-                                        step="0.01"
-                                        min="0"
-                                        isInvalid={!!formErrors.interest_rate}
-                                    />
-                                    <Form.Control.Feedback type="invalid">
-                                        {formErrors.interest_rate}
-                                    </Form.Control.Feedback>
+                                    {selectedLoanType && (
+                                        <Form.Text className="text-muted">
+                                            Maximum allowed: ৳{formatCurrency(selectedLoanType.max_loan_amount)}
+                                        </Form.Text>
+                                    )}
                                 </Form.Group>
                             </Col>
                             <Col md={6}>
                                 <Form.Group className="mb-3">
-                                    <Form.Label>Installment Amount <span className="text-danger">*</span></Form.Label>
+                                    <Form.Label>Total Installments <span className="text-danger">*</span></Form.Label>
                                     <Form.Control
                                         type="number"
-                                        name="installment_amount"
-                                        value={formData.installment_amount}
+                                        name="total_installments"
+                                        value={formData.total_installments}
                                         onChange={handleInputChange}
-                                        placeholder="0.00"
-                                        step="0.01"
-                                        min="0"
-                                        isInvalid={!!formErrors.installment_amount}
+                                        placeholder="0"
+                                        min="1"
+                                        max={selectedLoanType?.max_repayment_period_months || undefined}
+                                        isInvalid={!!formErrors.total_installments}
                                     />
                                     <Form.Control.Feedback type="invalid">
-                                        {formErrors.installment_amount}
+                                        {formErrors.total_installments}
                                     </Form.Control.Feedback>
+                                    {selectedLoanType && (
+                                        <Form.Text className="text-muted">
+                                            Maximum period: {selectedLoanType.max_repayment_period_months} months
+                                        </Form.Text>
+                                    )}
                                 </Form.Group>
                             </Col>
                         </Row>
@@ -1155,55 +1128,24 @@ const MyLoanRequestPage = () => {
                                 </Form.Group>
                             </Col>
                             <Col md={6}>
-                                <Form.Group className="mb-3">
-                                    <Form.Label>Repayment Start Date <span className="text-danger">*</span></Form.Label>
-                                    <Form.Control
-                                        type="date"
-                                        name="repayment_start_date"
-                                        value={formData.repayment_start_date}
-                                        onChange={handleInputChange}
-                                        isInvalid={!!formErrors.repayment_start_date}
-                                    />
-                                    <Form.Control.Feedback type="invalid">
-                                        {formErrors.repayment_start_date}
-                                    </Form.Control.Feedback>
-                                </Form.Group>
-                            </Col>
-                        </Row>
-
-                        <Row>
-                            <Col md={6}>
-                                <Form.Group className="mb-3">
-                                    <Form.Label>Total Installments <span className="text-danger">*</span></Form.Label>
-                                    <Form.Control
-                                        type="number"
-                                        name="total_installments"
-                                        value={formData.total_installments}
-                                        onChange={handleInputChange}
-                                        placeholder="0"
-                                        min="1"
-                                        isInvalid={!!formErrors.total_installments}
-                                    />
-                                    <Form.Control.Feedback type="invalid">
-                                        {formErrors.total_installments}
-                                    </Form.Control.Feedback>
-                                </Form.Group>
-                            </Col>
-                        </Row>
-
-                        <Row>
-                            <Col md={12}>
-                                <Form.Group className="mb-3">
-                                    <Form.Label>Remarks</Form.Label>
-                                    <Form.Control
-                                        as="textarea"
-                                        rows={3}
-                                        name="remarks"
-                                        value={formData.remarks}
-                                        onChange={handleInputChange}
-                                        placeholder="Additional remarks or reason for loan..."
-                                    />
-                                </Form.Group>
+                                {/* Show calculated installment amount if possible */}
+                                {selectedLoanType && formData.loan_amount && formData.total_installments && (
+                                    <Form.Group className="mb-3">
+                                        <Form.Label>Estimated Monthly Installment</Form.Label>
+                                        <Form.Control
+                                            type="text"
+                                            value={`৳${formatCurrency(
+                                                (parseFloat(formData.loan_amount) * (1 + selectedLoanType.interest_rate / 100)) /
+                                                parseInt(formData.total_installments)
+                                            )}`}
+                                            disabled
+                                            className="bg-light"
+                                        />
+                                        <Form.Text className="text-muted">
+                                            This is an estimate. Final amount will be calculated upon approval.
+                                        </Form.Text>
+                                    </Form.Group>
+                                )}
                             </Col>
                         </Row>
                     </Modal.Body>
@@ -1275,9 +1217,11 @@ const MyLoanRequestPage = () => {
                                             <div className="mb-2">
                                                 <strong>Number of Installments:</strong> {selectedLoan.total_installments}
                                             </div>
-                                            <div className="mb-2">
-                                                <strong>Start Date:</strong> {new Date(selectedLoan.repayment_start_date).toLocaleDateString()}
-                                            </div>
+                                            {selectedLoan.repayment_start_date && (
+                                                <div className="mb-2">
+                                                    <strong>Start Date:</strong> {new Date(selectedLoan.repayment_start_date).toLocaleDateString()}
+                                                </div>
+                                            )}
                                         </CardBody>
                                     </Card>
                                 </Col>
@@ -1315,7 +1259,9 @@ const MyLoanRequestPage = () => {
                                                 <h6 className="mb-0">Remarks</h6>
                                             </CardHeader>
                                             <CardBody>
-                                                <p className="mb-0">{selectedLoan.remarks}</p>
+                                                <p className="mb-0" style={{ whiteSpace: 'pre-wrap' }}>
+                                                    {selectedLoan.remarks}
+                                                </p>
                                             </CardBody>
                                         </Card>
                                     </Col>

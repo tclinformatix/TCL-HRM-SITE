@@ -98,7 +98,7 @@ const TerminationApprovalAdminPage = () => {
         if (typeof employee === 'string') {
             return employee;
         }
-        return employee?.employee_id || 'N/A';
+        return employee?.employee_id;
     };
 
     const getEmployeeName = (employee) => {
@@ -106,7 +106,7 @@ const TerminationApprovalAdminPage = () => {
         if (typeof employee === 'string') {
             return '';
         }
-        const firstName = employee?.employee_first_name || '';
+        const firstName = employee?.employee_first_name || ''; // Fixed: was 'name' instead of 'firstName'
         const lastName = employee?.employee_last_name || '';
         return `${firstName} ${lastName}`.trim();
     };
@@ -439,23 +439,37 @@ const TerminationApprovalAdminPage = () => {
     };
 
     // Filtering
-    const filteredApprovals = useMemo(() => {
-        return approvals.filter(approval => {
-            // Try multiple possible data structures for employee ID
-            const employeeId =
-                getEmployeeId(approval.employee_resignation?.employee) ||
-                getEmployeeId(approval.company_termination?.employee) ||
-                approval.employee_resignation?.employee_id ||
-                approval.company_termination?.employee_id ||
-                approval.employee_resignation?.employee ||
-                approval.company_termination?.employee || approval.employee_id ||
-                '';
+   const filteredApprovals = useMemo(() => {
+    return approvals.filter(approval => {
+        // Get employee ID - try direct access first, then nested structures
+        const employeeId = 
+            approval.employee_id ||
+            getEmployeeId(approval.employee_resignation?.employee) ||
+            getEmployeeId(approval.company_termination?.employee) ||
+            approval.employee_resignation?.employee_id ||
+            approval.company_termination?.employee_id ||
+            approval.employee_resignation?.employee ||
+            approval.company_termination?.employee ||
+            '';
 
-            const matchesSearch = searchTerm === '' || employeeId.toString().toLowerCase().includes(searchTerm.toLowerCase());
+        // Get employee name - try direct access first, then nested structures
+        const employeeName = 
+            approval.employee_name ||
+            getEmployeeName(approval.employee_resignation?.employee) ||
+            getEmployeeName(approval.company_termination?.employee) ||
+            approval.employee_resignation?.employee_name ||
+            approval.company_termination?.employee_name ||
+            '';
 
-            return matchesSearch;
-        });
-    }, [approvals, searchTerm]);
+        // Search in both employee ID and name
+        const searchLower = searchTerm.toLowerCase();
+        const matchesSearch = searchTerm === '' || 
+            employeeId.toString().toLowerCase().includes(searchLower) ||
+            employeeName.toLowerCase().includes(searchLower);
+
+        return matchesSearch;
+    });
+}, [approvals, searchTerm]);
 
     // Pagination
     const totalPages = Math.ceil(filteredApprovals.length / itemsPerPage);
@@ -648,9 +662,9 @@ const TerminationApprovalAdminPage = () => {
                                                                         <td>{idx + 1}</td>
                                                                         <td>
                                                                             <div>
-                                                                                <span className="fw-medium">{getEmployeeId(resignation.employee)}</span>
+                                                                                <span className="fw-medium">{resignation.employee_name}</span>
                                                                                 <div className="small text-muted">
-                                                                                    {getEmployeeName(resignation.employee)}
+                                                                                    {getEmployeeId(resignation.employee)}
                                                                                 </div>
                                                                             </div>
                                                                         </td>
@@ -675,7 +689,7 @@ const TerminationApprovalAdminPage = () => {
                                                                                 >
                                                                                     <IconifyIcon icon="solar:eye-broken" className="fs-16" />
                                                                                 </Button>
-                                                                                {uiPermissions.canCreate && (
+                                                                                {/* {uiPermissions.canCreate && (
                                                                                     <Button
                                                                                         variant="soft-success"
                                                                                         size="sm"
@@ -685,7 +699,7 @@ const TerminationApprovalAdminPage = () => {
                                                                                     >
                                                                                         <IconifyIcon icon="solar:settings-broken" className="fs-16" />
                                                                                     </Button>
-                                                                                )}
+                                                                                )} */}
                                                                             </div>
                                                                         </td>
                                                                     </tr>
@@ -725,9 +739,9 @@ const TerminationApprovalAdminPage = () => {
                                                                         <td>{idx + 1}</td>
                                                                         <td>
                                                                             <div>
-                                                                                <span className="fw-medium">{getEmployeeId(termination.employee)}</span>
+                                                                                <span className="fw-medium">{termination.employee_name}</span>
                                                                                 <div className="small text-muted">
-                                                                                    {getEmployeeName(termination.employee)}
+                                                                                    {getEmployeeId(termination.employee)}
                                                                                 </div>
                                                                             </div>
                                                                         </td>
@@ -741,7 +755,7 @@ const TerminationApprovalAdminPage = () => {
                                                                                 {termination.status}
                                                                             </Badge>
                                                                         </td>
-                                                                        <td>{formatDate(termination.termination_date)}</td>
+                                                                        <td>{formatDate(termination.effective_date)}</td>
                                                                         <td>
                                                                             <div className="d-flex gap-1">
                                                                                 <Button
@@ -752,7 +766,7 @@ const TerminationApprovalAdminPage = () => {
                                                                                 >
                                                                                     <IconifyIcon icon="solar:eye-broken" className="fs-16" />
                                                                                 </Button>
-                                                                                {uiPermissions.canCreate && (
+                                                                                {/* {uiPermissions.canCreate && (
                                                                                     <Button
                                                                                         variant="soft-success"
                                                                                         size="sm"
@@ -762,7 +776,7 @@ const TerminationApprovalAdminPage = () => {
                                                                                     >
                                                                                         <IconifyIcon icon="solar:settings-broken" className="fs-16" />
                                                                                     </Button>
-                                                                                )}
+                                                                                )} */}
                                                                             </div>
                                                                         </td>
                                                                     </tr>
@@ -786,7 +800,7 @@ const TerminationApprovalAdminPage = () => {
                                                             </InputGroup.Text>
                                                             <Form.Control
                                                                 type="text"
-                                                                placeholder="Search by Employee ID..."
+                                                                placeholder="Search by Employee ID or Name..."
                                                                 value={searchTerm}
                                                                 onChange={(e) => setSearchTerm(e.target.value)}
                                                             />
@@ -854,9 +868,12 @@ const TerminationApprovalAdminPage = () => {
                                                                         <td>
                                                                             <div>
                                                                                 <span className="fw-medium">
-                                                                                    {approval.employee_id}
+                                                                                    {approval.employee_name}
                                                                                 </span>
                                                                             </div>
+                                                                            <small className="text-muted">
+                                                                                {approval.employee_id}
+                                                                            </small>
                                                                         </td>
                                                                         <td>
                                                                             <Badge bg={approval.employee_resignation ? 'info' : 'warning'} className="fs-12">
@@ -877,8 +894,13 @@ const TerminationApprovalAdminPage = () => {
                                                                             <span className="badge bg-secondary">{approval.sequence_order}</span>
                                                                         </td>
                                                                         <td>
+                                                                            <div>
+                                                                                <span className="fw-medium">
+                                                                                    {approval.approved_by?.employee_full_name}
+                                                                                </span>
+                                                                            </div>
                                                                             <small className="text-muted">
-                                                                                {approval.approved_by?.username || 'N/A'}
+                                                                                {approval.approved_by?.employee_id || 'N/A'}
                                                                             </small>
                                                                         </td>
                                                                         <td>
@@ -915,7 +937,7 @@ const TerminationApprovalAdminPage = () => {
                                                                                         )}
                                                                                     </>
                                                                                 )}
-                                                                                {(approval.approval_status === 'approved' || approval.approval_status === 'rejected') && (
+                                                                                {(approval.approval_status === 'approved' || approval.approval_status === 'rejected') && (approval.sequence_order === approvals.highest_layer) && (
                                                                                     <>
                                                                                         {uiPermissions.canReject && (
                                                                                             <Button
@@ -1085,7 +1107,7 @@ const TerminationApprovalAdminPage = () => {
                                 </div>
                             )}
                             <Form.Group className="mb-3">
-                                <Form.Label>Comments <span className="text-danger">*</span></Form.Label>
+                                <Form.Label>Comments</Form.Label>
                                 <Form.Control
                                     as="textarea"
                                     rows={3}
@@ -1144,9 +1166,9 @@ const TerminationApprovalAdminPage = () => {
                                     <div className="avatar-xl bg-primary bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center mx-auto mb-3">
                                         <IconifyIcon icon="solar:document-text-broken" className="text-primary fs-48" />
                                     </div>
-                                    <h4 className="mb-1">{getEmployeeId(selectedItem.employee) || selectedItem.employee_id}</h4>
+                                    <h4 className="mb-1">{getEmployeeName(selectedItem.employee) || selectedItem.employee_name}</h4>
                                     <p className="text-muted mb-0">
-                                        {getEmployeeName(selectedItem.employee)}
+                                        {getEmployeeId(selectedItem.employee) || selectedItem.employee_id}
                                     </p>
                                 </div>
 
@@ -1156,7 +1178,7 @@ const TerminationApprovalAdminPage = () => {
                                             <label className="form-label fw-semibold">Status</label>
                                             <p className="mb-0">
                                                 <Badge bg={getStatusBadge(selectedItem.status)}>
-                                                    {selectedItem.status}
+                                                    {selectedItem.status_display || selectedItem.approval_status_display}
                                                 </Badge>
                                             </p>
                                         </div>
@@ -1180,7 +1202,7 @@ const TerminationApprovalAdminPage = () => {
                                                 {selectedItem.submission_date ? 'Submission Date' : 'Termination Date'}
                                             </label>
                                             <p className="text-muted mb-0">
-                                                {formatDate(selectedItem.submission_date || selectedItem.termination_date)}
+                                                {formatDate(selectedItem.submission_date || selectedItem.effective_date)}
                                             </p>
                                         </div>
                                     </Col>

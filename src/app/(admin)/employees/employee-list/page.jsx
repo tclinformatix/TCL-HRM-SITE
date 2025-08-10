@@ -20,7 +20,7 @@ const EmployeeListPage = () => {
         hasPermission,
         hasAnyPermission,
         isSuperUser
-    } = usePagePermissions('employee-list', ['view', 'create', 'update', 'delete']);
+    } = usePagePermissions('employee-list', ['view', 'create', 'update', 'delete', 'export']);
 
     // ✅ PERMISSIONS: UI permissions object
     const uiPermissions = useMemo(() => ({
@@ -28,7 +28,8 @@ const EmployeeListPage = () => {
         canCreate: hasPermission('create'),
         canUpdate: hasPermission('update'),
         canDelete: hasPermission('delete'),
-        isReadOnly: hasPermission('view') && !hasPermission('create') && !hasPermission('update') && !hasPermission('delete'),
+        canExport: hasPermission('export'),
+        isReadOnly: hasPermission('view') && !hasPermission('create') && !hasPermission('update') && !hasPermission('delete') && !hasPermission('export'),
         isSuperUser: isSuperUser
     }), [hasPermission, isSuperUser]);
 
@@ -66,6 +67,23 @@ const EmployeeListPage = () => {
     const [designations, setDesignations] = useState([]);
     const [locations, setLocations] = useState([]);
     const [dropdownLoading, setDropdownLoading] = useState(false);
+
+    const [showExportModal, setShowExportModal] = useState(false);
+    const [exportFormats, setExportFormats] = useState({});
+    const [exportLoading, setExportLoading] = useState(false);
+    const [exportPreviewLoading, setExportPreviewLoading] = useState(false);
+    const [exportPreview, setExportPreview] = useState(null);
+    const [exportConfig, setExportConfig] = useState({
+        company_id: '',
+        department_id: '',
+        location_id: '',
+        status: '',
+        hire_date_from: '',
+        hire_date_to: '',
+        search: '',
+        detailed: false,
+        layout: 'portrait' // for PDF
+    });
 
     // API Configuration
     const API_BASE_URL = BaseURL;
@@ -146,6 +164,196 @@ const EmployeeListPage = () => {
             setLoading(false);
         }
     }, [permissionsLoading, uiPermissions.canView, fetchEmployees, fetchDropdownData]);
+
+
+
+    const fetchExportFormats = useCallback(async () => {
+        try {
+            const response = await fetch(
+                `${API_BASE_URL}/api/employee/employee-export-data/export-formats/`,
+                {
+                    headers: {
+                        'Authorization': `Bearer ${API_TOKEN}`
+                    }
+                }
+            );
+
+            if (response.ok) {
+                const data = await response.json();
+                setExportFormats(data);
+            }
+        } catch (error) {
+            console.error('Error fetching export formats:', error);
+        }
+    }, [API_BASE_URL, API_TOKEN]);
+
+    // Handle export modal open
+    const handleExportModalOpen = () => {
+        if (!uiPermissions.canView) {
+            showPermissionAlert('export');
+            return;
+        }
+
+        setShowExportModal(true);
+        setExportConfig({
+            company_id: companyFilter || '',
+            department_id: departmentFilter || '',
+            location_id: locationFilter || '',
+            status: statusFilter || '',
+            hire_date_from: '',
+            hire_date_to: '',
+            search: searchTerm || '',
+            detailed: false,
+            layout: 'portrait'
+        });
+        setExportPreview(null);
+        fetchExportFormats();
+    };
+
+    // Handle export modal close
+    const handleExportModalClose = () => {
+        setShowExportModal(false);
+        setExportConfig({
+            company_id: '',
+            department_id: '',
+            location_id: '',
+            status: '',
+            hire_date_from: '',
+            hire_date_to: '',
+            search: '',
+            detailed: false,
+            layout: 'portrait'
+        });
+        setExportPreview(null);
+    };
+
+    // Handle export preview
+    const handleExportPreview = async () => {
+        if (!exportConfig.company_id) {
+            alert('Please select a company first');
+            return;
+        }
+
+        try {
+            setExportPreviewLoading(true);
+
+            const queryParams = new URLSearchParams();
+            Object.entries(exportConfig).forEach(([key, value]) => {
+                if (value && value !== '') {
+                    queryParams.append(key, value);
+                }
+            });
+
+            const response = await fetch(
+                `${API_BASE_URL}/api/employee/employee-export-data/export-preview/?${queryParams.toString()}`,
+                {
+                    headers: {
+                        'Authorization': `Bearer ${API_TOKEN}`
+                    }
+                }
+            );
+
+            if (response.ok) {
+                const data = await response.json();
+                setExportPreview(data);
+            } else {
+                const errorData = await response.json();
+                alert(errorData.error || 'Failed to preview export data');
+            }
+        } catch (error) {
+            console.error('Error previewing export:', error);
+            alert('Failed to preview export data. Please try again.');
+        } finally {
+            setExportPreviewLoading(false);
+        }
+    };
+
+    // Handle export download
+    const handleExportDownload = async (format) => {
+        if (!exportConfig.company_id) {
+            alert('Please select a company first');
+            return;
+        }
+
+        try {
+            setExportLoading(true);
+
+            const queryParams = new URLSearchParams();
+            Object.entries(exportConfig).forEach(([key, value]) => {
+                if (value && value !== '') {
+                    queryParams.append(key, value);
+                }
+            });
+
+            let endpoint = '';
+            let contentType = '';
+            let fileExtension = '';
+
+            switch (format) {
+                case 'csv':
+                    endpoint = 'export-csv';
+                    contentType = 'text/csv';
+                    fileExtension = 'csv';
+                    break;
+                case 'excel':
+                    endpoint = 'export-excel';
+                    contentType = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+                    fileExtension = 'xlsx';
+                    break;
+                case 'pdf':
+                    endpoint = 'export-pdf';
+                    contentType = 'application/pdf';
+                    fileExtension = 'pdf';
+                    break;
+                default:
+                    throw new Error('Invalid export format');
+            }
+
+            const response = await fetch(
+                `${API_BASE_URL}/api/employee/employee-export-data/${endpoint}/?${queryParams.toString()}`,
+                {
+                    headers: {
+                        'Authorization': `Bearer ${API_TOKEN}`
+                    }
+                }
+            );
+
+            if (response.ok) {
+                // Get filename from response headers
+                const contentDisposition = response.headers.get('content-disposition');
+                let filename = `employees_export_${new Date().getTime()}.${fileExtension}`;
+
+                if (contentDisposition) {
+                    const filenameMatch = contentDisposition.match(/filename[^;=\n]*=((['"]).*?\2|[^;\n]*)/);
+                    if (filenameMatch && filenameMatch[1]) {
+                        filename = filenameMatch[1].replace(/['"]/g, '');
+                    }
+                }
+
+                // Create blob and download
+                const blob = await response.blob();
+                const url = window.URL.createObjectURL(blob);
+                const link = document.createElement('a');
+                link.href = url;
+                link.download = filename;
+                document.body.appendChild(link);
+                link.click();
+                link.remove();
+                window.URL.revokeObjectURL(url);
+
+                // Close modal after successful download
+                setShowExportModal(false);
+            } else {
+                const errorData = await response.json();
+                alert(errorData.error || `Failed to export ${format.toUpperCase()} file`);
+            }
+        } catch (error) {
+            console.error(`Error exporting ${format}:`, error);
+            alert(`Failed to export ${format.toUpperCase()} file. Please try again.`);
+        } finally {
+            setExportLoading(false);
+        }
+    };
 
     const convertToDate = (value) => {
         if (!value || value === '') {
@@ -861,6 +1069,17 @@ const EmployeeListPage = () => {
                                 <div className="d-flex justify-content-between align-items-center mb-3">
                                     <CardTitle as={'h4'} className="mb-0">All Employee List</CardTitle>
                                     <div className="d-flex gap-2">
+
+                                        {uiPermissions.canExport && (
+                                            <Button
+                                                variant="success"
+                                                size="sm"
+                                                onClick={handleExportModalOpen}
+                                            >
+                                                <IconifyIcon icon="solar:export-broken" className="me-1" />
+                                                Export
+                                            </Button>
+                                        )}
                                         {uiPermissions.canCreate && (
                                             <Button
                                                 variant="info"
@@ -1609,6 +1828,419 @@ const EmployeeListPage = () => {
                             </Button>
                         </Modal.Footer>
                     )}
+                </Modal>
+                {/* Export Modal */}
+                <Modal
+                    show={showExportModal}
+                    onHide={handleExportModalClose}
+                    size="lg"
+                    centered
+                >
+                    <Modal.Header closeButton>
+                        <Modal.Title>
+                            <IconifyIcon icon="solar:export-broken" className="me-2" />
+                            Export Employee Data
+                        </Modal.Title>
+                    </Modal.Header>
+                    <Modal.Body>
+                        <div>
+                            <Alert variant="info" className="mb-4">
+                                <h6 className="alert-heading">
+                                    <IconifyIcon icon="solar:info-circle-broken" className="me-2" />
+                                    Export Instructions
+                                </h6>
+                                <ul className="mb-0 ps-3">
+                                    <li>Select a company (required)</li>
+                                    <li>Apply optional filters to narrow down data</li>
+                                    <li>Preview data before export</li>
+                                    <li>Choose your preferred export format</li>
+                                </ul>
+                            </Alert>
+
+                            {/* Export Configuration */}
+                            <Row className="mb-4">
+                                <Col md={6}>
+                                    <Form.Group className="mb-3">
+                                        <Form.Label className="fw-medium">
+                                            Company <span className="text-danger">*</span>
+                                        </Form.Label>
+                                        <Form.Select
+                                            value={exportConfig.company_id}
+                                            onChange={(e) => setExportConfig(prev => ({
+                                                ...prev,
+                                                company_id: e.target.value,
+                                                // Reset dependent fields when company changes
+                                                department_id: '',
+                                                location_id: ''
+                                            }))}
+                                            disabled={exportLoading}
+                                        >
+                                            <option value="">Select Company...</option>
+                                            {companies.map(company => (
+                                                <option key={company.id} value={company.id}>
+                                                    {company.name}
+                                                </option>
+                                            ))}
+                                        </Form.Select>
+                                    </Form.Group>
+                                </Col>
+                                <Col md={6}>
+                                    <Form.Group className="mb-3">
+                                        <Form.Label className="fw-medium">Location</Form.Label>
+                                        <Form.Select
+                                            value={exportConfig.location_id}
+                                            onChange={(e) => setExportConfig(prev => ({
+                                                ...prev,
+                                                location_id: e.target.value
+                                            }))}
+                                            disabled={!exportConfig.company_id || exportLoading}
+                                        >
+                                            <option value="">All Locations</option>
+                                            {filterOptions.locations
+                                                .filter(loc => !exportConfig.company_id || loc.company?.toString() === exportConfig.company_id)
+                                                .map(location => (
+                                                    <option key={location.id} value={location.id}>
+                                                        {location.name} - {location.location_type}
+                                                    </option>
+                                                ))
+                                            }
+                                        </Form.Select>
+                                    </Form.Group>
+                                </Col>
+
+                            </Row>
+
+                            <Row className="mb-4">
+                                <Col md={6}>
+                                    <Form.Group className="mb-3">
+                                        <Form.Label className="fw-medium">Department</Form.Label>
+                                        <Form.Select
+                                            value={exportConfig.department_id}
+                                            onChange={(e) => setExportConfig(prev => ({
+                                                ...prev,
+                                                department_id: e.target.value
+                                            }))}
+                                            disabled={!exportConfig.company_id || exportLoading}
+                                        >
+                                            <option value="">All Departments</option>
+                                            {departments
+                                                .filter(dept => {
+                                                    // Filter by company first
+                                                    const companyMatch = dept.company?.toString() === exportConfig.company_id;
+
+                                                    // If location is selected, also filter by location
+                                                    if (exportConfig.location_id) {
+                                                        return companyMatch && dept.location?.toString() === exportConfig.location_id;
+                                                    }
+                                                    return companyMatch;
+                                                })
+                                                .map(dept => (
+                                                    <option key={dept.id} value={dept.id}>
+                                                        {dept.name}
+                                                    </option>
+                                                ))
+                                            }
+                                        </Form.Select>
+                                    </Form.Group>
+                                </Col>
+                                <Col md={6}>
+                                    <Form.Group className="mb-3">
+                                        <Form.Label className="fw-medium">Status</Form.Label>
+                                        <Form.Select
+                                            value={exportConfig.status}
+                                            onChange={(e) => setExportConfig(prev => ({
+                                                ...prev,
+                                                status: e.target.value
+                                            }))}
+                                            disabled={exportLoading}
+                                        >
+                                            <option value="">All Statuses</option>
+                                            {filterOptions.statuses.map(status => (
+                                                <option key={status} value={status}>{status}</option>
+                                            ))}
+                                        </Form.Select>
+                                    </Form.Group>
+                                </Col>
+                            </Row>
+
+                            <Row className="mb-4">
+                                <Col md={6}>
+                                    <Form.Group className="mb-3">
+                                        <Form.Label className="fw-medium">Hire Date From</Form.Label>
+                                        <Form.Control
+                                            type="date"
+                                            value={exportConfig.hire_date_from}
+                                            onChange={(e) => setExportConfig(prev => ({
+                                                ...prev,
+                                                hire_date_from: e.target.value
+                                            }))}
+                                            disabled={exportLoading}
+                                        />
+                                    </Form.Group>
+                                </Col>
+                                <Col md={6}>
+                                    <Form.Group className="mb-3">
+                                        <Form.Label className="fw-medium">Hire Date To</Form.Label>
+                                        <Form.Control
+                                            type="date"
+                                            value={exportConfig.hire_date_to}
+                                            onChange={(e) => setExportConfig(prev => ({
+                                                ...prev,
+                                                hire_date_to: e.target.value
+                                            }))}
+                                            disabled={exportLoading}
+                                        />
+                                    </Form.Group>
+                                </Col>
+                            </Row>
+
+                            <Row className="mb-4">
+                                <Col md={8}>
+                                    <Form.Group className="mb-3">
+                                        <Form.Label className="fw-medium">Search Term</Form.Label>
+                                        <Form.Control
+                                            type="text"
+                                            placeholder="Search by ID, name, email..."
+                                            value={exportConfig.search}
+                                            onChange={(e) => setExportConfig(prev => ({
+                                                ...prev,
+                                                search: e.target.value
+                                            }))}
+                                            disabled={exportLoading}
+                                        />
+                                    </Form.Group>
+                                </Col>
+                                <Col md={4}>
+                                    <Form.Group className="mb-3">
+                                        <Form.Label className="fw-medium">PDF Layout</Form.Label>
+                                        <Form.Select
+                                            value={exportConfig.layout}
+                                            onChange={(e) => setExportConfig(prev => ({
+                                                ...prev,
+                                                layout: e.target.value
+                                            }))}
+                                            disabled={exportLoading}
+                                        >
+                                            <option value="portrait">Portrait</option>
+                                            <option value="landscape">Landscape</option>
+                                        </Form.Select>
+                                    </Form.Group>
+                                </Col>
+                            </Row>
+
+                            <Row className="mb-4">
+                                <Col md={12}>
+                                    <Form.Check
+                                        type="checkbox"
+                                        label="Include detailed information (personal, contact, education, etc.)"
+                                        checked={exportConfig.detailed}
+                                        onChange={(e) => setExportConfig(prev => ({
+                                            ...prev,
+                                            detailed: e.target.checked
+                                        }))}
+                                        disabled={exportLoading}
+                                    />
+                                </Col>
+                            </Row>
+
+                            {/* Preview Section */}
+                            <div className="border rounded p-3 bg-light mb-4">
+                                <div className="d-flex justify-content-between align-items-center mb-3">
+                                    <h6 className="mb-0">Data Preview</h6>
+                                    <Button
+                                        variant="outline-primary"
+                                        size="sm"
+                                        onClick={handleExportPreview}
+                                        disabled={!exportConfig.company_id || exportPreviewLoading}
+                                    >
+                                        {exportPreviewLoading ? (
+                                            <>
+                                                <div className="spinner-border spinner-border-sm me-2" />
+                                                Loading...
+                                            </>
+                                        ) : (
+                                            <>
+                                                <IconifyIcon icon="solar:eye-broken" className="me-1" />
+                                                Preview Data
+                                            </>
+                                        )}
+                                    </Button>
+                                </div>
+
+                                {exportPreview ? (
+                                    <div>
+                                        <div className="row text-center mb-3">
+                                            <div className="col-md-3">
+                                                <div className="border rounded p-2">
+                                                    <h5 className="mb-1 text-primary">{exportPreview.total_records_found}</h5>
+                                                    <small className="text-muted">Total Records</small>
+                                                </div>
+                                            </div>
+                                            <div className="col-md-3">
+                                                <div className="border rounded p-2">
+                                                    <h5 className="mb-1 text-info">{exportPreview.preview_records}</h5>
+                                                    <small className="text-muted">Preview Records</small>
+                                                </div>
+                                            </div>
+                                            <div className="col-md-3">
+                                                <div className="border rounded p-2">
+                                                    <h5 className="mb-1 text-success">{exportPreview.fields?.length || 0}</h5>
+                                                    <small className="text-muted">Fields</small>
+                                                </div>
+                                            </div>
+                                            <div className="col-md-3">
+                                                <div className="border rounded p-2">
+                                                    <h5 className="mb-1 text-warning">
+                                                        {exportConfig.detailed ? 'Detailed' : 'Basic'}
+                                                    </h5>
+                                                    <small className="text-muted">Export Type</small>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        {exportPreview.fields && exportPreview.fields.length > 0 && (
+                                            <div>
+                                                <small className="text-muted d-block mb-2">
+                                                    <strong>Fields to be exported:</strong>
+                                                </small>
+                                                <div className="bg-white p-2 rounded border" style={{ maxHeight: '100px', overflowY: 'auto' }}>
+                                                    <small className="text-muted">
+                                                        {exportPreview.fields.join(', ')}
+                                                    </small>
+                                                </div>
+                                            </div>
+                                        )}
+                                    </div>
+                                ) : (
+                                    <div className="text-center text-muted py-3">
+                                        <IconifyIcon icon="solar:document-broken" className="fs-48 mb-2" />
+                                        <p className="mb-0">Click &quot;Preview Data&quot; to see export summary</p>
+                                    </div>
+                                )}
+                            </div>
+
+                            {/* Export Format Options */}
+                            <div>
+                                <h6 className="mb-3">
+                                    <IconifyIcon icon="solar:download-broken" className="me-2" />
+                                    Choose Export Format
+                                </h6>
+
+                                <Row className="g-3">
+                                    {/* CSV Export */}
+                                    <Col md={4}>
+                                        <div className={`border rounded p-3 h-100 ${!exportFormats.csv?.available ? 'bg-light opacity-50' : 'bg-white'}`}>
+                                            <div className="text-center">
+                                                <IconifyIcon
+                                                    icon="solar:document-text-broken"
+                                                    className={`fs-48 mb-2 ${exportFormats.csv?.available ? 'text-success' : 'text-muted'}`}
+                                                />
+                                                <h6 className="mb-2">CSV Format</h6>
+                                                <small className="text-muted d-block mb-3">
+                                                    {exportFormats.csv?.description || 'Comma-separated values format'}
+                                                </small>
+                                                <Button
+                                                    variant="outline-success"
+                                                    size="sm"
+                                                    className="w-100"
+                                                    onClick={() => handleExportDownload('csv')}
+                                                    disabled={!exportConfig.company_id || exportLoading || !exportFormats.csv?.available}
+                                                >
+                                                    {exportLoading ? (
+                                                        <div className="spinner-border spinner-border-sm" />
+                                                    ) : (
+                                                        <>
+                                                            <IconifyIcon icon="solar:download-broken" className="me-1" />
+                                                            Export CSV
+                                                        </>
+                                                    )}
+                                                </Button>
+                                            </div>
+                                        </div>
+                                    </Col>
+
+                                    {/* Excel Export */}
+                                    <Col md={4}>
+                                        <div className={`border rounded p-3 h-100 ${!exportFormats.excel?.available ? 'bg-light opacity-50' : 'bg-white'}`}>
+                                            <div className="text-center">
+                                                <IconifyIcon
+                                                    icon="solar:document-broken"
+                                                    className={`fs-48 mb-2 ${exportFormats.excel?.available ? 'text-primary' : 'text-muted'}`}
+                                                />
+                                                <h6 className="mb-2">Excel Format</h6>
+                                                <small className="text-muted d-block mb-3">
+                                                    {exportFormats.excel?.description || 'Microsoft Excel format'}
+                                                </small>
+                                                {!exportFormats.excel?.available && exportFormats.excel?.requirements && (
+                                                    <small className="text-danger d-block mb-2">
+                                                        Missing: {exportFormats.excel.requirements}
+                                                    </small>
+                                                )}
+                                                <Button
+                                                    variant="outline-primary"
+                                                    size="sm"
+                                                    className="w-100"
+                                                    onClick={() => handleExportDownload('excel')}
+                                                    disabled={!exportConfig.company_id || exportLoading || !exportFormats.excel?.available}
+                                                >
+                                                    {exportLoading ? (
+                                                        <div className="spinner-border spinner-border-sm" />
+                                                    ) : (
+                                                        <>
+                                                            <IconifyIcon icon="solar:download-broken" className="me-1" />
+                                                            Export Excel
+                                                        </>
+                                                    )}
+                                                </Button>
+                                            </div>
+                                        </div>
+                                    </Col>
+
+                                    {/* PDF Export */}
+                                    <Col md={4}>
+                                        <div className={`border rounded p-3 h-100 ${!exportFormats.pdf?.available ? 'bg-light opacity-50' : 'bg-white'}`}>
+                                            <div className="text-center">
+                                                <IconifyIcon
+                                                    icon="solar:document-medicine-broken"
+                                                    className={`fs-48 mb-2 ${exportFormats.pdf?.available ? 'text-danger' : 'text-muted'}`}
+                                                />
+                                                <h6 className="mb-2">PDF Format</h6>
+                                                <small className="text-muted d-block mb-3">
+                                                    {exportFormats.pdf?.description || 'Portable Document Format'}
+                                                </small>
+                                                {!exportFormats.pdf?.available && exportFormats.pdf?.requirements && (
+                                                    <small className="text-danger d-block mb-2">
+                                                        Missing: {exportFormats.pdf.requirements}
+                                                    </small>
+                                                )}
+                                                <Button
+                                                    variant="outline-danger"
+                                                    size="sm"
+                                                    className="w-100"
+                                                    onClick={() => handleExportDownload('pdf')}
+                                                    disabled={!exportConfig.company_id || exportLoading || !exportFormats.pdf?.available}
+                                                >
+                                                    {exportLoading ? (
+                                                        <div className="spinner-border spinner-border-sm" />
+                                                    ) : (
+                                                        <>
+                                                            <IconifyIcon icon="solar:download-broken" className="me-1" />
+                                                            Export PDF
+                                                        </>
+                                                    )}
+                                                </Button>
+                                            </div>
+                                        </div>
+                                    </Col>
+                                </Row>
+                            </div>
+                        </div>
+                    </Modal.Body>
+                    <Modal.Footer>
+                        <Button variant="secondary" onClick={handleExportModalClose}>
+                            Close
+                        </Button>
+                    </Modal.Footer>
                 </Modal>
             </>
         </PageAccessGuard>

@@ -9,7 +9,15 @@ import { usePagePermissions } from '@/hooks/usePermissions';
 import PageAccessGuard from '@/components/PageAccessGuard';
 
 // Searchable Employee Dropdown Component
-const SearchableEmployeeDropdown = ({ employees, value, onChange, placeholder = "Select Employee", isInvalid = false, name = "employee" }) => {
+const SearchableEmployeeDropdown = ({
+    employees,
+    value,
+    onChange,
+    placeholder = "Select Employee",
+    isInvalid = false,
+    name = "employee",
+    assignments = [] // Add this prop to show assignment status
+}) => {
     const [isOpen, setIsOpen] = useState(false);
     const [searchTerm, setSearchTerm] = useState('');
     const [selectedEmployee, setSelectedEmployee] = useState(null);
@@ -31,6 +39,13 @@ const SearchableEmployeeDropdown = ({ employees, value, onChange, placeholder = 
         );
     }, [employees, searchTerm]);
 
+    // Check if employee has active assignment - wrapped in useCallback
+    const hasActiveAssignment = useCallback((employeeId) => {
+        return assignments.some(assignment =>
+            assignment.employee === employeeId && assignment.is_active
+        );
+    }, [assignments]);
+
     const handleSelect = (employee) => {
         setSelectedEmployee(employee);
         onChange({
@@ -42,6 +57,22 @@ const SearchableEmployeeDropdown = ({ employees, value, onChange, placeholder = 
         setIsOpen(false);
         setSearchTerm('');
     };
+
+    // Group employees by assignment status
+    const groupedEmployees = useMemo(() => {
+        const assigned = [];
+        const unassigned = [];
+
+        filteredEmployees.forEach(employee => {
+            if (hasActiveAssignment(employee.employee_id)) {
+                assigned.push(employee);
+            } else {
+                unassigned.push(employee);
+            }
+        });
+
+        return { assigned, unassigned };
+    }, [filteredEmployees, hasActiveAssignment]);
 
     return (
         <div className="position-relative">
@@ -65,7 +96,7 @@ const SearchableEmployeeDropdown = ({ employees, value, onChange, placeholder = 
                         left: 0,
                         right: 0,
                         zIndex: 1050,
-                        maxHeight: '300px',
+                        maxHeight: '350px',
                         overflow: 'auto'
                     }}
                 >
@@ -73,36 +104,77 @@ const SearchableEmployeeDropdown = ({ employees, value, onChange, placeholder = 
                         <input
                             type="text"
                             className="form-control form-control-sm"
-                            placeholder="Search employees..."
+                            placeholder="Search employees by name or ID..."
                             value={searchTerm}
                             onChange={(e) => setSearchTerm(e.target.value)}
                             autoFocus
                         />
                     </div>
 
-                    {filteredEmployees.length === 0 ? (
+                    {groupedEmployees.assigned.length === 0 && groupedEmployees.unassigned.length === 0 ? (
                         <div className="dropdown-item-text text-muted text-center py-3">
                             No employees found
                         </div>
                     ) : (
-                        filteredEmployees.map(employee => (
-                            <button
-                                key={employee.employee_id}
-                                type="button"
-                                className="dropdown-item d-flex align-items-center"
-                                onClick={() => handleSelect(employee)}
-                            >
-                                <div className="me-2">
-                                    <div className="avatar-xs bg-primary bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center">
-                                        <IconifyIcon icon="solar:user-broken" className="text-primary fs-12" />
+                        <>
+                            {/* Unassigned Employees Section */}
+                            {groupedEmployees.unassigned.length > 0 && (
+                                <>
+                                    <div className="dropdown-header bg-success bg-opacity-10 text-success fw-medium">
+                                        <IconifyIcon icon="solar:user-plus-broken" className="me-1" />
+                                        Available for Assignment ({groupedEmployees.unassigned.length})
                                     </div>
-                                </div>
-                                <div>
-                                    <div className="fw-medium">{employee.full_name}</div>
-                                    <small className="text-muted">ID: {employee.employee_id}</small>
-                                </div>
-                            </button>
-                        ))
+                                    {groupedEmployees.unassigned.map(employee => (
+                                        <button
+                                            key={`unassigned-${employee.employee_id}`}
+                                            type="button"
+                                            className="dropdown-item d-flex align-items-center"
+                                            onClick={() => handleSelect(employee)}
+                                        >
+                                            <div className="me-2">
+                                                <div className="avatar-xs bg-success bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center">
+                                                    <IconifyIcon icon="solar:user-broken" className="text-success fs-12" />
+                                                </div>
+                                            </div>
+                                            <div className="flex-grow-1">
+                                                <div className="fw-medium">{employee.full_name}</div>
+                                                <small className="text-muted">ID: {employee.employee_id}</small>
+                                            </div>
+                                            <Badge bg="success" className="fs-10">Available</Badge>
+                                        </button>
+                                    ))}
+                                </>
+                            )}
+
+                            {/* Assigned Employees Section */}
+                            {groupedEmployees.assigned.length > 0 && (
+                                <>
+                                    <div className="dropdown-header bg-warning bg-opacity-10 text-warning fw-medium">
+                                        <IconifyIcon icon="solar:user-check-broken" className="me-1" />
+                                        Already Assigned ({groupedEmployees.assigned.length})
+                                    </div>
+                                    {groupedEmployees.assigned.map(employee => (
+                                        <button
+                                            key={`assigned-${employee.employee_id}`}
+                                            type="button"
+                                            className="dropdown-item d-flex align-items-center"
+                                            onClick={() => handleSelect(employee)}
+                                        >
+                                            <div className="me-2">
+                                                <div className="avatar-xs bg-warning bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center">
+                                                    <IconifyIcon icon="solar:user-broken" className="text-warning fs-12" />
+                                                </div>
+                                            </div>
+                                            <div className="flex-grow-1">
+                                                <div className="fw-medium">{employee.full_name}</div>
+                                                <small className="text-muted">ID: {employee.employee_id}</small>
+                                            </div>
+                                            <Badge bg="warning" className="fs-10">Assigned</Badge>
+                                        </button>
+                                    ))}
+                                </>
+                            )}
+                        </>
                     )}
                 </div>
             )}
@@ -113,6 +185,18 @@ const SearchableEmployeeDropdown = ({ employees, value, onChange, placeholder = 
 const EmployeeSalaryStructurePage = () => {
     const API_BASE_URL = BaseURL;
     const API_TOKEN = localStorage.getItem('access_token') || '';
+
+    // Add these states near the other state declarations
+    const [companyFilter, setCompanyFilter] = useState('');
+    const [locationFilter, setLocationFilter] = useState('');
+    const [departmentFilter, setDepartmentFilter] = useState('');
+    const [companies, setCompanies] = useState([]);
+    const [locations, setLocations] = useState([]);
+    const [departments, setDepartments] = useState([]);
+    const [allEmployees, setAllEmployees] = useState([]);
+    const [filteredEmployees, setFilteredEmployees] = useState([]);
+    const [filteredEmployeesWithoutStructure, setFilteredEmployeesWithoutStructure] = useState([]);
+
 
     // States
     const [assignments, setAssignments] = useState([]);
@@ -259,15 +343,135 @@ const EmployeeSalaryStructurePage = () => {
         }
     }, [API_BASE_URL, API_TOKEN]);
 
+    const fetchFilterData = useCallback(async () => {
+        try {
+            const companiesResponse = await fetch(`${API_BASE_URL}/api/business_company/company/fetch-all/`, {
+                method: 'GET',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${API_TOKEN}`,
+                },
+            });
+
+            if (companiesResponse.ok) {
+                const companiesData = await companiesResponse.json();
+                setCompanies(companiesData);
+            }
+
+            // You can add similar calls for locations and departments if needed
+        } catch (error) {
+            console.error('Error fetching filter data:', error);
+        }
+    }, [API_BASE_URL, API_TOKEN]);
+
+    const fetchAllEmployees = useCallback(async () => {
+        try {
+            const response = await fetch(`${API_BASE_URL}/api/employee/employees/fetch-all/`, {
+                method: 'GET',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${API_TOKEN}`,
+                },
+            });
+
+            if (response.ok) {
+                const data = await response.json();
+                setAllEmployees(data || []);
+            }
+        } catch (error) {
+            console.error('Error fetching all employees:', error);
+        }
+    }, [API_BASE_URL, API_TOKEN]);
+
+    // Update the useEffect that fetches data
     useEffect(() => {
         if (!permissionsLoading && uiPermissions.canView) {
             fetchAssignments();
             fetchRelatedData();
             fetchEmployeesWithoutStructure();
-        } else if (!permissionsLoading && !uiPermissions.canView) {
-            setLoading(false);
+            fetchFilterData();
+            fetchAllEmployees();
         }
-    }, [permissionsLoading, uiPermissions.canView, fetchAssignments, fetchRelatedData, fetchEmployeesWithoutStructure]);
+    }, [permissionsLoading, uiPermissions.canView, fetchAssignments, fetchRelatedData, fetchEmployeesWithoutStructure, fetchFilterData, fetchAllEmployees]);
+
+    useEffect(() => {
+        if (employeesWithoutStructure.length === 0 || allEmployees.length === 0) {
+            setFilteredEmployeesWithoutStructure([]);
+            return;
+        }
+
+        const fullEmployeeDetails = employeesWithoutStructure.map(empWithout => {
+            const fullDetails = allEmployees.find(emp => emp.employee_id === empWithout.employee_id);
+            return {
+                ...empWithout,
+                ...fullDetails,
+                employee_company: companies.find(c => c.id === fullDetails?.employee_company) || null,
+                employee_working_location: locations.find(l => l.id === fullDetails?.employee_working_location) || null,
+                employee_department: departments.find(d => d.id === fullDetails?.employee_department) || null
+            };
+        });
+
+        const companyFilterId = parseInt(companyFilter);
+        const locationFilterId = parseInt(locationFilter);
+        const departmentFilterId = parseInt(departmentFilter);
+
+        const filtered = fullEmployeeDetails.filter(employee => {
+            const companyMatch = !companyFilter || (employee.employee_company?.id === companyFilterId);
+            const locationMatch = !locationFilter || (employee.employee_working_location?.id === locationFilterId);
+            const departmentMatch = !departmentFilter || (employee.employee_department?.id === departmentFilterId);
+            return companyMatch && locationMatch && departmentMatch;
+        });
+
+        setFilteredEmployeesWithoutStructure(filtered);
+    }, [employeesWithoutStructure, allEmployees, companies, locations, departments, companyFilter, locationFilter, departmentFilter]);
+
+
+
+    useEffect(() => {
+        if (companyFilter) {
+            // Fetch locations for the selected company
+            fetch(`${API_BASE_URL}/api/business_company/company-location/fetch-all/`, {
+                method: 'GET',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${API_TOKEN}`,
+                },
+            })
+                .then(response => response.json())
+                .then(data => {
+                    setLocations(data);
+                })
+                .catch(error => {
+                    console.error('Error fetching locations:', error);
+                });
+        } else {
+            setLocations([]);
+            setLocationFilter('');
+        }
+    }, [companyFilter, API_BASE_URL, API_TOKEN]);
+
+    useEffect(() => {
+        if (companyFilter && locationFilter) {
+            // Fetch departments for the selected company and location
+            fetch(`${API_BASE_URL}/api/business_company/company-department/fetch-all/`, {
+                method: 'GET',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${API_TOKEN}`,
+                },
+            })
+                .then(response => response.json())
+                .then(data => {
+                    setDepartments(data);
+                })
+                .catch(error => {
+                    console.error('Error fetching departments:', error);
+                });
+        } else {
+            setDepartments([]);
+            setDepartmentFilter('');
+        }
+    }, [companyFilter, locationFilter, API_BASE_URL, API_TOKEN]);
 
     const fetchAssignmentHistory = async (employeeId) => {
         try {
@@ -454,16 +658,18 @@ const EmployeeSalaryStructurePage = () => {
     };
 
     const handleSelectAllEmployees = () => {
+        const allFilteredIds = filteredEmployeesWithoutStructure.map(emp => emp.employee_id);
         setBulkAssignData(prev => ({
             ...prev,
-            employee_ids: employeesWithoutStructure.map(emp => emp.employee_id)
+            employee_ids: [...new Set([...prev.employee_ids, ...allFilteredIds])]
         }));
     };
 
     const handleDeselectAllEmployees = () => {
+        const filteredIds = filteredEmployeesWithoutStructure.map(emp => emp.employee_id);
         setBulkAssignData(prev => ({
             ...prev,
-            employee_ids: []
+            employee_ids: prev.employee_ids.filter(id => !filteredIds.includes(id))
         }));
     };
 
@@ -619,7 +825,8 @@ const EmployeeSalaryStructurePage = () => {
         return assignments.filter(assignment => {
             const matchesSearch = searchTerm === '' ||
                 assignment.employee_full_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                assignment.structure_name?.toLowerCase().includes(searchTerm.toLowerCase());
+                assignment.structure_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                assignment.employee?.toString().includes(searchTerm); // Add employee ID search
 
             const matchesEmployee = employeeFilter === '' || assignment.employee.toString() === employeeFilter;
             const matchesStatus = statusFilter === '' ||
@@ -801,7 +1008,7 @@ const EmployeeSalaryStructurePage = () => {
                                             </InputGroup.Text>
                                             <Form.Control
                                                 type="text"
-                                                placeholder="Search assignments..."
+                                                placeholder="Search by employee name, ID, or structure name..."
                                                 value={searchTerm}
                                                 onChange={(e) => setSearchTerm(e.target.value)}
                                             />
@@ -1099,6 +1306,7 @@ const EmployeeSalaryStructurePage = () => {
                                         placeholder="Select Employee"
                                         isInvalid={!!formErrors.employee}
                                         name="employee"
+                                        assignments={assignments} // Add this prop
                                     />
                                     {formErrors.employee && (
                                         <div className="invalid-feedback d-block">
@@ -1119,7 +1327,7 @@ const EmployeeSalaryStructurePage = () => {
                                         <option value="">Select Structure</option>
                                         {salaryStructures.map(structure => (
                                             <option key={structure.id} value={structure.id}>
-                                                {structure.structure_name} - {structure.company_name}
+                                                {structure.structure_name} - {structure.company_name} - {structure.base_salary}
                                             </option>
                                         ))}
                                     </Form.Select>
@@ -1266,6 +1474,7 @@ const EmployeeSalaryStructurePage = () => {
                                         placeholder="Select Employee"
                                         isInvalid={!!formErrors.employee}
                                         name="employee"
+                                        assignments={assignments} // Add this prop
                                     />
                                     {formErrors.employee && (
                                         <div className="invalid-feedback d-block">
@@ -1286,7 +1495,7 @@ const EmployeeSalaryStructurePage = () => {
                                         <option value="">Select Structure</option>
                                         {salaryStructures.map(structure => (
                                             <option key={structure.id} value={structure.id}>
-                                                {structure.structure_name} - {structure.company_name}
+                                                {structure.structure_name} - {structure.company_name} - {structure.base_salary}
                                             </option>
                                         ))}
                                     </Form.Select>
@@ -1713,6 +1922,73 @@ const EmployeeSalaryStructurePage = () => {
                             </p>
                         </div>
 
+                        {/* Add filter section */}
+                        <Row className="mb-4">
+                            <Col md={4}>
+                                <Form.Group>
+                                    <Form.Label>Company</Form.Label>
+                                    <Form.Select
+                                        value={companyFilter}
+                                        onChange={(e) => {
+                                            setCompanyFilter(e.target.value);
+                                            setLocationFilter('');
+                                            setDepartmentFilter('');
+                                        }}
+                                    >
+                                        <option value="">All Companies</option>
+                                        {companies.map(company => (
+                                            <option key={company.id} value={company.id}>
+                                                {company.name}
+                                            </option>
+                                        ))}
+                                    </Form.Select>
+                                </Form.Group>
+                            </Col>
+                            <Col md={4}>
+                                <Form.Group>
+                                    <Form.Label>Location</Form.Label>
+                                    <Form.Select
+                                        value={locationFilter}
+                                        onChange={(e) => {
+                                            setLocationFilter(e.target.value);
+                                            setDepartmentFilter('');
+                                        }}
+                                        disabled={!companyFilter}
+                                    >
+                                        <option value="">All Locations</option>
+                                        {locations
+                                            .filter(loc => loc.company === parseInt(companyFilter))
+                                            .map(location => (
+                                                <option key={location.id} value={location.id}>
+                                                    {location.name}
+                                                </option>
+                                            ))}
+                                    </Form.Select>
+                                </Form.Group>
+                            </Col>
+                            <Col md={4}>
+                                <Form.Group>
+                                    <Form.Label>Department</Form.Label>
+                                    <Form.Select
+                                        value={departmentFilter}
+                                        onChange={(e) => setDepartmentFilter(e.target.value)}
+                                        disabled={!companyFilter || !locationFilter}
+                                    >
+                                        <option value="">All Departments</option>
+                                        {departments
+                                            .filter(dept =>
+                                                dept.company === parseInt(companyFilter) &&
+                                                dept.location === parseInt(locationFilter))
+                                            .map(department => (
+                                                <option key={department.id} value={department.id}>
+                                                    {department.name}
+                                                </option>
+                                            ))}
+                                    </Form.Select>
+                                </Form.Group>
+                            </Col>
+                        </Row>
+
                         <Row>
                             <Col md={12}>
                                 <Form.Group className="mb-3">
@@ -1742,13 +2018,17 @@ const EmployeeSalaryStructurePage = () => {
                                         )}
                                     </div>
                                     <div className="border rounded p-3" style={{ maxHeight: '200px', overflowY: 'auto' }}>
-                                        {employeesWithoutStructure.length === 0 ? (
+                                        {filteredEmployeesWithoutStructure.length === 0 ? (
                                             <div className="text-center text-muted py-3">
                                                 <IconifyIcon icon="solar:user-check-broken" className="fs-24 mb-2" />
-                                                <div>All employees have salary structures assigned</div>
+                                                <div>
+                                                    {employeesWithoutStructure.length === 0
+                                                        ? "All employees have salary structures assigned"
+                                                        : "No employees match the selected filters"}
+                                                </div>
                                             </div>
                                         ) : (
-                                            employeesWithoutStructure.map(employee => (
+                                            filteredEmployeesWithoutStructure.map(employee => (
                                                 <Form.Check
                                                     key={employee.employee_id}
                                                     type="checkbox"
@@ -1759,8 +2039,25 @@ const EmployeeSalaryStructurePage = () => {
                                                                 <IconifyIcon icon="solar:user-broken" className="text-primary fs-12" />
                                                             </div>
                                                             <div>
-                                                                <div className="fw-medium">{employee.full_name}</div>
+                                                                <div className="fw-medium">{employee.full_name || `${employee.employee_first_name} ${employee.employee_last_name}`}</div>
                                                                 <small className="text-muted">ID: {employee.employee_id}</small>
+                                                                <div className="d-flex gap-2 mt-1">
+                                                                    {employee.employee_company && (
+                                                                        <Badge bg="info" className="fs-11">
+                                                                            {employee.employee_company.name || employee.company_name}
+                                                                        </Badge>
+                                                                    )}
+                                                                    {employee.employee_working_location && (
+                                                                        <Badge bg="secondary" className="fs-11">
+                                                                            {employee.employee_working_location.name}
+                                                                        </Badge>
+                                                                    )}
+                                                                    {employee.employee_department && (
+                                                                        <Badge bg="success" className="fs-11">
+                                                                            {employee.employee_department.name || employee.department_name}
+                                                                        </Badge>
+                                                                    )}
+                                                                </div>
                                                             </div>
                                                         </div>
                                                     }
@@ -1781,7 +2078,7 @@ const EmployeeSalaryStructurePage = () => {
                                     </div>
                                     <div className="d-flex justify-content-between align-items-center mt-2">
                                         <Form.Text className="text-muted">
-                                            Selected: {bulkAssignData.employee_ids.length} of {employeesWithoutStructure.length} employees
+                                            Selected: {bulkAssignData.employee_ids.length} of {filteredEmployeesWithoutStructure.length} employees (filtered from {employeesWithoutStructure.length} total)
                                         </Form.Text>
                                         {bulkAssignData.employee_ids.length > 0 && (
                                             <small className="text-success">
@@ -1805,7 +2102,7 @@ const EmployeeSalaryStructurePage = () => {
                                         <option value="">Select Structure</option>
                                         {salaryStructures.map(structure => (
                                             <option key={structure.id} value={structure.id}>
-                                                {structure.structure_name} - {structure.company_name}
+                                                {structure.structure_name} - {structure.company_name} - {structure.base_salary}
                                             </option>
                                         ))}
                                     </Form.Select>
@@ -1927,6 +2224,29 @@ const EmployeeSalaryStructurePage = () => {
                     .dropdown-item:active {
                         background-color: #e9ecef;
                     }
+
+                    .fs-10 {
+        font-size: 0.625rem;
+    }
+    
+    .dropdown-header {
+        padding: 0.5rem 1rem;
+        margin-bottom: 0;
+        font-size: 0.75rem;
+        color: inherit;
+        white-space: nowrap;
+        background-color: transparent;
+        border-bottom: 1px solid #dee2e6;
+    }
+    
+    .dropdown-item .badge {
+        font-size: 0.625rem;
+        padding: 0.25rem 0.5rem;
+    }
+    
+    .dropdown-item:hover .badge {
+        background-color: inherit !important;
+    }
                 `}</style>
             </>
         </PageAccessGuard>

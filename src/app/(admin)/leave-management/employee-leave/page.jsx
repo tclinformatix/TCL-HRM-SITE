@@ -22,15 +22,16 @@ const EmployeeLeavePage = () => {
         hasPermission,
         hasAnyPermission,
         isSuperUser
-    } = usePagePermissions('employee-leave', ['view', 'create', 'update']);
+    } = usePagePermissions('employee-leave', ['view', 'create', 'update', 'delete']);
 
     // ✅ PERMISSIONS: UI permissions object
     const uiPermissions = useMemo(() => ({
         canView: hasPermission('view'),
         canCreate: hasPermission('create'),
         canUpdate: hasPermission('update'),
-        canManage: hasAnyPermission(['create', 'update']),
-        isReadOnly: hasPermission('view') && !hasAnyPermission(['create', 'update']),
+        canDelete: hasPermission('delete'),
+        canManage: hasAnyPermission(['create', 'update', 'delete']),
+        isReadOnly: hasPermission('view') && !hasAnyPermission(['create', 'update', 'delete']),
         isSuperUser: isSuperUser
     }), [hasPermission, hasAnyPermission, isSuperUser]);
 
@@ -41,6 +42,9 @@ const EmployeeLeavePage = () => {
     const [leavePolicies, setLeavePolicies] = useState([]);
     const [filteredRequests, setFilteredRequests] = useState([]);
 
+    const [modalError, setModalError] = useState({ show: false, message: '' });
+    const [cancelModalError, setCancelModalError] = useState({ show: false, message: '' });
+
     const [showCancelModal, setShowCancelModal] = useState(false);
     const [cancelRequestId, setCancelRequestId] = useState(null);
     const [cancelRequestDetails, setCancelRequestDetails] = useState(null);
@@ -48,6 +52,10 @@ const EmployeeLeavePage = () => {
     // Loading states
     const [loading, setLoading] = useState(true);
     const [submitting, setSubmitting] = useState(false);
+
+    // Add this state near other state declarations
+    const [holidays, setHolidays] = useState([]);
+    const [loadingHolidays, setLoadingHolidays] = useState(false);
 
     // Filter States
     const [selectedStatus, setSelectedStatus] = useState('');
@@ -140,6 +148,80 @@ const EmployeeLeavePage = () => {
         }
     }, [API_BASE_URL, API_TOKEN, selectedYear, showAlert]);
 
+    // Add this function after existing API functions
+    const fetchCompanyHolidays = useCallback(async (companyId) => {
+        if (!companyId) return [];
+
+        try {
+            setLoadingHolidays(true);
+            const response = await fetch(`${API_BASE_URL}/api/business_company/holidays/company/${companyId}/holidays/`, {
+                headers: {
+                    'Authorization': `Bearer ${API_TOKEN}`,
+                    'Content-Type': 'application/json',
+                },
+            });
+            if (response.ok) {
+                const data = await response.json();
+                setHolidays(data.holidays || []);
+                return data.holidays || [];
+            }
+        } catch (error) {
+            console.error('Error fetching holidays:', error);
+        } finally {
+            setLoadingHolidays(false);
+        }
+        return [];
+    }, [API_BASE_URL, API_TOKEN]);
+
+
+    // Add this function to check if a date is a holiday
+    const isHoliday = useCallback((date, holidaysList = holidays) => {
+        const checkDate = new Date(date);
+        const dayName = checkDate.toLocaleDateString('en-US', { weekday: 'long' }).toLowerCase();
+
+        for (const holiday of holidaysList) {
+            // Non-recurring holidays
+            if (!holiday.is_recurring_weekly && !holiday.is_recurring_monthly && !holiday.is_recurring_yearly) {
+                const holidayDate = new Date(holiday.date);
+                if (holiday.end_date) {
+                    const endDate = new Date(holiday.end_date);
+                    if (checkDate >= holidayDate && checkDate <= endDate) {
+                        return true;
+                    }
+                } else if (checkDate.toDateString() === holidayDate.toDateString()) {
+                    return true;
+                }
+            }
+
+            // Weekly recurring holidays
+            if (holiday.is_recurring_weekly && holiday.non_working_days) {
+                const nonWorkingDays = holiday.non_working_days.split(',').map(day => day.trim().toLowerCase());
+                if (nonWorkingDays.includes(dayName)) {
+                    return true;
+                }
+            }
+
+            // Monthly recurring holidays
+            if (holiday.is_recurring_monthly && holiday.date) {
+                const holidayDate = new Date(holiday.date);
+                if (checkDate.getDate() === holidayDate.getDate()) {
+                    return true;
+                }
+            }
+
+            // Yearly recurring holidays
+            if (holiday.is_recurring_yearly && holiday.date) {
+                const holidayDate = new Date(holiday.date);
+                if (checkDate.getDate() === holidayDate.getDate() &&
+                    checkDate.getMonth() === holidayDate.getMonth()) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }, [holidays]);
+
     const fetchAvailableLeaveTypes = useCallback(async () => {
         try {
             const response = await fetch(`${API_BASE_URL}/api/service_leave_management/employee/available-types/`, {
@@ -151,12 +233,19 @@ const EmployeeLeavePage = () => {
             if (response.ok) {
                 const data = await response.json();
                 setLeavePolicies(data);
+
+                // Fetch holidays for the first company found in policies
+                if (data.length > 0 && data[0].company) {
+                    fetchCompanyHolidays(data[0].company);
+                }
             }
         } catch (error) {
             // console.error('Error fetching leave types:', error);
             showAlert('Failed to load available leave types', 'danger');
         }
-    }, [API_BASE_URL, API_TOKEN, showAlert]);
+    }, [API_BASE_URL, API_TOKEN, showAlert, fetchCompanyHolidays]);
+
+
 
     const createLeaveRequest = async () => {
         if (!uiPermissions.canCreate) {
@@ -194,12 +283,13 @@ const EmployeeLeavePage = () => {
 
     const updateLeaveRequest = async () => {
         if (!uiPermissions.canUpdate) {
-            showAlert('You do not have permission to update leave requests', 'warning');
+            showModalError('You do not have permission to update leave requests');
             return;
         }
 
         try {
             setSubmitting(true);
+            clearModalError(); // Clear any previous errors
             const response = await fetch(`${API_BASE_URL}/api/service_leave_management/employee/${selectedRequest.id}/update-request/`, {
                 method: 'PUT',
                 headers: {
@@ -215,11 +305,10 @@ const EmployeeLeavePage = () => {
                 handleCloseModal();
             } else {
                 const error = await response.json();
-                showAlert(`Failed to update request: ${error.detail || error.error || 'Unknown error'}`, 'danger');
+                showModalError(`Failed to update request: ${error.detail || error.error || 'Unknown error'}`);
             }
         } catch (error) {
-            // console.error('Error updating request:', error);
-            showAlert('Failed to update leave request', 'danger');
+            showModalError('Failed to update leave request');
         } finally {
             setSubmitting(false);
         }
@@ -242,6 +331,7 @@ const EmployeeLeavePage = () => {
 
         try {
             setSubmitting(true);
+            clearCancelModalError(); // Clear any previous errors
             const response = await fetch(`${API_BASE_URL}/api/service_leave_management/employee/${cancelRequestId}/cancel-request/`, {
                 method: 'POST',
                 headers: {
@@ -259,11 +349,10 @@ const EmployeeLeavePage = () => {
                 setCancelRequestDetails(null);
             } else {
                 const error = await response.json();
-                showAlert(`Failed to cancel request: ${error.detail || error.error || 'Unknown error'}`, 'danger');
+                showCancelModalError(`Failed to cancel request: ${error.detail || error.error || 'Unknown error'}`);
             }
         } catch (error) {
-            // console.error('Error cancelling request:', error);
-            showAlert('Failed to cancel leave request', 'danger');
+            showCancelModalError('Failed to cancel leave request');
         } finally {
             setSubmitting(false);
         }
@@ -273,6 +362,7 @@ const EmployeeLeavePage = () => {
         setShowCancelModal(false);
         setCancelRequestId(null);
         setCancelRequestDetails(null);
+        clearCancelModalError(); // Clear cancel modal errors when closing
     };
 
     // Modal Handlers
@@ -336,6 +426,7 @@ const EmployeeLeavePage = () => {
             leave_end_date: '',
             leave_reason: ''
         });
+        clearModalError(); // Clear modal errors when closing
     };
 
     const handleSubmit = () => {
@@ -372,16 +463,45 @@ const EmployeeLeavePage = () => {
         return 'danger';
     };
 
-    const calculateLeaveDays = () => {
+    const calculateLeaveDays = useCallback(() => {
         if (formData.leave_start_date && formData.leave_end_date) {
             const startDate = new Date(formData.leave_start_date);
             const endDate = new Date(formData.leave_end_date);
-            const timeDiff = endDate.getTime() - startDate.getTime();
-            const dayDiff = Math.ceil(timeDiff / (1000 * 3600 * 24)) + 1;
-            return dayDiff > 0 ? dayDiff : 0;
+
+            if (startDate > endDate) return 0;
+
+            let workingDays = 0;
+            const currentDate = new Date(startDate);
+
+            while (currentDate <= endDate) {
+                if (!isHoliday(currentDate)) {
+                    workingDays++;
+                }
+                currentDate.setDate(currentDate.getDate() + 1);
+            }
+
+            return workingDays;
         }
         return 0;
-    };
+    }, [formData.leave_start_date, formData.leave_end_date, isHoliday]);
+
+    // Helper function to show modal errors
+    const showModalError = useCallback((message) => {
+        setModalError({ show: true, message });
+    }, []);
+
+    const clearModalError = useCallback(() => {
+        setModalError({ show: false, message: '' });
+    }, []);
+
+    // Helper function to show cancel modal errors  
+    const showCancelModalError = useCallback((message) => {
+        setCancelModalError({ show: true, message });
+    }, []);
+
+    const clearCancelModalError = useCallback(() => {
+        setCancelModalError({ show: false, message: '' });
+    }, []);
 
     // ✅ PERMISSIONS: Modified initial data loading
     useEffect(() => {
@@ -701,7 +821,7 @@ const EmployeeLeavePage = () => {
                                                                                 <IconifyIcon icon="solar:pen-2-broken" />
                                                                             </Button>
                                                                         )}
-                                                                        {uiPermissions.canUpdate && request.status === 'Pending' && (
+                                                                        {uiPermissions.canDelete && request.status === 'Pending' && (
                                                                             <Button
                                                                                 variant="soft-danger"
                                                                                 onClick={() => cancelLeaveRequest(request)}
@@ -859,6 +979,11 @@ const EmployeeLeavePage = () => {
                         </Modal.Title>
                     </Modal.Header>
                     <Modal.Body>
+                        {modalError.show && (
+                            <Alert variant="danger" dismissible onClose={clearModalError} className="mb-3">
+                                {modalError.message}
+                            </Alert>
+                        )}
                         <Form>
                             <Form.Group className="mb-3">
                                 <Form.Label>Leave Type <span className="text-danger">*</span></Form.Label>
@@ -910,7 +1035,16 @@ const EmployeeLeavePage = () => {
                                 <Alert variant="info" className="mb-3">
                                     <small>
                                         <IconifyIcon icon="solar:info-circle-broken" className="me-1" />
-                                        Total leave days: <strong>{calculateLeaveDays()} days</strong>
+                                        Total working days: <strong>{calculateLeaveDays()} days</strong>
+                                        {loadingHolidays && (
+                                            <span className="ms-2">
+                                                <Spinner animation="border" size="sm" />
+                                                <span className="ms-1">Checking holidays...</span>
+                                            </span>
+                                        )}
+                                        {/* <div className="mt-1 text-muted">
+                                            (Holidays and non-working days are excluded from the calculation)
+                                        </div> */}
                                     </small>
                                 </Alert>
                             )}
@@ -1087,6 +1221,12 @@ const EmployeeLeavePage = () => {
                         </Modal.Title>
                     </Modal.Header>
                     <Modal.Body>
+                        {/* Add error display */}
+                        {cancelModalError.show && (
+                            <Alert variant="danger" dismissible onClose={clearCancelModalError} className="mb-3">
+                                {cancelModalError.message}
+                            </Alert>
+                        )}
                         {cancelRequestDetails && (
                             <div>
                                 <Alert variant="warning" className="d-flex align-items-center">

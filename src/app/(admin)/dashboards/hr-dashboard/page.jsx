@@ -177,8 +177,25 @@ const HRDashboardPage = () => {
                 'Authorization': `Bearer ${API_TOKEN}`
             };
 
+            // Get current month's start and end dates
+            const currentDate = new Date();
+            const firstDayOfMonth = new Date(currentDate.getFullYear(), currentDate.getMonth(), 1);
+            const lastDayOfMonth = new Date(currentDate.getFullYear(), currentDate.getMonth() + 1, 0);
+
+            // Format dates as YYYY-MM-DD (using local timezone)
+            const formatLocalDate = (date) => {
+                const year = date.getFullYear();
+                const month = String(date.getMonth() + 1).padStart(2, '0');
+                const day = String(date.getDate()).padStart(2, '0');
+                return `${year}-${month}-${day}`;
+            };
+
+            const startDate = formatLocalDate(firstDayOfMonth);
+            const endDate = formatLocalDate(lastDayOfMonth);
+
             const params = new URLSearchParams({
-                year: new Date().getFullYear().toString(),
+                start_date: startDate,
+                end_date: endDate,
                 include_recurring: 'true',
                 holiday_type: 'all'
             });
@@ -201,6 +218,26 @@ const HRDashboardPage = () => {
             console.error('Error fetching holidays:', error);
         }
     }, [API_BASE_URL, API_TOKEN, filters]);
+
+    // Add helper function to get current month date range description
+    const getCurrentMonthDateRange = () => {
+        const currentDate = new Date();
+        const firstDayOfMonth = new Date(currentDate.getFullYear(), currentDate.getMonth(), 1);
+        const lastDayOfMonth = new Date(currentDate.getFullYear(), currentDate.getMonth() + 1, 0);
+
+        // Format dates as YYYY-MM-DD (using local timezone)
+        const formatLocalDate = (date) => {
+            const year = date.getFullYear();
+            const month = String(date.getMonth() + 1).padStart(2, '0');
+            const day = String(date.getDate()).padStart(2, '0');
+            return `${year}-${month}-${day}`;
+        };
+
+        const startDate = formatLocalDate(firstDayOfMonth);
+        const endDate = formatLocalDate(lastDayOfMonth);
+
+        return `${startDate} to ${endDate}`;
+    };
 
     const fetchAttendanceAnalytics = useCallback(async () => {
         try {
@@ -330,7 +367,7 @@ const HRDashboardPage = () => {
                         counts.absent || 0,
                         counts.late || 0,
                         counts.half_day || 0,
-                        counts.on_leave || 0
+                        counts.on_leave || 0,
                     ],
                     backgroundColor: [
                         '#28a745',
@@ -648,7 +685,7 @@ const HRDashboardPage = () => {
                     <Col md={3} sm={6}>
                         <StatCard
                             title="Present Today"
-                            value={attendanceData?.attendance_summary?.attendance_counts?.present || 0}
+                            value={attendanceData?.attendance_summary?.attendance_counts?.total_attendance || 0}
                             icon="solar:user-check-broken"
                             iconColor="success"
                             bgColor="success"
@@ -666,7 +703,7 @@ const HRDashboardPage = () => {
                     </Col>
                     <Col md={3} sm={6}>
                         <StatCard
-                            title="Holidays This Month"
+                            title="Remaining Holidays This Month"
                             value={holidaysData?.summary?.upcoming_holidays_count || 0}
                             icon="solar:calendar-date-broken"
                             iconColor="info"
@@ -761,9 +798,9 @@ const HRDashboardPage = () => {
                                 <div>
                                     <CardTitle as="h4" className="mb-1">
                                         <IconifyIcon icon="solar:calendar-date-broken" className="me-2" />
-                                        Upcoming Holidays
+                                        Holidays This Month
                                     </CardTitle>
-                                    <p className="fs-13 mb-0 text-muted">{new Date().getFullYear()}</p>
+                                    <p className="fs-13 mb-0 text-muted">{getCurrentMonthDateRange()}</p>
                                 </div>
                                 <Badge bg="success" className="fs-6">
                                     {holidaysData?.summary?.upcoming_holidays_count || 0}

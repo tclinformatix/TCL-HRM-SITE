@@ -7,6 +7,7 @@ import { useState, useEffect, useMemo, useCallback } from 'react';
 import BaseURL from '@/components/BaseURL';
 import { usePagePermissions } from '@/hooks/usePermissions';
 import PageAccessGuard from '@/components/PageAccessGuard';
+import * as XLSX from 'xlsx';
 
 const DesignationManagementPage = () => {
     const API_BASE_URL = BaseURL;
@@ -58,6 +59,35 @@ const DesignationManagementPage = () => {
     const [showRemoveEmployeeModal, setShowRemoveEmployeeModal] = useState(false);
     const [employeeToRemove, setEmployeeToRemove] = useState(null);
     const [previousModal, setPreviousModal] = useState(null);
+
+    // Bulk add states
+    const [showBulkAddModal, setShowBulkAddModal] = useState(false);
+    const [bulkInputMethod, setBulkInputMethod] = useState('individual');
+    const [bulkDesignations, setBulkDesignations] = useState([
+        {
+            title: '',
+            description: '',
+            designation_weight: 0,
+            is_management: false,
+            is_executive: false,
+            department: '' // Add this
+        }
+    ]);
+
+    const [commonData, setCommonData] = useState({
+        company: '',
+        department: ''
+    });
+
+    const [bulkErrors, setBulkErrors] = useState({});
+    const [bulkSubmitLoading, setBulkSubmitLoading] = useState(false);
+
+    // Excel upload states
+    const [uploadedFile, setUploadedFile] = useState(null);
+    const [excelData, setExcelData] = useState([]);
+    const [excelPreview, setExcelPreview] = useState([]);
+    const [uploadLoading, setUploadLoading] = useState(false);
+    const [parseErrors, setParseErrors] = useState([]);
 
     // Form states
     const [selectedDesignation, setSelectedDesignation] = useState(null);
@@ -1059,6 +1089,486 @@ const DesignationManagementPage = () => {
         return filtered;
     };
 
+
+    const handleBulkAddClick = () => {
+        if (!uiPermissions.canCreate) {
+            showAlert('You do not have permission to create designations', 'warning');
+            return;
+        }
+        resetBulkForm();
+        setShowBulkAddModal(true);
+    };
+
+    const resetBulkForm = () => {
+        setBulkDesignations([{
+            title: '',
+            description: '',
+            designation_weight: 0,
+            is_management: false,
+            is_executive: false,
+            department: '' // Add this
+        }]);
+        setCommonData({
+            company: '',
+            // Remove department from here
+        });
+        setSelectedLocationForForm('');
+        setBulkErrors({});
+        setBulkInputMethod('individual');
+
+        // Reset Excel data
+        setExcelData([]);
+        setExcelPreview([]);
+        setParseErrors([]);
+        setUploadLoading(false);
+
+        // Reset file input
+        const fileInput = document.getElementById('excel-file-input');
+        if (fileInput) fileInput.value = '';
+    };
+
+    const handleCommonDataChange = (e) => {
+        const { name, value } = e.target;
+        setCommonData(prev => ({
+            ...prev,
+            [name]: value
+        }));
+
+        // Clear errors for this field
+        if (bulkErrors[name]) {
+            setBulkErrors(prev => ({
+                ...prev,
+                [name]: ''
+            }));
+        }
+
+        // Reset individual designation forms when company changes
+        if (name === 'company') {
+            setCommonData(prev => ({
+                ...prev,
+                department: ''
+            }));
+
+            if (bulkInputMethod === 'individual') {
+                setBulkDesignations([{
+                    title: '',
+                    description: '',
+                    designation_weight: 0,
+                    is_management: false,
+                    is_executive: false
+                }]);
+                setBulkErrors({});
+            }
+
+            // Clear Excel data if company changes
+            if (bulkInputMethod === 'excel') {
+                setExcelData([]);
+                setExcelPreview([]);
+                setParseErrors([]);
+            }
+        }
+    };
+
+    const handleDesignationChange = (index, field, value) => {
+        setBulkDesignations(prev => {
+            const updated = [...prev];
+            if (field === 'designation_weight') {
+                updated[index] = { ...updated[index], [field]: parseInt(value) || 0 };
+            } else if (field === 'is_management' || field === 'is_executive') {
+                updated[index] = { ...updated[index], [field]: value };
+            } else {
+                updated[index] = { ...updated[index], [field]: value };
+            }
+            return updated;
+        });
+
+        // Clear error for this field
+        setBulkErrors(prev => ({
+            ...prev,
+            [`${index}_${field}`]: ''
+        }));
+    };
+
+    const addDesignationRow = () => {
+        setBulkDesignations(prev => [...prev, {
+            title: '',
+            description: '',
+            designation_weight: 0,
+            is_management: false,
+            is_executive: false,
+            department: '' // Add this
+        }]);
+    };
+
+    const removeDesignationRow = (index) => {
+        if (bulkDesignations.length > 1) {
+            setBulkDesignations(prev => prev.filter((_, i) => i !== index));
+        }
+    };
+
+    const validateBulkForm = () => {
+        const errors = {};
+
+        // Validate common data
+        if (!commonData.company) {
+            errors.company = 'Company is required';
+        }
+
+        if (!selectedLocationForForm) {
+            errors.location = 'Location is required';
+        }
+
+        // Validate designations
+        bulkDesignations.forEach((designation, index) => {
+            if (!designation.title.trim()) {
+                errors[`${index}_title`] = 'Designation title is required';
+            }
+
+            if (!designation.department) {
+                errors[`${index}_department`] = 'Department is required';
+            }
+
+            // Check for duplicate names in the same batch
+            const duplicateIndex = bulkDesignations.findIndex((d, i) =>
+                i !== index && d.title.trim().toLowerCase() === designation.title.trim().toLowerCase()
+            );
+            if (duplicateIndex !== -1) {
+                errors[`${index}_title`] = `Duplicate designation title with row ${duplicateIndex + 1}`;
+            }
+
+            if (designation.designation_weight < 0) {
+                errors[`${index}_designation_weight`] = 'Weight cannot be negative';
+            }
+        });
+
+        setBulkErrors(errors);
+        return Object.keys(errors).length === 0;
+    };
+
+    const handleExcelUpload = async (event) => {
+        const file = event.target.files[0];
+        if (!file) return;
+
+        // Check if company is selected
+        if (!commonData.company) {
+            showAlert('Please select a company first before uploading Excel file', 'warning');
+            event.target.value = '';
+            return;
+        }
+
+        setUploadLoading(true);
+        setParseErrors([]);
+        setExcelData([]);
+        setExcelPreview([]);
+
+        try {
+            // Read the file as array buffer
+            const arrayBuffer = await file.arrayBuffer();
+
+            // Parse Excel file
+            const workbook = XLSX.read(arrayBuffer, {
+                cellStyles: true,
+                cellFormulas: true,
+                cellDates: true,
+                cellNF: true,
+                sheetStubs: true
+            });
+
+            // Get first sheet
+            const sheetName = workbook.SheetNames[0];
+            const worksheet = workbook.Sheets[sheetName];
+
+            // Convert to JSON
+            const jsonData = XLSX.utils.sheet_to_json(worksheet, {
+                header: 1,
+                defval: '',
+                blankrows: false
+            });
+
+            if (jsonData.length < 2) {
+                setParseErrors(['Excel file must contain at least a header row and one data row']);
+                return;
+            }
+
+            // Get headers and validate
+            const headers = jsonData[0];
+            const requiredHeaders = ['Designation Title'];
+            const optionalHeaders = ['Department', 'Description', 'Designation Weight', 'Is Management', 'Is Executive'];
+
+            const missingRequired = requiredHeaders.filter(header =>
+                !headers.some(h => h && h.toString().trim().toLowerCase() === header.toLowerCase())
+            );
+
+            if (missingRequired.length > 0) {
+                setParseErrors([`Missing required headers: ${missingRequired.join(', ')}`]);
+                return;
+            }
+
+            // Convert to object format
+            const dataRows = jsonData.slice(1).map((row, index) => {
+                const obj = {};
+                headers.forEach((header, i) => {
+                    if (header) {
+                        obj[header.toString().trim()] = row[i] ? row[i].toString().trim() : '';
+                    }
+                });
+                obj._rowNumber = index + 2;
+                return obj;
+            }).filter(row => row['Designation Title']);
+
+            // Validate and process data
+            const validatedData = await validateExcelDesignationData(dataRows);
+
+            setExcelData(validatedData.valid);
+            setParseErrors(validatedData.errors);
+            setExcelPreview(validatedData.valid.slice(0, 10));
+
+        } catch (error) {
+            setParseErrors([`File processing error: ${error.message}`]);
+        } finally {
+            setUploadLoading(false);
+        }
+    };
+
+    const validateExcelDesignationData = async (data) => {
+        const validatedData = {
+            valid: [],
+            errors: []
+        };
+
+        if (!data || data.length === 0) {
+            validatedData.errors.push('Excel file is empty or contains no data rows');
+            return validatedData;
+        }
+
+        for (let i = 0; i < data.length; i++) {
+            const row = data[i];
+            const rowNumber = row._rowNumber || i + 2;
+
+            try {
+                const designationTitle = row['Designation Title']?.toString().trim();
+                const departmentCode = row['Department']?.toString().trim();
+                const description = row['Description']?.toString().trim() || '';
+                const designationWeight = parseInt(row['Designation Weight']) || 0;
+                const isManagement = row['Is Management']?.toString().toLowerCase() === 'true';
+                const isExecutive = row['Is Executive']?.toString().toLowerCase() === 'true';
+
+                if (!designationTitle) {
+                    validatedData.errors.push(`Row ${rowNumber}: Designation title is required`);
+                    continue;
+                }
+
+                if (!departmentCode) {
+                    validatedData.errors.push(`Row ${rowNumber}: Department is required`);
+                    continue;
+                }
+
+                // Find department by department_code in the selected location
+                const department = departments.find(d =>
+                    d.department_code === departmentCode &&
+                    d.company == commonData.company &&
+                    d.location == selectedLocationForForm
+                );
+
+                if (!department) {
+                    validatedData.errors.push(`Row ${rowNumber}: Department with code '${departmentCode}' not found in selected company and location`);
+                    continue;
+                }
+
+                const validatedRow = {
+                    company: parseInt(commonData.company),
+                    department: department.id,
+                    title: designationTitle,
+                    description: description,
+                    designation_weight: designationWeight,
+                    is_management: isManagement,
+                    is_executive: isExecutive
+                };
+
+                validatedData.valid.push(validatedRow);
+
+            } catch (error) {
+                validatedData.errors.push(`Row ${rowNumber}: ${error.message}`);
+            }
+        }
+
+        return validatedData;
+    };
+
+    const bulkCreateDesignation = async (designationData) => {
+        const response = await fetch(`${API_BASE_URL}/api/business_company/company-designation/bulk-create/`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${API_TOKEN}`,
+            },
+            body: JSON.stringify({
+                designations: designationData
+            }),
+        });
+
+        if (!response.ok) {
+            const errorData = await response.json();
+            throw new Error(errorData.error || 'Failed to create designations');
+        }
+
+        return response.json();
+    };
+
+    const handleBulkSubmit = async () => {
+        let designationsToCreate = [];
+
+        if (!commonData.company || !selectedLocationForForm) {
+            showAlert('Please select Company and Location before creating designations.', 'warning');
+            return;
+        }
+
+        if (bulkInputMethod === 'excel') {
+            if (excelData.length === 0) {
+                showAlert('No valid Excel data to upload', 'warning');
+                return;
+            }
+            if (parseErrors.length > 0) {
+                const proceed = confirm(`There are ${parseErrors.length} errors in the Excel data. Do you want to proceed with only the valid rows?`);
+                if (!proceed) return;
+            }
+            designationsToCreate = excelData;
+        } else if (bulkInputMethod === 'individual') {
+            if (!validateBulkForm()) return;
+
+            designationsToCreate = bulkDesignations.map(designation => ({
+                company: parseInt(commonData.company),
+                department: parseInt(designation.department),
+                title: designation.title.trim(),
+                description: designation.description.trim(),
+                designation_weight: designation.designation_weight,
+                is_management: designation.is_management,
+                is_executive: designation.is_executive
+            }));
+        }
+
+        setBulkSubmitLoading(true);
+        try {
+            const result = await bulkCreateDesignation(designationsToCreate);
+
+            setShowBulkAddModal(false);
+            resetBulkForm();
+            await fetchDesignations();
+
+            if (result.validation_errors && result.validation_errors.length > 0) {
+                showAlert(`Partially successful: ${result.summary?.successfully_created || 0} designations created. ${result.validation_errors.length} had errors.`, 'warning');
+            } else {
+                showAlert(`Successfully created ${designationsToCreate.length} designations!`, 'success');
+            }
+        } catch (error) {
+            showAlert(error.message, 'danger');
+        } finally {
+            setBulkSubmitLoading(false);
+        }
+    };
+
+    const exportExcelTemplate = () => {
+        const templateData = [
+            ['Designation Title', 'Department', 'Description', 'Designation Weight', 'Is Management', 'Is Executive'],
+            ['Senior Manager', 'IT001', 'Leads team operations', '50', 'true', 'false'],
+            ['Team Lead', 'HR002', 'Manages team activities', '40', 'true', 'false'],
+            ['Senior Developer', 'IT001', 'Senior level developer', '30', 'false', 'false'],
+            ['Developer', 'IT001', 'Junior/Mid level developer', '20', 'false', 'false'],
+            ['Executive Director', 'EXEC001', 'Executive level position', '80', 'true', 'true']
+        ];
+
+        const ws = XLSX.utils.aoa_to_sheet(templateData);
+
+        // Set column widths
+        ws['!cols'] = [
+            { wch: 25 }, // Designation Title
+            { wch: 15 }, // Department
+            { wch: 40 }, // Description
+            { wch: 18 }, // Designation Weight
+            { wch: 15 }, // Is Management
+            { wch: 15 }  // Is Executive
+        ];
+
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, 'Designation Template');
+
+        XLSX.writeFile(wb, 'designation_bulk_upload_template.xlsx');
+    };
+
+    const isSubmitDisabled = () => {
+        if (bulkSubmitLoading) return true;
+        if (!commonData.company || !selectedLocationForForm) return true;
+
+        switch (bulkInputMethod) {
+            case 'excel':
+                return excelData.length === 0;
+            case 'individual':
+                return bulkDesignations.length === 0 ||
+                    bulkDesignations.some(designation => !designation.title.trim() || !designation.department);
+            default:
+                return true;
+        }
+    };
+
+    const getSubmissionSummary = () => {
+        switch (bulkInputMethod) {
+            case 'excel':
+                return {
+                    count: excelData.length,
+                    method: 'Excel upload',
+                    hasErrors: parseErrors.length > 0
+                };
+            case 'individual':
+                return {
+                    count: bulkDesignations.filter(designation => designation.title.trim()).length,
+                    method: 'Individual forms',
+                    hasErrors: Object.keys(bulkErrors).length > 0
+                };
+            default:
+                return { count: 0, method: 'Unknown', hasErrors: true };
+        }
+    };
+
+    const ErrorDisplay = ({ errors, title }) => {
+        if (!errors || errors.length === 0) return null;
+
+        return (
+            <Alert variant="danger" className="mb-3">
+                <Alert.Heading className="h6">
+                    <IconifyIcon icon="solar:danger-circle-broken" className="me-2" />
+                    {title} ({errors.length})
+                </Alert.Heading>
+                <div style={{ maxHeight: '200px', overflowY: 'auto' }}>
+                    {errors.map((error, index) => (
+                        <div key={index} className="d-flex align-items-start gap-2 mb-1">
+                            <IconifyIcon icon="solar:close-circle-broken" className="text-danger mt-1 flex-shrink-0" />
+                            <small>{error}</small>
+                        </div>
+                    ))}
+                </div>
+            </Alert>
+        );
+    };
+
+    const SuccessPreview = ({ data, title }) => {
+        if (!data || data.length === 0) return null;
+
+        return (
+            <Alert variant="success" className="mb-3">
+                <Alert.Heading className="h6">
+                    <IconifyIcon icon="solar:check-circle-broken" className="me-2" />
+                    {title} ({data.length} valid designations)
+                </Alert.Heading>
+                <div className="mt-2">
+                    <small className="text-muted">
+                        Ready to create: {data.slice(0, 3).map(d => d.title).join(', ')}
+                        {data.length > 3 && ` and ${data.length - 3} more...`}
+                    </small>
+                </div>
+            </Alert>
+        );
+    };
+
     // Add a helper function to get company-location text for display
     const getCompanyLocationText = (designation) => {
         const company = designation.company_name || 'Unknown Company';
@@ -1165,10 +1675,16 @@ const DesignationManagementPage = () => {
                                             </Button>
                                         )}
                                         {uiPermissions.canCreate && (
-                                            <Button variant="primary" size="sm" onClick={handleAddClick}>
-                                                <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
-                                                Add Designation
-                                            </Button>
+                                            <>
+                                                <Button variant="info" size="sm" onClick={handleBulkAddClick}>
+                                                    <IconifyIcon icon="solar:add-square-broken" className="me-1" />
+                                                    Bulk Add Designation
+                                                </Button>
+                                                <Button variant="primary" size="sm" onClick={handleAddClick}>
+                                                    <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
+                                                    Add Designation
+                                                </Button>
+                                            </>
                                         )}
                                     </div>
                                 </div>
@@ -2818,6 +3334,558 @@ const DesignationManagementPage = () => {
                                 <>
                                     <IconifyIcon icon="solar:trash-bin-minimalistic-2-broken" className="me-1" />
                                     Remove Designation
+                                </>
+                            )}
+                        </Button>
+                    </Modal.Footer>
+                </Modal>
+
+                {/* Bulk Add Designation Modal */}
+                <Modal show={showBulkAddModal} onHide={() => setShowBulkAddModal(false)} size="xl" centered>
+                    <Modal.Header closeButton>
+                        <Modal.Title>
+                            <IconifyIcon icon="solar:file-upload-broken" className="me-2" />
+                            Bulk Add Designations
+                        </Modal.Title>
+                    </Modal.Header>
+                    <Modal.Body style={{ maxHeight: '80vh', overflowY: 'auto' }}>
+                        <Form>
+                            {/* Input Method Selection */}
+                            <Card className="mb-4">
+                                <CardHeader>
+                                    <h6 className="mb-0">Choose Input Method</h6>
+                                </CardHeader>
+                                <CardBody>
+                                    <Row>
+                                        <Col md={6}>
+                                            <Form.Check
+                                                type="radio"
+                                                name="bulkInputMethod"
+                                                id="method-excel-designation"
+                                                value="excel"
+                                                checked={bulkInputMethod === 'excel'}
+                                                onChange={(e) => setBulkInputMethod(e.target.value)}
+                                                label={
+                                                    <div className="d-flex align-items-center gap-2">
+                                                        <IconifyIcon icon="solar:file-excel-broken" className="text-success" />
+                                                        <span>Excel Upload</span>
+                                                    </div>
+                                                }
+                                                className="mb-2"
+                                            />
+                                            <small className="text-muted d-block">Upload Excel file with designation data</small>
+                                        </Col>
+                                        <Col md={6}>
+                                            <Form.Check
+                                                type="radio"
+                                                name="bulkInputMethod"
+                                                id="method-individual-designation"
+                                                value="individual"
+                                                checked={bulkInputMethod === 'individual'}
+                                                onChange={(e) => setBulkInputMethod(e.target.value)}
+                                                label={
+                                                    <div className="d-flex align-items-center gap-2">
+                                                        <IconifyIcon icon="solar:document-add-broken" className="text-primary" />
+                                                        <span>Individual Forms</span>
+                                                    </div>
+                                                }
+                                                className="mb-2"
+                                            />
+                                            <small className="text-muted d-block">Add designations one by one using forms</small>
+                                        </Col>
+                                    </Row>
+                                </CardBody>
+                            </Card>
+
+                            {/* Required Hierarchy Selection */}
+                            {(bulkInputMethod === 'excel' || bulkInputMethod === 'individual') && (
+                                <Card className="mb-4">
+                                    <CardHeader>
+                                        <div className="d-flex justify-content-between align-items-center">
+                                            <h6 className="mb-0">Required Selection</h6>
+                                            <small className="text-danger">* All fields required</small>
+                                        </div>
+                                    </CardHeader>
+                                    <CardBody>
+                                        <Row>
+                                            <Col md={6}>
+                                                <Form.Group className="mb-3">
+                                                    <Form.Label>Company <span className="text-danger">*</span></Form.Label>
+                                                    <Form.Select
+                                                        name="company"
+                                                        value={commonData.company}
+                                                        onChange={handleCommonDataChange}
+                                                        isInvalid={!!bulkErrors.company}
+                                                    >
+                                                        <option value="">Select Company</option>
+                                                        {companies.map(company => (
+                                                            <option key={company.id} value={company.id}>
+                                                                {company.name}
+                                                            </option>
+                                                        ))}
+                                                    </Form.Select>
+                                                    <Form.Control.Feedback type="invalid">
+                                                        {bulkErrors.company}
+                                                    </Form.Control.Feedback>
+                                                </Form.Group>
+                                            </Col>
+                                            <Col md={6}>
+                                                <Form.Group className="mb-3">
+                                                    <Form.Label>Location <span className="text-danger">*</span></Form.Label>
+                                                    <Form.Select
+                                                        name="location"
+                                                        value={selectedLocationForForm}
+                                                        onChange={(e) => {
+                                                            setSelectedLocationForForm(e.target.value);
+                                                            // Clear errors
+                                                            if (bulkErrors.location) {
+                                                                setBulkErrors(prev => ({
+                                                                    ...prev,
+                                                                    location: ''
+                                                                }));
+                                                            }
+                                                        }}
+                                                        disabled={!commonData.company}
+                                                        isInvalid={!!bulkErrors.location}
+                                                    >
+                                                        <option value="">
+                                                            {commonData.company ? 'Select Location' : 'Select Company First'}
+                                                        </option>
+                                                        {getFilteredLocationsForCompany(commonData.company).map(location => (
+                                                            <option key={location.id} value={location.id}>
+                                                                {location.name}
+                                                            </option>
+                                                        ))}
+                                                    </Form.Select>
+                                                    <Form.Control.Feedback type="invalid">
+                                                        {bulkErrors.location}
+                                                    </Form.Control.Feedback>
+                                                    <Form.Text className="text-muted">
+                                                        {!commonData.company ? 'Select a company first' : 'Required - Select location for designations'}
+                                                    </Form.Text>
+                                                </Form.Group>
+                                            </Col>
+                                        </Row>
+                                    </CardBody>
+                                </Card>
+                            )}
+
+                            {/* Excel Upload Section */}
+                            {bulkInputMethod === 'excel' && (
+                                <>
+                                    <Card className="mb-4">
+                                        <CardHeader>
+                                            <div className="d-flex justify-content-between align-items-center">
+                                                <h6 className="mb-0">Upload Excel File</h6>
+                                                <Button
+                                                    variant="outline-info"
+                                                    size="sm"
+                                                    onClick={exportExcelTemplate}
+                                                >
+                                                    <IconifyIcon icon="solar:download-broken" className="me-1" />
+                                                    Download Template
+                                                </Button>
+                                            </div>
+                                        </CardHeader>
+                                        <CardBody>
+                                            <Alert variant="info" className="mb-3">
+                                                <h6 className="alert-heading">
+                                                    <IconifyIcon icon="solar:info-circle-broken" className="me-2" />
+                                                    Excel File Requirements:
+                                                </h6>
+                                                <ul className="mb-0">
+                                                    <li><strong>Required:</strong> Designation Title, Department</li>
+                                                    <li><strong>Optional:</strong> Description, Designation Weight, Is Management, Is Executive</li>
+                                                    <li><strong>Department</strong> should be the department code (e.g., IT001, HR002)</li>
+                                                    <li><strong>Designation Weight</strong> should be a number (default: 0)</li>
+                                                    <li><strong>Is Management/Is Executive</strong> should be &apos;true&apos; or &apos;false&apos; (default: false)</li>
+                                                    <li><strong>Company and Location</strong> will be applied from settings above</li>
+                                                </ul>
+                                            </Alert>
+
+                                            <Form.Group className="mb-3">
+                                                <Form.Label className="fw-semibold">
+                                                    <IconifyIcon icon="solar:folder-open-broken" className="me-2" />
+                                                    Select Excel File
+                                                </Form.Label>
+                                                <Form.Control
+                                                    id="excel-file-input"
+                                                    type="file"
+                                                    accept=".xlsx,.xls"
+                                                    onChange={handleExcelUpload}
+                                                    disabled={uploadLoading || !commonData.company || !selectedLocationForForm}
+                                                    className="form-control-lg"
+                                                />
+                                                <Form.Text className="text-muted">
+                                                    {!commonData.company || !selectedLocationForForm
+                                                        ? 'Please select Company, and Location first'
+                                                        : 'Upload an Excel file (.xlsx or .xls) containing designation data. Maximum file size: 10MB'
+                                                    }
+                                                </Form.Text>
+                                            </Form.Group>
+
+                                            {uploadLoading && (
+                                                <div className="text-center py-4">
+                                                    <div className="spinner-border text-primary mb-3" role="status">
+                                                        <span className="visually-hidden">Loading...</span>
+                                                    </div>
+                                                    <h6 className="text-primary">Processing Excel file...</h6>
+                                                    <p className="text-muted">Please wait while we validate your data</p>
+                                                </div>
+                                            )}
+                                        </CardBody>
+                                    </Card>
+
+                                    <ErrorDisplay errors={parseErrors} title="Validation Errors" />
+                                    <SuccessPreview data={excelData} title="Data Preview" />
+
+                                    {/* Enhanced Data Preview Table */}
+                                    {excelPreview.length > 0 && (
+                                        <Card className="mb-4">
+                                            <CardHeader className="bg-success bg-opacity-10">
+                                                <h6 className="mb-0 text-success">
+                                                    <IconifyIcon icon="solar:check-circle-broken" className="me-2" />
+                                                    Preview First 10 Rows
+                                                </h6>
+                                            </CardHeader>
+                                            <CardBody>
+                                                <div className="table-responsive" style={{ maxHeight: '300px', overflowY: 'auto' }}>
+                                                    <table className="table table-sm table-hover">
+                                                        <thead className="table-light sticky-top">
+                                                            <tr>
+                                                                <th>#</th>
+                                                                <th>Designation Title</th>
+                                                                <th>Department</th>
+                                                                <th>Description</th>
+                                                                <th>Weight</th>
+                                                                <th>Management</th>
+                                                                <th>Executive</th>
+                                                            </tr>
+                                                        </thead>
+                                                        <tbody>
+                                                            {excelPreview.map((designation, index) => (
+                                                                <tr key={index}>
+                                                                    <td>{index + 1}</td>
+                                                                    <td>
+                                                                        <strong>{designation.title}</strong>
+                                                                    </td>
+                                                                    <td>
+                                                                        <Badge bg="info" className="fs-11">
+                                                                            {departments.find(d => d.id === designation.department)?.name || 'Unknown Department'}
+                                                                        </Badge>
+                                                                    </td>
+                                                                    <td>
+                                                                        <small className="text-muted">
+                                                                            {designation.description.length > 30
+                                                                                ? designation.description.substring(0, 30) + '...'
+                                                                                : designation.description || 'No description'
+                                                                            }
+                                                                        </small>
+                                                                    </td>
+                                                                    <td>
+                                                                        <Badge bg="secondary" className="fs-11">
+                                                                            {designation.designation_weight}
+                                                                        </Badge>
+                                                                    </td>
+                                                                    <td>
+                                                                        <Badge bg={designation.is_management ? 'warning' : 'light'} className="fs-11">
+                                                                            {designation.is_management ? 'Yes' : 'No'}
+                                                                        </Badge>
+                                                                    </td>
+                                                                    <td>
+                                                                        <Badge bg={designation.is_executive ? 'danger' : 'light'} className="fs-11">
+                                                                            {designation.is_executive ? 'Yes' : 'No'}
+                                                                        </Badge>
+                                                                    </td>
+                                                                </tr>
+                                                            ))}
+                                                        </tbody>
+                                                    </table>
+                                                </div>
+                                                {excelData.length > 10 && (
+                                                    <div className="text-center mt-2">
+                                                        <small className="text-muted">
+                                                            Showing first 10 of {excelData.length} designations. All valid data will be processed.
+                                                        </small>
+                                                    </div>
+                                                )}
+                                            </CardBody>
+                                        </Card>
+                                    )}
+                                </>
+                            )}
+
+                            {/* Individual Forms Section */}
+                            {bulkInputMethod === 'individual' && (
+                                <Card>
+                                    <CardBody>
+                                        {!commonData.company || !selectedLocationForForm ? (
+                                            <Alert variant="warning">
+                                                <IconifyIcon icon="solar:info-circle-broken" className="me-2" />
+                                                Please select Company and Location first to enable designation forms.
+                                            </Alert>
+                                        ) : (
+                                            <>
+                                                <div className="mb-3">
+                                                    <span className="text-muted">
+                                                        Adding {bulkDesignations.length} designation{bulkDesignations.length !== 1 ? 's' : ''}
+                                                        to <strong>{companies.find(c => c.id == commonData.company)?.name}</strong>
+                                                        {' → '}<strong>{locations.find(l => l.id == selectedLocationForForm)?.name}</strong>
+                                                    </span>
+                                                </div>
+
+                                                {/* Individual Designation Forms */}
+                                                <div className="designation-forms-container">
+                                                    {bulkDesignations.map((designation, index) => (
+                                                        <Card key={index} className="mb-3 border-start border-3 border-primary">
+                                                            <CardHeader className="bg-light">
+                                                                <div className="d-flex justify-content-between align-items-center">
+                                                                    <h6 className="mb-0">
+                                                                        <IconifyIcon icon="solar:user-id-broken" className="me-2 text-primary" />
+                                                                        Designation #{index + 1}
+                                                                    </h6>
+                                                                    {bulkDesignations.length > 1 && (
+                                                                        <Button
+                                                                            variant="outline-danger"
+                                                                            size="sm"
+                                                                            onClick={() => removeDesignationRow(index)}
+                                                                            title="Remove this designation"
+                                                                        >
+                                                                            <IconifyIcon icon="solar:trash-bin-minimalistic-2-broken" />
+                                                                        </Button>
+                                                                    )}
+                                                                </div>
+                                                            </CardHeader>
+                                                            <CardBody>
+                                                                <Row>
+                                                                    <Col md={6}>
+                                                                        <Form.Group className="mb-3">
+                                                                            <Form.Label>
+                                                                                Designation Title <span className="text-danger">*</span>
+                                                                            </Form.Label>
+                                                                            <Form.Control
+                                                                                type="text"
+                                                                                value={designation.title}
+                                                                                onChange={(e) => handleDesignationChange(index, 'title', e.target.value)}
+                                                                                placeholder="Enter designation title"
+                                                                                isInvalid={!!bulkErrors[`${index}_title`]}
+                                                                            />
+                                                                            <Form.Control.Feedback type="invalid">
+                                                                                {bulkErrors[`${index}_title`]}
+                                                                            </Form.Control.Feedback>
+                                                                        </Form.Group>
+                                                                    </Col>
+                                                                    <Col md={6}>
+                                                                        <Form.Group className="mb-3">
+                                                                            <Form.Label>Department <span className="text-danger">*</span></Form.Label>
+                                                                            <Form.Select
+                                                                                value={designation.department || ''}
+                                                                                onChange={(e) => handleDesignationChange(index, 'department', e.target.value)}
+                                                                                disabled={!commonData.company || !selectedLocationForForm}
+                                                                                isInvalid={!!bulkErrors[`${index}_department`]}
+                                                                            >
+                                                                                <option value="">
+                                                                                    {!commonData.company || !selectedLocationForForm ? 'Select Company and Location First' : 'Select Department'}
+                                                                                </option>
+                                                                                {getFilteredDepartmentsForCompanyAndLocation(commonData.company, selectedLocationForForm).map(department => (
+                                                                                    <option key={department.id} value={department.id}>
+                                                                                        {department.name}
+                                                                                    </option>
+                                                                                ))}
+                                                                            </Form.Select>
+                                                                            <Form.Control.Feedback type="invalid">
+                                                                                {bulkErrors[`${index}_department`]}
+                                                                            </Form.Control.Feedback>
+                                                                        </Form.Group>
+                                                                    </Col>
+                                                                </Row>
+
+                                                                <Row>
+                                                                    <Col md={8}>
+                                                                        <Form.Group className="mb-3">
+                                                                            <Form.Label>Description</Form.Label>
+                                                                            <Form.Control
+                                                                                as="textarea"
+                                                                                rows={2}
+                                                                                value={designation.description}
+                                                                                onChange={(e) => handleDesignationChange(index, 'description', e.target.value)}
+                                                                                placeholder="Enter designation description (optional)"
+                                                                            />
+                                                                        </Form.Group>
+                                                                    </Col>
+                                                                    <Col md={4}>
+                                                                        <Form.Group className="mb-3">
+                                                                            <Form.Label>Designation Weight</Form.Label>
+                                                                            <Form.Control
+                                                                                type="number"
+                                                                                value={designation.designation_weight}
+                                                                                onChange={(e) => handleDesignationChange(index, 'designation_weight', e.target.value)}
+                                                                                placeholder="0"
+                                                                                min="0"
+                                                                                isInvalid={!!bulkErrors[`${index}_designation_weight`]}
+                                                                            />
+                                                                            <Form.Control.Feedback type="invalid">
+                                                                                {bulkErrors[`${index}_designation_weight`]}
+                                                                            </Form.Control.Feedback>
+                                                                            <Form.Text className="text-muted">
+                                                                                Higher number = Higher position
+                                                                            </Form.Text>
+                                                                        </Form.Group>
+                                                                    </Col>
+                                                                </Row>
+
+                                                                <Row>
+                                                                    <Col md={6}>
+                                                                        <Form.Group className="mb-3">
+                                                                            <Form.Check
+                                                                                type="checkbox"
+                                                                                checked={designation.is_management}
+                                                                                onChange={(e) => handleDesignationChange(index, 'is_management', e.target.checked)}
+                                                                                label="Management Position"
+                                                                                className="mb-2"
+                                                                            />
+                                                                            <Form.Text className="text-muted d-block">
+                                                                                Check if this is a management-level position
+                                                                            </Form.Text>
+                                                                        </Form.Group>
+                                                                    </Col>
+                                                                    <Col md={6}>
+                                                                        <Form.Group className="mb-3">
+                                                                            <Form.Check
+                                                                                type="checkbox"
+                                                                                checked={designation.is_executive}
+                                                                                onChange={(e) => handleDesignationChange(index, 'is_executive', e.target.checked)}
+                                                                                label="Executive Position"
+                                                                                className="mb-2"
+                                                                            />
+                                                                            <Form.Text className="text-muted d-block">
+                                                                                Check if this is an executive-level position
+                                                                            </Form.Text>
+                                                                        </Form.Group>
+                                                                    </Col>
+                                                                </Row>
+                                                            </CardBody>
+                                                        </Card>
+                                                    ))}
+                                                </div>
+
+                                                {/* Quick Actions - same as before */}
+                                                <div className="d-flex justify-content-between align-items-center mt-3 p-3 bg-light rounded">
+                                                    <div>
+                                                        <small className="text-muted">
+                                                            <strong>{bulkDesignations.filter(d => d.title.trim()).length}</strong> of <strong>{bulkDesignations.length}</strong> designations have titles
+                                                        </small>
+                                                    </div>
+                                                    <div className="d-flex gap-2">
+                                                        <Button
+                                                            variant="outline-primary"
+                                                            size="sm"
+                                                            onClick={addDesignationRow}
+                                                        >
+                                                            <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
+                                                            Add Another
+                                                        </Button>
+                                                        {bulkDesignations.length > 1 && (
+                                                            <Button
+                                                                variant="outline-secondary"
+                                                                size="sm"
+                                                                onClick={() => {
+                                                                    setBulkDesignations([{
+                                                                        title: '',
+                                                                        description: '',
+                                                                        designation_weight: 0,
+                                                                        is_management: false,
+                                                                        is_executive: false,
+                                                                        department: ''
+                                                                    }]);
+                                                                    setBulkErrors({});
+                                                                }}
+                                                            >
+                                                                <IconifyIcon icon="solar:refresh-broken" className="me-1" />
+                                                                Reset All
+                                                            </Button>
+                                                        )}
+                                                    </div>
+                                                </div>
+                                            </>
+                                        )}
+                                    </CardBody>
+                                </Card>
+                            )}
+
+                            {/* Enhanced Summary Section */}
+                            {(excelData.length > 0 || (bulkInputMethod === 'individual' && commonData.company && selectedLocationForForm)) && (
+                                <div className="mt-4 p-3 bg-light rounded">
+                                    <h6>Submission Summary</h6>
+                                    <Row>
+                                        <Col md={4}>
+                                            <small className="text-muted">
+                                                <strong>Method:</strong> {getSubmissionSummary().method}
+                                            </small>
+                                        </Col>
+                                        <Col md={4}>
+                                            <small className="text-muted">
+                                                <strong>Company:</strong> {companies.find(c => c.id == commonData.company)?.name || 'Not selected'}
+                                            </small>
+                                        </Col>
+                                        <Col md={4}>
+                                            <small className="text-muted">
+                                                <strong>Location:</strong> {locations.find(l => l.id == selectedLocationForForm)?.name || 'Not selected'}
+                                            </small>
+                                        </Col>
+                                    </Row>
+                                    <Row className="mt-2">
+                                        <Col md={6}>
+                                            <small className="text-muted">
+                                                <strong>Designations:</strong>
+                                                <span className={getSubmissionSummary().count > 0 ? 'text-success' : 'text-muted'}>
+                                                    {getSubmissionSummary().count}
+                                                </span>
+                                            </small>
+                                        </Col>
+                                        <Col md={6}>
+                                            {getSubmissionSummary().hasErrors && (
+                                                <small className="text-warning">
+                                                    <IconifyIcon icon="solar:danger-triangle-broken" className="me-1" />
+                                                    Please fix validation errors before proceeding
+                                                </small>
+                                            )}
+                                        </Col>
+                                    </Row>
+                                </div>
+                            )}
+                        </Form>
+
+                        {/* Error Display at Bottom */}
+                        {alert.show && alert.type === 'danger' && (
+                            <div className="px-3 pb-3">
+                                <Alert variant="danger" dismissible onClose={() => setAlert({ show: false, message: '', type: '' })}>
+                                    <IconifyIcon icon="solar:danger-circle-broken" className="me-2" />
+                                    {alert.message}
+                                </Alert>
+                            </div>
+                        )}
+                    </Modal.Body>
+                    <Modal.Footer>
+                        <Button variant="secondary" onClick={() => setShowBulkAddModal(false)}>
+                            Cancel
+                        </Button>
+                        <Button
+                            variant="primary"
+                            onClick={handleBulkSubmit}
+                            disabled={isSubmitDisabled()}
+                        >
+                            {bulkSubmitLoading ? (
+                                <>
+                                    <div className="spinner-border spinner-border-sm me-2" role="status">
+                                        <span className="visually-hidden">Loading...</span>
+                                    </div>
+                                    Creating designations...
+                                </>
+                            ) : (
+                                <>
+                                    <IconifyIcon icon="solar:check-circle-broken" className="me-1" />
+                                    Create {getSubmissionSummary().count} Designation{getSubmissionSummary().count !== 1 ? 's' : ''}
                                 </>
                             )}
                         </Button>

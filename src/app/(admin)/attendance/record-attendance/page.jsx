@@ -132,6 +132,8 @@ const AttendanceRecordPage = () => {
     const [showCompanyReportModal, setShowCompanyReportModal] = useState(false);
     const [showNotesModal, setShowNotesModal] = useState(false);
 
+    const [exportReportType, setExportReportType] = useState('monthly'); // 'daily' or 'monthly'
+
     // Form States
     const [reportData, setReportData] = useState(null);
     const [companyReportData, setCompanyReportData] = useState(null);
@@ -616,16 +618,18 @@ const AttendanceRecordPage = () => {
     // Optimized attendance statistics
     const attendanceStats = useMemo(() => {
         if (!filteredAndSearchedRecords.length) {
-            return { totalAttendance: 0, presentCount: 0, lateCount: 0, attendancePercentage: 0 };
+            return { totalAttendance: 0, presentCount: 0, absentCount: 0, lateCount: 0, halfDayCount: 0, attendancePercentage: 0 };
         }
 
         const totalRecords = filteredAndSearchedRecords.length;
         const presentCount = filteredAndSearchedRecords.filter(r => r?.status === 'present').length;
+        const absentCount = filteredAndSearchedRecords.filter(r => r?.status === 'absent').length;
         const lateCount = filteredAndSearchedRecords.filter(r => r?.status === 'late').length;
-        const totalAttendance = presentCount + lateCount;
+        const halfDayCount = filteredAndSearchedRecords.filter(r => r?.status === 'half day').length;
+        const totalAttendance = presentCount + lateCount + halfDayCount;
         const attendancePercentage = ((totalAttendance / totalRecords) * 100).toFixed(1);
 
-        return { totalAttendance, presentCount, lateCount, attendancePercentage };
+        return { totalAttendance, presentCount, absentCount, lateCount, halfDayCount, attendancePercentage };
     }, [filteredAndSearchedRecords]);
 
     // ✅ PERMISSIONS: Protected sync function
@@ -1023,7 +1027,7 @@ const AttendanceRecordPage = () => {
         }
     }, [uiPermissions.canReport, filteredAndSearchedRecords, selectedCompany, selectedLocation, selectedDepartment, selectedDate, selectedStatus, searchTerm, updateLoadingState, showAlert, companies, departments, locations]);
 
-    // ✅ PERMISSIONS: Protected export function
+    // ✅ PERMISSIONS: Updated export function to handle both daily and monthly reports
     const exportCompanyReport = useCallback(async () => {
         if (!uiPermissions.canExport) {
             showAlert('You do not have permission to export reports', 'warning');
@@ -1043,7 +1047,12 @@ const AttendanceRecordPage = () => {
             if (selectedStatus) params.append('status', selectedStatus);
             if (searchTerm.trim()) params.append('search', searchTerm.trim());
 
-            const response = await fetch(`${API_BASE_URL}/api/service_attendance/attendance-records/company-monthly-excel/?${params}`, {
+            // Choose the appropriate endpoint based on export type
+            const endpoint = exportReportType === 'daily'
+                ? 'company-daily-excel'
+                : 'company-monthly-excel';
+
+            const response = await fetch(`${API_BASE_URL}/api/service_attendance/attendance-records/${endpoint}/?${params}`, {
                 headers: {
                     'Authorization': `Bearer ${API_TOKEN}`,
                 },
@@ -1056,8 +1065,8 @@ const AttendanceRecordPage = () => {
                 a.style.display = 'none';
                 a.href = url;
 
-                // Include filter info in filename
-                let filename = `company_report_${selectedDate}`;
+                // Generate filename based on report type and filters
+                let filename = `${exportReportType}_report_${selectedDate}`;
                 if (selectedLocation) {
                     const locationName = locations.find(l => l?.id?.toString() === selectedLocation)?.name || 'location';
                     filename += `_${locationName.replace(/[^a-zA-Z0-9]/g, '_')}`;
@@ -1072,18 +1081,33 @@ const AttendanceRecordPage = () => {
                 document.body.appendChild(a);
                 a.click();
                 window.URL.revokeObjectURL(url);
-                showAlert('Filtered company report exported successfully', 'success');
+                showAlert(`${exportReportType === 'daily' ? 'Daily' : 'Monthly'} company report exported successfully`, 'success');
             } else {
                 throw new Error('Export failed');
             }
         } catch (error) {
-            // console.error('Error exporting filtered company report:', error);
-            showAlert('Failed to export company report', 'danger');
+            console.error(`Error exporting ${exportReportType} company report:`, error);
+            showAlert(`Failed to export ${exportReportType} company report`, 'danger');
         } finally {
             updateLoadingState('export', false);
             setShowCompanyExportModal(false);
         }
-    }, [uiPermissions.canExport, selectedDate, selectedCompany, selectedLocation, selectedDepartment, selectedStatus, searchTerm, locations, departments, API_BASE_URL, API_TOKEN, updateLoadingState, showAlert]);
+    }, [
+        uiPermissions.canExport,
+        selectedDate,
+        selectedCompany,
+        selectedLocation,
+        selectedDepartment,
+        selectedStatus,
+        searchTerm,
+        locations,
+        departments,
+        API_BASE_URL,
+        API_TOKEN,
+        updateLoadingState,
+        showAlert,
+        exportReportType // Add this dependency
+    ]);
 
     const getStatusColor = useCallback((status) => {
         if (!status) return 'light';
@@ -1718,7 +1742,7 @@ const AttendanceRecordPage = () => {
 
                 {/* Summary Cards */}
                 <Row className="mb-4">
-                    <Col xl={3} md={6}>
+                    <Col xl={2} md={4}>
                         <Card className="bg-primary bg-opacity-10 border-primary">
                             <CardBody>
                                 <div className="d-flex align-items-center">
@@ -1733,7 +1757,7 @@ const AttendanceRecordPage = () => {
                             </CardBody>
                         </Card>
                     </Col>
-                    <Col xl={3} md={6}>
+                    <Col xl={2} md={4}>
                         <Card className="bg-info bg-opacity-10 border-info">
                             <CardBody>
                                 <div className="d-flex align-items-center">
@@ -1748,7 +1772,7 @@ const AttendanceRecordPage = () => {
                             </CardBody>
                         </Card>
                     </Col>
-                    <Col xl={3} md={6}>
+                    <Col xl={2} md={4}>
                         <Card className="bg-success bg-opacity-10 border-success">
                             <CardBody>
                                 <div className="d-flex align-items-center">
@@ -1763,7 +1787,22 @@ const AttendanceRecordPage = () => {
                             </CardBody>
                         </Card>
                     </Col>
-                    <Col xl={3} md={6}>
+                    <Col xl={2} md={4}>
+                        <Card className="bg-danger bg-opacity-10 border-danger">
+                            <CardBody>
+                                <div className="d-flex align-items-center">
+                                    <div className="avatar-sm bg-danger rounded-circle d-flex align-items-center justify-content-center me-3">
+                                        <IconifyIcon icon="solar:close-circle-broken" className="text-white fs-18" />
+                                    </div>
+                                    <div>
+                                        <h4 className="mb-0">{attendanceStats.absentCount}</h4>
+                                        <p className="text-muted mb-0">Absent</p>
+                                    </div>
+                                </div>
+                            </CardBody>
+                        </Card>
+                    </Col>
+                    <Col xl={2} md={4}>
                         <Card className="bg-warning bg-opacity-10 border-warning">
                             <CardBody>
                                 <div className="d-flex align-items-center">
@@ -1773,6 +1812,21 @@ const AttendanceRecordPage = () => {
                                     <div>
                                         <h4 className="mb-0">{attendanceStats.lateCount}</h4>
                                         <p className="text-muted mb-0">Late</p>
+                                    </div>
+                                </div>
+                            </CardBody>
+                        </Card>
+                    </Col>
+                    <Col xl={2} md={4}>
+                        <Card className="bg-info bg-opacity-10 border-info">
+                            <CardBody>
+                                <div className="d-flex align-items-center">
+                                    <div className="avatar-sm bg-info rounded-circle d-flex align-items-center justify-content-center me-3">
+                                        <IconifyIcon icon="solar:clock-circle-broken" className="text-white fs-18" />
+                                    </div>
+                                    <div>
+                                        <h4 className="mb-0">{attendanceStats.halfDayCount}</h4>
+                                        <p className="text-muted mb-0">Half Day</p>
                                     </div>
                                 </div>
                             </CardBody>
@@ -1837,21 +1891,44 @@ const AttendanceRecordPage = () => {
                                             </Button>
                                         )}
 
-                                        {/* ✅ PERMISSIONS: Protected Export Button */}
+                                        {/* ✅ PERMISSIONS: Replace single export button with dropdown */}
                                         {uiPermissions.canExport && (
-                                            <Button
-                                                variant="outline-primary"
-                                                size="sm"
-                                                onClick={handleExportClick}
-                                                disabled={!selectedCompany || !selectedDate || !employeeData.length || loadingStates.export}
-                                            >
-                                                {loadingStates.export ? (
-                                                    <Spinner animation="border" size="sm" className="me-1" />
-                                                ) : (
-                                                    <IconifyIcon icon="solar:download-broken" className="me-1" />
-                                                )}
-                                                Export Company Monthly Report
-                                            </Button>
+                                            <Dropdown>
+                                                <Dropdown.Toggle
+                                                    variant="outline-primary"
+                                                    size="sm"
+                                                    disabled={!selectedCompany || !selectedDate || !employeeData.length || loadingStates.export}
+                                                >
+                                                    {loadingStates.export ? (
+                                                        <Spinner animation="border" size="sm" className="me-1" />
+                                                    ) : (
+                                                        <IconifyIcon icon="solar:download-broken" className="me-1" />
+                                                    )}
+                                                    Export Reports
+                                                </Dropdown.Toggle>
+                                                <Dropdown.Menu>
+                                                    <Dropdown.Item
+                                                        onClick={() => {
+                                                            setExportReportType('daily');
+                                                            handleExportClick();
+                                                        }}
+                                                        disabled={!selectedCompany || !selectedDate || !employeeData.length || loadingStates.export}
+                                                    >
+                                                        <IconifyIcon icon="solar:calendar-broken" className="me-2" />
+                                                        Daily Report
+                                                    </Dropdown.Item>
+                                                    <Dropdown.Item
+                                                        onClick={() => {
+                                                            setExportReportType('monthly');
+                                                            handleExportClick();
+                                                        }}
+                                                        disabled={!selectedCompany || !selectedDate || !employeeData.length || loadingStates.export}
+                                                    >
+                                                        <IconifyIcon icon="solar:document-text-broken" className="me-2" />
+                                                        Monthly Report
+                                                    </Dropdown.Item>
+                                                </Dropdown.Menu>
+                                            </Dropdown>
                                         )}
                                     </div>
                                 </div>
@@ -2891,29 +2968,39 @@ const AttendanceRecordPage = () => {
                     </Modal.Footer>
                 </Modal>
 
-                {/* ✅ PERMISSIONS: Protected Company Export Modal */}
+                {/* ✅ PERMISSIONS: Updated Company Export Modal with Daily/Monthly Options */}
                 <Modal show={showCompanyExportModal} onHide={() => setShowCompanyExportModal(false)} centered>
                     <Modal.Header closeButton>
                         <Modal.Title>
                             <IconifyIcon icon="solar:building-broken" className="me-2" />
-                            Export Company Report
+                            Export Company {exportReportType === 'daily' ? 'Daily' : 'Monthly'} Report
                         </Modal.Title>
                     </Modal.Header>
                     <Modal.Body>
                         <div className="text-center">
-                            <IconifyIcon icon="solar:document-text-broken" className="fs-48 text-success mb-3" />
-                            <h5>Company Monthly Report</h5>
+                            <IconifyIcon
+                                icon={exportReportType === 'daily' ? 'solar:calendar-broken' : 'solar:document-text-broken'}
+                                className="fs-48 text-success mb-3"
+                            />
+                            <h5>Company {exportReportType === 'daily' ? 'Daily' : 'Monthly'} Report</h5>
                             <p className="text-muted mb-4">
-                                Export monthly attendance report for <strong>{companies.find(c => c && c.id && c.id.toString() === selectedCompany)?.name || 'Selected Company'}</strong>
+                                Export {exportReportType} attendance report for <strong>{companies.find(c => c && c.id && c.id.toString() === selectedCompany)?.name || 'Selected Company'}</strong>
                             </p>
 
-                            {/* UPDATED: Enhanced Help Text with Current Filters */}
+                            {/* Enhanced Help Text with Current Filters */}
                             <div className="bg-light rounded p-3 mb-3">
                                 <div className="row text-start">
                                     <div className="col-6"><strong>Company:</strong></div>
                                     <div className="col-6">{companies.find(c => c && c.id && c.id.toString() === selectedCompany)?.name || 'Unknown'}</div>
+                                    <div className="col-6"><strong>Report Type:</strong></div>
+                                    <div className="col-6">{exportReportType === 'daily' ? 'Daily Attendance' : 'Monthly Summary'}</div>
                                     <div className="col-6"><strong>Date:</strong></div>
-                                    <div className="col-6">{new Date(selectedDate).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}</div>
+                                    <div className="col-6">
+                                        {exportReportType === 'daily'
+                                            ? new Date(selectedDate).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })
+                                            : new Date(selectedDate).toLocaleDateString('en-US', { month: 'long', year: 'numeric' })
+                                        }
+                                    </div>
                                     <div className="col-6"><strong>Location:</strong></div>
                                     <div className="col-6">{selectedLocation ? (locations.find(l => l && l.id && l.id.toString() === selectedLocation)?.name || 'Unknown') : 'All Locations'}</div>
                                     <div className="col-6"><strong>Department:</strong></div>
@@ -2933,17 +3020,19 @@ const AttendanceRecordPage = () => {
                                 </div>
                             </div>
 
-                            {/* UPDATED: Help text explaining filter-based export */}
+                            {/* Updated Help text explaining filter-based export */}
                             <Alert variant="info" className="text-start">
                                 <div className="d-flex">
                                     <IconifyIcon icon="solar:info-circle-broken" className="me-2 mt-1 flex-shrink-0" />
                                     <div>
                                         <strong>Filter-Based Export:</strong><br />
                                         <small>
-                                            The exported report will include <strong>only the employees and records that match your current filter settings</strong> shown above.
-                                            If you want to export data for different filters, please adjust the filters on the main page before exporting.
+                                            {exportReportType === 'daily'
+                                                ? `The exported daily report will include detailed attendance records for ${new Date(selectedDate).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })} with all punch times and location details for employees matching your current filter settings.`
+                                                : `The exported monthly report will include attendance summary for ${new Date(selectedDate).toLocaleDateString('en-US', { month: 'long', year: 'numeric' })} with statistics and totals for employees matching your current filter settings.`
+                                            }
                                             <br /><br />
-                                            Currently showing: <strong>{filteredAndSearchedRecords.length} employee record{filteredAndSearchedRecords.length !== 1 ? 's' : ''}</strong> based on your filters.
+                                            Currently showing: <strong>{filteredAndSearchedRecords.length} employee record{(filteredAndSearchedRecords.length || 0) !== 1 ? 's' : ''}</strong> based on your filters.
                                         </small>
                                     </div>
                                 </div>
@@ -2952,12 +3041,15 @@ const AttendanceRecordPage = () => {
                             <Button
                                 variant="success"
                                 size="lg"
-                                onClick={() => exportCompanyReport('xlsx')}
+                                onClick={exportCompanyReport}
                                 disabled={loadingStates.export}
                                 className="d-flex align-items-center justify-content-center w-100"
                             >
                                 <IconifyIcon icon="solar:file-excel-broken" className="me-2 fs-20" />
-                                {loadingStates.export ? 'Generating Filtered Report...' : 'Export Filtered Company Report'}
+                                {loadingStates.export
+                                    ? `Generating ${exportReportType === 'daily' ? 'Daily' : 'Monthly'} Report...`
+                                    : `Export ${exportReportType === 'daily' ? 'Daily' : 'Monthly'} Report`
+                                }
                             </Button>
                         </div>
                     </Modal.Body>
