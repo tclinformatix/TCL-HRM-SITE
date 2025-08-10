@@ -8,6 +8,277 @@ import BaseURL from '@/components/BaseURL';
 import { usePagePermissions } from '@/hooks/usePermissions';
 import PageAccessGuard from '@/components/PageAccessGuard';
 
+// Searchable Loan Dropdown Component
+const SearchableLoanDropdown = ({
+    loans,
+    value,
+    onChange,
+    onLoanSelect, // Add new prop for loan selection callback
+    placeholder = "Select Loan",
+    isInvalid = false,
+    name = "loan"
+}) => {
+    const [isOpen, setIsOpen] = useState(false);
+    const [searchTerm, setSearchTerm] = useState('');
+    const [selectedLoan, setSelectedLoan] = useState(null);
+
+    useEffect(() => {
+        if (value) {
+            const loan = loans.find(l => l.id.toString() === value.toString());
+            setSelectedLoan(loan);
+        } else {
+            setSelectedLoan(null);
+        }
+    }, [value, loans]);
+
+    const filteredLoans = useMemo(() => {
+        if (!searchTerm) return loans;
+        return loans.filter(loan =>
+            loan.employee_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+            loan.loan_type_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+            loan.employee_id?.toString().includes(searchTerm)
+        );
+    }, [loans, searchTerm]);
+
+    const handleSelect = (loan) => {
+        setSelectedLoan(loan);
+        onChange({
+            target: {
+                name: name,
+                value: loan.id
+            }
+        });
+
+        // Call the callback to update principal amount and other fields
+        if (onLoanSelect) {
+            onLoanSelect(loan);
+        }
+
+        setIsOpen(false);
+        setSearchTerm('');
+    };
+
+    const formatCurrency = (amount) => {
+        if (!amount) return '0';
+        return new Intl.NumberFormat('en-US', {
+            style: 'decimal',
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2
+        }).format(amount);
+    };
+
+    return (
+        <div className="position-relative">
+            <div
+                className={`form-control d-flex align-items-center justify-content-between ${isInvalid ? 'is-invalid' : ''}`}
+                style={{ cursor: 'pointer' }}
+                onClick={() => setIsOpen(!isOpen)}
+            >
+                <span className={selectedLoan ? 'text-dark' : 'text-muted'}>
+                    {selectedLoan ? `${selectedLoan.employee_name} - ${selectedLoan.loan_type_name} (৳${formatCurrency(selectedLoan.remaining_balance)} remaining)` : placeholder}
+                </span>
+                <IconifyIcon icon={isOpen ? "solar:alt-arrow-up-broken" : "solar:alt-arrow-down-broken"} />
+            </div>
+
+            {isOpen && (
+                <div
+                    className="dropdown-menu show w-100 shadow-lg"
+                    style={{
+                        position: 'absolute',
+                        top: '100%',
+                        left: 0,
+                        right: 0,
+                        zIndex: 1050,
+                        maxHeight: '350px',
+                        overflow: 'auto'
+                    }}
+                >
+                    <div className="p-2">
+                        <input
+                            type="text"
+                            className="form-control form-control-sm"
+                            placeholder="Search loans by employee name, loan type..."
+                            value={searchTerm}
+                            onChange={(e) => setSearchTerm(e.target.value)}
+                            autoFocus
+                        />
+                    </div>
+
+                    {filteredLoans.length === 0 ? (
+                        <div className="dropdown-item-text text-muted text-center py-3">
+                            No loans found
+                        </div>
+                    ) : (
+                        filteredLoans.map(loan => (
+                            <button
+                                key={loan.id}
+                                type="button"
+                                className="dropdown-item d-flex align-items-center"
+                                onClick={() => handleSelect(loan)}
+                            >
+                                <div className="me-2">
+                                    <div className="avatar-xs bg-primary bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center">
+                                        <IconifyIcon icon="solar:banknote-2-broken" className="text-primary fs-12" />
+                                    </div>
+                                </div>
+                                <div className="flex-grow-1">
+                                    <div className="fw-medium">{loan.employee_name}</div>
+                                    <small className="text-muted">{loan.loan_type_name}</small>
+                                    <div className="text-success fs-12">৳{formatCurrency(loan.remaining_balance)} remaining</div>
+                                </div>
+                            </button>
+                        ))
+                    )}
+                </div>
+            )}
+        </div>
+    );
+};
+
+// Searchable Pay Period Dropdown Component
+const SearchablePayPeriodDropdown = ({
+    payPeriods,
+    value,
+    onChange,
+    placeholder = "Select Pay Period",
+    isInvalid = false,
+    name = "pay_period",
+    showAllOption = false // New prop to show "All" option for filters
+}) => {
+    const [isOpen, setIsOpen] = useState(false);
+    const [searchTerm, setSearchTerm] = useState('');
+    const [selectedPayPeriod, setSelectedPayPeriod] = useState(null);
+
+    useEffect(() => {
+        if (value) {
+            const payPeriod = payPeriods.find(p => p.id.toString() === value.toString());
+            setSelectedPayPeriod(payPeriod);
+        } else {
+            setSelectedPayPeriod(null);
+        }
+    }, [value, payPeriods]);
+
+    const filteredPayPeriods = useMemo(() => {
+        if (!searchTerm) return payPeriods;
+        return payPeriods.filter(period =>
+            period.period_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+            period.start_date?.includes(searchTerm) ||
+            period.end_date?.includes(searchTerm)
+        );
+    }, [payPeriods, searchTerm]);
+
+    const handleSelect = (payPeriod) => {
+        setSelectedPayPeriod(payPeriod);
+        onChange({
+            target: {
+                name: name,
+                value: payPeriod ? payPeriod.id : ''
+            }
+        });
+        setIsOpen(false);
+        setSearchTerm('');
+    };
+
+    const handleClearSelection = () => {
+        setSelectedPayPeriod(null);
+        onChange({
+            target: {
+                name: name,
+                value: ''
+            }
+        });
+        setIsOpen(false);
+        setSearchTerm('');
+    };
+
+    return (
+        <div className="position-relative">
+            <div
+                className={`form-control d-flex align-items-center justify-content-between ${isInvalid ? 'is-invalid' : ''}`}
+                style={{ cursor: 'pointer' }}
+                onClick={() => setIsOpen(!isOpen)}
+            >
+                <span className={selectedPayPeriod ? 'text-dark' : 'text-muted'}>
+                    {selectedPayPeriod ? selectedPayPeriod.period_name : placeholder}
+                </span>
+                <IconifyIcon icon={isOpen ? "solar:alt-arrow-up-broken" : "solar:alt-arrow-down-broken"} />
+            </div>
+
+            {isOpen && (
+                <div
+                    className="dropdown-menu show w-100 shadow-lg"
+                    style={{
+                        position: 'absolute',
+                        top: '100%',
+                        left: 0,
+                        right: 0,
+                        zIndex: 1050,
+                        maxHeight: '350px',
+                        overflow: 'auto'
+                    }}
+                >
+                    <div className="p-2">
+                        <input
+                            type="text"
+                            className="form-control form-control-sm"
+                            placeholder="Search pay periods..."
+                            value={searchTerm}
+                            onChange={(e) => setSearchTerm(e.target.value)}
+                            autoFocus
+                        />
+                    </div>
+
+                    {/* Show "All" option for filter dropdowns */}
+                    {showAllOption && placeholder.includes('All') && (
+                        <button
+                            type="button"
+                            className="dropdown-item d-flex align-items-center"
+                            onClick={handleClearSelection}
+                        >
+                            <div className="me-2">
+                                <div className="avatar-xs bg-secondary bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center">
+                                    <IconifyIcon icon="solar:list-broken" className="text-secondary fs-12" />
+                                </div>
+                            </div>
+                            <div className="flex-grow-1">
+                                <div className="fw-medium">{placeholder}</div>
+                                <small className="text-muted">Show all periods</small>
+                            </div>
+                        </button>
+                    )}
+
+                    {filteredPayPeriods.length === 0 ? (
+                        <div className="dropdown-item-text text-muted text-center py-3">
+                            No pay periods found
+                        </div>
+                    ) : (
+                        filteredPayPeriods.map(period => (
+                            <button
+                                key={period.id}
+                                type="button"
+                                className="dropdown-item d-flex align-items-center"
+                                onClick={() => handleSelect(period)}
+                            >
+                                <div className="me-2">
+                                    <div className="avatar-xs bg-info bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center">
+                                        <IconifyIcon icon="solar:calendar-broken" className="text-info fs-12" />
+                                    </div>
+                                </div>
+                                <div className="flex-grow-1">
+                                    <div className="fw-medium">{period.period_name}</div>
+                                    <small className="text-muted">
+                                        {period.start_date} to {period.end_date}
+                                    </small>
+                                </div>
+                            </button>
+                        ))
+                    )}
+                </div>
+            )}
+        </div>
+    );
+};
+
 const LoanRepaymentPage = () => {
     const API_BASE_URL = BaseURL;
     const API_TOKEN = localStorage.getItem('access_token') || '';
@@ -23,11 +294,10 @@ const LoanRepaymentPage = () => {
     const [dateToFilter, setDateToFilter] = useState('');
     const [currentPage, setCurrentPage] = useState(1);
     const [itemsPerPage] = useState(10);
+    const [payPeriodFilter, setPayPeriodFilter] = useState('');
 
     // Modal states
     const [showCreateModal, setShowCreateModal] = useState(false);
-    const [showEditModal, setShowEditModal] = useState(false);
-    const [showDeleteModal, setShowDeleteModal] = useState(false);
     const [showViewModal, setShowViewModal] = useState(false);
 
     // Form states
@@ -46,7 +316,7 @@ const LoanRepaymentPage = () => {
     const [submitLoading, setSubmitLoading] = useState(false);
     const [alert, setAlert] = useState({ show: false, message: '', type: '' });
 
-    // ✅ PERMISSIONS
+    // ✅ PERMISSIONS - Only need view and create since update/delete are not allowed
     const {
         permissions,
         loading: permissionsLoading,
@@ -54,23 +324,30 @@ const LoanRepaymentPage = () => {
         hasAnyPermission,
         isSuperUser
     } = usePagePermissions('loan-repayments', [
-        'view', 'create', 'update', 'delete'
+        'view', 'create'
     ]);
 
     const uiPermissions = useMemo(() => ({
         canView: hasPermission('view'),
         canCreate: hasPermission('create'),
-        canUpdate: hasPermission('update'),
-        canDelete: hasPermission('delete'),
-        canManage: hasAnyPermission(['create', 'update', 'delete']),
-        isReadOnly: hasPermission('view') && !hasAnyPermission(['create', 'update', 'delete']),
+        canUpdate: false, // Explicitly disabled
+        canDelete: false, // Explicitly disabled
+        canManage: hasPermission('create'),
+        isReadOnly: hasPermission('view') && !hasPermission('create'),
         isSuperUser: isSuperUser
-    }), [hasPermission, hasAnyPermission, isSuperUser]);
+    }), [hasPermission, isSuperUser]);
 
     const showAlert = useCallback((message, type) => {
         setAlert({ show: true, message, type });
         setTimeout(() => setAlert({ show: false, message: '', type: '' }), 5000);
     }, []);
+
+    // Helper function to get pay period name by ID
+    const getPayPeriodName = useCallback((payPeriodId) => {
+        if (!payPeriodId || !payPeriods.length) return 'N/A';
+        const payPeriod = payPeriods.find(p => p.id.toString() === payPeriodId.toString());
+        return payPeriod ? payPeriod.period_name : 'N/A';
+    }, [payPeriods]);
 
     // ==================== API FUNCTIONS ====================
 
@@ -101,7 +378,8 @@ const LoanRepaymentPage = () => {
 
     const fetchLoans = useCallback(async () => {
         try {
-            const response = await fetch(`${API_BASE_URL}/api/service_payroll/employee-loans/fetch-all/`, {
+            const status = "APPROVED";
+            const response = await fetch(`${API_BASE_URL}/api/service_payroll/employee-loans/fetch-all/?status=${status}`, {
                 method: 'GET',
                 headers: {
                     'Content-Type': 'application/json',
@@ -111,7 +389,9 @@ const LoanRepaymentPage = () => {
 
             if (response.ok) {
                 const data = await response.json();
-                setLoans(data.filter(loan => loan.status === 'ACTIVE'));
+                // Only show loans with remaining balance > 0
+                const loansWithBalance = data.filter(loan => parseFloat(loan.remaining_balance || 0) > 0);
+                setLoans(loansWithBalance);
             }
         } catch (error) {
             // console.error('Error fetching loans:', error);
@@ -148,53 +428,26 @@ const LoanRepaymentPage = () => {
     }, [permissionsLoading, uiPermissions.canView, fetchRepayments, fetchLoans, fetchPayPeriods]);
 
     const createRepayment = async (repaymentData) => {
+        const dataToSend = {
+            ...repaymentData,
+            interest_amount: 0 // Always send 0
+        };
+
         const response = await fetch(`${API_BASE_URL}/api/service_payroll/loan-repayments/create/`, {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
                 'Authorization': `Bearer ${API_TOKEN}`,
             },
-            body: JSON.stringify(repaymentData),
+            body: JSON.stringify(dataToSend),
         });
 
         if (!response.ok) {
             const errorData = await response.json();
-            throw new Error(errorData.error || 'Failed to create repayment');
+            throw new Error(errorData.error);
         }
 
         return response.json();
-    };
-
-    const updateRepayment = async (id, repaymentData) => {
-        const response = await fetch(`${API_BASE_URL}/api/service_payroll/loan-repayments/${id}/update/`, {
-            method: 'PUT',
-            headers: {
-                'Content-Type': 'application/json',
-                'Authorization': `Bearer ${API_TOKEN}`,
-            },
-            body: JSON.stringify(repaymentData),
-        });
-
-        if (!response.ok) {
-            const errorData = await response.json();
-            throw new Error(errorData.error || 'Failed to update repayment');
-        }
-
-        return response.json();
-    };
-
-    const deleteRepayment = async (id) => {
-        const response = await fetch(`${API_BASE_URL}/api/service_payroll/loan-repayments/${id}/delete/`, {
-            method: 'DELETE',
-            headers: {
-                'Authorization': `Bearer ${API_TOKEN}`,
-            },
-        });
-
-        if (!response.ok) {
-            const errorData = await response.json();
-            throw new Error(errorData.error || 'Failed to delete repayment');
-        }
     };
 
     // ==================== HELPER FUNCTIONS ====================
@@ -206,7 +459,7 @@ const LoanRepaymentPage = () => {
             repayment_date: '',
             amount_paid: '',
             principal_amount: '',
-            interest_amount: '',
+            interest_amount: '0', // Set default to 0
             remarks: ''
         });
         setFormErrors({});
@@ -219,6 +472,9 @@ const LoanRepaymentPage = () => {
         if (!formData.loan) {
             errors.loan = 'Loan is required';
         }
+        if (!formData.pay_period) {
+            errors.pay_period = 'Pay period is required';
+        }
         if (!formData.repayment_date) {
             errors.repayment_date = 'Repayment date is required';
         }
@@ -228,15 +484,18 @@ const LoanRepaymentPage = () => {
         if (!formData.principal_amount || formData.principal_amount < 0) {
             errors.principal_amount = 'Principal amount cannot be negative';
         }
-        if (!formData.interest_amount || formData.interest_amount < 0) {
-            errors.interest_amount = 'Interest amount cannot be negative';
-        }
 
-        // Validate that principal + interest = amount paid
-        const totalAmount = parseFloat(formData.principal_amount || 0) + parseFloat(formData.interest_amount || 0);
-        const amountPaid = parseFloat(formData.amount_paid || 0);
-        if (Math.abs(totalAmount - amountPaid) > 0.01) {
-            errors.amount_paid = 'Principal amount + Interest amount must equal Amount paid';
+        // Validate that amount paid equals remaining balance (FULL PAYMENT ONLY)
+        if (formData.loan && formData.amount_paid) {
+            const selectedLoan = loans.find(l => l.id.toString() === formData.loan.toString());
+            if (selectedLoan) {
+                const amountPaid = parseFloat(formData.amount_paid || 0);
+                const remainingBalance = parseFloat(selectedLoan.remaining_balance || 0);
+
+                if (Math.abs(amountPaid - remainingBalance) > 0.01) { // Allow for small floating point differences
+                    errors.amount_paid = `Amount paid must equal the full remaining balance (৳${formatCurrency(remainingBalance)})`;
+                }
+            }
         }
 
         setFormErrors(errors);
@@ -254,43 +513,28 @@ const LoanRepaymentPage = () => {
         setShowCreateModal(true);
     };
 
-    const handleEditClick = async (repayment) => {
-        if (!uiPermissions.canUpdate) {
-            showAlert('You do not have permission to update repayments', 'warning');
-            return;
-        }
-
-        setSelectedRepayment(repayment);
-        setFormData({
-            loan: repayment.loan,
-            pay_period: repayment.pay_period || '',
-            repayment_date: repayment.repayment_date,
-            amount_paid: repayment.amount_paid,
-            principal_amount: repayment.principal_amount,
-            interest_amount: repayment.interest_amount,
-            remarks: repayment.remarks || ''
-        });
-        setFormErrors({});
-        setShowEditModal(true);
-    };
-
     const handleViewClick = (repayment) => {
         setSelectedRepayment(repayment);
         setShowViewModal(true);
     };
 
-    const handleDeleteClick = (repayment) => {
-        if (!uiPermissions.canDelete) {
-            showAlert('You do not have permission to delete repayments', 'warning');
-            return;
-        }
-        setSelectedRepayment(repayment);
-        setShowDeleteModal(true);
+    const handleLoanSelect = (loan) => {
+        setFormData(prev => ({
+            ...prev,
+            principal_amount: loan.loan_amount, // Auto-populate from loan amount
+            amount_paid: loan.remaining_balance, // Auto-populate with remaining balance (FULL PAYMENT)
+            interest_amount: '0' // Always set to 0
+        }));
     };
 
-    // Form handlers
     const handleInputChange = (e) => {
         const { name, value } = e.target;
+
+        // Prevent editing principal_amount and amount_paid directly
+        if (name === 'principal_amount' || name === 'amount_paid') {
+            return;
+        }
+
         setFormData(prev => ({
             ...prev,
             [name]: value
@@ -313,43 +557,12 @@ const LoanRepaymentPage = () => {
             setShowCreateModal(false);
             resetForm();
             await fetchRepayments();
-            showAlert('Repayment created successfully!', 'success');
+            await fetchLoans(); // Refresh loans to update remaining balances
+            showAlert('Loan repayment recorded successfully! This loan is now fully paid.', 'success');
         } catch (error) {
             showAlert(error.message, 'danger');
         } finally {
             setSubmitLoading(false);
-        }
-    };
-
-    const handleEditSubmit = async () => {
-        if (!validateForm()) return;
-
-        setSubmitLoading(true);
-        try {
-            await updateRepayment(selectedRepayment.id, formData);
-            setShowEditModal(false);
-            resetForm();
-            await fetchRepayments();
-            showAlert('Repayment updated successfully!', 'success');
-        } catch (error) {
-            showAlert(error.message, 'danger');
-        } finally {
-            setSubmitLoading(false);
-        }
-    };
-
-    const handleDeleteConfirm = async () => {
-        setSubmitLoading(true);
-        try {
-            await deleteRepayment(selectedRepayment.id);
-            setShowDeleteModal(false);
-            await fetchRepayments();
-            showAlert('Repayment deleted successfully!', 'success');
-        } catch (error) {
-            showAlert(error.message, 'danger');
-        } finally {
-            setSubmitLoading(false);
-            setSelectedRepayment(null);
         }
     };
 
@@ -359,16 +572,19 @@ const LoanRepaymentPage = () => {
         return repayments.filter(repayment => {
             const matchesSearch = searchTerm === '' ||
                 repayment.employee_id?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                repayment.loan_type_name?.toLowerCase().includes(searchTerm.toLowerCase());
+                repayment.loan_type_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                repayment.employee_full_name?.toLowerCase().includes(searchTerm.toLowerCase());
 
-            const matchesLoan = loanFilter === '' || repayment.loan.toString() === loanFilter;
+            // Fix: Ensure both values are strings and handle null/undefined cases
+            const matchesPayPeriod = payPeriodFilter === '' ||
+                (repayment.pay_period && repayment.pay_period.toString() === payPeriodFilter.toString());
 
             const matchesDateFrom = !dateFromFilter || new Date(repayment.repayment_date) >= new Date(dateFromFilter);
             const matchesDateTo = !dateToFilter || new Date(repayment.repayment_date) <= new Date(dateToFilter);
 
-            return matchesSearch && matchesLoan && matchesDateFrom && matchesDateTo;
+            return matchesSearch && matchesPayPeriod && matchesDateFrom && matchesDateTo;
         });
-    }, [repayments, searchTerm, loanFilter, dateFromFilter, dateToFilter]);
+    }, [repayments, searchTerm, payPeriodFilter, dateFromFilter, dateToFilter]);
 
     // Pagination
     const totalPages = Math.ceil(filteredRepayments.length / itemsPerPage);
@@ -379,11 +595,11 @@ const LoanRepaymentPage = () => {
     // Reset to first page when filters change
     useEffect(() => {
         setCurrentPage(1);
-    }, [searchTerm, loanFilter, dateFromFilter, dateToFilter]);
+    }, [searchTerm, payPeriodFilter, dateFromFilter, dateToFilter]);
 
     const clearFilters = () => {
         setSearchTerm('');
-        setLoanFilter('');
+        setPayPeriodFilter('');
         setDateFromFilter('');
         setDateToFilter('');
         setCurrentPage(1);
@@ -465,9 +681,27 @@ const LoanRepaymentPage = () => {
                     </Row>
                 )}
 
+                {/* Important Notice */}
+                <Row className="mb-4">
+                    <Col xl={12}>
+                        <Alert variant="info" className="d-flex align-items-start">
+                            <IconifyIcon icon="solar:info-circle-broken" className="me-2 mt-1" />
+                            <div>
+                                <h6 className="mb-1">Important Notice about Loan Repayments</h6>
+                                <ul className="mb-0 ps-3">
+                                    <li>Each repayment must be for the <strong>full remaining balance</strong> of the loan</li>
+                                    <li>Partial payments are not allowed - loans must be paid in full</li>
+                                    <li>Once a repayment is recorded, it <strong>cannot be edited or deleted</strong></li>
+                                    <li>Recording a repayment will immediately close the loan</li>
+                                </ul>
+                            </div>
+                        </Alert>
+                    </Col>
+                </Row>
+
                 {/* Stats Cards */}
                 <Row className="mb-4">
-                    <Col md={3}>
+                    <Col md={4}>
                         <Card className="border-0 bg-primary bg-opacity-10">
                             <CardBody className="text-center">
                                 <IconifyIcon icon="solar:dollar-minimalistic-broken" className="text-primary fs-24 mb-2" />
@@ -476,30 +710,21 @@ const LoanRepaymentPage = () => {
                             </CardBody>
                         </Card>
                     </Col>
-                    <Col md={3}>
+                    <Col md={4}>
                         <Card className="border-0 bg-success bg-opacity-10">
                             <CardBody className="text-center">
                                 <IconifyIcon icon="solar:banknote-2-broken" className="text-success fs-24 mb-2" />
                                 <h4 className="mb-1 text-success">৳{formatCurrency(totalAmount)}</h4>
-                                <p className="text-muted mb-0 fs-12">Total Amount</p>
+                                <p className="text-muted mb-0 fs-12">Total Amount Paid</p>
                             </CardBody>
                         </Card>
                     </Col>
-                    <Col md={3}>
+                    <Col md={4}>
                         <Card className="border-0 bg-warning bg-opacity-10">
                             <CardBody className="text-center">
-                                <IconifyIcon icon="solar:card-broken" className="text-warning fs-24 mb-2" />
+                                <IconifyIcon icon="solar:banknote-2-broken" className="text-warning fs-24 mb-2" />
                                 <h4 className="mb-1 text-warning">৳{formatCurrency(totalPrincipal)}</h4>
-                                <p className="text-muted mb-0 fs-12">Total Principal</p>
-                            </CardBody>
-                        </Card>
-                    </Col>
-                    <Col md={3}>
-                        <Card className="border-0 bg-info bg-opacity-10">
-                            <CardBody className="text-center">
-                                <IconifyIcon icon="solar:graph-up-broken" className="text-info fs-24 mb-2" />
-                                <h4 className="mb-1 text-info">৳{formatCurrency(totalInterest)}</h4>
-                                <p className="text-muted mb-0 fs-12">Total Interest</p>
+                                <p className="text-muted mb-0 fs-12">Total Loan</p>
                             </CardBody>
                         </Card>
                     </Col>
@@ -517,7 +742,7 @@ const LoanRepaymentPage = () => {
                                         {uiPermissions.canCreate && (
                                             <Button variant="primary" size="sm" onClick={handleCreateClick}>
                                                 <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
-                                                Record Repayment
+                                                Record Full Repayment
                                             </Button>
                                         )}
                                     </div>
@@ -525,7 +750,7 @@ const LoanRepaymentPage = () => {
 
                                 {/* Search and Filters */}
                                 <Row className="g-3">
-                                    <Col md={3}>
+                                    <Col md={4}>
                                         <Form.Label>&nbsp;</Form.Label>
                                         <InputGroup>
                                             <InputGroup.Text>
@@ -533,25 +758,23 @@ const LoanRepaymentPage = () => {
                                             </InputGroup.Text>
                                             <Form.Control
                                                 type="text"
-                                                placeholder="Search repayments..."
+                                                placeholder="Search by employee name, ID, or loan type..."
                                                 value={searchTerm}
                                                 onChange={(e) => setSearchTerm(e.target.value)}
                                             />
                                         </InputGroup>
                                     </Col>
                                     <Col md={2}>
-                                        <Form.Label>Loan</Form.Label>
-                                        <Form.Select
-                                            value={loanFilter}
-                                            onChange={(e) => setLoanFilter(e.target.value)}
-                                        >
-                                            <option value="">All Loans</option>
-                                            {loans.map(loan => (
-                                                <option key={loan.id} value={loan.id}>
-                                                    {loan.employee_name} - {loan.loan_type_name}
-                                                </option>
-                                            ))}
-                                        </Form.Select>
+                                        <Form.Label>Pay Period</Form.Label>
+                                        <SearchablePayPeriodDropdown
+                                            payPeriods={payPeriods}
+                                            value={payPeriodFilter}
+                                            onChange={(e) => setPayPeriodFilter(e.target.value)}
+                                            placeholder="All Pay Periods"
+                                            isInvalid={false}
+                                            name="payPeriodFilter"
+                                            showAllOption={true}
+                                        />
                                     </Col>
                                     <Col md={2}>
                                         <Form.Label>Date From</Form.Label>
@@ -571,13 +794,13 @@ const LoanRepaymentPage = () => {
                                             onChange={(e) => setDateToFilter(e.target.value)}
                                         />
                                     </Col>
-                                    <Col md={3}>
+                                    <Col md={2}>
                                         <Form.Label>&nbsp;</Form.Label>
                                         <Button
                                             variant="outline-secondary"
                                             className="w-100"
                                             onClick={clearFilters}
-                                            disabled={!searchTerm && !loanFilter && !dateFromFilter && !dateToFilter}
+                                            disabled={!searchTerm && !payPeriodFilter && !dateFromFilter && !dateToFilter}
                                         >
                                             <IconifyIcon icon="solar:refresh-broken" className="me-1" />
                                             Clear Filters
@@ -586,12 +809,12 @@ const LoanRepaymentPage = () => {
                                 </Row>
 
                                 {/* Filter Summary */}
-                                {(searchTerm || loanFilter || dateFromFilter || dateToFilter) && (
+                                {(searchTerm || payPeriodFilter || dateFromFilter || dateToFilter) && (
                                     <div className="mt-3">
                                         <small className="text-muted">
                                             Showing {filteredRepayments.length} of {repayments.length} repayments
                                             {searchTerm && <span className="ms-1">• Search: &quot;{searchTerm}&quot;</span>}
-                                            {loanFilter && <span className="ms-1">• Loan: {loans.find(l => l.id.toString() === loanFilter)?.employee_name}</span>}
+                                            {payPeriodFilter && <span className="ms-1">• Pay Period: {payPeriods.find(p => p.id.toString() === payPeriodFilter)?.period_name}</span>}
                                             {dateFromFilter && <span className="ms-1">• From: {dateFromFilter}</span>}
                                             {dateToFilter && <span className="ms-1">• To: {dateToFilter}</span>}
                                         </small>
@@ -607,7 +830,7 @@ const LoanRepaymentPage = () => {
                                         <p className="text-muted mb-3">
                                             {filteredRepayments.length === 0 && repayments.length > 0
                                                 ? "Try adjusting your search or filter criteria"
-                                                : "Get started by recording your first repayment"
+                                                : "Get started by recording your first loan repayment"
                                             }
                                         </p>
                                         {filteredRepayments.length === 0 && repayments.length > 0 ? (
@@ -620,7 +843,7 @@ const LoanRepaymentPage = () => {
                                                 {uiPermissions.canCreate && (
                                                     <Button variant="primary" onClick={handleCreateClick}>
                                                         <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
-                                                        Record Repayment
+                                                        Record Full Repayment
                                                     </Button>
                                                 )}
                                             </>
@@ -633,11 +856,12 @@ const LoanRepaymentPage = () => {
                                                 <tr>
                                                     <th style={{ width: '50px' }}>#</th>
                                                     <th>Employee & Loan</th>
+                                                    <th>Pay Period</th>
                                                     <th>Repayment Date</th>
                                                     <th>Amount Paid</th>
-                                                    <th>Principal</th>
-                                                    <th>Interest</th>
-                                                    <th style={{ width: '200px' }}>Actions</th>
+                                                    <th>Total Loan</th>
+                                                    <th>Status</th>
+                                                    <th style={{ width: '100px' }}>Actions</th>
                                                 </tr>
                                             </thead>
                                             <tbody>
@@ -661,6 +885,11 @@ const LoanRepaymentPage = () => {
                                                         </td>
                                                         <td>
                                                             <span className="fw-medium text-dark">
+                                                                {getPayPeriodName(repayment.pay_period)}
+                                                            </span>
+                                                        </td>
+                                                        <td>
+                                                            <span className="fw-medium text-dark">
                                                                 {formatDate(repayment.repayment_date)}
                                                             </span>
                                                         </td>
@@ -675,55 +904,20 @@ const LoanRepaymentPage = () => {
                                                             </div>
                                                         </td>
                                                         <td>
-                                                            <div className="fw-medium text-warning">
-                                                                ৳{formatCurrency(repayment.interest_amount)}
-                                                            </div>
+                                                            <Badge bg="success" className="fs-12">
+                                                                <IconifyIcon icon="solar:check-circle-broken" className="me-1" />
+                                                                Fully Paid
+                                                            </Badge>
                                                         </td>
                                                         <td>
-                                                            <div className="d-flex gap-1 flex-wrap align-items-center">
-                                                                <Button
-                                                                    variant="outline-primary"
-                                                                    size="sm"
-                                                                    onClick={() => handleViewClick(repayment)}
-                                                                    className="d-flex align-items-center"
-                                                                    title="View repayment details"
-                                                                >
-                                                                    <IconifyIcon icon="solar:eye-broken" className="me-1" />
-                                                                    <span className="d-none d-xl-inline">View</span>
-                                                                </Button>
-
-                                                                <Dropdown>
-                                                                    <Dropdown.Toggle
-                                                                        variant="outline-secondary"
-                                                                        size="sm"
-                                                                        className="d-flex align-items-center"
-                                                                    >
-                                                                        <IconifyIcon icon="solar:menu-dots-broken" className="me-1" />
-                                                                        <span className="d-none d-xl-inline">More</span>
-                                                                    </Dropdown.Toggle>
-
-                                                                    <Dropdown.Menu align="end">
-                                                                        {uiPermissions.canUpdate && (
-                                                                            <>
-                                                                                <Dropdown.Item onClick={() => handleEditClick(repayment)}>
-                                                                                    <IconifyIcon icon="solar:pen-2-broken" className="me-2 text-primary" />
-                                                                                    Edit Repayment
-                                                                                </Dropdown.Item>
-                                                                                <Dropdown.Divider />
-                                                                            </>
-                                                                        )}
-                                                                        {uiPermissions.canDelete && (
-                                                                            <Dropdown.Item
-                                                                                onClick={() => handleDeleteClick(repayment)}
-                                                                                className="text-danger"
-                                                                            >
-                                                                                <IconifyIcon icon="solar:trash-bin-minimalistic-2-broken" className="me-2" />
-                                                                                Delete Repayment
-                                                                            </Dropdown.Item>
-                                                                        )}
-                                                                    </Dropdown.Menu>
-                                                                </Dropdown>
-                                                            </div>
+                                                            <Button
+                                                                variant="soft-primary"
+                                                                onClick={() => handleViewClick(repayment)}
+                                                                className="d-flex align-items-center"
+                                                                title="View repayment details"
+                                                            >
+                                                                <IconifyIcon icon="solar:eye-broken" />
+                                                            </Button>
                                                         </td>
                                                     </tr>
                                                 ))}
@@ -802,52 +996,92 @@ const LoanRepaymentPage = () => {
                     <Modal.Header closeButton>
                         <Modal.Title>
                             <IconifyIcon icon="solar:add-circle-broken" className="me-2" />
-                            Record Loan Repayment
+                            Record Full Loan Repayment
                         </Modal.Title>
                     </Modal.Header>
                     <Modal.Body>
+                        {/* Warning Notice */}
+                        <Alert variant="warning" className="d-flex align-items-start mb-4">
+                            <IconifyIcon icon="solar:danger-triangle-broken" className="me-2 mt-1" />
+                            <div>
+                                <h6 className="mb-1">Important: Full Payment Only</h6>
+                                <p className="mb-0">
+                                    You are about to record a <strong>full loan repayment</strong>. This will:
+                                </p>
+                                <ul className="mb-0 mt-2 ps-3">
+                                    <li>Pay the entire remaining balance of the selected loan</li>
+                                    <li>Immediately close the loan account</li>
+                                    <li>Cannot be edited or deleted once saved</li>
+                                </ul>
+                            </div>
+                        </Alert>
+
                         <Row>
-                            <Col md={6}>
+                            <Col md={12}>
                                 <Form.Group className="mb-3">
-                                    <Form.Label>Loan <span className="text-danger">*</span></Form.Label>
-                                    <Form.Select
-                                        name="loan"
+                                    <Form.Label>Select Loan to Pay Off <span className="text-danger">*</span></Form.Label>
+                                    <SearchableLoanDropdown
+                                        loans={loans}
                                         value={formData.loan}
                                         onChange={handleInputChange}
+                                        onLoanSelect={handleLoanSelect}
+                                        placeholder="Select a loan with remaining balance"
                                         isInvalid={!!formErrors.loan}
-                                    >
-                                        <option value="">Select Loan</option>
-                                        {loans.map(loan => (
-                                            <option key={loan.id} value={loan.id}>
-                                                {loan.employee_name} - {loan.loan_type_name} (৳{formatCurrency(loan.remaining_balance)} remaining)
-                                            </option>
-                                        ))}
-                                    </Form.Select>
-                                    <Form.Control.Feedback type="invalid">
-                                        {formErrors.loan}
-                                    </Form.Control.Feedback>
-                                </Form.Group>
-                            </Col>
-                            <Col md={6}>
-                                <Form.Group className="mb-3">
-                                    <Form.Label>Pay Period</Form.Label>
-                                    <Form.Select
-                                        name="pay_period"
-                                        value={formData.pay_period}
-                                        onChange={handleInputChange}
-                                    >
-                                        <option value="">Select Pay Period</option>
-                                        {payPeriods.map(period => (
-                                            <option key={period.id} value={period.id}>
-                                                {period.period_name}
-                                            </option>
-                                        ))}
-                                    </Form.Select>
+                                        name="loan"
+                                    />
+                                    {formErrors.loan && (
+                                        <div className="invalid-feedback d-block">
+                                            {formErrors.loan}
+                                        </div>
+                                    )}
+                                    {loans.length === 0 && (
+                                        <Form.Text className="text-muted">
+                                            No loans with remaining balance found. All loans may already be fully paid.
+                                        </Form.Text>
+                                    )}
                                 </Form.Group>
                             </Col>
                         </Row>
 
+                        {/* Show loan information when selected */}
+                        {formData.loan && (() => {
+                            const selectedLoan = loans.find(l => l.id.toString() === formData.loan.toString());
+                            return selectedLoan ? (
+                                <Row className="mb-3">
+                                    <Col md={12}>
+                                        <Alert variant="success" className="d-flex align-items-center">
+                                            <IconifyIcon icon="solar:check-circle-broken" className="me-2" />
+                                            <div>
+                                                <strong>Selected Loan Details:</strong>
+                                                <span className="ms-2">Original Amount: ৳{formatCurrency(selectedLoan.loan_amount)}</span>
+                                                <span className="ms-3">Already Paid: ৳{formatCurrency(selectedLoan.total_paid)}</span>
+                                                <span className="ms-3 text-success fw-bold">Will Pay: ৳{formatCurrency(selectedLoan.remaining_balance)}</span>
+                                            </div>
+                                        </Alert>
+                                    </Col>
+                                </Row>
+                            ) : null;
+                        })()}
+
                         <Row>
+                            <Col md={6}>
+                                <Form.Group className="mb-3">
+                                    <Form.Label>Pay Period <span className="text-danger">*</span></Form.Label>
+                                    <SearchablePayPeriodDropdown
+                                        payPeriods={payPeriods}
+                                        value={formData.pay_period}
+                                        onChange={handleInputChange}
+                                        placeholder="Select Pay Period"
+                                        isInvalid={!!formErrors.pay_period}
+                                        name="pay_period"
+                                    />
+                                    {formErrors.pay_period && (
+                                        <div className="invalid-feedback d-block">
+                                            {formErrors.pay_period}
+                                        </div>
+                                    )}
+                                </Form.Group>
+                            </Col>
                             <Col md={6}>
                                 <Form.Group className="mb-3">
                                     <Form.Label>Repayment Date <span className="text-danger">*</span></Form.Label>
@@ -863,40 +1097,26 @@ const LoanRepaymentPage = () => {
                                     </Form.Control.Feedback>
                                 </Form.Group>
                             </Col>
-                            <Col md={6}>
-                                <Form.Group className="mb-3">
-                                    <Form.Label>Amount Paid <span className="text-danger">*</span></Form.Label>
-                                    <Form.Control
-                                        type="number"
-                                        name="amount_paid"
-                                        value={formData.amount_paid}
-                                        onChange={handleInputChange}
-                                        placeholder="Enter amount paid"
-                                        step="0.01"
-                                        min="0"
-                                        isInvalid={!!formErrors.amount_paid}
-                                    />
-                                    <Form.Control.Feedback type="invalid">
-                                        {formErrors.amount_paid}
-                                    </Form.Control.Feedback>
-                                </Form.Group>
-                            </Col>
                         </Row>
 
                         <Row>
                             <Col md={6}>
                                 <Form.Group className="mb-3">
-                                    <Form.Label>Principal Amount <span className="text-danger">*</span></Form.Label>
+                                    <Form.Label>Original Loan Amount <span className="text-danger">*</span></Form.Label>
                                     <Form.Control
                                         type="number"
                                         name="principal_amount"
                                         value={formData.principal_amount}
-                                        onChange={handleInputChange}
-                                        placeholder="Enter principal amount"
+                                        readOnly
+                                        placeholder="Select a loan first"
                                         step="0.01"
                                         min="0"
                                         isInvalid={!!formErrors.principal_amount}
+                                        className="bg-light"
                                     />
+                                    <Form.Text className="text-muted">
+                                        This is the original loan amount.
+                                    </Form.Text>
                                     <Form.Control.Feedback type="invalid">
                                         {formErrors.principal_amount}
                                     </Form.Control.Feedback>
@@ -904,19 +1124,23 @@ const LoanRepaymentPage = () => {
                             </Col>
                             <Col md={6}>
                                 <Form.Group className="mb-3">
-                                    <Form.Label>Interest Amount <span className="text-danger">*</span></Form.Label>
+                                    <Form.Label>Amount to Pay (Final Payment) <span className="text-danger">*</span></Form.Label>
                                     <Form.Control
                                         type="number"
-                                        name="interest_amount"
-                                        value={formData.interest_amount}
-                                        onChange={handleInputChange}
-                                        placeholder="Enter interest amount"
+                                        name="amount_paid"
+                                        value={formData.amount_paid}
+                                        readOnly
+                                        placeholder="Select a loan first"
                                         step="0.01"
                                         min="0"
-                                        isInvalid={!!formErrors.interest_amount}
+                                        isInvalid={!!formErrors.amount_paid}
+                                        className="bg-light"
                                     />
+                                    <Form.Text className="text-success fw-medium">
+                                        This will pay off the remaining balance and close the loan.
+                                    </Form.Text>
                                     <Form.Control.Feedback type="invalid">
-                                        {formErrors.interest_amount}
+                                        {formErrors.amount_paid}
                                     </Form.Control.Feedback>
                                 </Form.Group>
                             </Col>
@@ -932,7 +1156,7 @@ const LoanRepaymentPage = () => {
                                         name="remarks"
                                         value={formData.remarks}
                                         onChange={handleInputChange}
-                                        placeholder="Enter remarks (optional)"
+                                        placeholder="Enter any additional notes (optional)"
                                     />
                                 </Form.Group>
                             </Col>
@@ -943,185 +1167,19 @@ const LoanRepaymentPage = () => {
                             Cancel
                         </Button>
                         <Button
-                            variant="primary"
+                            variant="success"
                             onClick={handleCreateSubmit}
-                            disabled={submitLoading}
+                            disabled={submitLoading || !formData.loan}
                         >
                             {submitLoading ? (
                                 <>
                                     <Spinner animation="border" size="sm" className="me-2" />
-                                    Recording...
+                                    Recording Final Payment...
                                 </>
                             ) : (
                                 <>
                                     <IconifyIcon icon="solar:check-circle-broken" className="me-1" />
-                                    Record Repayment
-                                </>
-                            )}
-                        </Button>
-                    </Modal.Footer>
-                </Modal>
-
-                {/* Edit Modal - Similar structure to Create Modal */}
-                <Modal show={showEditModal} onHide={() => setShowEditModal(false)} size="lg" centered>
-                    <Modal.Header closeButton>
-                        <Modal.Title>
-                            <IconifyIcon icon="solar:pen-2-broken" className="me-2" />
-                            Edit Loan Repayment
-                        </Modal.Title>
-                    </Modal.Header>
-                    <Modal.Body>
-                        <Row>
-                            <Col md={6}>
-                                <Form.Group className="mb-3">
-                                    <Form.Label>Loan <span className="text-danger">*</span></Form.Label>
-                                    <Form.Select
-                                        name="loan"
-                                        value={formData.loan}
-                                        onChange={handleInputChange}
-                                        isInvalid={!!formErrors.loan}
-                                        disabled
-                                    >
-                                        <option value="">Select Loan</option>
-                                        {loans.map(loan => (
-                                            <option key={loan.id} value={loan.id}>
-                                                {loan.employee_name} - {loan.loan_type_name}
-                                            </option>
-                                        ))}
-                                    </Form.Select>
-                                    <Form.Control.Feedback type="invalid">
-                                        {formErrors.loan}
-                                    </Form.Control.Feedback>
-                                </Form.Group>
-                            </Col>
-                            <Col md={6}>
-                                <Form.Group className="mb-3">
-                                    <Form.Label>Pay Period</Form.Label>
-                                    <Form.Select
-                                        name="pay_period"
-                                        value={formData.pay_period}
-                                        onChange={handleInputChange}
-                                    >
-                                        <option value="">Select Pay Period</option>
-                                        {payPeriods.map(period => (
-                                            <option key={period.id} value={period.id}>
-                                                {period.period_name}
-                                            </option>
-                                        ))}
-                                    </Form.Select>
-                                </Form.Group>
-                            </Col>
-                        </Row>
-
-                        <Row>
-                            <Col md={6}>
-                                <Form.Group className="mb-3">
-                                    <Form.Label>Repayment Date <span className="text-danger">*</span></Form.Label>
-                                    <Form.Control
-                                        type="date"
-                                        name="repayment_date"
-                                        value={formData.repayment_date}
-                                        onChange={handleInputChange}
-                                        isInvalid={!!formErrors.repayment_date}
-                                    />
-                                    <Form.Control.Feedback type="invalid">
-                                        {formErrors.repayment_date}
-                                    </Form.Control.Feedback>
-                                </Form.Group>
-                            </Col>
-                            <Col md={6}>
-                                <Form.Group className="mb-3">
-                                    <Form.Label>Amount Paid <span className="text-danger">*</span></Form.Label>
-                                    <Form.Control
-                                        type="number"
-                                        name="amount_paid"
-                                        value={formData.amount_paid}
-                                        onChange={handleInputChange}
-                                        placeholder="Enter amount paid"
-                                        step="0.01"
-                                        min="0"
-                                        isInvalid={!!formErrors.amount_paid}
-                                    />
-                                    <Form.Control.Feedback type="invalid">
-                                        {formErrors.amount_paid}
-                                    </Form.Control.Feedback>
-                                </Form.Group>
-                            </Col>
-                        </Row>
-
-                        <Row>
-                            <Col md={6}>
-                                <Form.Group className="mb-3">
-                                    <Form.Label>Principal Amount <span className="text-danger">*</span></Form.Label>
-                                    <Form.Control
-                                        type="number"
-                                        name="principal_amount"
-                                        value={formData.principal_amount}
-                                        onChange={handleInputChange}
-                                        placeholder="Enter principal amount"
-                                        step="0.01"
-                                        min="0"
-                                        isInvalid={!!formErrors.principal_amount}
-                                    />
-                                    <Form.Control.Feedback type="invalid">
-                                        {formErrors.principal_amount}
-                                    </Form.Control.Feedback>
-                                </Form.Group>
-                            </Col>
-                            <Col md={6}>
-                                <Form.Group className="mb-3">
-                                    <Form.Label>Interest Amount <span className="text-danger">*</span></Form.Label>
-                                    <Form.Control
-                                        type="number"
-                                        name="interest_amount"
-                                        value={formData.interest_amount}
-                                        onChange={handleInputChange}
-                                        placeholder="Enter interest amount"
-                                        step="0.01"
-                                        min="0"
-                                        isInvalid={!!formErrors.interest_amount}
-                                    />
-                                    <Form.Control.Feedback type="invalid">
-                                        {formErrors.interest_amount}
-                                    </Form.Control.Feedback>
-                                </Form.Group>
-                            </Col>
-                        </Row>
-
-                        <Row>
-                            <Col md={12}>
-                                <Form.Group className="mb-3">
-                                    <Form.Label>Remarks</Form.Label>
-                                    <Form.Control
-                                        as="textarea"
-                                        rows={3}
-                                        name="remarks"
-                                        value={formData.remarks}
-                                        onChange={handleInputChange}
-                                        placeholder="Enter remarks (optional)"
-                                    />
-                                </Form.Group>
-                            </Col>
-                        </Row>
-                    </Modal.Body>
-                    <Modal.Footer>
-                        <Button variant="secondary" onClick={() => setShowEditModal(false)} disabled={submitLoading}>
-                            Cancel
-                        </Button>
-                        <Button
-                            variant="primary"
-                            onClick={handleEditSubmit}
-                            disabled={submitLoading}
-                        >
-                            {submitLoading ? (
-                                <>
-                                    <Spinner animation="border" size="sm" className="me-2" />
-                                    Updating...
-                                </>
-                            ) : (
-                                <>
-                                    <IconifyIcon icon="solar:check-circle-broken" className="me-1" />
-                                    Update Repayment
+                                    Record Final Payment & Close Loan
                                 </>
                             )}
                         </Button>
@@ -1153,26 +1211,37 @@ const LoanRepaymentPage = () => {
                                 </Col>
                                 <Col md={6}>
                                     <div className="mb-3">
+                                        <label className="form-label text-muted">Pay Period</label>
+                                        <div className="fw-medium">{getPayPeriodName(selectedRepayment.pay_period)}</div>
+                                    </div>
+                                </Col>
+                                <Col md={6}>
+                                    <div className="mb-3">
                                         <label className="form-label text-muted">Repayment Date</label>
                                         <div className="fw-medium">{formatDate(selectedRepayment.repayment_date)}</div>
                                     </div>
                                 </Col>
                                 <Col md={6}>
                                     <div className="mb-3">
-                                        <label className="form-label text-muted">Amount Paid</label>
+                                        <label className="form-label text-muted">Amount Paid (Final Payment)</label>
                                         <div className="fw-medium text-success">৳{formatCurrency(selectedRepayment.amount_paid)}</div>
                                     </div>
                                 </Col>
                                 <Col md={6}>
                                     <div className="mb-3">
-                                        <label className="form-label text-muted">Principal Amount</label>
+                                        <label className="form-label text-muted">Original Loan Amount</label>
                                         <div className="fw-medium">৳{formatCurrency(selectedRepayment.principal_amount)}</div>
                                     </div>
                                 </Col>
                                 <Col md={6}>
                                     <div className="mb-3">
-                                        <label className="form-label text-muted">Interest Amount</label>
-                                        <div className="fw-medium text-warning">৳{formatCurrency(selectedRepayment.interest_amount)}</div>
+                                        <label className="form-label text-muted">Loan Status</label>
+                                        <div>
+                                            <Badge bg="success" className="fs-12">
+                                                <IconifyIcon icon="solar:check-circle-broken" className="me-1" />
+                                                Fully Paid & Closed
+                                            </Badge>
+                                        </div>
                                     </div>
                                 </Col>
                                 {selectedRepayment.remarks && (
@@ -1201,67 +1270,6 @@ const LoanRepaymentPage = () => {
                     <Modal.Footer>
                         <Button variant="secondary" onClick={() => setShowViewModal(false)}>
                             Close
-                        </Button>
-                        {uiPermissions.canUpdate && selectedRepayment && (
-                            <Button variant="primary" onClick={() => {
-                                setShowViewModal(false);
-                                handleEditClick(selectedRepayment);
-                            }}>
-                                <IconifyIcon icon="solar:pen-2-broken" className="me-1" />
-                                Edit Repayment
-                            </Button>
-                        )}
-                    </Modal.Footer>
-                </Modal>
-
-                {/* Delete Modal */}
-                <Modal show={showDeleteModal} onHide={() => setShowDeleteModal(false)} centered>
-                    <Modal.Header closeButton>
-                        <Modal.Title className="text-danger">
-                            <IconifyIcon icon="solar:trash-bin-minimalistic-2-broken" className="me-2" />
-                            Delete Repayment
-                        </Modal.Title>
-                    </Modal.Header>
-                    <Modal.Body>
-                        {selectedRepayment && (
-                            <div>
-                                <div className="text-center mb-4">
-                                    <IconifyIcon icon="solar:danger-triangle-broken" className="fs-48 text-danger mb-3" />
-                                    <h5>Are you sure you want to delete this repayment?</h5>
-                                    <p className="text-muted">
-                                        This action cannot be undone. The repayment of &quot;<strong>৳{formatCurrency(selectedRepayment.amount_paid)}</strong>&quot; will be permanently deleted.
-                                    </p>
-                                </div>
-
-                                <Alert variant="warning" className="d-flex align-items-center">
-                                    <IconifyIcon icon="solar:info-circle-broken" className="me-2" />
-                                    <div>
-                                        <strong>Warning:</strong> Deleting this repayment will affect the loan balance and may impact payroll calculations.
-                                    </div>
-                                </Alert>
-                            </div>
-                        )}
-                    </Modal.Body>
-                    <Modal.Footer>
-                        <Button variant="secondary" onClick={() => setShowDeleteModal(false)} disabled={submitLoading}>
-                            Cancel
-                        </Button>
-                        <Button
-                            variant="danger"
-                            onClick={handleDeleteConfirm}
-                            disabled={submitLoading}
-                        >
-                            {submitLoading ? (
-                                <>
-                                    <Spinner animation="border" size="sm" className="me-2" />
-                                    Deleting...
-                                </>
-                            ) : (
-                                <>
-                                    <IconifyIcon icon="solar:trash-bin-minimalistic-2-broken" className="me-1" />
-                                    Delete Repayment
-                                </>
-                            )}
                         </Button>
                     </Modal.Footer>
                 </Modal>
@@ -1304,6 +1312,28 @@ const LoanRepaymentPage = () => {
 
                     .fs-48 {
                         font-size: 3rem;
+                    }
+                    
+                    .avatar-xs {
+                        width: 24px;
+                        height: 24px;
+                        font-size: 0.75rem;
+                        display: flex !important;
+                        align-items: center;
+                        justify-content: center;
+                    }
+
+                    .dropdown-menu.show {
+                        border: 1px solid #dee2e6;
+                        border-radius: 0.375rem;
+                    }
+
+                    .dropdown-item:hover {
+                        background-color: #f8f9fa;
+                    }
+
+                    .dropdown-item:active {
+                        background-color: #e9ecef;
                     }
                 `}</style>
             </>

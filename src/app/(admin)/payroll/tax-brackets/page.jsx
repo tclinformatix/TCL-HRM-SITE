@@ -29,6 +29,8 @@ const TaxBracketPage = () => {
     const [showViewModal, setShowViewModal] = useState(false);
     const [showBulkCreateModal, setShowBulkCreateModal] = useState(false);
 
+    const [showToggleStatusModal, setShowToggleStatusModal] = useState(false);
+
     // Form states
     const [selectedTaxBracket, setSelectedTaxBracket] = useState(null);
     const [formData, setFormData] = useState({
@@ -38,7 +40,7 @@ const TaxBracketPage = () => {
         max_amount: '',
         tax_rate: '',
         effective_from: new Date().toISOString().split('T')[0],
-        effective_to: '',
+        effective_to: null,
         is_active: true
     });
 
@@ -153,7 +155,7 @@ const TaxBracketPage = () => {
 
             if (response.ok) {
                 const data = await response.json();
-                setCompanies(data.results || []);
+                setCompanies(data);
             }
         } catch (error) {
             // console.error('Error fetching companies:', error);
@@ -263,7 +265,7 @@ const TaxBracketPage = () => {
             max_amount: '',
             tax_rate: '',
             effective_from: new Date().toISOString().split('T')[0],
-            effective_to: '',
+            effective_to: null,
             is_active: true
         });
         setFormErrors({});
@@ -326,7 +328,7 @@ const TaxBracketPage = () => {
             max_amount: amounts.max || '',
             tax_rate: parseFloat(taxBracket.tax_rate) || 0,
             effective_from: taxBracket.effective_from,
-            effective_to: taxBracket.effective_to || '',
+            effective_to: taxBracket.effective_to || null,
             is_active: taxBracket.is_active
         });
         setFormErrors({});
@@ -347,18 +349,28 @@ const TaxBracketPage = () => {
         setShowDeleteModal(true);
     };
 
-    const handleToggleStatus = async (taxBracket) => {
+    const handleToggleStatusClick = (taxBracket) => {
         if (!uiPermissions.canUpdate) {
             showAlert('You do not have permission to update tax brackets', 'warning');
             return;
         }
+        setSelectedTaxBracket(taxBracket);
+        setShowToggleStatusModal(true);
+    };
 
+    // Add this new function for confirming the toggle action
+    const handleToggleStatusConfirm = async () => {
         try {
-            await toggleTaxBracketStatus(taxBracket.id);
+            setSubmitLoading(true);
+            await toggleTaxBracketStatus(selectedTaxBracket.id);
             await fetchTaxBrackets();
-            showAlert(`Tax bracket ${taxBracket.is_active ? 'deactivated' : 'activated'} successfully!`, 'success');
+            showAlert(`Tax bracket ${selectedTaxBracket.is_active ? 'deactivated' : 'activated'} successfully!`, 'success');
+            setShowToggleStatusModal(false);
+            setSelectedTaxBracket(null);
         } catch (error) {
             showAlert(error.message, 'danger');
+        } finally {
+            setSubmitLoading(false);
         }
     };
 
@@ -653,7 +665,7 @@ const TaxBracketPage = () => {
                     <Col md={3}>
                         <Card className="border-0 bg-info bg-opacity-10">
                             <CardBody className="text-center">
-                                <IconifyIcon icon="solar:percent-square-broken" className="text-info fs-24 mb-2" />
+                                <IconifyIcon icon="solar:graph-up-broken" className="text-info fs-24 mb-2" />
                                 <h4 className="mb-1 text-info">
                                     {taxBrackets.length > 0 ?
                                         Math.max(...taxBrackets.map(b => parseFloat(b.tax_rate) || 0)).toFixed(1) : '0'
@@ -672,20 +684,14 @@ const TaxBracketPage = () => {
                                 <div className="d-flex justify-content-between align-items-center mb-3">
                                     <CardTitle as={'h4'} className="mb-0">
                                         Tax Brackets
-                                        {uiPermissions.isReadOnly && (
-                                            <Badge bg="secondary" className="ms-2">
-                                                <IconifyIcon icon="solar:eye-broken" className="me-1" />
-                                                Read Only
-                                            </Badge>
-                                        )}
                                     </CardTitle>
                                     <div className="d-flex gap-2">
                                         {uiPermissions.canCreate && (
                                             <>
-                                                <Button variant="outline-primary" size="sm" onClick={handleBulkCreateClick}>
+                                                {/* <Button variant="outline-primary" size="sm" onClick={handleBulkCreateClick}>
                                                     <IconifyIcon icon="solar:add-square-broken" className="me-1" />
                                                     Bulk Create
-                                                </Button>
+                                                </Button> */}
                                                 <Button variant="primary" size="sm" onClick={handleCreateClick}>
                                                     <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
                                                     Create Tax Bracket
@@ -850,51 +856,43 @@ const TaxBracketPage = () => {
                                                         <td>
                                                             <div className="d-flex gap-1 flex-wrap align-items-center">
                                                                 <Button
-                                                                    variant="outline-primary"
-                                                                    size="sm"
+                                                                    variant="soft-info"
                                                                     onClick={() => handleViewClick(bracket)}
                                                                     className="d-flex align-items-center"
                                                                     title="View bracket details"
                                                                 >
-                                                                    <IconifyIcon icon="solar:eye-broken" className="me-1" />
-                                                                    <span className="d-none d-xl-inline">View</span>
+                                                                    <IconifyIcon icon="solar:eye-broken" />
                                                                 </Button>
-
-                                                                <Dropdown>
-                                                                    <Dropdown.Toggle
-                                                                        variant="outline-secondary"
-                                                                        size="sm"
+                                                                {uiPermissions.canUpdate && (
+                                                                    <>
+                                                                        <Button
+                                                                            variant="soft-primary"
+                                                                            onClick={() => handleEditClick(bracket)}
+                                                                            className="d-flex align-items-center"
+                                                                            title="Edit bracket details"
+                                                                        >
+                                                                            <IconifyIcon icon="solar:pen-2-broken" />
+                                                                        </Button>
+                                                                        <Button
+                                                                            variant="soft-warning"
+                                                                            onClick={() => handleToggleStatusClick(bracket)}
+                                                                            className="d-flex align-items-center"
+                                                                            title={bracket.is_active ? 'Deactivate bracket' : 'Activate bracket'}
+                                                                        >
+                                                                            <IconifyIcon icon={bracket.is_active ? "solar:pause-broken" : "solar:play-broken"} />
+                                                                        </Button>
+                                                                    </>
+                                                                )}
+                                                                {uiPermissions.canDelete && (
+                                                                    <Button
+                                                                        variant="soft-danger"
+                                                                        onClick={() => handleDeleteClick(bracket)}
                                                                         className="d-flex align-items-center"
+                                                                        title="Delete bracket"
                                                                     >
-                                                                        <IconifyIcon icon="solar:menu-dots-broken" className="me-1" />
-                                                                        <span className="d-none d-xl-inline">More</span>
-                                                                    </Dropdown.Toggle>
-
-                                                                    <Dropdown.Menu align="end">
-                                                                        {uiPermissions.canUpdate && (
-                                                                            <>
-                                                                                <Dropdown.Item onClick={() => handleEditClick(bracket)}>
-                                                                                    <IconifyIcon icon="solar:pen-2-broken" className="me-2 text-primary" />
-                                                                                    Edit Bracket
-                                                                                </Dropdown.Item>
-                                                                                <Dropdown.Item onClick={() => handleToggleStatus(bracket)}>
-                                                                                    <IconifyIcon icon={bracket.is_active ? "solar:pause-broken" : "solar:play-broken"} className="me-2 text-warning" />
-                                                                                    {bracket.is_active ? 'Deactivate' : 'Activate'}
-                                                                                </Dropdown.Item>
-                                                                                <Dropdown.Divider />
-                                                                            </>
-                                                                        )}
-                                                                        {uiPermissions.canDelete && (
-                                                                            <Dropdown.Item
-                                                                                onClick={() => handleDeleteClick(bracket)}
-                                                                                className="text-danger"
-                                                                            >
-                                                                                <IconifyIcon icon="solar:trash-bin-minimalistic-2-broken" className="me-2" />
-                                                                                Delete Bracket
-                                                                            </Dropdown.Item>
-                                                                        )}
-                                                                    </Dropdown.Menu>
-                                                                </Dropdown>
+                                                                        <IconifyIcon icon="solar:trash-bin-minimalistic-2-broken" />
+                                                                    </Button>
+                                                                )}
                                                             </div>
                                                         </td>
                                                     </tr>
@@ -1615,6 +1613,89 @@ const TaxBracketPage = () => {
                         </Button>
                     </Modal.Footer>
                 </Modal>
+                {/* Toggle Status Confirmation Modal */}
+                <Modal show={showToggleStatusModal} onHide={() => setShowToggleStatusModal(false)} centered>
+                    <Modal.Header closeButton>
+                        <Modal.Title className="text-warning">
+                            <IconifyIcon icon="solar:question-circle-broken" className="me-2" />
+                            {selectedTaxBracket?.is_active ? 'Deactivate' : 'Activate'} Tax Bracket
+                        </Modal.Title>
+                    </Modal.Header>
+                    <Modal.Body>
+                        {selectedTaxBracket && (
+                            <>
+                                <div className="text-center mb-3">
+                                    <IconifyIcon
+                                        icon={selectedTaxBracket.is_active ? "solar:pause-circle-broken" : "solar:play-circle-broken"}
+                                        className="text-warning fs-48 mb-3"
+                                    />
+                                    <h5>
+                                        {selectedTaxBracket.is_active ? 'Deactivate' : 'Activate'} Tax Bracket?
+                                    </h5>
+                                    <p className="text-muted">
+                                        {selectedTaxBracket.is_active
+                                            ? 'This will deactivate the tax bracket and it will no longer be used for tax calculations.'
+                                            : 'This will activate the tax bracket and it will be available for tax calculations.'
+                                        }
+                                    </p>
+                                </div>
+                                <div className="bg-light rounded p-3">
+                                    <h6 className="mb-2">Tax Bracket Details:</h6>
+                                    <div className="row">
+                                        <div className="col-6">
+                                            <small className="text-muted">Bracket Name:</small>
+                                            <div className="fw-medium">{selectedTaxBracket.bracket_name}</div>
+                                        </div>
+                                        <div className="col-6">
+                                            <small className="text-muted">Company:</small>
+                                            <div className="fw-medium">{selectedTaxBracket.company_name}</div>
+                                        </div>
+                                        <div className="col-6 mt-2">
+                                            <small className="text-muted">Tax Range:</small>
+                                            <div className="fw-medium">{getAmountRange(selectedTaxBracket)}</div>
+                                        </div>
+                                        <div className="col-6 mt-2">
+                                            <small className="text-muted">Current Status:</small>
+                                            <div className="fw-medium">{getStatusBadge(selectedTaxBracket.is_active)}</div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </>
+                        )}
+                    </Modal.Body>
+                    <Modal.Footer>
+                        <Button
+                            variant="secondary"
+                            onClick={() => {
+                                setShowToggleStatusModal(false);
+                                setSelectedTaxBracket(null);
+                            }}
+                            disabled={submitLoading}
+                        >
+                            Cancel
+                        </Button>
+                        <Button
+                            variant={selectedTaxBracket?.is_active ? "warning" : "success"}
+                            onClick={handleToggleStatusConfirm}
+                            disabled={submitLoading}
+                        >
+                            {submitLoading ? (
+                                <>
+                                    <Spinner animation="border" size="sm" className="me-2" />
+                                    {selectedTaxBracket?.is_active ? 'Deactivating...' : 'Activating...'}
+                                </>
+                            ) : (
+                                <>
+                                    <IconifyIcon
+                                        icon={selectedTaxBracket?.is_active ? "solar:pause-broken" : "solar:play-broken"}
+                                        className="me-1"
+                                    />
+                                    {selectedTaxBracket?.is_active ? 'Deactivate' : 'Activate'} Tax Bracket
+                                </>
+                            )}
+                        </Button>
+                    </Modal.Footer>
+                </Modal>
 
                 <style jsx>{`
                     .hover-shadow:hover {
@@ -1657,7 +1738,7 @@ const TaxBracketPage = () => {
                     }
                 `}</style>
             </>
-        </PageAccessGuard>
+        </PageAccessGuard >
     );
 };
 
