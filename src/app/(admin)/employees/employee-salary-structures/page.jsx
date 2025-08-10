@@ -967,7 +967,7 @@ const EmployeeSalaryStructurePage = () => {
                     <Col md={3}>
                         <Card className="border-0 bg-info bg-opacity-10">
                             <CardBody className="text-center">
-                                <IconifyIcon icon="solar:hierarchy-square-broken" className="text-info fs-24 mb-2" />
+                                <IconifyIcon icon="solar:check-circle-broken" className="text-info fs-24 mb-2" />
                                 <h4 className="mb-1 text-info">{salaryStructures.length}</h4>
                                 <p className="text-muted mb-0 fs-12">Available Structures</p>
                             </CardBody>

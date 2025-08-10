@@ -86,7 +86,7 @@ const EmployeeLoanPage = () => {
         hasAnyPermission,
         isSuperUser
     } = usePagePermissions('employee-loans', [
-        'view', 'create', 'update', 'delete', 'approve', 'reject'
+        'view', 'approve', 'reject'
     ]);
 
     const uiPermissions = useMemo(() => ({
@@ -98,7 +98,7 @@ const EmployeeLoanPage = () => {
         canReject: hasPermission('reject'),
         canManage: hasAnyPermission(['create', 'update', 'delete']),
         canProcess: hasAnyPermission(['approve', 'reject']),
-        isReadOnly: hasPermission('view') && !hasAnyPermission(['create', 'update', 'delete', 'approve', 'reject']),
+        isReadOnly: hasPermission('view') && !hasAnyPermission(['approve', 'reject']),
         isSuperUser: isSuperUser
     }), [hasPermission, hasAnyPermission, isSuperUser]);
 
@@ -165,13 +165,6 @@ const EmployeeLoanPage = () => {
             if (companiesResponse.ok) {
                 const companiesData = await companiesResponse.json();
                 setCompanies(companiesData);
-
-                // Set first company as default
-                if (companiesData.length > 0) {
-                    setCompanyFilter(companiesData[0].id.toString());
-                    // Fetch loan types for first company
-                    await fetchLoanTypes(companiesData[0].id);
-                }
             }
 
             // Fetch employees
@@ -220,7 +213,7 @@ const EmployeeLoanPage = () => {
                 },
                 body: JSON.stringify({
                     employee_id: employeeId,
-                    loan_type_id: loanTypeId,
+                    loan_type_id: String(loanTypeId),
                     requested_amount: requestedAmount
                 }),
             });
@@ -231,7 +224,7 @@ const EmployeeLoanPage = () => {
                 setShowEligibilityModal(true);
             } else {
                 const errorData = await response.json();
-                showAlert(errorData.error || 'Failed to check eligibility', 'danger');
+                showAlert(errorData.error, 'danger');
             }
         } catch (error) {
             showAlert('Failed to check eligibility', 'danger');
@@ -926,7 +919,7 @@ const EmployeeLoanPage = () => {
                                         Employee Loans
                                     </CardTitle>
                                     <div className="d-flex gap-2">
-                                        <Button variant="outline-info" size="sm" onClick={handleSummaryClick}>
+                                        <Button variant="outline-info" onClick={handleSummaryClick}>
                                             <IconifyIcon icon="solar:chart-square-broken" className="me-1" />
                                             Summary
                                         </Button>
@@ -1065,25 +1058,13 @@ const EmployeeLoanPage = () => {
                                         <IconifyIcon icon="solar:wallet-money-broken" className="fs-48 text-muted mb-3" />
                                         <h5 className="text-muted">No Loans Found</h5>
                                         <p className="text-muted mb-3">
-                                            {filteredLoans.length === 0 && loans.length > 0
-                                                ? "Try adjusting your search or filter criteria"
-                                                : "Get started by creating employee loans"
-                                            }
+                                            {filteredLoans.length === 0 && "Try adjusting your search or filter criteria"}
                                         </p>
-                                        {filteredLoans.length === 0 && loans.length > 0 ? (
+                                        {filteredLoans.length === 0 && (
                                             <Button variant="outline-primary" onClick={clearFilters}>
                                                 <IconifyIcon icon="solar:refresh-broken" className="me-1" />
                                                 Clear Filters
                                             </Button>
-                                        ) : (
-                                            <>
-                                                {uiPermissions.canCreate && (
-                                                    <Button variant="primary" onClick={handleAddClick}>
-                                                        <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
-                                                        Add Loan
-                                                    </Button>
-                                                )}
-                                            </>
                                         )}
                                     </div>
                                 ) : (
@@ -1189,20 +1170,22 @@ const EmployeeLoanPage = () => {
                                                                     <IconifyIcon icon="solar:eye-broken" />
                                                                 </Button>
 
-                                                                <Button
-                                                                    variant="soft-info"
+                                                                {loan.status === 'PENDING' && (
+                                                                    <Button
+                                                                        variant="soft-info"
 
-                                                                    onClick={() => handleEligibilityClick(loan)}
-                                                                    className="d-flex align-items-center"
-                                                                    title="Check eligibility"
-                                                                    disabled={eligibilityLoading}
-                                                                >
-                                                                    {eligibilityLoading ? (
-                                                                        <Spinner animation="border" />
-                                                                    ) : (
-                                                                        <IconifyIcon icon="solar:shield-check-broken" />
-                                                                    )}
-                                                                </Button>
+                                                                        onClick={() => handleEligibilityClick(loan)}
+                                                                        className="d-flex align-items-center"
+                                                                        title="Check eligibility"
+                                                                        disabled={eligibilityLoading}
+                                                                    >
+                                                                        {eligibilityLoading ? (
+                                                                            <Spinner animation="border" size='sm' />
+                                                                        ) : (
+                                                                            <IconifyIcon icon="solar:shield-check-broken" />
+                                                                        )}
+                                                                    </Button>
+                                                                )}
 
                                                                 {loan.status === 'PENDING' && uiPermissions.canProcess && (
                                                                     <>
@@ -1423,7 +1406,7 @@ const EmployeeLoanPage = () => {
                         >
                             {submitLoading ? (
                                 <>
-                                    <Spinner animation="border" size="sm" className="me-1" />
+                                    <Spinner animation="border" className="me-1" />
                                     Approving...
                                 </>
                             ) : (
@@ -1486,7 +1469,7 @@ const EmployeeLoanPage = () => {
                         >
                             {submitLoading ? (
                                 <>
-                                    <Spinner animation="border" size="sm" className="me-1" />
+                                    <Spinner animation="border" className="me-1" />
                                     Rejecting...
                                 </>
                             ) : (

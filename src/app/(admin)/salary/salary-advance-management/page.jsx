@@ -1006,7 +1006,7 @@ const SalaryAdvanceManagementPage = () => {
 
                                                                     {advance.status === 'PENDING' && uiPermissions.canReject && (
                                                                         <Button
-                                                                            variant="soft-error"
+                                                                            variant="soft-warning"
                                                                             title="Reject"
                                                                             onClick={async () => {
                                                                                 await fetchAdvanceDetail(advance.id);
