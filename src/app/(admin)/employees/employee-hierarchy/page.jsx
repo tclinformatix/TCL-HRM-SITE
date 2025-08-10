@@ -839,7 +839,52 @@ const EmployeeHierarchyManagementPage = () => {
 
     // Tree Visualization Component
     const HierarchyTreeVisualizer = () => {
-        if (!hierarchyTree.length) {
+        // Handle different response structures
+        const getTreeData = () => {
+            if (!hierarchyTree) return [];
+            
+            // Handle employee-specific response (different structure)
+            if (hierarchyTree.employee_id && hierarchyTree.employee_details) {
+                const employeeData = hierarchyTree.employee_details;
+                const upwardChain = hierarchyTree.upward_chain || [];
+                const downwardTree = hierarchyTree.downward_tree || [];
+                
+                // Create a combined tree structure for employee-specific view
+                const combinedTree = [];
+                
+                // Add upward chain (managers above)
+                upwardChain.forEach((manager, index) => {
+                    combinedTree.push({
+                        ...manager,
+                        subordinates: index === upwardChain.length - 1 ? [employeeData] : []
+                    });
+                });
+                
+                // Add the main employee
+                combinedTree.push({
+                    ...employeeData,
+                    subordinates: downwardTree
+                });
+                
+                return combinedTree;
+            }
+            
+            // Handle regular array response
+            if (Array.isArray(hierarchyTree)) {
+                return hierarchyTree;
+            }
+            
+            // Handle filtered response with tree_data
+            if (hierarchyTree.tree_data) {
+                return Array.isArray(hierarchyTree.tree_data) ? hierarchyTree.tree_data : [hierarchyTree.tree_data];
+            }
+            
+            return [];
+        };
+
+        const treeData = getTreeData();
+
+        if (!treeData.length) {
             return (
                 <div className="text-center py-5">
                     <IconifyIcon icon="solar:hierarchy-square-2-broken" className="fs-48 text-muted mb-3" />
@@ -849,14 +894,14 @@ const EmployeeHierarchyManagementPage = () => {
             );
         }
 
-        const renderTreeNode = (node, x, y, level = 0) => {
-            const nodeWidth = 200;
-            const nodeHeight = 80;
+        const renderTreeNode = (node, x, y, level = 0, isMainEmployee = false) => {
+            const nodeWidth = 240;
+            const nodeHeight = 90;
             const cornerRadius = 12;
 
             return (
-                <g key={`tree-node-${node.employee_id}-${level}`}>
-                    {/* Node background */}
+                <g key={`tree-node-${node.employee_id}-${level}-${x}-${y}`}>
+                    {/* Node background with different styling for main employee */}
                     <rect
                         x={x}
                         y={y}
@@ -864,123 +909,288 @@ const EmployeeHierarchyManagementPage = () => {
                         height={nodeHeight}
                         rx={cornerRadius}
                         ry={cornerRadius}
-                        fill="#ffffff"
-                        stroke="#d1d5db"
-                        strokeWidth="2"
+                        fill={isMainEmployee ? "#f0f9ff" : "#ffffff"}
+                        stroke={isMainEmployee ? "#3b82f6" : "#d1d5db"}
+                        strokeWidth={isMainEmployee ? "3" : "2"}
                         className="tree-node"
                     />
 
                     {/* Employee photo/avatar */}
                     <circle
-                        cx={x + 35}
+                        cx={x + 40}
                         cy={y + nodeHeight / 2}
-                        r="22"
-                        fill="#f3f4f6"
-                        stroke="#d1d5db"
+                        r="25"
+                        fill={isMainEmployee ? "#dbeafe" : "#f3f4f6"}
+                        stroke={isMainEmployee ? "#3b82f6" : "#d1d5db"}
                         strokeWidth="2"
                     />
 
                     <text
-                        x={x + 35}
+                        x={x + 40}
                         y={y + nodeHeight / 2 + 6}
                         textAnchor="middle"
-                        fontSize="18"
-                        fill="#6b7280"
+                        fontSize="20"
+                        fill={isMainEmployee ? "#3b82f6" : "#6b7280"}
                     >
                         👤
                     </text>
 
                     {/* Employee name */}
                     <text
-                        x={x + 70}
-                        y={y + nodeHeight / 2 - 5}
+                        x={x + 80}
+                        y={y + nodeHeight / 2 - 15}
                         textAnchor="start"
                         fontSize="14"
                         fontWeight="600"
                         fill="#111827"
                     >
-                        {node.employee_name && node.employee_name.length > 18 ?
-                            node.employee_name.substring(0, 18) + '...' :
+                        {node.employee_name && node.employee_name.length > 20 ?
+                            node.employee_name.substring(0, 20) + '...' :
                             node.employee_name || 'Unknown'}
                     </text>
 
-                    {/* Hierarchy level */}
+                    {/* Employee ID */}
                     <text
-                        x={x + 70}
-                        y={y + nodeHeight / 2 + 12}
+                        x={x + 80}
+                        y={y + nodeHeight / 2 - 2}
                         textAnchor="start"
                         fontSize="12"
                         fill="#6b7280"
                     >
-                        Level {node.hierarchy_level}
+                        ID: {node.employee_id}
                     </text>
 
-                    {/* Subordinate count */}
-                    {node.total_subordinates > 0 && (
+                    {/* Hierarchy level and designation */}
+                    <text
+                        x={x + 80}
+                        y={y + nodeHeight / 2 + 12}
+                        textAnchor="start"
+                        fontSize="11"
+                        fill="#6b7280"
+                    >
+                        Level {node.hierarchy_level} • {node.designation || 'N/A'}
+                    </text>
+
+                    {/* Company/Department */}
+                    <text
+                        x={x + 80}
+                        y={y + nodeHeight / 2 + 25}
+                        textAnchor="start"
+                        fontSize="10"
+                        fill="#9ca3af"
+                    >
+                        {node.department_name || node.employee_department_name || 'Unknown Dept'}
+                    </text>
+
+                    {/* Subordinate count badge */}
+                    {(node.total_subordinates > 0 || node.total_subordinates_count > 0 || (node.subordinates && node.subordinates.length > 0)) && (
                         <>
                             <circle
-                                cx={x + nodeWidth - 20}
-                                cy={y + 20}
-                                r="12"
-                                fill="#2563eb"
+                                cx={x + nodeWidth - 25}
+                                cy={y + 25}
+                                r="15"
+                                fill="#10b981"
                                 stroke="#ffffff"
                                 strokeWidth="2"
                             />
                             <text
-                                x={x + nodeWidth - 20}
-                                y={y + 25}
+                                x={x + nodeWidth - 25}
+                                y={y + 30}
                                 textAnchor="middle"
-                                fontSize="10"
+                                fontSize="11"
                                 fontWeight="600"
                                 fill="#ffffff"
                             >
-                                {node.total_subordinates}
+                                {node.total_subordinates || node.total_subordinates_count || node.subordinates?.length || 0}
                             </text>
                         </>
                     )}
 
                     {/* Status indicator */}
                     <rect
-                        x={x + nodeWidth - 10}
-                        y={y + nodeHeight - 10}
-                        width="8"
-                        height="8"
+                        x={x + nodeWidth - 15}
+                        y={y + nodeHeight - 15}
+                        width="10"
+                        height="10"
                         fill={node.is_active ? "#10b981" : "#ef4444"}
                         rx="2"
+                    />
+
+                    {/* Main employee indicator */}
+                    {isMainEmployee && (
+                        <g>
+                            <circle
+                                cx={x + 15}
+                                cy={y + 15}
+                                r="8"
+                                fill="#fbbf24"
+                                stroke="#ffffff"
+                                strokeWidth="2"
+                            />
+                            <text
+                                x={x + 15}
+                                y={y + 19}
+                                textAnchor="middle"
+                                fontSize="10"
+                                fill="#ffffff"
+                            >
+                                ★
+                            </text>
+                        </g>
+                    )}
+                </g>
+            );
+        };
+
+        const renderConnectionLine = (fromX, fromY, toX, toY, nodeWidth, nodeHeight) => {
+            const startX = fromX + nodeWidth / 2;
+            const startY = fromY + nodeHeight;
+            const endX = toX + nodeWidth / 2;
+            const endY = toY;
+            
+            const midY = startY + (endY - startY) / 2;
+
+            return (
+                <g key={`connection-${startX}-${startY}-${endX}-${endY}`}>
+                    {/* Connection line */}
+                    <path
+                        d={`M ${startX} ${startY} L ${startX} ${midY} L ${endX} ${midY} L ${endX} ${endY}`}
+                        stroke="#94a3b8"
+                        strokeWidth="2"
+                        fill="none"
+                        markerEnd="url(#arrowhead)"
                     />
                 </g>
             );
         };
 
         const buildTreeLayout = (nodes) => {
-            if (!nodes.length) return [];
+            if (!nodes.length) return { nodePositions: [], connections: [] };
 
             const nodePositions = [];
-            const nodeWidth = 220;
-            const nodeHeight = 100;
+            const connections = [];
+            const nodeWidth = 260;
+            const nodeHeight = 110;
             const levelHeight = 150;
-            let currentY = 50;
+            const horizontalSpacing = 50;
 
-            // Simple vertical layout for now
-            nodes.forEach((node, index) => {
-                nodePositions.push({
+            let currentLevel = 0;
+            let nodesAtLevel = {};
+
+            // Recursive function to position nodes
+            const positionNode = (node, level = 0, parentX = null, siblingIndex = 0, siblingsCount = 1) => {
+                if (!nodesAtLevel[level]) {
+                    nodesAtLevel[level] = 0;
+                }
+
+                let x;
+                if (parentX !== null) {
+                    // Position children relative to parent
+                    const totalWidth = (siblingsCount - 1) * (nodeWidth + horizontalSpacing);
+                    const startX = parentX - totalWidth / 2;
+                    x = startX + siblingIndex * (nodeWidth + horizontalSpacing);
+                } else {
+                    // Root level positioning
+                    x = 50 + nodesAtLevel[level] * (nodeWidth + horizontalSpacing);
+                }
+
+                const y = 50 + level * levelHeight;
+
+                const position = {
                     ...node,
-                    x: 50 + (index % 3) * nodeWidth,
-                    y: currentY + Math.floor(index / 3) * levelHeight
-                });
+                    x: x,
+                    y: y,
+                    level: level,
+                    isMainEmployee: false // Will be set later for employee-specific view
+                };
+
+                nodePositions.push(position);
+                nodesAtLevel[level]++;
+
+                // Position subordinates
+                if (node.subordinates && node.subordinates.length > 0) {
+                    node.subordinates.forEach((subordinate, index) => {
+                        const childPosition = positionNode(subordinate, level + 1, x + nodeWidth / 2, index, node.subordinates.length);
+                        
+                        // Add connection from parent to child
+                        connections.push({
+                            fromX: x,
+                            fromY: y,
+                            toX: childPosition.x,
+                            toY: childPosition.y
+                        });
+                    });
+                }
+
+                return position;
+            };
+
+            // Position all root nodes
+            nodes.forEach((node, index) => {
+                positionNode(node, 0, null, index, nodes.length);
             });
 
-            return nodePositions;
+            // For employee-specific view, mark the main employee
+            if (hierarchyTree.employee_id && hierarchyTree.employee_details) {
+                const mainEmployeeId = hierarchyTree.employee_details.employee_id;
+                const mainEmployeePos = nodePositions.find(pos => pos.employee_id === mainEmployeeId);
+                if (mainEmployeePos) {
+                    mainEmployeePos.isMainEmployee = true;
+                }
+            }
+
+            return { nodePositions, connections };
         };
 
-        const treeNodes = buildTreeLayout(hierarchyTree);
-        const svgWidth = Math.max(800, treeNodes.length > 0 ? Math.max(...treeNodes.map(n => n.x)) + 250 : 800);
-        const svgHeight = Math.max(600, treeNodes.length > 0 ? Math.max(...treeNodes.map(n => n.y)) + 150 : 600);
+        const { nodePositions, connections } = buildTreeLayout(treeData);
+        
+        const svgWidth = Math.max(1000, nodePositions.length > 0 ? Math.max(...nodePositions.map(n => n.x)) + 300 : 1000);
+        const svgHeight = Math.max(600, nodePositions.length > 0 ? Math.max(...nodePositions.map(n => n.y)) + 150 : 600);
 
         return (
             <div className="border rounded p-3" style={{ overflowX: 'auto' }}>
-                <svg width={svgWidth} height={svgHeight} style={{ minWidth: '600px', minHeight: '400px' }}>
-                    {treeNodes.map(node => renderTreeNode(node, node.x, node.y))}
+                <svg width={svgWidth} height={svgHeight} style={{ minWidth: '800px', minHeight: '500px' }}>
+                    {/* Define arrow marker for connection lines */}
+                    <defs>
+                        <marker
+                            id="arrowhead"
+                            markerWidth="10"
+                            markerHeight="7"
+                            refX="9"
+                            refY="3.5"
+                            orient="auto"
+                        >
+                            <polygon
+                                points="0 0, 10 3.5, 0 7"
+                                fill="#94a3b8"
+                            />
+                        </marker>
+                    </defs>
+
+                    {/* Render connection lines first (so they appear behind nodes) */}
+                    {connections.map((conn, index) => 
+                        renderConnectionLine(conn.fromX, conn.fromY, conn.toX, conn.toY, 240, 90)
+                    )}
+
+                    {/* Render nodes */}
+                    {nodePositions.map(node => 
+                        renderTreeNode(node, node.x, node.y, node.level, node.isMainEmployee)
+                    )}
+
+                    {/* Legend */}
+                    {/* <g transform="translate(20, 20)">
+                        <rect x="0" y="0" width="200" height="80" fill="white" stroke="#d1d5db" strokeWidth="1" rx="8" />
+                        <text x="10" y="20" fontSize="12" fontWeight="600" fill="#374151">Legend</text>
+                        
+                        <circle cx="20" cy="35" r="6" fill="#10b981" />
+                        <text x="35" y="40" fontSize="11" fill="#6b7280">Reports Count</text>
+                        
+                        <rect x="14" y="50" width="12" height="12" fill="#10b981" rx="2" />
+                        <text x="35" y="60" fontSize="11" fill="#6b7280">Active Status</text>
+                        
+                        <text x="120" y="40" fontSize="10" fill="#fbbf24">★ Main Employee</text>
+                        <text x="120" y="55" fontSize="10" fill="#94a3b8">→ Reports To</text>
+                    </g> */}
                 </svg>
             </div>
         );
@@ -2441,35 +2651,74 @@ const EmployeeHierarchyManagementPage = () => {
                 </Modal>
 
                 <style jsx>{`
-                .tree-node {
-                    transition: all 0.3s ease;
-                    cursor: pointer;
-                }
-                
-                .tree-node:hover {
-                    filter: drop-shadow(0 4px 8px rgba(0,0,0,0.1));
-                }
+.tree-node {
+    transition: all 0.3s ease;
+    cursor: pointer;
+}
 
-                .tree-preview .bg-light:hover {
-                    background-color: #e9ecef !important;
-                    cursor: pointer;
-                }
+.tree-node:hover {
+    filter: drop-shadow(0 6px 12px rgba(0,0,0,0.15));
+    transform: translateY(-2px);
+}
 
-                .avatar-sm {
-                    width: 32px;
-                    height: 32px;
-                }
+.tree-preview .bg-light:hover {
+    background-color: #e9ecef !important;
+    cursor: pointer;
+    transform: translateX(5px);
+    transition: all 0.2s ease;
+}
 
-                .avatar-md {
-                    width: 48px;
-                    height: 48px;
-                }
+.avatar-sm {
+    width: 32px;
+    height: 32px;
+}
 
-                .avatar-xl {
-                    width: 80px;
-                    height: 80px;
-                }
-                `}</style>
+.avatar-md {
+    width: 48px;
+    height: 48px;
+}
+
+.avatar-xl {
+    width: 80px;
+    height: 80px;
+}
+
+/* Connection line animations */
+.tree-connection {
+    stroke-dasharray: 5,5;
+    animation: dash 1s linear infinite;
+}
+
+@keyframes dash {
+    to {
+        stroke-dashoffset: -10;
+    }
+}
+
+/* Hierarchy tree container improvements */
+.hierarchy-tree-container {
+    background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%);
+    border-radius: 12px;
+    padding: 20px;
+}
+
+/* Node highlighting for main employee */
+.main-employee-node {
+    animation: pulse 2s infinite;
+}
+
+@keyframes pulse {
+    0% {
+        box-shadow: 0 0 0 0 rgba(59, 130, 246, 0.7);
+    }
+    70% {
+        box-shadow: 0 0 0 10px rgba(59, 130, 246, 0);
+    }
+    100% {
+        box-shadow: 0 0 0 0 rgba(59, 130, 246, 0);
+    }
+}
+`}</style>
             </>
         </PageAccessGuard>
     );

@@ -1355,6 +1355,7 @@ const EmployeeDashboardPage = () => {
                 </Col>
               </Row>
 
+              {/* 
               <hr className="my-3" />
 
               <Row className="text-center">
@@ -1386,7 +1387,7 @@ const EmployeeDashboardPage = () => {
                   </Card>
                 </Col>
               </Row>
-
+*/}
               {/* Show all managers if available */}
               {selectedEmployeeDetails.all_managers && selectedEmployeeDetails.all_managers.length > 0 && (
                 <>
