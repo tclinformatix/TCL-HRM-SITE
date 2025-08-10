@@ -1561,11 +1561,11 @@ const EmployeeLoanPage = () => {
                             <div>
                                 <div className="text-center mb-4">
                                     <IconifyIcon
-                                        icon={eligibilityData.is_eligible ? "solar:check-circle-broken" : "solar:close-circle-broken"}
-                                        className={`fs-48 mb-2 ${eligibilityData.is_eligible ? 'text-success' : 'text-danger'}`}
+                                        icon={eligibilityData.eligible ? "solar:check-circle-broken" : "solar:close-circle-broken"}
+                                        className={`fs-48 mb-2 ${eligibilityData.eligible ? 'text-success' : 'text-danger'}`}
                                     />
-                                    <h5 className={eligibilityData.is_eligible ? 'text-success' : 'text-danger'}>
-                                        {eligibilityData.is_eligible ? 'Eligible' : 'Not Eligible'}
+                                    <h5 className={eligibilityData.eligible ? 'text-success' : 'text-danger'}>
+                                        {eligibilityData.eligible ? 'Eligible' : 'Not Eligible'}
                                     </h5>
                                 </div>
 
@@ -1577,13 +1577,13 @@ const EmployeeLoanPage = () => {
                                             </CardHeader>
                                             <CardBody>
                                                 <div className="mb-2">
-                                                    <strong>Employee:</strong> {eligibilityData.employee_name}
+                                                    <strong>Employee ID:</strong> {eligibilityData.details.employee_id}
                                                 </div>
                                                 <div className="mb-2">
-                                                    <strong>Employee ID:</strong> {eligibilityData.employee_id}
+                                                    <strong>Employment Duration:</strong> {eligibilityData.details.employment_days} days
                                                 </div>
                                                 <div className="mb-2">
-                                                    <strong>Current Salary:</strong> ৳{formatCurrency(eligibilityData.current_salary || 0)}
+                                                    <strong>Active Loans:</strong> {eligibilityData.details.active_loans_count}
                                                 </div>
                                             </CardBody>
                                         </Card>
@@ -1595,47 +1595,59 @@ const EmployeeLoanPage = () => {
                                             </CardHeader>
                                             <CardBody>
                                                 <div className="mb-2">
-                                                    <strong>Loan Type:</strong> {eligibilityData.loan_type_name}
+                                                    <strong>Loan Type:</strong> {eligibilityData.details.loan_type}
                                                 </div>
                                                 <div className="mb-2">
-                                                    <strong>Requested Amount:</strong> ৳{formatCurrency(eligibilityData.requested_amount)}
+                                                    <strong>Requested Amount:</strong> ৳{formatCurrency(eligibilityData.details.requested_amount)}
                                                 </div>
                                                 <div className="mb-2">
-                                                    <strong>Max Allowed:</strong> ৳{formatCurrency(eligibilityData.max_eligible_amount || 0)}
+                                                    <strong>Max Allowed:</strong> ৳{formatCurrency(eligibilityData.details.max_loan_amount || 0)}
                                                 </div>
                                             </CardBody>
                                         </Card>
                                     </Col>
                                 </Row>
 
-                                {eligibilityData.existing_loans && eligibilityData.existing_loans.length > 0 && (
-                                    <Card className="border mt-3">
-                                        <CardHeader>
-                                            <h6 className="mb-0">Existing Loans</h6>
-                                        </CardHeader>
-                                        <CardBody>
-                                            {eligibilityData.existing_loans.map((loan, idx) => (
-                                                <div key={idx} className="mb-2">
-                                                    <strong>{loan.loan_type_name}:</strong> ৳{formatCurrency(loan.remaining_balance)} remaining
-                                                </div>
-                                            ))}
-                                        </CardBody>
-                                    </Card>
+                                {eligibilityData.eligible && (
+                                    <Row className="mt-3">
+                                        <Col md={6}>
+                                            <Card className="border">
+                                                <CardHeader>
+                                                    <h6 className="mb-0">Recommended Terms</h6>
+                                                </CardHeader>
+                                                <CardBody>
+                                                    <div className="mb-2">
+                                                        <strong>Recommended Amount:</strong> ৳{formatCurrency(eligibilityData.recommended_amount)}
+                                                    </div>
+                                                    <div className="mb-2">
+                                                        <strong>Estimated Installment:</strong> ৳{formatCurrency(eligibilityData.estimated_installment)}
+                                                    </div>
+                                                    <div className="mb-2">
+                                                        <strong>Total Monthly Obligations:</strong> ৳{formatCurrency(eligibilityData.total_monthly_obligations)}
+                                                    </div>
+                                                </CardBody>
+                                            </Card>
+                                        </Col>
+                                    </Row>
                                 )}
 
-                                {eligibilityData.reasons && eligibilityData.reasons.length > 0 && (
+                                {eligibilityData.checks && eligibilityData.checks.length > 0 && (
                                     <Card className="border mt-3">
                                         <CardHeader>
-                                            <h6 className="mb-0">
-                                                {eligibilityData.is_eligible ? 'Eligibility Notes' : 'Reasons for Ineligibility'}
-                                            </h6>
+                                            <h6 className="mb-0">Eligibility Checks</h6>
                                         </CardHeader>
                                         <CardBody>
-                                            <ul className="mb-0">
-                                                {eligibilityData.reasons.map((reason, idx) => (
-                                                    <li key={idx}>{reason}</li>
-                                                ))}
-                                            </ul>
+                                            {eligibilityData.checks.map((check, idx) => (
+                                                <div key={idx} className="mb-2 d-flex align-items-center">
+                                                    <IconifyIcon
+                                                        icon={check.passed ? "solar:check-circle-broken" : "solar:close-circle-broken"}
+                                                        className={`me-2 ${check.passed ? 'text-success' : 'text-danger'}`}
+                                                    />
+                                                    <div>
+                                                        <strong>{check.check}:</strong> {check.message}
+                                                    </div>
+                                                </div>
+                                            ))}
                                         </CardBody>
                                     </Card>
                                 )}
