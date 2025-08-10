@@ -813,7 +813,7 @@ const LoanRepaymentPage = () => {
                                     <div className="mt-3">
                                         <small className="text-muted">
                                             Showing {filteredRepayments.length} of {repayments.length} repayments
-                                            {searchTerm && <span className="ms-1">• Search: "{searchTerm}"</span>}
+                                            {searchTerm && <span className="ms-1">• Search: &quot;{searchTerm}&quot;</span>}
                                             {payPeriodFilter && <span className="ms-1">• Pay Period: {payPeriods.find(p => p.id.toString() === payPeriodFilter)?.period_name}</span>}
                                             {dateFromFilter && <span className="ms-1">• From: {dateFromFilter}</span>}
                                             {dateToFilter && <span className="ms-1">• To: {dateToFilter}</span>}

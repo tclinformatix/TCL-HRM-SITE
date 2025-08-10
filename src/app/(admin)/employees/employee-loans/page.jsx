@@ -181,7 +181,7 @@ const EmployeeLoanPage = () => {
         } catch (error) {
             // console.error('Error fetching related data:', error);
         }
-    }, [API_BASE_URL, API_TOKEN, fetchLoanTypes]);
+    }, [API_BASE_URL, API_TOKEN]);
 
     const fetchSummary = useCallback(async () => {
         try {
