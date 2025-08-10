@@ -539,7 +539,7 @@ const EmployeeLoanPage = () => {
         setShowDeleteModal(true);
     };
 
-    const handleApproveClick = (loan) => {
+    const handleApproveClick = async (loan) => {
         if (!uiPermissions.canApprove) {
             showAlert('You do not have permission to approve loans', 'warning');
             return;
@@ -553,16 +553,22 @@ const EmployeeLoanPage = () => {
             ...prev,
             repayment_start_date: loanDate.toISOString().split('T')[0]
         }));
+
+        // Check eligibility for this loan
+        await checkEligibility(loan.employee, loan.loan_type, loan.loan_amount);
         setShowApproveModal(true);
     };
 
-    const handleRejectClick = (loan) => {
+    const handleRejectClick = async (loan) => {
         if (!uiPermissions.canReject) {
             showAlert('You do not have permission to reject loans', 'warning');
             return;
         }
         setSelectedLoan(loan);
         setRejectData({ rejection_reason: '' });
+
+        // Check eligibility for this loan
+        await checkEligibility(loan.employee, loan.loan_type, loan.loan_amount);
         setShowRejectModal(true);
     };
 
@@ -1292,6 +1298,34 @@ const EmployeeLoanPage = () => {
                         </Modal.Title>
                     </Modal.Header>
                     <Modal.Body>
+                        {/* Eligibility Status */}
+                        {eligibilityData && (
+                            <Alert variant={eligibilityData.eligible ? 'success' : 'danger'} className="mb-3">
+                                <div className="d-flex align-items-center">
+                                    <IconifyIcon
+                                        icon={eligibilityData.eligible ? "solar:check-circle-broken" : "solar:close-circle-broken"}
+                                        className="me-2 fs-18"
+                                    />
+                                    <div>
+                                        <strong>Eligibility Status: {eligibilityData.eligible ? 'ELIGIBLE' : 'NOT ELIGIBLE'}</strong>
+                                        {eligibilityData.eligible && eligibilityData.recommended_amount && (
+                                            <div className="mt-1">
+                                                <small>Recommended Amount: ৳{formatCurrency(eligibilityData.recommended_amount)} |
+                                                    Estimated Installment: ৳{formatCurrency(eligibilityData.estimated_installment)}</small>
+                                            </div>
+                                        )}
+                                        {!eligibilityData.eligible && eligibilityData.checks && (
+                                            <div className="mt-1">
+                                                <small>
+                                                    Failed checks: {eligibilityData.checks.filter(c => !c.passed).map(c => c.check).join(', ')}
+                                                </small>
+                                            </div>
+                                        )}
+                                    </div>
+                                </div>
+                            </Alert>
+                        )}
+
                         {selectedLoan && (
                             <div className="mb-3">
                                 <div className="bg-light p-3 rounded">
@@ -1428,6 +1462,28 @@ const EmployeeLoanPage = () => {
                         </Modal.Title>
                     </Modal.Header>
                     <Modal.Body>
+                        {/* Eligibility Status */}
+                        {eligibilityData && (
+                            <Alert variant={eligibilityData.eligible ? 'success' : 'danger'} className="mb-3">
+                                <div className="d-flex align-items-center">
+                                    <IconifyIcon
+                                        icon={eligibilityData.eligible ? "solar:check-circle-broken" : "solar:close-circle-broken"}
+                                        className="me-2 fs-18"
+                                    />
+                                    <div>
+                                        <strong>Eligibility Status: {eligibilityData.eligible ? 'ELIGIBLE' : 'NOT ELIGIBLE'}</strong>
+                                        {!eligibilityData.eligible && eligibilityData.checks && (
+                                            <div className="mt-1">
+                                                <small>
+                                                    Failed checks: {eligibilityData.checks.filter(c => !c.passed).map(c => c.check).join(', ')}
+                                                </small>
+                                            </div>
+                                        )}
+                                    </div>
+                                </div>
+                            </Alert>
+                        )}
+
                         {selectedLoan && (
                             <div className="mb-3">
                                 <div className="bg-light p-3 rounded">
