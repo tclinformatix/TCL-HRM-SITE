@@ -876,7 +876,7 @@ const EmployeePermissionPage = () => {
                 up.permission_type === 'GRANT' &&
                 up.feature === permission.feature_name &&
                 up.action === action.name &&
-                up.company_id.toString() === selectedCompany
+                up.company_id?.toString() === selectedCompany
             );
         });
     }, [userPermissions, permissions, selectedCompany]);
@@ -934,14 +934,14 @@ const EmployeePermissionPage = () => {
                 const hasUserPermission = userPermissions.some(up =>
                     up.feature === permission.feature_name &&
                     up.action === action.name &&
-                    up.company_id.toString() === selectedCompany
+                    up.company_id?.toString() === selectedCompany
                 );
 
                 if (hasUserPermission) {
                     const userPerm = userPermissions.find(up =>
                         up.feature === permission.feature_name &&
                         up.action === action.name &&
-                        up.company_id.toString() === selectedCompany
+                        up.company_id?.toString() === selectedCompany
                     );
                     if (userPerm?.permission_type === 'GRANT') {
                         hasGranted = true;
@@ -1637,14 +1637,14 @@ const EmployeePermissionPage = () => {
     const assignedPermissionsCount = useMemo(() => {
         return userPermissions.filter(up =>
             up.permission_type === 'GRANT' &&
-            up.company_id.toString() === selectedCompany
+            up.company_id?.toString() === selectedCompany
         ).length;
     }, [userPermissions, selectedCompany]);
 
     const deniedPermissionsCount = useMemo(() => {
         return userPermissions.filter(up =>
             up.permission_type === 'DENY' &&
-            up.company_id.toString() === selectedCompany
+            up.company_id?.toString() === selectedCompany
         ).length;
     }, [userPermissions, selectedCompany]);
 
