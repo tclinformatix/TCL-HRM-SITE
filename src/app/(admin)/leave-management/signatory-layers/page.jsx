@@ -41,6 +41,7 @@ const SignatoryLayersPage = () => {
     const [departments, setDepartments] = useState([]);
     const [employees, setEmployees] = useState([]);
     const [allSignatoryLayers, setAllSignatoryLayers] = useState([]);
+    const [selectedSignatoryDepartment, setSelectedSignatoryDepartment] = useState('');
 
     // Loading states
     const [loading, setLoading] = useState(true);
@@ -71,7 +72,8 @@ const SignatoryLayersPage = () => {
         company_leave_policy: '',
         signatory_layer: '',
         signatory_department: '',
-        signatory: ''
+        signatory: '',
+        signatory_location: ''  // ADD THIS LINE
     });
 
     // Alert State
@@ -329,21 +331,16 @@ const SignatoryLayersPage = () => {
                 company_leave_policy: selectedPolicy || '',
                 signatory_layer: '',
                 signatory_department: '',
-                signatory: ''
+                signatory: '',
+                signatory_location: selectedLocation || ''
             });
         } else if (layer) {
-            // ✅ FIX: Set company and location based on existing layer data
-
             // Find the policy to get the company
             const policy = leavePolicies.find(p => p.id === layer.company_leave_policy);
             const layerCompany = policy ? policy.company : '';
 
-            // Find the department to get the location
-            let layerLocation = '';
-            if (layer.signatory_department) {
-                const department = departments.find(d => d.id === layer.signatory_department);
-                layerLocation = department ? department.location : '';
-            }
+            // Use signatory_location from the layer data directly
+            const layerLocation = layer.signatory_location || '';
 
             // Set the state variables that control the dropdowns
             setSelectedCompany(layerCompany?.toString() || '');
@@ -353,7 +350,8 @@ const SignatoryLayersPage = () => {
                 company_leave_policy: layer.company_leave_policy,
                 signatory_layer: layer.signatory_layer,
                 signatory_department: layer.signatory_department || '',
-                signatory: layer.signatory || ''
+                signatory: layer.signatory || '',
+                signatory_location: layerLocation?.toString() || ''
             });
         }
 
@@ -386,7 +384,8 @@ const SignatoryLayersPage = () => {
             company_leave_policy: '',
             signatory_layer: '',
             signatory_department: '',
-            signatory: ''
+            signatory: '',
+            signatory_location: ''  // ADD THIS LINE
         });
     };
 
@@ -405,6 +404,7 @@ const SignatoryLayersPage = () => {
         setSearchTerm('');
         setSelectedLocation('');
         setSelectedPolicy('');
+        setSelectedSignatoryDepartment(''); // ADD THIS LINE
         setCurrentPage(1);
     };
 
@@ -436,13 +436,13 @@ const SignatoryLayersPage = () => {
 
         let filtered = departments.filter(dept => dept.company?.toString() === selectedCompany);
 
-        // If location is selected, filter departments by location
-        if (selectedLocation) {
-            filtered = filtered.filter(dept => dept.location?.toString() === selectedLocation);
+        // Use formData.signatory_location for filtering departments
+        if (formData.signatory_location) {
+            filtered = filtered.filter(dept => dept.location?.toString() === formData.signatory_location);
         }
 
         return filtered;
-    }, [departments, selectedCompany, selectedLocation, modalMode]);
+    }, [departments, selectedCompany, formData.signatory_location, modalMode]);
 
 
     // ✅ FIXED: Get employees for selected company only
@@ -452,9 +452,9 @@ const SignatoryLayersPage = () => {
 
         let filtered = employees.filter(emp => emp.employee_company?.toString() === selectedCompany);
 
-        // If location is selected, filter employees by location
-        if (selectedLocation) {
-            filtered = filtered.filter(emp => emp.employee_working_location?.toString() === selectedLocation);
+        // Use formData.signatory_location for filtering employees
+        if (formData.signatory_location) {
+            filtered = filtered.filter(emp => emp.employee_working_location?.toString() === formData.signatory_location);
         }
 
         // If department is selected, filter employees by department
@@ -463,7 +463,7 @@ const SignatoryLayersPage = () => {
         }
 
         return filtered;
-    }, [employees, selectedCompany, selectedLocation, formData.signatory_department, modalMode]);
+    }, [employees, selectedCompany, formData.signatory_location, formData.signatory_department, modalMode]);
 
 
     const companyLocations = useMemo(() => {
@@ -487,15 +487,30 @@ const SignatoryLayersPage = () => {
             const matchesCompany = selectedCompany === '' ||
                 policy?.company?.toString() === selectedCompany;
 
+            // Location filter - NOW USING signatory_location
+            const matchesLocation = selectedLocation === '' ||
+                layer.signatory_location?.toString() === selectedLocation;
+
+            // Department filter - NEW
+            const matchesDepartment = selectedSignatoryDepartment === '' ||
+                layer.signatory_department?.toString() === selectedSignatoryDepartment;
+
             // Search filter
             const matchesSearch = searchTerm === '' ||
                 layer.signatory_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
                 layer.signatory_department_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                layer.signatory_location_name?.toLowerCase().includes(searchTerm.toLowerCase()) || // ADD THIS
                 layer.signatory_layer?.toString().includes(searchTerm);
 
-            return matchesPolicy && matchesCompany && matchesSearch;
+            return matchesPolicy && matchesCompany && matchesLocation && matchesDepartment && matchesSearch;
         });
-    }, [allSignatoryLayers, selectedPolicy, selectedCompany, searchTerm, leavePolicies]);
+    }, [allSignatoryLayers, selectedPolicy, selectedCompany, selectedLocation, selectedSignatoryDepartment, searchTerm, leavePolicies]);
+
+    const filteredDepartmentsForFilter = useMemo(() => {
+        if (!selectedLocation) return [];
+        return departments.filter(dept => dept.location?.toString() === selectedLocation);
+    }, [departments, selectedLocation]);
+
 
     // ✅ NEW: Pagination logic
     const totalPages = Math.ceil(filteredLayers.length / itemsPerPage);
@@ -506,7 +521,7 @@ const SignatoryLayersPage = () => {
     // Reset to first page when filters change
     useEffect(() => {
         setCurrentPage(1);
-    }, [searchTerm, selectedCompany, selectedPolicy]);
+    }, [searchTerm, selectedCompany, selectedPolicy, selectedLocation, selectedSignatoryDepartment]);
 
     // ✅ PERMISSIONS: Modified initial data loading
     useEffect(() => {
@@ -617,6 +632,7 @@ const SignatoryLayersPage = () => {
                                                     // Clear dependent filters when company changes
                                                     setSelectedLocation('');
                                                     setSelectedPolicy('');
+                                                    setSelectedSignatoryDepartment('');
                                                 }}
                                             >
                                                 <option value="">Select Company</option>
@@ -630,13 +646,14 @@ const SignatoryLayersPage = () => {
                                     </Col>
                                     <Col md={2}>
                                         <Form.Group>
-                                            <Form.Label className="small">Location</Form.Label>
+                                            <Form.Label className="small">Signatory Location</Form.Label>
                                             <Form.Select
                                                 value={selectedLocation}
                                                 onChange={(e) => {
                                                     setSelectedLocation(e.target.value);
                                                     // Clear dependent filters when location changes
                                                     setSelectedPolicy('');
+                                                    setSelectedSignatoryDepartment('');
                                                 }}
                                                 disabled={!selectedCompany}
                                             >
@@ -646,6 +663,25 @@ const SignatoryLayersPage = () => {
                                                 {companyLocations.map(location => (
                                                     <option key={location.id} value={location.id}>
                                                         {location.name}
+                                                    </option>
+                                                ))}
+                                            </Form.Select>
+                                        </Form.Group>
+                                    </Col>
+                                    <Col md={2}>
+                                        <Form.Group>
+                                            <Form.Label className="small">Signatory Department</Form.Label>
+                                            <Form.Select
+                                                value={selectedSignatoryDepartment}
+                                                onChange={(e) => setSelectedSignatoryDepartment(e.target.value)}
+                                                disabled={!selectedLocation}
+                                            >
+                                                <option value="">
+                                                    {selectedLocation ? 'All Departments' : 'Select Location First'}
+                                                </option>
+                                                {filteredDepartmentsForFilter.map(dept => (
+                                                    <option key={dept.id} value={dept.id}>
+                                                        {dept.name}
                                                     </option>
                                                 ))}
                                             </Form.Select>
@@ -670,7 +706,7 @@ const SignatoryLayersPage = () => {
                                             </Form.Select>
                                         </Form.Group>
                                     </Col>
-                                    <Col md={4}>
+                                    <Col md={2}>
                                         <Form.Group>
                                             <Form.Label className="small">Search</Form.Label>
                                             <InputGroup>
@@ -679,7 +715,7 @@ const SignatoryLayersPage = () => {
                                                 </InputGroup.Text>
                                                 <Form.Control
                                                     type="text"
-                                                    placeholder="Search by signatory or department..."
+                                                    placeholder="Search by signatory, department, or location..."
                                                     value={searchTerm}
                                                     onChange={(e) => setSearchTerm(e.target.value)}
                                                 />
@@ -693,7 +729,7 @@ const SignatoryLayersPage = () => {
                                                 variant="outline-secondary"
                                                 className="w-100"
                                                 onClick={clearFilters}
-                                                disabled={!searchTerm && !selectedPolicy && !selectedLocation}
+                                                disabled={!searchTerm && !selectedPolicy && !selectedLocation && !selectedSignatoryDepartment}
                                             >
                                                 <IconifyIcon icon="solar:refresh-broken" className="me-1" />
                                                 Clear
@@ -703,12 +739,13 @@ const SignatoryLayersPage = () => {
                                 </Row>
 
                                 {/* Filter Summary */}
-                                {(searchTerm || selectedPolicy || selectedCompany || selectedLocation) && (
+                                {(searchTerm || selectedPolicy || selectedCompany || selectedLocation || selectedSignatoryDepartment) && (
                                     <div className="mt-3">
                                         <small className="text-muted">
                                             Showing {filteredLayers.length} of {allSignatoryLayers.length} layers
                                             {selectedCompany && <span className="ms-1">• Company: {companies.find(c => c.id.toString() === selectedCompany)?.name}</span>}
-                                            {selectedLocation && <span className="ms-1">• Location: {locations.find(l => l.id.toString() === selectedLocation)?.name}</span>}
+                                            {selectedLocation && <span className="ms-1">• Signatory Location: {locations.find(l => l.id.toString() === selectedLocation)?.name}</span>}
+                                            {selectedSignatoryDepartment && <span className="ms-1">• Department: {departments.find(d => d.id.toString() === selectedSignatoryDepartment)?.name}</span>}
                                             {selectedPolicy && <span className="ms-1">• Policy: {getPolicyName(parseInt(selectedPolicy))}</span>}
                                             {searchTerm && <span className="ms-1">• Search: &quot;{searchTerm}&quot;</span>}
                                         </small>
@@ -762,6 +799,7 @@ const SignatoryLayersPage = () => {
                                                     <th>Layer #</th>
                                                     <th>Policy</th>
                                                     <th>Signatory Employee</th>
+                                                    <th>Location</th>
                                                     <th>Department</th>
                                                     <th>Role</th>
                                                     <th style={{ width: '150px' }}>Actions</th>
@@ -798,6 +836,11 @@ const SignatoryLayersPage = () => {
                                                                             </small>
                                                                         )}
                                                                     </div>
+                                                                </div>
+                                                            </td>
+                                                            <td>
+                                                                <div className="text-success">
+                                                                    {layer.signatory_location_name || 'Not Assigned'}
                                                                 </div>
                                                             </td>
                                                             <td>
@@ -940,7 +983,8 @@ const SignatoryLayersPage = () => {
                                                             ...formData,
                                                             company_leave_policy: modalMode === 'edit' ? formData.company_leave_policy : '',
                                                             signatory_department: '',
-                                                            signatory: ''
+                                                            signatory: '',
+                                                            signatory_location: ''  // ADD THIS LINE
                                                         });
                                                     }}
                                                     disabled={submitting}
@@ -962,14 +1006,15 @@ const SignatoryLayersPage = () => {
                                         </Col>
                                         <Col md={6}>
                                             <Form.Group className="mb-3">
-                                                <Form.Label>Location <span className="text-danger">*</span></Form.Label>
+                                                <Form.Label>Signatory Location <span className="text-danger">*</span></Form.Label>  {/* CHANGED FROM "Location" */}
                                                 <Form.Select
-                                                    value={selectedLocation}
+                                                    value={formData.signatory_location}
                                                     onChange={(e) => {
-                                                        setSelectedLocation(e.target.value);
-                                                        // Clear dependent fields when location changes
-                                                        setFormData({
+                                                        const newLocation = e.target.value;
+                                                        setSelectedLocation(newLocation);  // Keep for filtering
+                                                        setFormData({  // UPDATE formData
                                                             ...formData,
+                                                            signatory_location: newLocation,  // ADD THIS
                                                             signatory_department: '',
                                                             signatory: ''
                                                         });
@@ -978,7 +1023,7 @@ const SignatoryLayersPage = () => {
                                                     required
                                                 >
                                                     <option value="">
-                                                        {selectedCompany ? 'Select Location' : 'Select Company First'}
+                                                        {selectedCompany ? 'Select Signatory Location' : 'Select Company First'}  {/* UPDATED TEXT */}
                                                     </option>
                                                     {companyLocations.map(location => (
                                                         <option key={location.id} value={location.id}>
@@ -988,7 +1033,7 @@ const SignatoryLayersPage = () => {
                                                 </Form.Select>
                                                 {modalMode === 'edit' && (
                                                     <Form.Text className="text-muted">
-                                                        Changing location will reset department and employee selections
+                                                        Changing signatory location will reset department and employee selections
                                                     </Form.Text>
                                                 )}
                                             </Form.Group>
@@ -996,8 +1041,8 @@ const SignatoryLayersPage = () => {
                                     </Row>
                                     <Form.Text className="text-muted mb-3 d-block">
                                         {modalMode === 'create'
-                                            ? 'Please select both company and location to see available policies, departments, and employees.'
-                                            : 'You can modify company and location to change available departments and employees.'
+                                            ? 'Please select both company and signatory location to see available policies, departments, and employees.'
+                                            : 'You can modify company and signatory location to change available departments and employees.'
                                         }
                                     </Form.Text>
                                 </>
@@ -1060,11 +1105,11 @@ const SignatoryLayersPage = () => {
                                                     signatory: '' // Clear employee when department changes
                                                 });
                                             }}
-                                            disabled={submitting || (!selectedCompany || !selectedLocation)}
+                                            disabled={submitting || (!selectedCompany || !selectedLocation || !formData.signatory_location)}
                                         >
                                             <option value="">
-                                                {(!selectedCompany || !selectedLocation)
-                                                    ? 'Select Company & Location First'
+                                                {(!selectedCompany || !selectedLocation || !formData.signatory_location)
+                                                    ? 'Select Company & Signatory Location First'
                                                     : 'Select Department'}
                                             </option>
                                             {(modalMode === 'create' ? companyDepartments : departments
@@ -1142,10 +1187,10 @@ const SignatoryLayersPage = () => {
                                 </ul>
                             </div>
 
-                            {modalMode === 'create' && (!selectedCompany || !selectedLocation) && (
+                            {modalMode === 'create' && (!selectedCompany || !selectedLocation || !formData.signatory_location) && (
                                 <Alert variant="info" className="mt-3">
                                     <IconifyIcon icon="solar:info-circle-broken" className="me-2" />
-                                    Please select both company and location to see available policies, departments, and employees for that combination.
+                                    Please select both company and signatory location to see available policies, departments, and employees for that combination.
                                 </Alert>
                             )}
                         </Form>
@@ -1161,6 +1206,7 @@ const SignatoryLayersPage = () => {
                                 submitting ||
                                 !formData.company_leave_policy ||
                                 !formData.signatory_layer ||
+                                !formData.signatory_location ||  // ADD THIS LINE
                                 (modalMode === 'create' && (!selectedCompany || !selectedLocation))
                             }
                         >
@@ -1230,14 +1276,26 @@ const SignatoryLayersPage = () => {
                                         </div>
                                     </Col>
                                 </Row>
-                                <div className="mb-3">
-                                    <label className="form-label fw-semibold">Role</label>
-                                    <p className="mb-0">
-                                        <Badge bg="info">
-                                            {selectedLayer.signatory ? 'Individual Signatory' : 'Department Signatory'}
-                                        </Badge>
-                                    </p>
-                                </div>
+                                <Row> {/* ADD THIS ROW */}
+                                    <Col md={6}>
+                                        <div className="mb-3">
+                                            <label className="form-label fw-semibold">Signatory Location</label>
+                                            <p className="text-muted mb-0">
+                                                {selectedLayer.signatory_location_name || 'Not Assigned'}
+                                            </p>
+                                        </div>
+                                    </Col>
+                                    <Col md={6}>
+                                        <div className="mb-3">
+                                            <label className="form-label fw-semibold">Role</label>
+                                            <p className="mb-0">
+                                                <Badge bg="info">
+                                                    {selectedLayer.signatory ? 'Individual Signatory' : 'Department Signatory'}
+                                                </Badge>
+                                            </p>
+                                        </div>
+                                    </Col>
+                                </Row>
                             </div>
                         )}
                     </Modal.Body>
@@ -1314,7 +1372,7 @@ const SignatoryLayersPage = () => {
                     </Modal.Footer>
                 </Modal>
             </>
-        </PageAccessGuard>
+        </PageAccessGuard >
     );
 };
 
