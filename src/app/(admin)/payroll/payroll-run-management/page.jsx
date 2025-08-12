@@ -205,6 +205,8 @@ const PayrollRunManagementPage = () => {
     const [cameFromCalculationModal, setCameFromCalculationModal] = useState(false);
     const [searchTerm, setSearchTerm] = useState('');
 
+    const [showBulkUpdateResultsModal, setShowBulkUpdateResultsModal] = useState(false);
+    const [detailedBulkResults, setDetailedBulkResults] = useState(null);
 
     // View states
     const [currentView, setCurrentView] = useState('list'); // 'list' or 'excel'
@@ -338,53 +340,91 @@ const PayrollRunManagementPage = () => {
 
             if (response.ok) {
                 const results = await response.json();
-                setBulkUpdateResults(results);
+                setDetailedBulkResults(results);
 
-                // Update the Excel data with the new results without reloading
+                // Update the Excel data with the new results automatically
                 if (results.updated_records && results.updated_records.length > 0) {
                     setExcelData(prevData => {
                         return prevData.map(record => {
                             const updatedRecord = results.updated_records.find(updated => updated.employee_id === record.employee_id_display);
                             if (updatedRecord) {
-                                // Merge the updated data
-                                return {
-                                    ...record,
-                                    ...updatedRecord,
-                                    // Ensure we keep the display fields
-                                    employee_name: record.employee_name,
-                                    employee_id_display: record.employee_id_display,
-                                    employee_working_location: record.employee_working_location
-                                };
+                                // Create updated record with new values
+                                const newRecord = { ...record };
+
+                                // Apply field updates based on the response
+                                updatedRecord.updated_fields.forEach(fieldUpdate => {
+                                    switch (fieldUpdate.field) {
+                                        case 'Total Allowances':
+                                            newRecord.total_allowances = fieldUpdate.new_value;
+                                            break;
+                                        case 'Total Overtime Amount':
+                                            newRecord.total_overtime = fieldUpdate.new_value;
+                                            break;
+                                        case 'Total Bonuses':
+                                            newRecord.total_bonuses = fieldUpdate.new_value;
+                                            break;
+                                        case 'Total Deductions (without Tax)':
+                                            newRecord.total_deductions = fieldUpdate.new_value;
+                                            break;
+                                        case 'Tax Deductions':
+                                            newRecord.tax_deductions = fieldUpdate.new_value;
+                                            break;
+                                        case 'Loan Deductions':
+                                            newRecord.loan_deductions = fieldUpdate.new_value;
+                                            break;
+                                        case 'Advance Deductions':
+                                            newRecord.advance_deductions = fieldUpdate.new_value;
+                                            break;
+                                        case 'Overtime Hours':
+                                            newRecord.overtime_hours = fieldUpdate.new_value;
+                                            break;
+                                        case 'Days Worked':
+                                            newRecord.days_worked = fieldUpdate.new_value;
+                                            break;
+                                        case 'Days Absent':
+                                            newRecord.days_absent = fieldUpdate.new_value;
+                                            break;
+                                        case 'Days on Leave':
+                                            newRecord.days_on_leave = fieldUpdate.new_value;
+                                            break;
+                                        case 'Total Working Days':
+                                            newRecord.total_working_days = fieldUpdate.new_value;
+                                            break;
+                                        case 'Total Days in Month':
+                                            newRecord.total_days_in_month = fieldUpdate.new_value;
+                                            break;
+                                    }
+                                });
+
+                                // Recalculate salary components
+                                const baseSalary = parseFloat(newRecord.base_salary) || 0;
+                                const allowances = parseFloat(newRecord.total_allowances) || 0;
+                                const overtime = parseFloat(newRecord.total_overtime) || 0;
+                                const bonuses = parseFloat(newRecord.total_bonuses) || 0;
+                                const deductions = parseFloat(newRecord.total_deductions) || 0;
+                                const taxDeductions = parseFloat(newRecord.tax_deductions) || 0;
+
+                                newRecord.gross_salary = baseSalary + allowances + overtime + bonuses;
+                                newRecord.net_salary = newRecord.gross_salary - deductions - taxDeductions;
+
+                                // Round to 2 decimal places
+                                newRecord.gross_salary = Math.round(newRecord.gross_salary * 100) / 100;
+                                newRecord.net_salary = Math.round(newRecord.net_salary * 100) / 100;
+
+                                return newRecord;
                             }
                             return record;
                         });
                     });
 
-                    // Update original data as well
-                    setOriginalExcelData(prevData => {
-                        return prevData.map(record => {
-                            const updatedRecord = results.updated_records.find(updated => updated.employee_id === record.employee_id_display);
-                            if (updatedRecord) {
-                                return {
-                                    ...record,
-                                    ...updatedRecord,
-                                    employee_name: record.employee_name,
-                                    employee_id_display: record.employee_id_display,
-                                    employee_working_location: record.employee_working_location
-                                };
-                            }
-                            return record;
-                        });
-                    });
-
-                    setHasExcelChanges(false);
+                    // Mark as having changes so user can save or reset
+                    setHasExcelChanges(true);
                     setValidationErrors({});
                 }
 
-                showAlert(
-                    `Bulk update completed! ${results.successful} records updated successfully${results.failed > 0 ? `, ${results.failed} failed` : ''}`,
-                    results.failed > 0 ? 'warning' : 'success'
-                );
+                // Show results modal instead of simple alert
+                setShowBulkUpdateResultsModal(true);
+
             } else {
                 const error = await response.json();
                 showAlert(error.error || 'Bulk update failed', 'danger');
@@ -1510,8 +1550,16 @@ const PayrollRunManagementPage = () => {
     };
 
     const formatCurrency = (amount) => {
-        if (!amount) return '৳0.00';
-        return `৳${parseFloat(amount).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+        // if (!amount) return '৳0.00';
+        // return `৳${parseFloat(amount).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+
+        if (amount === null || amount === undefined || amount === '') return '৳0';
+        const num = parseFloat(amount);
+        if (isNaN(num)) return '৳0';
+        return `৳${new Intl.NumberFormat('en-US', {
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2
+        }).format(num)}`;
     };
 
     // Calculate totals for footer
@@ -2956,6 +3004,203 @@ const PayrollRunManagementPage = () => {
                                     )}
                                 </Button>
                             )}
+                        </Modal.Footer>
+                    </Modal>
+                    {/* Bulk Update Results Modal */}
+                    <Modal
+                        show={showBulkUpdateResultsModal}
+                        onHide={() => {
+                            setShowBulkUpdateResultsModal(false);
+                            setDetailedBulkResults(null);
+                        }}
+                        size="xl"
+                        centered
+                    >
+                        <Modal.Header closeButton>
+                            <Modal.Title>
+                                <IconifyIcon icon="solar:upload-broken" className="me-2" />
+                                Bulk Update Results
+                            </Modal.Title>
+                        </Modal.Header>
+                        <Modal.Body>
+                            {detailedBulkResults && (
+                                <div>
+                                    {/* Summary Cards */}
+                                    <Row className="mb-4">
+                                        <Col md={3}>
+                                            <Card className="border-0 bg-info bg-opacity-10">
+                                                <CardBody className="text-center py-3">
+                                                    <IconifyIcon icon="solar:document-broken" className="text-info fs-24 mb-2" />
+                                                    <h5 className="mb-1 text-info">{detailedBulkResults.total_rows}</h5>
+                                                    <p className="text-muted mb-0 fs-12">Total Rows</p>
+                                                </CardBody>
+                                            </Card>
+                                        </Col>
+                                        <Col md={3}>
+                                            <Card className="border-0 bg-success bg-opacity-10">
+                                                <CardBody className="text-center py-3">
+                                                    <IconifyIcon icon="solar:check-circle-broken" className="text-success fs-24 mb-2" />
+                                                    <h5 className="mb-1 text-success">{detailedBulkResults.successful}</h5>
+                                                    <p className="text-muted mb-0 fs-12">Successful</p>
+                                                </CardBody>
+                                            </Card>
+                                        </Col>
+                                        <Col md={3}>
+                                            <Card className="border-0 bg-danger bg-opacity-10">
+                                                <CardBody className="text-center py-3">
+                                                    <IconifyIcon icon="solar:close-circle-broken" className="text-danger fs-24 mb-2" />
+                                                    <h5 className="mb-1 text-danger">{detailedBulkResults.failed}</h5>
+                                                    <p className="text-muted mb-0 fs-12">Failed</p>
+                                                </CardBody>
+                                            </Card>
+                                        </Col>
+                                        <Col md={3}>
+                                            <Card className="border-0 bg-warning bg-opacity-10">
+                                                <CardBody className="text-center py-3">
+                                                    <IconifyIcon icon="solar:pen-2-broken" className="text-warning fs-24 mb-2" />
+                                                    <h5 className="mb-1 text-warning">{detailedBulkResults.updated_records?.length || 0}</h5>
+                                                    <p className="text-muted mb-0 fs-12">Records Updated</p>
+                                                </CardBody>
+                                            </Card>
+                                        </Col>
+                                    </Row>
+
+                                    {/* Updated Records */}
+                                    {detailedBulkResults.updated_records && detailedBulkResults.updated_records.length > 0 && (
+                                        <div className="mb-4">
+                                            <h6 className="text-success mb-3">
+                                                <IconifyIcon icon="solar:check-circle-broken" className="me-2" />
+                                                Successfully Updated Records ({detailedBulkResults.updated_records.length})
+                                            </h6>
+                                            <div className="table-responsive" style={{ maxHeight: '300px', overflowY: 'auto' }}>
+                                                <Table striped size="sm" className="mb-0">
+                                                    <thead className="table-success">
+                                                        <tr>
+                                                            <th style={{ width: '100px' }}>Employee ID</th>
+                                                            <th style={{ width: '150px' }}>Employee Name</th>
+                                                            <th>Updated Fields</th>
+                                                        </tr>
+                                                    </thead>
+                                                    <tbody>
+                                                        {detailedBulkResults.updated_records.map((record, index) => (
+                                                            <tr key={index}>
+                                                                <td className="fw-medium">{record.employee_id}</td>
+                                                                <td>{record.employee_name}</td>
+                                                                <td>
+                                                                    {record.updated_fields.map((field, fieldIndex) => (
+                                                                        <div key={fieldIndex} className="mb-1">
+                                                                            <Badge bg="info" className="me-2 fs-11">
+                                                                                {field.field}
+                                                                            </Badge>
+                                                                            <span className="small">
+                                                                                <span className="text-muted">{formatCurrency(field.old_value)}</span>
+                                                                                <IconifyIcon icon="solar:arrow-right-broken" className="mx-1" />
+                                                                                <span className="text-success fw-medium">{formatCurrency(field.new_value)}</span>
+                                                                            </span>
+                                                                        </div>
+                                                                    ))}
+                                                                </td>
+                                                            </tr>
+                                                        ))}
+                                                    </tbody>
+                                                </Table>
+                                            </div>
+                                        </div>
+                                    )}
+
+                                    {/* Errors */}
+                                    {detailedBulkResults.errors && detailedBulkResults.errors.length > 0 && (
+                                        <div className="mb-4">
+                                            <h6 className="text-danger mb-3">
+                                                <IconifyIcon icon="solar:close-circle-broken" className="me-2" />
+                                                Errors ({detailedBulkResults.errors.length})
+                                            </h6>
+                                            <div className="bg-danger bg-opacity-10 p-3 rounded" style={{ maxHeight: '250px', overflowY: 'auto' }}>
+                                                {detailedBulkResults.errors.map((error, index) => (
+                                                    <div key={index} className="d-flex align-items-start mb-2">
+                                                        <IconifyIcon icon="solar:danger-triangle-broken" className="text-danger me-2 mt-1 flex-shrink-0" />
+                                                        <span className="small text-danger">{error}</span>
+                                                    </div>
+                                                ))}
+                                            </div>
+                                        </div>
+                                    )}
+
+                                    {/* Action Notice */}
+                                    {detailedBulkResults.updated_records && detailedBulkResults.updated_records.length > 0 && (
+                                        <Alert variant="info" className="mb-0">
+                                            <div className="d-flex align-items-center">
+                                                <IconifyIcon icon="solar:info-circle-broken" className="me-2 fs-18" />
+                                                <div>
+                                                    <strong>Data Updated Successfully!</strong>
+                                                    <div className="mt-1">
+                                                        The Excel view has been automatically updated with the changes. You can now:
+                                                        <ul className="mb-0 mt-2">
+                                                            <li><strong>Save Changes:</strong> Click "Save Changes" to permanently apply these updates</li>
+                                                            <li><strong>Reset:</strong> Click "Reset" to undo all changes and revert to original data</li>
+                                                        </ul>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </Alert>
+                                    )}
+                                </div>
+                            )}
+                        </Modal.Body>
+                        <Modal.Footer>
+                            <div className="d-flex justify-content-between align-items-center w-100">
+                                <div className="text-muted">
+                                    <small>
+                                        {detailedBulkResults && (
+                                            <>
+                                                <strong>{detailedBulkResults.successful}</strong> successful,
+                                                <strong className="text-danger ms-1">{detailedBulkResults.failed}</strong> failed
+                                            </>
+                                        )}
+                                    </small>
+                                </div>
+                                <div className="d-flex gap-2">
+                                    <Button
+                                        variant="secondary"
+                                        onClick={() => {
+                                            setShowBulkUpdateResultsModal(false);
+                                            setDetailedBulkResults(null);
+                                        }}
+                                    >
+                                        Close
+                                    </Button>
+                                    {detailedBulkResults?.updated_records && detailedBulkResults.updated_records.length > 0 && (
+                                        <>
+                                            <Button
+                                                variant="outline-warning"
+                                                onClick={() => {
+                                                    // Reset changes
+                                                    setExcelData(JSON.parse(JSON.stringify(originalExcelData)));
+                                                    setHasExcelChanges(false);
+                                                    setValidationErrors({});
+                                                    setShowBulkUpdateResultsModal(false);
+                                                    setDetailedBulkResults(null);
+                                                    showAlert('Changes have been reset to original values', 'info');
+                                                }}
+                                            >
+                                                <IconifyIcon icon="solar:refresh-broken" className="me-1" />
+                                                Reset Changes
+                                            </Button>
+                                            <Button
+                                                variant="success"
+                                                onClick={() => {
+                                                    setShowBulkUpdateResultsModal(false);
+                                                    setDetailedBulkResults(null);
+                                                    // The saveExcelChanges function will handle saving
+                                                }}
+                                            >
+                                                <IconifyIcon icon="solar:diskette-broken" className="me-1" />
+                                                Go to Save Changes
+                                            </Button>
+                                        </>
+                                    )}
+                                </div>
+                            </div>
                         </Modal.Footer>
                     </Modal>
                     <Modal
