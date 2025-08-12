@@ -258,12 +258,14 @@ export const MENU_ITEMS = [
       label: 'Payroll Record',
       url: '/payroll/payroll-record-management',
       parentKey: 'payroll'
-    }, {
-      key: 'payment-method-management',
-      label: 'Payment Method',
-      url: '/payroll/payment-method-management',
-      parentKey: 'payroll'
-    }, {
+    }
+      // , {
+      //   key: 'payment-method-management',
+      //   label: 'Payment Method',
+      //   url: '/payroll/payment-method-management',
+      //   parentKey: 'payroll'
+      // }
+      , {
       key: 'tax-brackets',
       label: 'Tax Brackets',
       url: '/payroll/tax-brackets',

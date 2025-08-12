@@ -86,7 +86,7 @@ const EmployeeLoanPage = () => {
         hasAnyPermission,
         isSuperUser
     } = usePagePermissions('employee-loans', [
-        'view', 'create', 'update', 'delete', 'approve', 'reject'
+        'view', 'approve', 'reject'
     ]);
 
     const uiPermissions = useMemo(() => ({
@@ -98,7 +98,7 @@ const EmployeeLoanPage = () => {
         canReject: hasPermission('reject'),
         canManage: hasAnyPermission(['create', 'update', 'delete']),
         canProcess: hasAnyPermission(['approve', 'reject']),
-        isReadOnly: hasPermission('view') && !hasAnyPermission(['create', 'update', 'delete', 'approve', 'reject']),
+        isReadOnly: hasPermission('view') && !hasAnyPermission(['approve', 'reject']),
         isSuperUser: isSuperUser
     }), [hasPermission, hasAnyPermission, isSuperUser]);
 
@@ -165,13 +165,6 @@ const EmployeeLoanPage = () => {
             if (companiesResponse.ok) {
                 const companiesData = await companiesResponse.json();
                 setCompanies(companiesData);
-
-                // Set first company as default
-                if (companiesData.length > 0) {
-                    setCompanyFilter(companiesData[0].id.toString());
-                    // Fetch loan types for first company
-                    await fetchLoanTypes(companiesData[0].id);
-                }
             }
 
             // Fetch employees
@@ -188,7 +181,7 @@ const EmployeeLoanPage = () => {
         } catch (error) {
             // console.error('Error fetching related data:', error);
         }
-    }, [API_BASE_URL, API_TOKEN, fetchLoanTypes]);
+    }, [API_BASE_URL, API_TOKEN]);
 
     const fetchSummary = useCallback(async () => {
         try {
@@ -220,7 +213,7 @@ const EmployeeLoanPage = () => {
                 },
                 body: JSON.stringify({
                     employee_id: employeeId,
-                    loan_type_id: loanTypeId,
+                    loan_type_id: String(loanTypeId),
                     requested_amount: requestedAmount
                 }),
             });
@@ -231,7 +224,7 @@ const EmployeeLoanPage = () => {
                 setShowEligibilityModal(true);
             } else {
                 const errorData = await response.json();
-                showAlert(errorData.error || 'Failed to check eligibility', 'danger');
+                showAlert(errorData.error, 'danger');
             }
         } catch (error) {
             showAlert('Failed to check eligibility', 'danger');
@@ -546,7 +539,7 @@ const EmployeeLoanPage = () => {
         setShowDeleteModal(true);
     };
 
-    const handleApproveClick = (loan) => {
+    const handleApproveClick = async (loan) => {
         if (!uiPermissions.canApprove) {
             showAlert('You do not have permission to approve loans', 'warning');
             return;
@@ -560,16 +553,22 @@ const EmployeeLoanPage = () => {
             ...prev,
             repayment_start_date: loanDate.toISOString().split('T')[0]
         }));
+
+        // Check eligibility for this loan
+        await checkEligibility(loan.employee, loan.loan_type, loan.loan_amount);
         setShowApproveModal(true);
     };
 
-    const handleRejectClick = (loan) => {
+    const handleRejectClick = async (loan) => {
         if (!uiPermissions.canReject) {
             showAlert('You do not have permission to reject loans', 'warning');
             return;
         }
         setSelectedLoan(loan);
         setRejectData({ rejection_reason: '' });
+
+        // Check eligibility for this loan
+        await checkEligibility(loan.employee, loan.loan_type, loan.loan_amount);
         setShowRejectModal(true);
     };
 
@@ -926,7 +925,7 @@ const EmployeeLoanPage = () => {
                                         Employee Loans
                                     </CardTitle>
                                     <div className="d-flex gap-2">
-                                        <Button variant="outline-info" size="sm" onClick={handleSummaryClick}>
+                                        <Button variant="outline-info" onClick={handleSummaryClick}>
                                             <IconifyIcon icon="solar:chart-square-broken" className="me-1" />
                                             Summary
                                         </Button>
@@ -1065,25 +1064,13 @@ const EmployeeLoanPage = () => {
                                         <IconifyIcon icon="solar:wallet-money-broken" className="fs-48 text-muted mb-3" />
                                         <h5 className="text-muted">No Loans Found</h5>
                                         <p className="text-muted mb-3">
-                                            {filteredLoans.length === 0 && loans.length > 0
-                                                ? "Try adjusting your search or filter criteria"
-                                                : "Get started by creating employee loans"
-                                            }
+                                            {filteredLoans.length === 0 && "Try adjusting your search or filter criteria"}
                                         </p>
-                                        {filteredLoans.length === 0 && loans.length > 0 ? (
+                                        {filteredLoans.length === 0 && (
                                             <Button variant="outline-primary" onClick={clearFilters}>
                                                 <IconifyIcon icon="solar:refresh-broken" className="me-1" />
                                                 Clear Filters
                                             </Button>
-                                        ) : (
-                                            <>
-                                                {uiPermissions.canCreate && (
-                                                    <Button variant="primary" onClick={handleAddClick}>
-                                                        <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
-                                                        Add Loan
-                                                    </Button>
-                                                )}
-                                            </>
                                         )}
                                     </div>
                                 ) : (
@@ -1189,20 +1176,22 @@ const EmployeeLoanPage = () => {
                                                                     <IconifyIcon icon="solar:eye-broken" />
                                                                 </Button>
 
-                                                                <Button
-                                                                    variant="soft-info"
+                                                                {loan.status === 'PENDING' && (
+                                                                    <Button
+                                                                        variant="soft-info"
 
-                                                                    onClick={() => handleEligibilityClick(loan)}
-                                                                    className="d-flex align-items-center"
-                                                                    title="Check eligibility"
-                                                                    disabled={eligibilityLoading}
-                                                                >
-                                                                    {eligibilityLoading ? (
-                                                                        <Spinner animation="border" />
-                                                                    ) : (
-                                                                        <IconifyIcon icon="solar:shield-check-broken" />
-                                                                    )}
-                                                                </Button>
+                                                                        onClick={() => handleEligibilityClick(loan)}
+                                                                        className="d-flex align-items-center"
+                                                                        title="Check eligibility"
+                                                                        disabled={eligibilityLoading}
+                                                                    >
+                                                                        {eligibilityLoading ? (
+                                                                            <Spinner animation="border" size='sm' />
+                                                                        ) : (
+                                                                            <IconifyIcon icon="solar:shield-check-broken" />
+                                                                        )}
+                                                                    </Button>
+                                                                )}
 
                                                                 {loan.status === 'PENDING' && uiPermissions.canProcess && (
                                                                     <>
@@ -1309,6 +1298,34 @@ const EmployeeLoanPage = () => {
                         </Modal.Title>
                     </Modal.Header>
                     <Modal.Body>
+                        {/* Eligibility Status */}
+                        {eligibilityData && (
+                            <Alert variant={eligibilityData.eligible ? 'success' : 'danger'} className="mb-3">
+                                <div className="d-flex align-items-center">
+                                    <IconifyIcon
+                                        icon={eligibilityData.eligible ? "solar:check-circle-broken" : "solar:close-circle-broken"}
+                                        className="me-2 fs-18"
+                                    />
+                                    <div>
+                                        <strong>Eligibility Status: {eligibilityData.eligible ? 'ELIGIBLE' : 'NOT ELIGIBLE'}</strong>
+                                        {eligibilityData.eligible && eligibilityData.recommended_amount && (
+                                            <div className="mt-1">
+                                                <small>Recommended Amount: ৳{formatCurrency(eligibilityData.recommended_amount)} |
+                                                    Estimated Installment: ৳{formatCurrency(eligibilityData.estimated_installment)}</small>
+                                            </div>
+                                        )}
+                                        {!eligibilityData.eligible && eligibilityData.checks && (
+                                            <div className="mt-1">
+                                                <small>
+                                                    Failed checks: {eligibilityData.checks.filter(c => !c.passed).map(c => c.check).join(', ')}
+                                                </small>
+                                            </div>
+                                        )}
+                                    </div>
+                                </div>
+                            </Alert>
+                        )}
+
                         {selectedLoan && (
                             <div className="mb-3">
                                 <div className="bg-light p-3 rounded">
@@ -1423,7 +1440,7 @@ const EmployeeLoanPage = () => {
                         >
                             {submitLoading ? (
                                 <>
-                                    <Spinner animation="border" size="sm" className="me-1" />
+                                    <Spinner animation="border" className="me-1" />
                                     Approving...
                                 </>
                             ) : (
@@ -1445,6 +1462,28 @@ const EmployeeLoanPage = () => {
                         </Modal.Title>
                     </Modal.Header>
                     <Modal.Body>
+                        {/* Eligibility Status */}
+                        {eligibilityData && (
+                            <Alert variant={eligibilityData.eligible ? 'success' : 'danger'} className="mb-3">
+                                <div className="d-flex align-items-center">
+                                    <IconifyIcon
+                                        icon={eligibilityData.eligible ? "solar:check-circle-broken" : "solar:close-circle-broken"}
+                                        className="me-2 fs-18"
+                                    />
+                                    <div>
+                                        <strong>Eligibility Status: {eligibilityData.eligible ? 'ELIGIBLE' : 'NOT ELIGIBLE'}</strong>
+                                        {!eligibilityData.eligible && eligibilityData.checks && (
+                                            <div className="mt-1">
+                                                <small>
+                                                    Failed checks: {eligibilityData.checks.filter(c => !c.passed).map(c => c.check).join(', ')}
+                                                </small>
+                                            </div>
+                                        )}
+                                    </div>
+                                </div>
+                            </Alert>
+                        )}
+
                         {selectedLoan && (
                             <div className="mb-3">
                                 <div className="bg-light p-3 rounded">
@@ -1486,7 +1525,7 @@ const EmployeeLoanPage = () => {
                         >
                             {submitLoading ? (
                                 <>
-                                    <Spinner animation="border" size="sm" className="me-1" />
+                                    <Spinner animation="border" className="me-1" />
                                     Rejecting...
                                 </>
                             ) : (
@@ -1578,11 +1617,11 @@ const EmployeeLoanPage = () => {
                             <div>
                                 <div className="text-center mb-4">
                                     <IconifyIcon
-                                        icon={eligibilityData.is_eligible ? "solar:check-circle-broken" : "solar:close-circle-broken"}
-                                        className={`fs-48 mb-2 ${eligibilityData.is_eligible ? 'text-success' : 'text-danger'}`}
+                                        icon={eligibilityData.eligible ? "solar:check-circle-broken" : "solar:close-circle-broken"}
+                                        className={`fs-48 mb-2 ${eligibilityData.eligible ? 'text-success' : 'text-danger'}`}
                                     />
-                                    <h5 className={eligibilityData.is_eligible ? 'text-success' : 'text-danger'}>
-                                        {eligibilityData.is_eligible ? 'Eligible' : 'Not Eligible'}
+                                    <h5 className={eligibilityData.eligible ? 'text-success' : 'text-danger'}>
+                                        {eligibilityData.eligible ? 'Eligible' : 'Not Eligible'}
                                     </h5>
                                 </div>
 
@@ -1594,13 +1633,13 @@ const EmployeeLoanPage = () => {
                                             </CardHeader>
                                             <CardBody>
                                                 <div className="mb-2">
-                                                    <strong>Employee:</strong> {eligibilityData.employee_name}
+                                                    <strong>Employee ID:</strong> {eligibilityData.details.employee_id}
                                                 </div>
                                                 <div className="mb-2">
-                                                    <strong>Employee ID:</strong> {eligibilityData.employee_id}
+                                                    <strong>Employment Duration:</strong> {eligibilityData.details.employment_days} days
                                                 </div>
                                                 <div className="mb-2">
-                                                    <strong>Current Salary:</strong> ৳{formatCurrency(eligibilityData.current_salary || 0)}
+                                                    <strong>Active Loans:</strong> {eligibilityData.details.active_loans_count}
                                                 </div>
                                             </CardBody>
                                         </Card>
@@ -1612,47 +1651,59 @@ const EmployeeLoanPage = () => {
                                             </CardHeader>
                                             <CardBody>
                                                 <div className="mb-2">
-                                                    <strong>Loan Type:</strong> {eligibilityData.loan_type_name}
+                                                    <strong>Loan Type:</strong> {eligibilityData.details.loan_type}
                                                 </div>
                                                 <div className="mb-2">
-                                                    <strong>Requested Amount:</strong> ৳{formatCurrency(eligibilityData.requested_amount)}
+                                                    <strong>Requested Amount:</strong> ৳{formatCurrency(eligibilityData.details.requested_amount)}
                                                 </div>
                                                 <div className="mb-2">
-                                                    <strong>Max Allowed:</strong> ৳{formatCurrency(eligibilityData.max_eligible_amount || 0)}
+                                                    <strong>Max Allowed:</strong> ৳{formatCurrency(eligibilityData.details.max_loan_amount || 0)}
                                                 </div>
                                             </CardBody>
                                         </Card>
                                     </Col>
                                 </Row>
 
-                                {eligibilityData.existing_loans && eligibilityData.existing_loans.length > 0 && (
-                                    <Card className="border mt-3">
-                                        <CardHeader>
-                                            <h6 className="mb-0">Existing Loans</h6>
-                                        </CardHeader>
-                                        <CardBody>
-                                            {eligibilityData.existing_loans.map((loan, idx) => (
-                                                <div key={idx} className="mb-2">
-                                                    <strong>{loan.loan_type_name}:</strong> ৳{formatCurrency(loan.remaining_balance)} remaining
-                                                </div>
-                                            ))}
-                                        </CardBody>
-                                    </Card>
+                                {eligibilityData.eligible && (
+                                    <Row className="mt-3">
+                                        <Col md={6}>
+                                            <Card className="border">
+                                                <CardHeader>
+                                                    <h6 className="mb-0">Recommended Terms</h6>
+                                                </CardHeader>
+                                                <CardBody>
+                                                    <div className="mb-2">
+                                                        <strong>Recommended Amount:</strong> ৳{formatCurrency(eligibilityData.recommended_amount)}
+                                                    </div>
+                                                    <div className="mb-2">
+                                                        <strong>Estimated Installment:</strong> ৳{formatCurrency(eligibilityData.estimated_installment)}
+                                                    </div>
+                                                    <div className="mb-2">
+                                                        <strong>Total Monthly Obligations:</strong> ৳{formatCurrency(eligibilityData.total_monthly_obligations)}
+                                                    </div>
+                                                </CardBody>
+                                            </Card>
+                                        </Col>
+                                    </Row>
                                 )}
 
-                                {eligibilityData.reasons && eligibilityData.reasons.length > 0 && (
+                                {eligibilityData.checks && eligibilityData.checks.length > 0 && (
                                     <Card className="border mt-3">
                                         <CardHeader>
-                                            <h6 className="mb-0">
-                                                {eligibilityData.is_eligible ? 'Eligibility Notes' : 'Reasons for Ineligibility'}
-                                            </h6>
+                                            <h6 className="mb-0">Eligibility Checks</h6>
                                         </CardHeader>
                                         <CardBody>
-                                            <ul className="mb-0">
-                                                {eligibilityData.reasons.map((reason, idx) => (
-                                                    <li key={idx}>{reason}</li>
-                                                ))}
-                                            </ul>
+                                            {eligibilityData.checks.map((check, idx) => (
+                                                <div key={idx} className="mb-2 d-flex align-items-center">
+                                                    <IconifyIcon
+                                                        icon={check.passed ? "solar:check-circle-broken" : "solar:close-circle-broken"}
+                                                        className={`me-2 ${check.passed ? 'text-success' : 'text-danger'}`}
+                                                    />
+                                                    <div>
+                                                        <strong>{check.check}:</strong> {check.message}
+                                                    </div>
+                                                </div>
+                                            ))}
                                         </CardBody>
                                     </Card>
                                 )}

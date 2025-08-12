@@ -55,11 +55,18 @@ const EmployeeListPage = () => {
     const [bulkResults, setBulkResults] = useState(null);
     const [downloadingTemplate, setDownloadingTemplate] = useState(false);
 
+    const [showBulkBankModal, setShowBulkBankModal] = useState(false);
+    const [selectedBankCompany, setSelectedBankCompany] = useState('');
+    const [bulkBankFile, setBulkBankFile] = useState(null);
+    const [bulkBankLoading, setBulkBankLoading] = useState(false);
+    const [bulkBankResults, setBulkBankResults] = useState(null);
+    const [downloadingBankTemplate, setDownloadingBankTemplate] = useState(false);
+    const [fileInputKey, setFileInputKey] = useState(0); // Add this to force file input reset
+
     const [validatingFile, setValidatingFile] = useState(false);
     const [validationResults, setValidationResults] = useState(null);
     const [validationErrors, setValidationErrors] = useState([]);
     const [isValidFile, setIsValidFile] = useState(false);
-
 
     // Dropdown data states
     const [companies, setCompanies] = useState([]);
@@ -352,6 +359,246 @@ const EmployeeListPage = () => {
             alert(`Failed to export ${format.toUpperCase()} file. Please try again.`);
         } finally {
             setExportLoading(false);
+        }
+    };
+
+    const downloadBankTemplate = async (companyId) => {
+        try {
+            setDownloadingBankTemplate(true);
+            const response = await fetch(
+                `${API_BASE_URL}/api/employee/employee-bank-info/bank-bulk-template-download/`,
+                {
+                    method: 'GET',
+                    headers: {
+                        'Authorization': `Bearer ${API_TOKEN}`
+                    }
+                }
+            );
+
+            if (!response.ok) {
+                throw new Error('Failed to download bank template');
+            }
+
+            // Get filename from response headers
+            const contentDisposition = response.headers.get('content-disposition');
+            let filename = 'bank_information_template.csv'; // Default fallback
+
+            if (contentDisposition) {
+                const filenameMatch = contentDisposition.match(/filename[^;=\n]*=((['"]).*?\2|[^;\n]*)/);
+                if (filenameMatch && filenameMatch[1]) {
+                    filename = filenameMatch[1].replace(/['"]/g, '');
+                }
+            }
+
+            // Fallback: If header parsing fails, generate filename using selected company
+            if (filename === 'bank_information_template.csv' && companyId) {
+                const selectedCompanyData = companies.find(c => c.id.toString() === companyId);
+                if (selectedCompanyData) {
+                    filename = `${selectedCompanyData.name.replace(/\s+/g, '_')}_bank_information_template.csv`;
+                }
+            }
+
+            // Create blob and download
+            const blob = await response.blob();
+            const url = window.URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = filename;
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+            window.URL.revokeObjectURL(url);
+
+            return { success: true };
+        } catch (error) {
+            console.error('Download bank template error:', error);
+            throw error;
+        } finally {
+            setDownloadingBankTemplate(false);
+        }
+    };
+
+    const uploadBulkBankInformation = async (companyId, file) => {
+        try {
+            setBulkBankLoading(true);
+
+            // Validate file before upload
+            if (!file || file.size === 0) {
+                throw new Error('Invalid file selected');
+            }
+
+            // Create a fresh FormData object
+            const formData = new FormData();
+            formData.append('file', file, file.name);
+
+            console.log('Uploading file:', file.name, 'Size:', file.size, 'Company ID:', companyId);
+
+            const response = await fetch(
+                `${API_BASE_URL}/api/employee/employee-bank-info/bank-bulk-upload/?comapny_id=${companyId}`,
+                {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': `Bearer ${API_TOKEN}`
+                        // Don't set Content-Type header - let browser set it with boundary
+                    },
+                    body: formData
+                }
+            );
+
+            let data;
+            try {
+                data = await response.json();
+            } catch (parseError) {
+                console.error('Failed to parse response as JSON:', parseError);
+                throw new Error('Invalid response from server');
+            }
+
+            if (!response.ok) {
+                throw new Error(data.error || `Server error: ${response.status} ${response.statusText}`);
+            }
+
+            return data;
+        } catch (error) {
+            console.error('Bulk bank upload error:', error);
+            // Re-throw with more specific error message
+            if (error.name === 'TypeError' && error.message === 'Failed to fetch') {
+                throw new Error('Network error: Please check your internet connection and try again');
+            }
+            throw error;
+        } finally {
+            setBulkBankLoading(false);
+        }
+    };
+
+    const handleBulkBankModalOpen = () => {
+        if (!uiPermissions.canCreate) {
+            showPermissionAlert('create');
+            return;
+        }
+        setShowBulkBankModal(true);
+        setSelectedBankCompany('');
+        setBulkBankFile(null);
+        setBulkBankResults(null);
+    };
+
+    const handleBulkBankModalClose = () => {
+        setShowBulkBankModal(false);
+        setSelectedBankCompany('');
+        setBulkBankFile(null);
+        setBulkBankResults(null);
+        setFileInputKey(prev => prev + 1); // Reset file input
+    };
+
+    const handleDownloadBankTemplate = async () => {
+        if (!selectedBankCompany) {
+            alert('Please select a company first');
+            return;
+        }
+
+        try {
+            await downloadBankTemplate(selectedBankCompany);
+        } catch (error) {
+            alert('Failed to download bank template. Please try again.');
+        }
+    };
+
+    const handleBankCompanyChange = (e) => {
+        const companyId = e.target.value;
+        setSelectedBankCompany(companyId);
+
+        // Reset file and results when company changes
+        setBulkBankFile(null);
+        setBulkBankResults(null);
+
+        // Force file input reset by changing key
+        setFileInputKey(prev => prev + 1);
+    };
+
+    const handleBankFileChange = (e) => {
+        const file = e.target.files[0];
+        if (file) {
+            // Reset previous results
+            setBulkBankResults(null);
+
+            // Validate file type
+            const allowedTypes = [
+                'text/csv',
+                'application/vnd.ms-excel',
+                'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+            ];
+
+            if (!allowedTypes.includes(file.type)) {
+                alert('Please select a valid CSV or Excel file (.csv, .xlsx, .xls)');
+                e.target.value = '';
+                setBulkBankFile(null);
+                return;
+            }
+
+            // Validate file size (5MB max for CSV)
+            const maxSize = 5 * 1024 * 1024; // 5MB
+            if (file.size > maxSize) {
+                alert('File size should not exceed 5MB');
+                e.target.value = '';
+                setBulkBankFile(null);
+                return;
+            }
+
+            // Validate file is not empty
+            if (file.size === 0) {
+                alert('Selected file is empty. Please choose a valid file.');
+                e.target.value = '';
+                setBulkBankFile(null);
+                return;
+            }
+
+            // Store the file immediately to prevent changes
+            setBulkBankFile(file);
+            console.log('File selected:', file.name, 'Size:', file.size, 'Type:', file.type);
+        } else {
+            setBulkBankFile(null);
+            setBulkBankResults(null);
+        }
+    };
+
+    const handleBulkBankUpload = async () => {
+        if (!selectedBankCompany || !bulkBankFile) {
+            alert('Please select a company and choose a file');
+            return;
+        }
+
+        // Additional validation before upload
+        if (!bulkBankFile || bulkBankFile.size === 0) {
+            alert('Invalid file selected. Please choose a valid file.');
+            return;
+        }
+
+        try {
+            console.log('Starting bulk bank upload...', {
+                company: selectedBankCompany,
+                fileName: bulkBankFile.name,
+                fileSize: bulkBankFile.size
+            });
+
+            const result = await uploadBulkBankInformation(selectedBankCompany, bulkBankFile);
+            setBulkBankResults(result);
+
+            // Refresh employee list if any bank information was created/updated
+            if (result.successful > 0) {
+                fetchEmployees();
+            }
+        } catch (error) {
+            console.error('Upload failed:', error);
+
+            let errorMessage = error.message || 'Failed to upload bank information';
+
+            // Provide specific guidance for common errors
+            if (errorMessage.includes('Network error') || errorMessage.includes('Failed to fetch')) {
+                errorMessage += '\n\nPlease try:\n1. Check your internet connection\n2. Ensure the file is not open in another application\n3. Try selecting the file again\n4. Contact support if the issue persists';
+            }
+
+            setBulkBankResults({
+                error: errorMessage
+            });
         }
     };
 
@@ -1078,6 +1325,16 @@ const EmployeeListPage = () => {
                                             >
                                                 <IconifyIcon icon="solar:export-broken" className="me-1" />
                                                 Export
+                                            </Button>
+                                        )}
+                                        {uiPermissions.canCreate && (
+                                            <Button
+                                                variant="warning"
+                                                size="sm"
+                                                onClick={handleBulkBankModalOpen}
+                                            >
+                                                <IconifyIcon icon="solar:card-broken" className="me-1" />
+                                                Bulk Add Bank Info
                                             </Button>
                                         )}
                                         {uiPermissions.canCreate && (
@@ -2241,6 +2498,285 @@ const EmployeeListPage = () => {
                             Close
                         </Button>
                     </Modal.Footer>
+                </Modal>
+
+                {/* Bulk Bank Information Modal */}
+                <Modal
+                    show={showBulkBankModal}
+                    onHide={handleBulkBankModalClose}
+                    size="lg"
+                    centered
+                >
+                    <Modal.Header closeButton>
+                        <Modal.Title>
+                            <IconifyIcon icon="solar:card-broken" className="me-2" />
+                            Bulk Add Bank Information
+                        </Modal.Title>
+                    </Modal.Header>
+                    <Modal.Body>
+                        {!bulkBankResults ? (
+                            <div>
+                                <Alert variant="info" className="mb-4">
+                                    <h6 className="alert-heading">
+                                        <IconifyIcon icon="solar:info-circle-broken" className="me-2" />
+                                        How to bulk add bank information:
+                                    </h6>
+                                    <ol className="mb-0 ps-3">
+                                        <li>Select your company</li>
+                                        <li>Download the CSV template</li>
+                                        <li>Fill in the bank information for employees</li>
+                                        <li>Upload the completed file</li>
+                                    </ol>
+                                </Alert>
+
+                                {/* Company Selection */}
+                                <Row className="mb-3">
+                                    <Col md={12}>
+                                        <Form.Group>
+                                            <Form.Label className="fw-medium">
+                                                Select Company <span className="text-danger">*</span>
+                                            </Form.Label>
+                                            <Form.Select
+                                                value={selectedBankCompany}
+                                                onChange={handleBankCompanyChange}
+                                                disabled={bulkBankLoading}
+                                            >
+                                                <option value="">Choose a company...</option>
+                                                {companies.map(company => (
+                                                    <option key={company.id} value={company.id}>
+                                                        {company.name}
+                                                    </option>
+                                                ))}
+                                            </Form.Select>
+                                        </Form.Group>
+                                    </Col>
+                                </Row>
+
+                                {/* Template Download */}
+                                <Row className="mb-3">
+                                    <Col md={12}>
+                                        <div className="bg-light p-3 rounded">
+                                            <div className="d-flex justify-content-between align-items-center">
+                                                <div>
+                                                    <h6 className="mb-1">Step 1: Download Template</h6>
+                                                    <small className="text-muted">
+                                                        Download the CSV template with the required format for bank information
+                                                    </small>
+                                                </div>
+                                                <Button
+                                                    variant="outline-primary"
+                                                    onClick={handleDownloadBankTemplate}
+                                                    disabled={!selectedBankCompany || downloadingBankTemplate}
+                                                >
+                                                    {downloadingBankTemplate ? (
+                                                        <>
+                                                            <div className="spinner-border spinner-border-sm me-2" />
+                                                            Downloading...
+                                                        </>
+                                                    ) : (
+                                                        <>
+                                                            <IconifyIcon icon="solar:download-broken" className="me-1" />
+                                                            Download Template
+                                                        </>
+                                                    )}
+                                                </Button>
+                                            </div>
+                                        </div>
+                                    </Col>
+                                </Row>
+
+                                {/* File Upload */}
+                                <Row className="mb-3">
+                                    <Col md={12}>
+                                        <Form.Group>
+                                            <Form.Label className="fw-medium">
+                                                Step 2: Upload Completed File <span className="text-danger">*</span>
+                                            </Form.Label>
+                                            <Form.Control
+                                                key={fileInputKey}
+                                                type="file"
+                                                accept=".csv,.xlsx,.xls"
+                                                onChange={handleBankFileChange}
+                                                disabled={!selectedBankCompany || bulkBankLoading}
+                                            />
+                                            <Form.Text className="text-muted">
+                                                {!selectedBankCompany
+                                                    ? "Please select a company first to enable file upload"
+                                                    : "Supported formats: .csv, .xlsx, .xls (Max size: 5MB)"
+                                                }
+                                            </Form.Text>
+
+                                            {/* File Selection Status */}
+                                            {bulkBankFile && (
+                                                <div className="mt-2">
+                                                    <small className="text-info">
+                                                        <IconifyIcon icon="solar:document-broken" className="me-1" />
+                                                        Selected: {bulkBankFile.name} ({(bulkBankFile.size / 1024 / 1024).toFixed(2)} MB)
+                                                    </small>
+                                                </div>
+                                            )}
+                                        </Form.Group>
+                                    </Col>
+                                </Row>
+
+                                <Alert variant="warning" className="mb-0">
+                                    <h6 className="alert-heading">
+                                        <IconifyIcon icon="solar:warning-circle-broken" className="me-2" />
+                                        CSV Format Requirements:
+                                    </h6>
+                                    <ul className="mb-0 small">
+                                        <li><strong>employee_id:</strong> Must match existing employee IDs from selected company</li>
+                                        <li><strong>bank_name:</strong> Name of the bank</li>
+                                        <li><strong>branch_name:</strong> Branch name</li>
+                                        <li><strong>bank_address:</strong> Bank address</li>
+                                        <li><strong>account_holder_name:</strong> Account holder name</li>
+                                        <li><strong>account_number:</strong> Bank account number</li>
+                                        <li><strong>account_type:</strong> Account type (Savings, Salary, Current, etc.)</li>
+                                    </ul>
+                                </Alert>
+                            </div>
+                        ) : (
+                            // Results Display
+                            <div>
+                                {bulkBankResults.error ? (
+                                    <div>
+                                        <Alert variant="danger">
+                                            <h6 className="alert-heading">
+                                                <IconifyIcon icon="solar:danger-circle-broken" className="me-2" />
+                                                Upload Failed
+                                            </h6>
+                                            <div style={{ whiteSpace: 'pre-line' }}>
+                                                {bulkBankResults.error}
+                                            </div>
+                                        </Alert>
+
+                                        {/* Troubleshooting tips */}
+                                        <Alert variant="info" className="mt-3">
+                                            <h6 className="alert-heading">
+                                                <IconifyIcon icon="solar:info-circle-broken" className="me-2" />
+                                                Troubleshooting Tips:
+                                            </h6>
+                                            <ul className="mb-0 small">
+                                                <li>Make sure the file is not open in Excel or another application</li>
+                                                <li>Try selecting the file again from your computer</li>
+                                                <li>Ensure your internet connection is stable</li>
+                                                <li>Check that the CSV format matches the template exactly</li>
+                                                <li>Verify employee IDs exist in the selected company</li>
+                                            </ul>
+                                        </Alert>
+                                    </div>
+                                ) : (
+                                    <div>
+                                        <Alert variant="success">
+                                            <h6 className="alert-heading">
+                                                <IconifyIcon icon="solar:check-circle-broken" className="me-2" />
+                                                Upload Successful!
+                                            </h6>
+                                            <div className="row text-center mb-3">
+                                                <div className="col-md-4">
+                                                    <div className="border rounded p-2">
+                                                        <h5 className="mb-1 text-primary">{bulkBankResults.total_rows}</h5>
+                                                        <small className="text-muted">Total Rows</small>
+                                                    </div>
+                                                </div>
+                                                <div className="col-md-4">
+                                                    <div className="border rounded p-2">
+                                                        <h5 className="mb-1 text-success">{bulkBankResults.successful}</h5>
+                                                        <small className="text-muted">Successfully Processed</small>
+                                                    </div>
+                                                </div>
+                                                <div className="col-md-4">
+                                                    <div className="border rounded p-2">
+                                                        <h5 className="mb-1 text-danger">{bulkBankResults.failed}</h5>
+                                                        <small className="text-muted">Failed</small>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </Alert>
+
+                                        {bulkBankResults.errors && bulkBankResults.errors.length > 0 && (
+                                            <Alert variant="warning" className="mt-3">
+                                                <h6 className="alert-heading">
+                                                    <IconifyIcon icon="solar:warning-circle-broken" className="me-2" />
+                                                    Processing Errors ({bulkBankResults.errors.length})
+                                                </h6>
+                                                <div className="mt-2" style={{ maxHeight: '200px', overflowY: 'auto' }}>
+                                                    {bulkBankResults.errors.map((error, index) => (
+                                                        <div key={index} className="small text-dark mb-1">
+                                                            • {error}
+                                                        </div>
+                                                    ))}
+                                                </div>
+                                            </Alert>
+                                        )}
+                                    </div>
+                                )}
+
+                                <div className="text-center mt-3">
+                                    {bulkBankResults.error ? (
+                                        <>
+                                            <Button
+                                                variant="warning"
+                                                onClick={() => {
+                                                    setBulkBankResults(null);
+                                                    setBulkBankFile(null);
+                                                    setFileInputKey(prev => prev + 1);
+                                                }}
+                                                className="me-2"
+                                            >
+                                                <IconifyIcon icon="solar:refresh-broken" className="me-1" />
+                                                Try Again
+                                            </Button>
+                                            <Button variant="secondary" onClick={handleBulkBankModalClose}>
+                                                Close
+                                            </Button>
+                                        </>
+                                    ) : (
+                                        <>
+                                            <Button
+                                                variant="outline-primary"
+                                                onClick={() => {
+                                                    setBulkBankResults(null);
+                                                    setBulkBankFile(null);
+                                                    setFileInputKey(prev => prev + 1);
+                                                }}
+                                                className="me-2"
+                                            >
+                                                Upload Another File
+                                            </Button>
+                                            <Button variant="primary" onClick={handleBulkBankModalClose}>
+                                                Close
+                                            </Button>
+                                        </>
+                                    )}
+                                </div>
+                            </div>
+                        )}
+                    </Modal.Body>
+                    {!bulkBankResults && (
+                        <Modal.Footer>
+                            <Button variant="secondary" onClick={handleBulkBankModalClose}>
+                                Cancel
+                            </Button>
+                            <Button
+                                variant="primary"
+                                onClick={handleBulkBankUpload}
+                                disabled={!selectedBankCompany || !bulkBankFile || bulkBankLoading}
+                            >
+                                {bulkBankLoading ? (
+                                    <>
+                                        <div className="spinner-border spinner-border-sm me-2" />
+                                        Processing...
+                                    </>
+                                ) : (
+                                    <>
+                                        <IconifyIcon icon="solar:upload-broken" className="me-1" />
+                                        Upload Bank Information
+                                    </>
+                                )}
+                            </Button>
+                        </Modal.Footer>
+                    )}
                 </Modal>
             </>
         </PageAccessGuard>

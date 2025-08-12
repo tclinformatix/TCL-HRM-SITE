@@ -23,6 +23,10 @@ const MyLoanRequestPage = () => {
     const [itemsPerPage] = useState(10);
     const [activeTab, setActiveTab] = useState('all-loans');
 
+    const [requestModalError, setRequestModalError] = useState('');
+    const [editModalError, setEditModalError] = useState('');
+    const [cancelModalError, setCancelModalError] = useState('');
+
     // Modal states
     const [showRequestModal, setShowRequestModal] = useState(false);
     const [showEditModal, setShowEditModal] = useState(false);
@@ -209,6 +213,9 @@ const MyLoanRequestPage = () => {
         setFormErrors({});
         setSelectedLoan(null);
         setSelectedLoanType(null);
+        setRequestModalError('');
+        setEditModalError('');
+        setCancelModalError('');
     };
 
     const validateForm = () => {
@@ -227,9 +234,15 @@ const MyLoanRequestPage = () => {
             errors.loan_date = 'Loan date is required';
         }
 
-        // Validate loan amount against loan type max amount
-        if (selectedLoanType && formData.loan_amount > selectedLoanType.max_loan_amount) {
+        if (selectedLoanType && parseFloat(formData.loan_amount) > parseFloat(selectedLoanType.max_loan_amount)) {
             errors.loan_amount = `Loan amount cannot exceed maximum limit of ৳${formatCurrency(selectedLoanType.max_loan_amount)}`;
+        }
+
+        if (formData.loan_amount && formData.loan_amount.includes('.')) {
+            const decimalPart = formData.loan_amount.split('.')[1];
+            if (decimalPart && decimalPart.length > 2) {
+                errors.loan_amount = 'Loan amount cannot have more than 2 decimal places';
+            }
         }
 
         setFormErrors(errors);
@@ -301,12 +314,41 @@ const MyLoanRequestPage = () => {
         setShowCancelModal(true);
     };
 
-    // Form handlers
+    // Add this helper function near your other helper functions
+    const handleDecimalInput = (e, maxDecimals = 2) => {
+        const value = e.target.value;
+
+        // Allow empty value
+        if (value === '') return;
+
+        // Check if it contains a decimal point
+        if (value.includes('.')) {
+            const parts = value.split('.');
+            // If there are more than 2 parts (multiple decimal points), prevent input
+            if (parts.length > 2) {
+                e.target.value = value.slice(0, -1);
+                return;
+            }
+
+            // If decimal part has more than maxDecimals digits, trim it
+            if (parts[1] && parts[1].length > maxDecimals) {
+                e.target.value = parts[0] + '.' + parts[1].slice(0, maxDecimals);
+            }
+        }
+    };
+
+    // handleInputChange function
     const handleInputChange = (e) => {
         const { name, value, type, checked } = e.target;
+
+        // Handle decimal formatting for loan_amount
+        if (name === 'loan_amount' && type === 'number') {
+            handleDecimalInput(e);
+        }
+
         setFormData(prev => ({
             ...prev,
-            [name]: type === 'checkbox' ? checked : value
+            [name]: type === 'checkbox' ? checked : e.target.value
         }));
 
         if (formErrors[name]) {
@@ -321,11 +363,10 @@ const MyLoanRequestPage = () => {
         if (!validateForm()) return;
 
         setSubmitLoading(true);
+        setRequestModalError(''); // Clear previous errors
         try {
-            // Prepare data with automatic repayment_start_date (same as loan_date + 1 month)
             const loanData = {
                 ...formData,
-                repayment_start_date: formData.loan_date // Backend will handle this appropriately
             };
 
             await requestLoan(loanData);
@@ -335,7 +376,7 @@ const MyLoanRequestPage = () => {
             await fetchPendingRequests();
             showAlert('Loan request submitted successfully!', 'success');
         } catch (error) {
-            showAlert(error.message, 'danger');
+            setRequestModalError(error.message); // Show error in modal
         } finally {
             setSubmitLoading(false);
         }
@@ -345,6 +386,7 @@ const MyLoanRequestPage = () => {
         if (!validateForm()) return;
 
         setSubmitLoading(true);
+        setEditModalError(''); // Clear previous errors
         try {
             await updateLoanRequest(selectedLoan.id, formData);
             setShowEditModal(false);
@@ -353,7 +395,7 @@ const MyLoanRequestPage = () => {
             await fetchPendingRequests();
             showAlert('Loan request updated successfully!', 'success');
         } catch (error) {
-            showAlert(error.message, 'danger');
+            setEditModalError(error.message); // Show error in modal
         } finally {
             setSubmitLoading(false);
         }
@@ -361,6 +403,7 @@ const MyLoanRequestPage = () => {
 
     const handleCancelConfirm = async () => {
         setSubmitLoading(true);
+        setCancelModalError(''); // Clear previous errors
         try {
             await cancelLoanRequest(selectedLoan.id);
             setShowCancelModal(false);
@@ -368,7 +411,7 @@ const MyLoanRequestPage = () => {
             await fetchPendingRequests();
             showAlert('Loan request cancelled successfully!', 'success');
         } catch (error) {
-            showAlert(error.message, 'danger');
+            setCancelModalError(error.message); // Show error in modal
         } finally {
             setSubmitLoading(false);
             setSelectedLoan(null);
@@ -538,7 +581,7 @@ const MyLoanRequestPage = () => {
                                     </CardTitle>
                                     <div className="d-flex gap-2">
                                         {uiPermissions.canCreate && (
-                                            <Button variant="primary" size="sm" onClick={handleRequestClick}>
+                                            <Button variant="primary" onClick={handleRequestClick}>
                                                 <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
                                                 Request Loan
                                             </Button>
@@ -686,7 +729,7 @@ const MyLoanRequestPage = () => {
                                                                 </span>
                                                                 <br />
                                                                 <small className="text-muted">
-                                                                    Loan Date: {new Date(loan.loan_date).toLocaleDateString()}
+                                                                    Loan Required on: {new Date(loan.loan_date).toLocaleDateString()}
                                                                 </small>
                                                                 <br />
                                                                 {loan.repayment_start_date && (
@@ -753,7 +796,7 @@ const MyLoanRequestPage = () => {
                                                             <div className="d-flex gap-1 flex-wrap">
                                                                 <Button
                                                                     variant="soft-primary"
-                                                                    size="sm"
+
                                                                     onClick={() => handleViewClick(loan)}
                                                                     title="View loan details"
                                                                 >
@@ -763,7 +806,7 @@ const MyLoanRequestPage = () => {
                                                                 {loan.status === 'PENDING' && uiPermissions.canUpdate && (
                                                                     <Button
                                                                         variant="soft-info"
-                                                                        size="sm"
+
                                                                         onClick={() => handleEditClick(loan)}
                                                                         title="Edit request"
                                                                     >
@@ -774,7 +817,7 @@ const MyLoanRequestPage = () => {
                                                                 {loan.status === 'PENDING' && uiPermissions.canDelete && (
                                                                     <Button
                                                                         variant="soft-danger"
-                                                                        size="sm"
+
                                                                         onClick={() => handleCancelClick(loan)}
                                                                         title="Cancel request"
                                                                     >
@@ -864,6 +907,11 @@ const MyLoanRequestPage = () => {
                         </Modal.Title>
                     </Modal.Header>
                     <Modal.Body>
+                        {requestModalError && (
+                            <Alert variant="danger" className="mb-3">
+                                {requestModalError}
+                            </Alert>
+                        )}
                         <Row>
                             <Col md={6}>
                                 <Form.Group className="mb-3">
@@ -911,10 +959,20 @@ const MyLoanRequestPage = () => {
                                         name="loan_amount"
                                         value={formData.loan_amount}
                                         onChange={handleInputChange}
+                                        onInput={(e) => {
+                                            // Restrict to 2 decimal places
+                                            const value = e.target.value;
+                                            if (value.includes('.')) {
+                                                const parts = value.split('.');
+                                                if (parts[1] && parts[1].length > 2) {
+                                                    e.target.value = parts[0] + '.' + parts[1].slice(0, 2);
+                                                }
+                                            }
+                                        }}
                                         placeholder="0.00"
                                         step="0.01"
                                         min="0"
-                                        max={selectedLoanType?.max_loan_amount || undefined}
+                                        max={selectedLoanType?.max_loan_amount}
                                         isInvalid={!!formErrors.loan_amount}
                                     />
                                     <Form.Control.Feedback type="invalid">
@@ -955,7 +1013,7 @@ const MyLoanRequestPage = () => {
                         <Row>
                             <Col md={6}>
                                 <Form.Group className="mb-3">
-                                    <Form.Label>Loan Date <span className="text-danger">*</span></Form.Label>
+                                    <Form.Label>Loan Required on <span className="text-danger">*</span></Form.Label>
                                     <Form.Control
                                         type="date"
                                         name="loan_date"
@@ -1001,7 +1059,7 @@ const MyLoanRequestPage = () => {
                         >
                             {submitLoading ? (
                                 <>
-                                    <Spinner animation="border" size="sm" className="me-2" />
+                                    <Spinner animation="border" className="me-2" />
                                     Submitting...
                                 </>
                             ) : (
@@ -1023,6 +1081,11 @@ const MyLoanRequestPage = () => {
                         </Modal.Title>
                     </Modal.Header>
                     <Modal.Body>
+                        {editModalError && (
+                            <Alert variant="danger" className="mb-3">
+                                {editModalError}
+                            </Alert>
+                        )}
                         <Row>
                             <Col md={6}>
                                 <Form.Group className="mb-3">
@@ -1114,7 +1177,7 @@ const MyLoanRequestPage = () => {
                         <Row>
                             <Col md={6}>
                                 <Form.Group className="mb-3">
-                                    <Form.Label>Loan Date <span className="text-danger">*</span></Form.Label>
+                                    <Form.Label>Loan Required on <span className="text-danger">*</span></Form.Label>
                                     <Form.Control
                                         type="date"
                                         name="loan_date"
@@ -1160,7 +1223,7 @@ const MyLoanRequestPage = () => {
                         >
                             {submitLoading ? (
                                 <>
-                                    <Spinner animation="border" size="sm" className="me-2" />
+                                    <Spinner animation="border" className="me-2" />
                                     Updating...
                                 </>
                             ) : (
@@ -1285,6 +1348,11 @@ const MyLoanRequestPage = () => {
                         </Modal.Title>
                     </Modal.Header>
                     <Modal.Body>
+                        {cancelModalError && (
+                            <Alert variant="danger" className="mb-3">
+                                {cancelModalError}
+                            </Alert>
+                        )}
                         {selectedLoan && (
                             <div>
                                 <div className="text-center mb-3">
@@ -1315,7 +1383,7 @@ const MyLoanRequestPage = () => {
                         >
                             {submitLoading ? (
                                 <>
-                                    <Spinner animation="border" size="sm" className="me-2" />
+                                    <Spinner animation="border" className="me-2" />
                                     Cancelling...
                                 </>
                             ) : (

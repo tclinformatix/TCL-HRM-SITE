@@ -108,6 +108,16 @@ const DesignationManagementPage = () => {
     // Filtered departments based on selected company
     const [filteredDepartments, setFilteredDepartments] = useState([]);
 
+    const [showAnalysisModal, setShowAnalysisModal] = useState(false);
+    const [analysisData, setAnalysisData] = useState({
+        totalDesignations: 0,
+        designationsByLevel: {},
+        designationsByCompany: {},
+        designationsByDepartment: {},
+        hierarchyData: []
+    });
+    const [analysisLoading, setAnalysisLoading] = useState(false);
+
     // ✅ PERMISSIONS: Hook for designation permissions
     const {
         permissions,
@@ -308,6 +318,11 @@ const DesignationManagementPage = () => {
         });
         setFormErrors({});
         setSelectedDesignation(null);
+    };
+
+    const handleAnalysisClick = () => {
+        setShowAnalysisModal(true);
+        fetchDesignationAnalysis();
     };
 
     const validateForm = () => {
@@ -4286,6 +4301,7 @@ const DesignationManagementPage = () => {
                             box-shadow: none;
                         }
                     }
+                        
                 `}
                 </style>
             </>

@@ -46,6 +46,7 @@ const PayrollRunManagementPage = () => {
     const [payPeriods, setPayPeriods] = useState([]);
     const [employees, setEmployees] = useState([]);
     const [cameFromCalculationModal, setCameFromCalculationModal] = useState(false);
+    const [searchTerm, setSearchTerm] = useState('');
 
 
     // View states
@@ -143,6 +144,16 @@ const PayrollRunManagementPage = () => {
         setAlert({ show: true, message, type });
         setTimeout(() => setAlert({ show: false, message: '', type: '' }), 5000);
     }, []);
+
+    const filteredExcelData = useMemo(() => {
+        if (!searchTerm.trim()) return excelData;
+
+        const search = searchTerm.toLowerCase().trim();
+        return excelData.filter(record =>
+            record.employee_name?.toLowerCase().includes(search) ||
+            record.employee_id_display?.toLowerCase().includes(search)
+        );
+    }, [excelData, searchTerm]);
 
     // ==================== API FUNCTIONS ====================
 
@@ -1292,6 +1303,7 @@ const PayrollRunManagementPage = () => {
             setExcelData([]);
             setOriginalExcelData([]);
             setHasExcelChanges(false);
+            setSearchTerm(''); // Add this line
             fetchPayrollRuns();
         }
     };
@@ -1306,6 +1318,7 @@ const PayrollRunManagementPage = () => {
             setOriginalExcelData([]);
             setHasExcelChanges(false);
             setValidationErrors({});
+            setSearchTerm(''); // Add this line
             fetchPayrollRuns();
         }
     };
@@ -1330,7 +1343,7 @@ const PayrollRunManagementPage = () => {
 
     // Calculate totals for footer
     const calculateTotals = () => {
-        return excelData.reduce((totals, record) => ({
+        return filteredExcelData.reduce((totals, record) => ({
             totalGross: totals.totalGross + (parseFloat(record.gross_salary) || 0),
             totalDeductions: totals.totalDeductions + (parseFloat(record.total_deductions) || 0),
             totalTax: totals.totalTax + (parseFloat(record.tax_deductions) || 0),
@@ -1614,7 +1627,7 @@ const PayrollRunManagementPage = () => {
                                     backgroundColor: 'var(--bs-tertiary-bg)',
                                     borderBottom: '1px solid var(--bs-border-color)'
                                 }}>
-                                    <div className="d-flex align-items-center justify-content-between">
+                                    <div className="d-flex align-items-center justify-content-between mb-3">
                                         <div className="d-flex align-items-center">
                                             <Button
                                                 variant="outline-secondary"
@@ -1717,6 +1730,56 @@ const PayrollRunManagementPage = () => {
                                                     </Button>
                                                 </>
                                             )}
+                                        </div>
+                                    </div>
+
+                                    {/* Search Bar */}
+                                    <div className="d-flex align-items-center justify-content-between">
+                                        <div className="d-flex align-items-center gap-3">
+                                            <div className="position-relative" style={{ minWidth: '300px' }}>
+                                                <Form.Control
+                                                    type="text"
+                                                    placeholder="Search by employee name or ID..."
+                                                    value={searchTerm}
+                                                    onChange={(e) => setSearchTerm(e.target.value)}
+                                                    size="sm"
+                                                    style={{
+                                                        paddingLeft: '2.5rem',
+                                                        border: '1px solid var(--bs-border-color)',
+                                                        borderRadius: '6px'
+                                                    }}
+                                                />
+                                                <IconifyIcon
+                                                    icon="solar:magnifer-broken"
+                                                    className="position-absolute top-50 translate-middle-y text-muted"
+                                                    style={{ left: '0.75rem', fontSize: '16px' }}
+                                                />
+                                                {searchTerm && (
+                                                    <Button
+                                                        variant="link"
+                                                        size="sm"
+                                                        className="position-absolute top-50 translate-middle-y p-0 text-muted"
+                                                        style={{ right: '0.5rem', fontSize: '14px' }}
+                                                        onClick={() => setSearchTerm('')}
+                                                        title="Clear search"
+                                                    >
+                                                        <IconifyIcon icon="solar:close-circle-broken" />
+                                                    </Button>
+                                                )}
+                                            </div>
+
+                                            {searchTerm && (
+                                                <div className="text-muted small">
+                                                    {filteredExcelData.length} of {excelData.length} employees
+                                                    {filteredExcelData.length === 0 && (
+                                                        <span className="text-danger ms-1">(No matches found)</span>
+                                                    )}
+                                                </div>
+                                            )}
+                                        </div>
+
+                                        <div className="text-muted small">
+                                            Total: {excelData.length} employees
                                         </div>
                                     </div>
                                 </CardHeader>
@@ -1881,7 +1944,7 @@ const PayrollRunManagementPage = () => {
 
                                             {/* Data Rows */}
                                             <tbody>
-                                                {excelData.map((record, index) => (
+                                                {filteredExcelData.map((record, index) => (
                                                     <tr key={record.id || index} style={{
                                                         height: '60px',
                                                         backgroundColor: index % 2 === 0 ? 'var(--bs-body-bg)' : 'var(--bs-white)'
@@ -2297,7 +2360,10 @@ const PayrollRunManagementPage = () => {
                                                 <div className="fw-bold text-success">{formatCurrency(totals.totalNet)}</div>
                                             </div>
                                             <div className="text-muted">
-                                                • {excelData.length} employees
+                                                • {filteredExcelData.length} employees
+                                                {searchTerm && filteredExcelData.length !== excelData.length && (
+                                                    <span className="text-info ms-1">(filtered from {excelData.length})</span>
+                                                )}
                                                 {hasExcelChanges && (
                                                     <span className="text-warning ms-2">• Unsaved changes</span>
                                                 )}

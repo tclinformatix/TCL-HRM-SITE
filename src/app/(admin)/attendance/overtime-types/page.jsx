@@ -74,6 +74,7 @@ const OvertimeTypePage = () => {
         isSuperUser: isSuperUser
     }), [hasPermission, hasAnyPermission, isSuperUser]);
 
+
     // ==================== API FUNCTIONS ====================
 
     const fetchOvertimeTypes = useCallback(async () => {
@@ -410,6 +411,7 @@ const OvertimeTypePage = () => {
     const endIndex = startIndex + itemsPerPage;
     const currentOvertimeTypes = filteredOvertimeTypes.slice(startIndex, endIndex);
 
+   
     // Reset to first page when filters change
     useEffect(() => {
         setCurrentPage(1);
