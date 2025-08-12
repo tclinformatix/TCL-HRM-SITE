@@ -80,13 +80,23 @@ const EmployeeAttendanceReportPage = () => {
     });
 
     // Filter states
-    const [selectedPeriod, setSelectedPeriod] = useState('monthly');
+    const [selectedPeriod, setSelectedPeriod] = useState('daily');
     const [selectedDate, setSelectedDate] = useState(new Date().toISOString().split('T')[0]);
     const [downloadFormat, setDownloadFormat] = useState('excel');
-    const [downloadPeriod, setDownloadPeriod] = useState('monthly');
+    const [downloadPeriod, setDownloadPeriod] = useState('daily');
+
+    const [recordsFilter, setRecordsFilter] = useState({
+        search: '',
+        status: '',
+        method: '',
+        location: '',
+        regularized: ''
+    });
+    const [showNotesModal, setShowNotesModal] = useState(false);
+    const [selectedNotes, setSelectedNotes] = useState('');
 
     // Current report period (only updates when report is actually fetched)
-    const [currentReportPeriod, setCurrentReportPeriod] = useState('monthly');
+    const [currentReportPeriod, setCurrentReportPeriod] = useState('daily');
 
     // Helper function to update section loading states
     const updateSectionLoading = useCallback((section, isLoading) => {
@@ -116,6 +126,87 @@ const EmployeeAttendanceReportPage = () => {
         { value: 'csv', label: 'CSV (.csv)', icon: 'solar:file-text-broken' },
         { value: 'pdf', label: 'PDF (.pdf)', icon: 'solar:file-broken' }
     ];
+
+    const formatDateTime = (dateTimeString) => {
+        if (!dateTimeString) return '--:--';
+        try {
+            const date = new Date(dateTimeString);
+            return date.toLocaleTimeString('en-US', {
+                hour: '2-digit',
+                minute: '2-digit',
+                second: '2-digit',
+                hour12: true
+            });
+        } catch {
+            return dateTimeString;
+        }
+    };
+
+    const filteredRecords = useMemo(() => {
+        if (!attendanceData?.records) return [];
+
+        return attendanceData.records.filter(record => {
+            const searchLower = recordsFilter.search.toLowerCase();
+            const matchesSearch = !recordsFilter.search ||
+                record.date.toLowerCase().includes(searchLower) ||
+                (record.employee_name && record.employee_name.toLowerCase().includes(searchLower)) ||
+                record.status.toLowerCase().includes(searchLower) ||
+                (record.notes && record.notes.toLowerCase().includes(searchLower));
+
+            const matchesStatus = !recordsFilter.status || record.status === recordsFilter.status;
+            const matchesMethod = !recordsFilter.method ||
+                record.check_in_method === recordsFilter.method ||
+                record.check_out_method === recordsFilter.method;
+            const matchesLocation = !recordsFilter.location ||
+                record.check_in_location === recordsFilter.location ||
+                record.check_out_location === recordsFilter.location;
+            const matchesRegularized = !recordsFilter.regularized ||
+                (recordsFilter.regularized === 'yes' && record.is_regularized) ||
+                (recordsFilter.regularized === 'no' && !record.is_regularized);
+
+            return matchesSearch && matchesStatus && matchesMethod && matchesLocation && matchesRegularized;
+        });
+    }, [attendanceData?.records, recordsFilter]);
+
+    // Function to handle filter changes:
+    const handleFilterChange = (key, value) => {
+        setRecordsFilter(prev => ({ ...prev, [key]: value }));
+    };
+
+    // Function to clear all filters:
+    const clearAllFilters = () => {
+        setRecordsFilter({
+            search: '',
+            status: '',
+            method: '',
+            location: '',
+            regularized: ''
+        });
+    };
+
+    // Function to show notes modal:
+    const showFullNotes = (notes, date) => {
+        setSelectedNotes(notes || 'No notes available');
+        setSelectedDate(date);
+        setShowNotesModal(true);
+    };
+
+    // Get unique values for filter dropdowns:
+    const filterOptions = useMemo(() => {
+        if (!attendanceData?.records) return { statuses: [], methods: [], locations: [] };
+
+        const statuses = [...new Set(attendanceData.records.map(r => r.status))].filter(Boolean);
+        const methods = [...new Set([
+            ...attendanceData.records.map(r => r.check_in_method),
+            ...attendanceData.records.map(r => r.check_out_method)
+        ])].filter(Boolean);
+        const locations = [...new Set([
+            ...attendanceData.records.map(r => r.check_in_location),
+            ...attendanceData.records.map(r => r.check_out_location)
+        ])].filter(Boolean);
+
+        return { statuses, methods, locations };
+    }, [attendanceData?.records]);
 
     // Fetch current day data with section-specific loading
     const fetchCurrentDayData = useCallback(async () => {
@@ -156,7 +247,7 @@ const EmployeeAttendanceReportPage = () => {
     }, [API_BASE_URL, API_TOKEN, profileData?.employee_id, updateSectionLoading]);
 
     // Fetch attendance data with section-specific loading
-    const fetchAttendanceData = useCallback(async (period = selectedPeriod, date = selectedDate) => {
+    const fetchAttendanceData = useCallback(async (period, date) => {
         try {
             // Start loading for all sections
             updateSectionLoading('summary', true);
@@ -197,17 +288,6 @@ const EmployeeAttendanceReportPage = () => {
             const data = await response.json();
             setAttendanceData(data);
 
-            // Fetch current day data separately if not daily view
-            if (period !== 'daily') {
-                await fetchCurrentDayData();
-            } else {
-                // If daily view and today's date, use the same data
-                const today = new Date().toISOString().split('T')[0];
-                if (date === today && data.records && data.records.length > 0) {
-                    setCurrentDayData(data.records[0]);
-                }
-            }
-
         } catch (error) {
             console.error('Error fetching attendance data:', error);
             setError(error.message);
@@ -217,7 +297,7 @@ const EmployeeAttendanceReportPage = () => {
             updateSectionLoading('charts', false);
             updateSectionLoading('records', false);
         }
-    }, [API_BASE_URL, API_TOKEN, profileData?.employee_id, selectedPeriod, selectedDate, fetchCurrentDayData, updateSectionLoading]);
+    }, [API_BASE_URL, API_TOKEN, profileData?.employee_id, updateSectionLoading]);
 
     // ✅ PERMISSIONS: Protected download function
     const downloadAttendanceReport = useCallback(async () => {
@@ -249,22 +329,75 @@ const EmployeeAttendanceReportPage = () => {
             });
 
             if (!response.ok) {
-                throw new Error(`Download failed: ${response.status}`);
+                // Try to parse error response as JSON
+                let errorMessage = `Download failed with status: ${response.status}`;
+                try {
+                    const errorData = await response.json();
+                    if (errorData.detail) {
+                        errorMessage = errorData.detail;
+                    } else if (errorData.error) {
+                        errorMessage = errorData.error;
+                    } else if (typeof errorData === 'string') {
+                        errorMessage = errorData;
+                    }
+                } catch (jsonError) {
+                    // If not JSON, use status text or default message
+                    errorMessage = response.statusText || errorMessage;
+                }
+                throw new Error(errorMessage);
             }
 
-            // Get filename from response headers or create default
-            const contentDisposition = response.headers.get('content-disposition');
-            let filename = `attendance_report_${downloadPeriod}_${selectedDate}.${downloadFormat}`;
+            // Check if response is JSON (error) or file (success)
+            const contentType = response.headers.get('Content-Type');
+            if (contentType && contentType.includes('application/json')) {
+                // This is likely an error response in JSON format
+                const errorData = await response.json();
+                let errorMessage = 'Download failed';
+                if (errorData.detail) {
+                    errorMessage = errorData.detail;
+                } else if (errorData.error) {
+                    errorMessage = errorData.error;
+                } else if (typeof errorData === 'string') {
+                    errorMessage = errorData;
+                }
+                throw new Error(errorMessage);
+            }
+
+            // Extract filename from Content-Disposition header (only for file responses)
+            let filename = null;
+            const contentDisposition = response.headers.get('Content-Disposition');
 
             if (contentDisposition) {
-                const filenameMatch = contentDisposition.match(/filename="(.+)"/);
-                if (filenameMatch) {
-                    filename = filenameMatch[1];
+                // Handle both quoted and unquoted filenames
+                // Pattern matches: filename="example.xlsx" or filename=example.xlsx
+                const filenameMatch = contentDisposition.match(/filename[^;=\n]*=((['"]).*?\2|[^;\n]*)/);
+                if (filenameMatch && filenameMatch[1]) {
+                    // Remove quotes if present
+                    filename = filenameMatch[1].replace(/['"]/g, '');
                 }
             }
 
-            // Download file
+            // Fallback filename if extraction fails (this should rarely happen)
+            if (!filename) {
+                const fileExtensions = {
+                    'excel': 'xlsx',
+                    'csv': 'csv',
+                    'pdf': 'pdf'
+                };
+                filename = `attendance_report_${downloadPeriod}_${selectedDate}.${fileExtensions[downloadFormat]}`;
+                console.warn('Could not extract filename from response, using fallback:', filename);
+            }
+
+            console.log('Using filename from backend:', filename);
+
+            // Download file (only proceed if we have a valid file response)
             const blob = await response.blob();
+
+            // Additional check: ensure we have actual file content
+            if (blob.size === 0) {
+                throw new Error('Downloaded file is empty. No data available for the selected period.');
+            }
+
             const url = window.URL.createObjectURL(blob);
             const a = document.createElement('a');
             a.style.display = 'none';
@@ -272,9 +405,16 @@ const EmployeeAttendanceReportPage = () => {
             a.download = filename;
             document.body.appendChild(a);
             a.click();
+
+            // Cleanup
+            document.body.removeChild(a);
             window.URL.revokeObjectURL(url);
 
             setShowDownloadModal(false);
+
+            // Optional: Show success message
+            console.log(`Successfully downloaded: ${filename}`);
+
         } catch (error) {
             console.error('Error downloading report:', error);
             setError(`Download failed: ${error.message}`);
@@ -283,24 +423,21 @@ const EmployeeAttendanceReportPage = () => {
         }
     }, [API_BASE_URL, API_TOKEN, profileData?.employee_id, downloadPeriod, downloadFormat, selectedDate, uiPermissions.canExport]);
 
-    // ✅ PERMISSIONS: Initial data loading only (not on filter changes)
-    useEffect(() => {
-        const loadInitialData = async () => {
-            if (!userLoading && !permissionsLoading && uiPermissions.canView && profileData?.employee_id) {
-                updateSectionLoading('initial', true);
-                // Only fetch current day data on initial load
-                await fetchCurrentDayData();
-                // Fetch attendance data for current month by default
-                await fetchAttendanceData();
-                updateSectionLoading('initial', false);
-            } else if (!userLoading && !permissionsLoading && !uiPermissions.canView) {
-                console.log('❌ User does not have view permission for attendance reports');
-                updateSectionLoading('initial', false);
-            }
-        };
+    // Create a separate function for initial data loading:
+    const loadInitialData = useCallback(async () => {
+        if (!userLoading && !permissionsLoading && uiPermissions.canView && profileData?.employee_id) {
+            updateSectionLoading('initial', true);
+            await fetchCurrentDayData();
+            updateSectionLoading('initial', false);
+        } else if (!userLoading && !permissionsLoading && !uiPermissions.canView) {
+            console.log('❌ User does not have view permission for attendance reports');
+            updateSectionLoading('initial', false);
+        }
+    }, [userLoading, permissionsLoading, uiPermissions.canView, profileData?.employee_id, fetchCurrentDayData, updateSectionLoading]);
 
+    useEffect(() => {
         loadInitialData();
-    }, [userLoading, permissionsLoading, uiPermissions.canView, profileData?.employee_id, fetchCurrentDayData, fetchAttendanceData, updateSectionLoading]); // Removed filter dependencies
+    }, [loadInitialData]);
 
     // Manual update function for button click
     const handleUpdateReport = useCallback(async () => {
@@ -1040,27 +1177,122 @@ const EmployeeAttendanceReportPage = () => {
                         {/* Detailed Records */}
                         <Card>
                             <CardHeader>
-                                <CardTitle>
-                                    <IconifyIcon icon="solar:list-check-broken" className="me-2" />
-                                    Detailed Attendance Records
-                                    {sectionLoading.records ? (
-                                        <Spinner animation="border" size="sm" className="ms-2" />
-                                    ) : (
-                                        <Badge bg="primary" className="ms-2">
-                                            {attendanceData?.records?.length || 0} records
-                                        </Badge>
+                                <div className="d-flex justify-content-between align-items-center flex-wrap">
+                                    <CardTitle className="mb-0">
+                                        <IconifyIcon icon="solar:list-check-broken" className="me-2" />
+                                        Detailed Attendance Records
+                                        {sectionLoading.records ? (
+                                            <Spinner animation="border" size="sm" className="ms-2" />
+                                        ) : (
+                                            <Badge bg="primary" className="ms-2">
+                                                {filteredRecords.length} of {attendanceData?.records?.length || 0} records
+                                            </Badge>
+                                        )}
+                                    </CardTitle>
+                                    {filteredRecords.length !== (attendanceData?.records?.length || 0) && (
+                                        <Button
+                                            variant="outline-secondary"
+                                            size="sm"
+                                            onClick={clearAllFilters}
+                                        >
+                                            <IconifyIcon icon="solar:refresh-broken" className="me-1" />
+                                            Clear Filters
+                                        </Button>
                                     )}
-                                </CardTitle>
+                                </div>
                             </CardHeader>
                             <CardBody>
+                                {/* Filters Section */}
+                                {attendanceData?.records && attendanceData.records.length > 0 && (
+                                    <div className="mb-4">
+                                        <Row className="g-3">
+                                            <Col md={4}>
+                                                <Form.Group>
+                                                    <Form.Label className="fw-semibold">
+                                                        <IconifyIcon icon="solar:magnifier-broken" className="me-1" />
+                                                        Search
+                                                    </Form.Label>
+                                                    <Form.Control
+                                                        type="text"
+                                                        placeholder="Search by date, name, status, or notes..."
+                                                        value={recordsFilter.search}
+                                                        onChange={(e) => handleFilterChange('search', e.target.value)}
+                                                    />
+                                                </Form.Group>
+                                            </Col>
+                                            <Col md={2}>
+                                                <Form.Group>
+                                                    <Form.Label className="fw-semibold">Status</Form.Label>
+                                                    <Form.Select
+                                                        value={recordsFilter.status}
+                                                        onChange={(e) => handleFilterChange('status', e.target.value)}
+                                                    >
+                                                        <option value="">All Statuses</option>
+                                                        {filterOptions.statuses.map(status => (
+                                                            <option key={status} value={status}>
+                                                                {status.charAt(0).toUpperCase() + status.slice(1)}
+                                                            </option>
+                                                        ))}
+                                                    </Form.Select>
+                                                </Form.Group>
+                                            </Col>
+                                            <Col md={2}>
+                                                <Form.Group>
+                                                    <Form.Label className="fw-semibold">Method</Form.Label>
+                                                    <Form.Select
+                                                        value={recordsFilter.method}
+                                                        onChange={(e) => handleFilterChange('method', e.target.value)}
+                                                    >
+                                                        <option value="">All Methods</option>
+                                                        {filterOptions.methods.map(method => (
+                                                            <option key={method} value={method}>
+                                                                {method.charAt(0).toUpperCase() + method.slice(1)}
+                                                            </option>
+                                                        ))}
+                                                    </Form.Select>
+                                                </Form.Group>
+                                            </Col>
+                                            <Col md={2}>
+                                                <Form.Group>
+                                                    <Form.Label className="fw-semibold">Location</Form.Label>
+                                                    <Form.Select
+                                                        value={recordsFilter.location}
+                                                        onChange={(e) => handleFilterChange('location', e.target.value)}
+                                                    >
+                                                        <option value="">All Locations</option>
+                                                        {filterOptions.locations.map(location => (
+                                                            <option key={location} value={location}>
+                                                                {location}
+                                                            </option>
+                                                        ))}
+                                                    </Form.Select>
+                                                </Form.Group>
+                                            </Col>
+                                            <Col md={2}>
+                                                <Form.Group>
+                                                    <Form.Label className="fw-semibold">Regularized</Form.Label>
+                                                    <Form.Select
+                                                        value={recordsFilter.regularized}
+                                                        onChange={(e) => handleFilterChange('regularized', e.target.value)}
+                                                    >
+                                                        <option value="">All</option>
+                                                        <option value="yes">Yes</option>
+                                                        <option value="no">No</option>
+                                                    </Form.Select>
+                                                </Form.Group>
+                                            </Col>
+                                        </Row>
+                                    </div>
+                                )}
+
                                 {sectionLoading.records ? (
                                     <div className="text-center py-5">
                                         <Spinner animation="border" variant="primary" />
                                         <p className="mt-3 text-muted">Loading attendance records...</p>
                                     </div>
-                                ) : attendanceData?.records && attendanceData.records.length > 0 ? (
+                                ) : filteredRecords && filteredRecords.length > 0 ? (
                                     <div className="table-responsive">
-                                        <Table striped hover>
+                                        <Table striped hover className="align-middle">
                                             <thead className="table-dark">
                                                 <tr>
                                                     <th>Date</th>
@@ -1070,54 +1302,157 @@ const EmployeeAttendanceReportPage = () => {
                                                     <th>Work Hours</th>
                                                     <th>Overtime</th>
                                                     <th>Status</th>
+                                                    <th>Method</th>
+                                                    <th>Location</th>
+                                                    <th>Regularized</th>
                                                     <th>Notes</th>
                                                 </tr>
                                             </thead>
                                             <tbody>
-                                                {attendanceData.records.map((record, index) => {
+                                                {filteredRecords.map((record, index) => {
                                                     const isToday = record.date === new Date().toISOString().split('T')[0];
+                                                    const hasNotes = record.notes && record.notes.trim() !== '';
                                                     return (
-                                                        <tr key={index} className={isToday ? 'table-warning' : ''}>
+                                                        <tr key={record.id || index} className={isToday ? 'table-warning' : ''}>
                                                             <td>
-                                                                {formatDate(record.date)}
-                                                                {isToday && (
-                                                                    <Badge bg="warning" className="ms-2">Today</Badge>
-                                                                )}
+                                                                <div>
+                                                                    <strong>{formatDate(record.date)}</strong>
+                                                                    {isToday && (
+                                                                        <div><Badge bg="warning" size="sm">Today</Badge></div>
+                                                                    )}
+                                                                </div>
                                                             </td>
                                                             <td>
-                                                                {new Date(record.date).toLocaleDateString('en-US', { weekday: 'short' })}
+                                                                <Badge bg="light" text="dark">
+                                                                    {new Date(record.date).toLocaleDateString('en-US', { weekday: 'short' })}
+                                                                </Badge>
                                                             </td>
-                                                            <td>{formatTime(record.check_in_time)}</td>
-                                                            <td>{formatTime(record.check_out_time)}</td>
                                                             <td>
-                                                                <Badge bg="info" className="fs-12">
+                                                                <div className="text-center">
+                                                                    <div className="fw-semibold text-success">
+                                                                        {formatDateTime(record.check_in_time)}
+                                                                    </div>
+                                                                    <small className="text-muted">
+                                                                        {record.check_in_method && (
+                                                                            <Badge bg="success" size="sm" className="opacity-75">
+                                                                                {record.check_in_method}
+                                                                            </Badge>
+                                                                        )}
+                                                                    </small>
+                                                                </div>
+                                                            </td>
+                                                            <td>
+                                                                <div className="text-center">
+                                                                    <div className="fw-semibold text-info">
+                                                                        {formatDateTime(record.check_out_time)}
+                                                                    </div>
+                                                                    <small className="text-muted">
+                                                                        {record.check_out_method && (
+                                                                            <Badge bg="info" size="sm" className="opacity-75">
+                                                                                {record.check_out_method}
+                                                                            </Badge>
+                                                                        )}
+                                                                    </small>
+                                                                </div>
+                                                            </td>
+                                                            <td className="text-center">
+                                                                <Badge bg="primary" className="fs-12 px-2 py-1">
+                                                                    <IconifyIcon icon="solar:clock-circle-broken" className="me-1" />
                                                                     {record.workhours || 0}h
                                                                 </Badge>
                                                             </td>
-                                                            <td>
-                                                                <Badge bg="warning" className="fs-12">
+                                                            <td className="text-center">
+                                                                <Badge
+                                                                    bg={parseFloat(record.overtime_hours || 0) > 0 ? "warning" : "secondary"}
+                                                                    className="fs-12 px-2 py-1"
+                                                                >
+                                                                    <IconifyIcon icon="solar:clock-square-broken" className="me-1" />
                                                                     {record.overtime_hours || 0}h
                                                                 </Badge>
                                                             </td>
-                                                            <td>
-                                                                <Badge bg={getStatusBadgeVariant(record.status)}>
-                                                                    {record.status || 'No Status'}
+                                                            <td className="text-center">
+                                                                <Badge bg={getStatusBadgeVariant(record.status)} className="px-2 py-1">
+                                                                    <IconifyIcon
+                                                                        icon={
+                                                                            record.status === 'present' ? 'solar:user-check-broken' :
+                                                                                record.status === 'late' ? 'solar:clock-circle-broken' :
+                                                                                    record.status === 'absent' ? 'solar:user-cross-broken' :
+                                                                                        'solar:user-broken'
+                                                                        }
+                                                                        className="me-1"
+                                                                    />
+                                                                    {record.status ? record.status.charAt(0).toUpperCase() + record.status.slice(1) : 'No Status'}
                                                                 </Badge>
                                                             </td>
-                                                            <td>
-                                                                <small className="text-muted">
-                                                                    {record.notes ? (
-                                                                        record.notes.length > 30
-                                                                            ? `${record.notes.substring(0, 30)}...`
-                                                                            : record.notes
-                                                                    ) : 'No notes'}
-                                                                </small>
+                                                            <td className="text-center">
+                                                                <div className="d-flex flex-column gap-1">
+                                                                    <small className="text-muted">
+                                                                        <IconifyIcon icon="solar:login-broken" className="me-1 text-success" />
+                                                                        {record.check_in_method || 'N/A'}
+                                                                    </small>
+                                                                    <small className="text-muted">
+                                                                        <IconifyIcon icon="solar:logout-broken" className="me-1 text-info" />
+                                                                        {record.check_out_method || 'N/A'}
+                                                                    </small>
+                                                                </div>
+                                                            </td>
+                                                            <td className="text-center">
+                                                                <div className="d-flex flex-column gap-1">
+                                                                    <small className="text-muted">
+                                                                        <IconifyIcon icon="solar:map-point-broken" className="me-1 text-success" />
+                                                                        {record.check_in_location || 'N/A'}
+                                                                    </small>
+                                                                    <small className="text-muted">
+                                                                        <IconifyIcon icon="solar:map-point-broken" className="me-1 text-info" />
+                                                                        {record.check_out_location || 'N/A'}
+                                                                    </small>
+                                                                </div>
+                                                            </td>
+                                                            <td className="text-center">
+                                                                <Badge
+                                                                    bg={record.is_regularized ? "success" : "secondary"}
+                                                                    className="px-2 py-1"
+                                                                >
+                                                                    <IconifyIcon
+                                                                        icon={record.is_regularized ? 'solar:check-circle-broken' : 'solar:close-circle-broken'}
+                                                                        className="me-1"
+                                                                    />
+                                                                    {record.is_regularized ? 'Yes' : 'No'}
+                                                                </Badge>
+                                                            </td>
+                                                            <td className="text-center">
+                                                                {hasNotes ? (
+                                                                    <Button
+                                                                        variant="outline-primary"
+                                                                        size="sm"
+                                                                        onClick={() => showFullNotes(record.notes, record.date)}
+                                                                        title="Click to view full notes"
+                                                                    >
+                                                                        <IconifyIcon icon="solar:document-text-broken" className="me-1" />
+                                                                        View Notes
+                                                                    </Button>
+                                                                ) : (
+                                                                    <span className="text-muted">
+                                                                        <IconifyIcon icon="solar:document-broken" className="me-1" />
+                                                                        No notes
+                                                                    </span>
+                                                                )}
                                                             </td>
                                                         </tr>
                                                     );
                                                 })}
                                             </tbody>
                                         </Table>
+                                    </div>
+                                ) : attendanceData?.records && attendanceData.records.length > 0 ? (
+                                    <div className="text-center py-5">
+                                        <IconifyIcon icon="solar:magnifier-broken" className="fs-1 text-muted mb-3" />
+                                        <h5 className="text-muted">No Records Match Your Filters</h5>
+                                        <p className="text-muted">Try adjusting your search criteria or clearing the filters.</p>
+                                        <Button variant="outline-primary" onClick={clearAllFilters}>
+                                            <IconifyIcon icon="solar:refresh-broken" className="me-1" />
+                                            Clear All Filters
+                                        </Button>
                                     </div>
                                 ) : (
                                     <div className="text-center py-5">
@@ -1185,7 +1520,7 @@ const EmployeeAttendanceReportPage = () => {
                                 Download Summary
                             </h6>
                             <p className="mb-1">
-                                <strong>Employee:</strong> {profileData?.employee_full_name}
+                                <strong>Employee:</strong> {profileData?.employee_first_name} {profileData?.employee_middle_name} {profileData?.employee_last_name}
                             </p>
                             <p className="mb-1">
                                 <strong>Period:</strong> {periodOptions.find(p => p.value === downloadPeriod)?.label}
@@ -1230,6 +1565,32 @@ const EmployeeAttendanceReportPage = () => {
                                 className="me-1"
                             />
                             {downloadLoading ? 'Downloading...' : 'Download Report'}
+                        </Button>
+                    </Modal.Footer>
+                </Modal>
+
+                {/* Notes Modal */}
+                <Modal show={showNotesModal} onHide={() => setShowNotesModal(false)} size="lg" centered>
+                    <Modal.Header closeButton>
+                        <Modal.Title>
+                            <IconifyIcon icon="solar:document-text-broken" className="me-2" />
+                            Attendance Notes - {formatDate(selectedDate)}
+                        </Modal.Title>
+                    </Modal.Header>
+                    <Modal.Body>
+                        <div className="bg-light p-3 rounded">
+                            <h6 className="text-primary mb-3">
+                                <IconifyIcon icon="solar:info-circle-broken" className="me-1" />
+                                Complete Notes
+                            </h6>
+                            <div style={{ whiteSpace: 'pre-wrap', lineHeight: '1.6' }}>
+                                {selectedNotes}
+                            </div>
+                        </div>
+                    </Modal.Body>
+                    <Modal.Footer>
+                        <Button variant="secondary" onClick={() => setShowNotesModal(false)}>
+                            Close
                         </Button>
                     </Modal.Footer>
                 </Modal>
