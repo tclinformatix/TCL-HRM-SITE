@@ -11,6 +11,163 @@ import BaseURL from '@/components/BaseURL';
 import { usePagePermissions } from '@/hooks/usePermissions';
 import PageAccessGuard from '@/components/PageAccessGuard';
 
+// Searchable Payroll Run Dropdown Component
+const SearchablePayrollRunDropdown = ({
+    payrollRuns,
+    selectedRuns,
+    onSelect,
+    onRemove,
+    placeholder = "Search and select payroll runs...",
+    baseRunId = null
+}) => {
+    const [isOpen, setIsOpen] = useState(false);
+    const [searchTerm, setSearchTerm] = useState('');
+
+    const filteredRuns = useMemo(() => {
+        if (!searchTerm) return payrollRuns;
+        return payrollRuns.filter(run =>
+            run.run_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+            run.pay_period_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+            run.company_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+            run.status?.toLowerCase().includes(searchTerm.toLowerCase())
+        );
+    }, [payrollRuns, searchTerm]);
+
+    // Filter out base run and already selected runs
+    const availableRuns = useMemo(() => {
+        return filteredRuns.filter(run =>
+            run.id !== baseRunId &&
+            !selectedRuns.includes(run.id.toString())
+        );
+    }, [filteredRuns, baseRunId, selectedRuns]);
+
+    const handleSelect = (run) => {
+        onSelect(run.id.toString());
+        setIsOpen(false);
+        setSearchTerm('');
+    };
+
+    const getStatusColor = (status) => {
+        const statusColors = {
+            'DRAFT': 'secondary',
+            'PROCESSING': 'warning',
+            'CALCULATED': 'info',
+            'APPROVED': 'primary',
+            'FINALIZED': 'success',
+            'PAID': 'success',
+            'CANCELLED': 'danger'
+        };
+        return statusColors[status] || 'secondary';
+    };
+
+    return (
+        <div className="position-relative">
+            <div
+                className="form-control d-flex align-items-center justify-content-between"
+                style={{ cursor: 'pointer', minHeight: '38px' }}
+                onClick={() => setIsOpen(!isOpen)}
+            >
+                <span className="text-muted">
+                    {placeholder}
+                </span>
+                <IconifyIcon icon={isOpen ? "solar:alt-arrow-up-broken" : "solar:alt-arrow-down-broken"} />
+            </div>
+
+            {isOpen && (
+                <div
+                    className="dropdown-menu show w-100 shadow-lg"
+                    style={{
+                        position: 'absolute',
+                        top: '100%',
+                        left: 0,
+                        right: 0,
+                        zIndex: 1050,
+                        maxHeight: '300px',
+                        overflow: 'auto'
+                    }}
+                >
+                    <div className="p-2">
+                        <input
+                            type="text"
+                            className="form-control form-control-sm"
+                            placeholder="Search by run name, period, company, or status..."
+                            value={searchTerm}
+                            onChange={(e) => setSearchTerm(e.target.value)}
+                            autoFocus
+                        />
+                    </div>
+
+                    {availableRuns.length === 0 ? (
+                        <div className="dropdown-item-text text-muted text-center py-3">
+                            {filteredRuns.length === 0 ? "No payroll runs found" : "No more runs available for comparison"}
+                        </div>
+                    ) : (
+                        availableRuns.map(run => (
+                            <button
+                                key={run.id}
+                                type="button"
+                                className="dropdown-item d-flex align-items-center py-2"
+                                onClick={() => handleSelect(run)}
+                            >
+                                <div className="me-2">
+                                    <div className="avatar-xs bg-primary bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center">
+                                        <IconifyIcon icon="solar:calculator-broken" className="text-primary fs-12" />
+                                    </div>
+                                </div>
+                                <div className="flex-grow-1">
+                                    <div className="fw-medium">{run.run_name}</div>
+                                    <small className="text-muted">
+                                        {run.pay_period_name} • {run.company_name}
+                                    </small>
+                                </div>
+                                <div className="d-flex flex-column align-items-end">
+                                    <Badge bg={getStatusColor(run.status)} className="fs-10 mb-1">
+                                        {run.status}
+                                    </Badge>
+                                    <small className="text-muted">
+                                        {run.total_employees || 0} emp
+                                    </small>
+                                </div>
+                            </button>
+                        ))
+                    )}
+                </div>
+            )}
+
+            {/* Selected Runs Display */}
+            {selectedRuns.length > 0 && (
+                <div className="mt-2">
+                    <div className="d-flex flex-wrap gap-2">
+                        {selectedRuns.map(runId => {
+                            const run = payrollRuns.find(r => r.id.toString() === runId.toString());
+                            return run ? (
+                                <Badge
+                                    key={runId}
+                                    bg="secondary"
+                                    className="d-flex align-items-center gap-1 px-2 py-1"
+                                    style={{ fontSize: '0.75rem' }}
+                                >
+                                    <span>{run.run_name}</span>
+                                    <button
+                                        type="button"
+                                        className="btn-close btn-close-white"
+                                        style={{ fontSize: '0.6rem' }}
+                                        onClick={(e) => {
+                                            e.stopPropagation();
+                                            onRemove(runId);
+                                        }}
+                                        aria-label="Remove payroll run"
+                                    />
+                                </Badge>
+                            ) : null;
+                        })}
+                    </div>
+                </div>
+            )}
+        </div>
+    );
+};
+
 const PayrollRunManagementPage = () => {
     const API_BASE_URL = BaseURL;
     const API_TOKEN = localStorage.getItem('access_token') || '';
@@ -247,20 +404,22 @@ const PayrollRunManagementPage = () => {
         if (!currentPayrollRun) return;
 
         try {
-            // We'll use the basic export to get an Excel template
+            // Get all locations for this payroll run
+            let payrollRunLocationIds = [];
+            if (Array.isArray(currentPayrollRun.location)) {
+                payrollRunLocationIds = currentPayrollRun.location.map(loc => loc.toString());
+            } else if (currentPayrollRun.location) {
+                payrollRunLocationIds = [currentPayrollRun.location.toString()];
+            }
+
             const params = new URLSearchParams({
                 type: 'excel',
                 company: currentPayrollRun.company.toString(),
                 payroll_run: currentPayrollRun.id.toString()
             });
 
-            // Get all locations for this payroll run
-            const allLocations = locations.filter(loc =>
-                loc.company.toString() === currentPayrollRun.company.toString()
-            ).map(loc => loc.id.toString());
-
-            if (allLocations.length > 0) {
-                params.append('locations', allLocations.join(','));
+            if (payrollRunLocationIds.length > 0) {
+                params.append('locations', payrollRunLocationIds.join(','));
             }
 
             const response = await fetch(`${API_BASE_URL}/api/service_payroll/payroll-runs/export-payroll/?${params}`, {
@@ -457,7 +616,7 @@ const PayrollRunManagementPage = () => {
                     if (exportLocations.length > 0) {
                         params.append('locations', exportLocations.join(','));
                     }
-                    url = `${API_BASE_URL}/api/service_payroll/payroll-runs/export_main_report/?${params}`;
+                    url = `${API_BASE_URL}/api/service_payroll/payroll-runs/export-main-report/?${params}`;
                     break;
 
                 case 'location_reports':
@@ -466,7 +625,7 @@ const PayrollRunManagementPage = () => {
                     if (exportLocations.length > 0) {
                         params.append('locations', exportLocations.join(','));
                     }
-                    url = `${API_BASE_URL}/api/service_payroll/payroll-runs/export_location_reports/?${params}`;
+                    url = `${API_BASE_URL}/api/service_payroll/payroll-runs/export-location-reports/?${params}`;
                     break;
 
                 case 'tax_report':
@@ -478,7 +637,7 @@ const PayrollRunManagementPage = () => {
                     if (exportFormat) {
                         params.append('export_format', exportFormat);
                     }
-                    url = `${API_BASE_URL}/api/service_payroll/payroll-runs/get_tax_report_by_location/?${params}`;
+                    url = `${API_BASE_URL}/api/service_payroll/payroll-runs/get-tax-report-by-location/?${params}`;
                     break;
 
                 case 'compare_payroll':
@@ -486,19 +645,20 @@ const PayrollRunManagementPage = () => {
                         showAlert('Please select payroll runs to compare', 'warning');
                         return;
                     }
-                    const body = {
-                        base_payroll_run: exportPayrollRun.id.toString(),
-                        comparison_runs: selectedCompareRuns.join(','),
-                        export_format: exportFormat
-                    };
 
-                    const response = await fetch(`${API_BASE_URL}/api/service_payroll/payroll-runs/compare_payroll_runs/`, {
+                    // Use URL parameters instead of body for GET request
+                    params.append('base_payroll_run', exportPayrollRun.id.toString());
+                    params.append('comparison_runs', selectedCompareRuns.join(','));
+                    params.append('export_format', exportFormat);
+
+                    url = `${API_BASE_URL}/api/service_payroll/payroll-runs/compare-payroll-runs/?${params}`;
+
+                    const response = await fetch(url, {
                         method: 'GET',
                         headers: {
                             'Authorization': `Bearer ${API_TOKEN}`,
-                            'Content-Type': 'application/json',
                         },
-                        body: JSON.stringify(body)
+                        // Remove body and Content-Type header for GET request
                     });
 
                     if (response.ok) {
@@ -515,6 +675,10 @@ const PayrollRunManagementPage = () => {
                         showAlert('Export completed successfully', 'success');
                         setShowExportModal(false);
                         resetExportModal();
+                        return;
+                    } else {
+                        const error = await response.json();
+                        showAlert(error.error || 'Export failed', 'danger');
                         return;
                     }
                     break;
@@ -706,8 +870,17 @@ const PayrollRunManagementPage = () => {
     const getAvailableExportLocations = () => {
         if (!exportPayrollRun) return [];
 
+        // Get locations that the payroll run was created with
+        let payrollRunLocationIds = [];
+        if (Array.isArray(exportPayrollRun.location)) {
+            payrollRunLocationIds = exportPayrollRun.location.map(loc => loc.toString());
+        } else if (exportPayrollRun.location) {
+            payrollRunLocationIds = [exportPayrollRun.location.toString()];
+        }
+
+        // Filter locations to only show those that the payroll run was created with
         return locations.filter(location =>
-            location.company.toString() === exportPayrollRun.company.toString() &&
+            payrollRunLocationIds.includes(location.id.toString()) &&
             !exportLocations.includes(location.id.toString())
         );
     };
@@ -2461,60 +2634,54 @@ const PayrollRunManagementPage = () => {
                                             </Col>
                                             <Col md={12}>
                                                 <Form.Group>
+                                                    <Form.Label>Base Payroll Run (Selected)</Form.Label>
+                                                    <div className="p-3 bg-light rounded border">
+                                                        <div className="d-flex align-items-center justify-content-between">
+                                                            <div className="d-flex align-items-center">
+                                                                <div className="avatar-sm bg-primary bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center me-3">
+                                                                    <IconifyIcon icon="solar:calculator-broken" className="text-primary fs-18" />
+                                                                </div>
+                                                                <div>
+                                                                    <div className="fw-medium text-dark">{exportPayrollRun?.run_name}</div>
+                                                                    <small className="text-muted">
+                                                                        {exportPayrollRun?.pay_period_name} • {exportPayrollRun?.company_name}
+                                                                    </small>
+                                                                </div>
+                                                            </div>
+                                                            <Badge bg="primary" className="px-2 py-1">
+                                                                Base Run
+                                                            </Badge>
+                                                        </div>
+                                                    </div>
+                                                    <Form.Text className="text-muted">
+                                                        This payroll run will be used as the base for comparison
+                                                    </Form.Text>
+                                                </Form.Group>
+                                            </Col>
+                                            <Col md={12}>
+                                                <Form.Group>
                                                     <Form.Label>Select Payroll Runs to Compare <span className="text-danger">*</span></Form.Label>
 
-                                                    <Form.Select
-                                                        value=""
-                                                        onChange={(e) => {
-                                                            const selectedId = e.target.value;
-                                                            if (selectedId && !selectedCompareRuns.includes(selectedId)) {
-                                                                setSelectedCompareRuns(prev => [...prev, selectedId]);
-                                                            }
+                                                    <SearchablePayrollRunDropdown
+                                                        payrollRuns={comparePayrollRuns}
+                                                        selectedRuns={selectedCompareRuns}
+                                                        onSelect={(runId) => {
+                                                            setSelectedCompareRuns(prev => [...prev, runId]);
                                                         }}
-                                                    >
-                                                        <option value="">Select Payroll Run to Compare</option>
-                                                        {comparePayrollRuns
-                                                            .filter(run =>
-                                                                run.id !== exportPayrollRun?.id &&
-                                                                !selectedCompareRuns.includes(run.id.toString())
-                                                            )
-                                                            .map(run => (
-                                                                <option key={run.id} value={run.id}>
-                                                                    {run.run_name} - {run.pay_period_name} ({run.status})
-                                                                </option>
-                                                            ))}
-                                                    </Form.Select>
-
-                                                    {selectedCompareRuns.length > 0 && (
-                                                        <div className="mt-2">
-                                                            <div className="d-flex flex-wrap gap-2">
-                                                                {selectedCompareRuns.map(runId => {
-                                                                    const run = comparePayrollRuns.find(r => r.id.toString() === runId.toString());
-                                                                    return run ? (
-                                                                        <Badge
-                                                                            key={runId}
-                                                                            bg="primary"
-                                                                            className="d-flex align-items-center gap-1 px-2 py-1"
-                                                                        >
-                                                                            <span>{run.run_name}</span>
-                                                                            <button
-                                                                                type="button"
-                                                                                className="btn-close btn-close-white"
-                                                                                style={{ fontSize: '0.7rem' }}
-                                                                                onClick={() => {
-                                                                                    setSelectedCompareRuns(prev => prev.filter(id => id !== runId));
-                                                                                }}
-                                                                                aria-label="Remove payroll run"
-                                                                            />
-                                                                        </Badge>
-                                                                    ) : null;
-                                                                })}
-                                                            </div>
-                                                        </div>
-                                                    )}
+                                                        onRemove={(runId) => {
+                                                            setSelectedCompareRuns(prev => prev.filter(id => id !== runId));
+                                                        }}
+                                                        placeholder="Search and select payroll runs to compare..."
+                                                        baseRunId={exportPayrollRun?.id}
+                                                    />
 
                                                     <Form.Text className="text-muted">
-                                                        Select payroll runs to compare with {exportPayrollRun?.run_name}
+                                                        Search and select payroll runs to compare with <strong>{exportPayrollRun?.run_name}</strong>
+                                                        {selectedCompareRuns.length > 0 && (
+                                                            <span className="text-success ms-2">
+                                                                • {selectedCompareRuns.length} run{selectedCompareRuns.length > 1 ? 's' : ''} selected for comparison
+                                                            </span>
+                                                        )}
                                                     </Form.Text>
                                                 </Form.Group>
                                             </Col>
@@ -3799,60 +3966,54 @@ const PayrollRunManagementPage = () => {
                                         </Col>
                                         <Col md={12}>
                                             <Form.Group>
+                                                <Form.Label>Base Payroll Run (Selected)</Form.Label>
+                                                <div className="p-3 bg-light rounded border">
+                                                    <div className="d-flex align-items-center justify-content-between">
+                                                        <div className="d-flex align-items-center">
+                                                            <div className="avatar-sm bg-primary bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center me-3">
+                                                                <IconifyIcon icon="solar:calculator-broken" className="text-primary fs-18" />
+                                                            </div>
+                                                            <div>
+                                                                <div className="fw-medium text-dark">{exportPayrollRun?.run_name}</div>
+                                                                <small className="text-muted">
+                                                                    {exportPayrollRun?.pay_period_name} • {exportPayrollRun?.company_name}
+                                                                </small>
+                                                            </div>
+                                                        </div>
+                                                        <Badge bg="primary" className="px-2 py-1">
+                                                            Base Run
+                                                        </Badge>
+                                                    </div>
+                                                </div>
+                                                <Form.Text className="text-muted">
+                                                    This payroll run will be used as the base for comparison
+                                                </Form.Text>
+                                            </Form.Group>
+                                        </Col>
+                                        <Col md={12}>
+                                            <Form.Group>
                                                 <Form.Label>Select Payroll Runs to Compare <span className="text-danger">*</span></Form.Label>
 
-                                                <Form.Select
-                                                    value=""
-                                                    onChange={(e) => {
-                                                        const selectedId = e.target.value;
-                                                        if (selectedId && !selectedCompareRuns.includes(selectedId)) {
-                                                            setSelectedCompareRuns(prev => [...prev, selectedId]);
-                                                        }
+                                                <SearchablePayrollRunDropdown
+                                                    payrollRuns={comparePayrollRuns}
+                                                    selectedRuns={selectedCompareRuns}
+                                                    onSelect={(runId) => {
+                                                        setSelectedCompareRuns(prev => [...prev, runId]);
                                                     }}
-                                                >
-                                                    <option value="">Select Payroll Run to Compare</option>
-                                                    {comparePayrollRuns
-                                                        .filter(run =>
-                                                            run.id !== exportPayrollRun?.id &&
-                                                            !selectedCompareRuns.includes(run.id.toString())
-                                                        )
-                                                        .map(run => (
-                                                            <option key={run.id} value={run.id}>
-                                                                {run.run_name} - {run.pay_period_name} ({run.status})
-                                                            </option>
-                                                        ))}
-                                                </Form.Select>
-
-                                                {selectedCompareRuns.length > 0 && (
-                                                    <div className="mt-2">
-                                                        <div className="d-flex flex-wrap gap-2">
-                                                            {selectedCompareRuns.map(runId => {
-                                                                const run = comparePayrollRuns.find(r => r.id.toString() === runId.toString());
-                                                                return run ? (
-                                                                    <Badge
-                                                                        key={runId}
-                                                                        bg="primary"
-                                                                        className="d-flex align-items-center gap-1 px-2 py-1"
-                                                                    >
-                                                                        <span>{run.run_name}</span>
-                                                                        <button
-                                                                            type="button"
-                                                                            className="btn-close btn-close-white"
-                                                                            style={{ fontSize: '0.7rem' }}
-                                                                            onClick={() => {
-                                                                                setSelectedCompareRuns(prev => prev.filter(id => id !== runId));
-                                                                            }}
-                                                                            aria-label="Remove payroll run"
-                                                                        />
-                                                                    </Badge>
-                                                                ) : null;
-                                                            })}
-                                                        </div>
-                                                    </div>
-                                                )}
+                                                    onRemove={(runId) => {
+                                                        setSelectedCompareRuns(prev => prev.filter(id => id !== runId));
+                                                    }}
+                                                    placeholder="Search and select payroll runs to compare..."
+                                                    baseRunId={exportPayrollRun?.id}
+                                                />
 
                                                 <Form.Text className="text-muted">
-                                                    Select payroll runs to compare with {exportPayrollRun?.run_name}
+                                                    Search and select payroll runs to compare with <strong>{exportPayrollRun?.run_name}</strong>
+                                                    {selectedCompareRuns.length > 0 && (
+                                                        <span className="text-success ms-2">
+                                                            • {selectedCompareRuns.length} run{selectedCompareRuns.length > 1 ? 's' : ''} selected for comparison
+                                                        </span>
+                                                    )}
                                                 </Form.Text>
                                             </Form.Group>
                                         </Col>
