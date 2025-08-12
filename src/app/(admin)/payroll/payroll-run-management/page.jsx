@@ -3136,8 +3136,8 @@ const PayrollRunManagementPage = () => {
                                                     <div className="mt-1">
                                                         The Excel view has been automatically updated with the changes. You can now:
                                                         <ul className="mb-0 mt-2">
-                                                            <li><strong>Save Changes:</strong> Click "Save Changes" to permanently apply these updates</li>
-                                                            <li><strong>Reset:</strong> Click "Reset" to undo all changes and revert to original data</li>
+                                                            <li><strong>Save Changes:</strong> Click &quot;Save Changes&quot; to permanently apply these updates</li>
+                                                            <li><strong>Reset:</strong> Click &quot;Reset&quot; to undo all changes and revert to original data</li>
                                                         </ul>
                                                     </div>
                                                 </div>
