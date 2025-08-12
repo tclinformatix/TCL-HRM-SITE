@@ -11,6 +11,114 @@ import { usePagePermissions } from '@/hooks/usePermissions';
 import PageAccessGuard from '@/components/PageAccessGuard';
 import BaseURL from '@/components/BaseURL';
 
+const SearchableEmployeeDropdown = ({
+    employees,
+    value,
+    onChange,
+    placeholder = "Select Employee",
+    isInvalid = false,
+    name = "signatory"
+}) => {
+    const [isOpen, setIsOpen] = useState(false);
+    const [searchTerm, setSearchTerm] = useState('');
+    const [selectedEmployee, setSelectedEmployee] = useState(null);
+
+    useEffect(() => {
+        if (value) {
+            const employee = employees.find(emp => emp.employee_id.toString() === value.toString());
+            setSelectedEmployee(employee);
+        } else {
+            setSelectedEmployee(null);
+        }
+    }, [value, employees]);
+
+    const filteredEmployees = useMemo(() => {
+        if (!searchTerm) return employees;
+        return employees.filter(employee =>
+            `${employee.employee_first_name} ${employee.employee_last_name}`?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+            employee.employee_id?.toString().includes(searchTerm)
+        );
+    }, [employees, searchTerm]);
+
+    const handleSelect = (employee) => {
+        setSelectedEmployee(employee);
+        onChange({
+            target: {
+                name: name,
+                value: employee.employee_id
+            }
+        });
+        setIsOpen(false);
+        setSearchTerm('');
+    };
+
+    return (
+        <div className="position-relative">
+            <div
+                className={`form-control d-flex align-items-center justify-content-between ${isInvalid ? 'is-invalid' : ''}`}
+                style={{ cursor: 'pointer' }}
+                onClick={() => setIsOpen(!isOpen)}
+            >
+                <span className={selectedEmployee ? 'text-dark' : 'text-muted'}>
+                    {selectedEmployee ? `${selectedEmployee.employee_first_name} ${selectedEmployee.employee_last_name} (ID: ${selectedEmployee.employee_id})` : placeholder}
+                </span>
+                <IconifyIcon icon={isOpen ? "solar:alt-arrow-up-broken" : "solar:alt-arrow-down-broken"} />
+            </div>
+
+            {isOpen && (
+                <div
+                    className="dropdown-menu show w-100 shadow-lg"
+                    style={{
+                        position: 'absolute',
+                        top: '100%',
+                        left: 0,
+                        right: 0,
+                        zIndex: 1050,
+                        maxHeight: '350px',
+                        overflow: 'auto'
+                    }}
+                >
+                    <div className="p-2">
+                        <input
+                            type="text"
+                            className="form-control form-control-sm"
+                            placeholder="Search employees by name or ID..."
+                            value={searchTerm}
+                            onChange={(e) => setSearchTerm(e.target.value)}
+                            autoFocus
+                        />
+                    </div>
+
+                    {filteredEmployees.length === 0 ? (
+                        <div className="dropdown-item-text text-muted text-center py-3">
+                            No employees found
+                        </div>
+                    ) : (
+                        filteredEmployees.map(employee => (
+                            <button
+                                key={employee.employee_id}
+                                type="button"
+                                className="dropdown-item d-flex align-items-center"
+                                onClick={() => handleSelect(employee)}
+                            >
+                                <div className="me-2">
+                                    <div className="avatar-xs bg-primary bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center">
+                                        <IconifyIcon icon="solar:user-broken" className="text-primary fs-12" />
+                                    </div>
+                                </div>
+                                <div className="flex-grow-1">
+                                    <div className="fw-medium">{employee.employee_first_name} {employee.employee_last_name}</div>
+                                    <small className="text-muted">ID: {employee.employee_id}</small>
+                                </div>
+                            </button>
+                        ))
+                    )}
+                </div>
+            )}
+        </div>
+    );
+};
+
 const SignatoryLayersPage = () => {
     const API_BASE_URL = BaseURL;
     const API_TOKEN = localStorage.getItem('access_token') || '';
@@ -1137,42 +1245,12 @@ const SignatoryLayersPage = () => {
                                 <Col md={6}>
                                     <Form.Group className="mb-3">
                                         <Form.Label>Specific Signatory</Form.Label>
-                                        <Form.Select
+                                        <SearchableEmployeeDropdown
+                                            employees={employees}
                                             value={formData.signatory}
                                             onChange={(e) => setFormData({ ...formData, signatory: e.target.value })}
-                                            disabled={submitting || (modalMode === 'create' && (!selectedCompany || !selectedLocation))}
-                                        >
-                                            <option value="">
-                                                {modalMode === 'create' && (!selectedCompany || !selectedLocation)
-                                                    ? 'Select Company & Location First'
-                                                    : formData.signatory_department
-                                                        ? 'Select Employee from Department'
-                                                        : 'Select Employee (All Departments)'}
-                                            </option>
-                                            {(modalMode === 'create' ? companyEmployees : employees
-                                                .filter(emp => {
-                                                    if (modalMode === 'edit') return true;
-                                                    let matches = emp.employee_company?.toString() === selectedCompany;
-                                                    if (selectedLocation) {
-                                                        matches = matches && emp.employee_working_location?.toString() === selectedLocation;
-                                                    }
-                                                    // In edit mode, also filter by department if selected
-                                                    if (modalMode === 'create' && formData.signatory_department) {
-                                                        matches = matches && emp.employee_department?.toString() === formData.signatory_department;
-                                                    }
-                                                    return matches;
-                                                })
-                                            ).map(emp => (
-                                                <option key={emp.employee_id} value={emp.employee_id}>
-                                                    {emp.employee_first_name} {emp.employee_last_name} ({emp.employee_id})
-                                                </option>
-                                            ))}
-                                        </Form.Select>
-                                        {/* {formData.signatory_department && (
-                                            <Form.Text className="text-muted">
-                                                Only showing employees from the selected department ({companyEmployees.length} available)
-                                            </Form.Text>
-                                        )} */}
+                                            placeholder="Select Employee"
+                                        />
                                     </Form.Group>
                                 </Col>
                             </Row>
