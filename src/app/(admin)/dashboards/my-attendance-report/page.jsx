@@ -117,6 +117,44 @@ const EmployeeAttendanceReportPage = () => {
         { value: 'pdf', label: 'PDF (.pdf)', icon: 'solar:file-broken' }
     ];
 
+    // Fetch current day data with section-specific loading
+    const fetchCurrentDayData = useCallback(async () => {
+        try {
+            updateSectionLoading('currentDay', true);
+
+            const headers = {
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${API_TOKEN}`
+            };
+
+            if (!profileData?.employee_id) {
+                return;
+            }
+
+            const today = new Date().toISOString().split('T')[0];
+            const params = new URLSearchParams({
+                period: 'daily',
+                date: today
+            });
+
+            const response = await fetch(`${API_BASE_URL}/api/employee/employees/my-attendance-record/?${params}`, {
+                method: 'GET',
+                headers: headers
+            });
+
+            if (response.ok) {
+                const data = await response.json();
+                if (data.records && data.records.length > 0) {
+                    setCurrentDayData(data.records[0]);
+                }
+            }
+        } catch (error) {
+            console.error('Error fetching current day data:', error);
+        } finally {
+            updateSectionLoading('currentDay', false);
+        }
+    }, [API_BASE_URL, API_TOKEN, profileData?.employee_id, updateSectionLoading]);
+
     // Fetch attendance data with section-specific loading
     const fetchAttendanceData = useCallback(async (period = selectedPeriod, date = selectedDate) => {
         try {
@@ -180,44 +218,6 @@ const EmployeeAttendanceReportPage = () => {
             updateSectionLoading('records', false);
         }
     }, [API_BASE_URL, API_TOKEN, profileData?.employee_id, selectedPeriod, selectedDate, fetchCurrentDayData, updateSectionLoading]);
-
-    // Fetch current day data with section-specific loading
-    const fetchCurrentDayData = useCallback(async () => {
-        try {
-            updateSectionLoading('currentDay', true);
-
-            const headers = {
-                'Content-Type': 'application/json',
-                'Authorization': `Bearer ${API_TOKEN}`
-            };
-
-            if (!profileData?.employee_id) {
-                return;
-            }
-
-            const today = new Date().toISOString().split('T')[0];
-            const params = new URLSearchParams({
-                period: 'daily',
-                date: today
-            });
-
-            const response = await fetch(`${API_BASE_URL}/api/employee/employees/my-attendance-record/?${params}`, {
-                method: 'GET',
-                headers: headers
-            });
-
-            if (response.ok) {
-                const data = await response.json();
-                if (data.records && data.records.length > 0) {
-                    setCurrentDayData(data.records[0]);
-                }
-            }
-        } catch (error) {
-            console.error('Error fetching current day data:', error);
-        } finally {
-            updateSectionLoading('currentDay', false);
-        }
-    }, [API_BASE_URL, API_TOKEN, profileData?.employee_id, updateSectionLoading]);
 
     // ✅ PERMISSIONS: Protected download function
     const downloadAttendanceReport = useCallback(async () => {
