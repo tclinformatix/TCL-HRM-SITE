@@ -1750,7 +1750,7 @@ const AttendanceRecordPage = () => {
                                         <IconifyIcon icon="solar:users-group-rounded-broken" className="text-white fs-18" />
                                     </div>
                                     <div>
-                                        <h4 className="mb-0">{summaryData.total_records}</h4>
+                                        <h4 className="mb-0">{filteredAndSearchedRecords.length}</h4>
                                         <p className="text-muted mb-0">Total Records</p>
                                     </div>
                                 </div>

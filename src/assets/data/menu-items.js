@@ -15,6 +15,12 @@ export const MENU_ITEMS = [
       parentKey: 'dashboards'
     },
     {
+      key: 'my-attendance-report',
+      label: 'My Attendance Report',
+      url: '/dashboards/my-attendance-report',
+      parentKey: 'dashboards'
+    },
+    {
       key: 'hr-dashboard',
       label: 'HR Dashboard',
       url: '/dashboards/hr-dashboard',
