@@ -11,6 +11,163 @@ import BaseURL from '@/components/BaseURL';
 import { usePagePermissions } from '@/hooks/usePermissions';
 import PageAccessGuard from '@/components/PageAccessGuard';
 
+// Searchable Payroll Run Dropdown Component
+const SearchablePayrollRunDropdown = ({
+    payrollRuns,
+    selectedRuns,
+    onSelect,
+    onRemove,
+    placeholder = "Search and select payroll runs...",
+    baseRunId = null
+}) => {
+    const [isOpen, setIsOpen] = useState(false);
+    const [searchTerm, setSearchTerm] = useState('');
+
+    const filteredRuns = useMemo(() => {
+        if (!searchTerm) return payrollRuns;
+        return payrollRuns.filter(run =>
+            run.run_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+            run.pay_period_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+            run.company_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+            run.status?.toLowerCase().includes(searchTerm.toLowerCase())
+        );
+    }, [payrollRuns, searchTerm]);
+
+    // Filter out base run and already selected runs
+    const availableRuns = useMemo(() => {
+        return filteredRuns.filter(run =>
+            run.id !== baseRunId &&
+            !selectedRuns.includes(run.id.toString())
+        );
+    }, [filteredRuns, baseRunId, selectedRuns]);
+
+    const handleSelect = (run) => {
+        onSelect(run.id.toString());
+        setIsOpen(false);
+        setSearchTerm('');
+    };
+
+    const getStatusColor = (status) => {
+        const statusColors = {
+            'DRAFT': 'secondary',
+            'PROCESSING': 'warning',
+            'CALCULATED': 'info',
+            'APPROVED': 'primary',
+            'FINALIZED': 'success',
+            'PAID': 'success',
+            'CANCELLED': 'danger'
+        };
+        return statusColors[status] || 'secondary';
+    };
+
+    return (
+        <div className="position-relative">
+            <div
+                className="form-control d-flex align-items-center justify-content-between"
+                style={{ cursor: 'pointer', minHeight: '38px' }}
+                onClick={() => setIsOpen(!isOpen)}
+            >
+                <span className="text-muted">
+                    {placeholder}
+                </span>
+                <IconifyIcon icon={isOpen ? "solar:alt-arrow-up-broken" : "solar:alt-arrow-down-broken"} />
+            </div>
+
+            {isOpen && (
+                <div
+                    className="dropdown-menu show w-100 shadow-lg"
+                    style={{
+                        position: 'absolute',
+                        top: '100%',
+                        left: 0,
+                        right: 0,
+                        zIndex: 1050,
+                        maxHeight: '300px',
+                        overflow: 'auto'
+                    }}
+                >
+                    <div className="p-2">
+                        <input
+                            type="text"
+                            className="form-control form-control-sm"
+                            placeholder="Search by run name, period, company, or status..."
+                            value={searchTerm}
+                            onChange={(e) => setSearchTerm(e.target.value)}
+                            autoFocus
+                        />
+                    </div>
+
+                    {availableRuns.length === 0 ? (
+                        <div className="dropdown-item-text text-muted text-center py-3">
+                            {filteredRuns.length === 0 ? "No payroll runs found" : "No more runs available for comparison"}
+                        </div>
+                    ) : (
+                        availableRuns.map(run => (
+                            <button
+                                key={run.id}
+                                type="button"
+                                className="dropdown-item d-flex align-items-center py-2"
+                                onClick={() => handleSelect(run)}
+                            >
+                                <div className="me-2">
+                                    <div className="avatar-xs bg-primary bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center">
+                                        <IconifyIcon icon="solar:calculator-broken" className="text-primary fs-12" />
+                                    </div>
+                                </div>
+                                <div className="flex-grow-1">
+                                    <div className="fw-medium">{run.run_name}</div>
+                                    <small className="text-muted">
+                                        {run.pay_period_name} • {run.company_name}
+                                    </small>
+                                </div>
+                                <div className="d-flex flex-column align-items-end">
+                                    <Badge bg={getStatusColor(run.status)} className="fs-10 mb-1">
+                                        {run.status}
+                                    </Badge>
+                                    <small className="text-muted">
+                                        {run.total_employees || 0} emp
+                                    </small>
+                                </div>
+                            </button>
+                        ))
+                    )}
+                </div>
+            )}
+
+            {/* Selected Runs Display */}
+            {selectedRuns.length > 0 && (
+                <div className="mt-2">
+                    <div className="d-flex flex-wrap gap-2">
+                        {selectedRuns.map(runId => {
+                            const run = payrollRuns.find(r => r.id.toString() === runId.toString());
+                            return run ? (
+                                <Badge
+                                    key={runId}
+                                    bg="secondary"
+                                    className="d-flex align-items-center gap-1 px-2 py-1"
+                                    style={{ fontSize: '0.75rem' }}
+                                >
+                                    <span>{run.run_name}</span>
+                                    <button
+                                        type="button"
+                                        className="btn-close btn-close-white"
+                                        style={{ fontSize: '0.6rem' }}
+                                        onClick={(e) => {
+                                            e.stopPropagation();
+                                            onRemove(runId);
+                                        }}
+                                        aria-label="Remove payroll run"
+                                    />
+                                </Badge>
+                            ) : null;
+                        })}
+                    </div>
+                </div>
+            )}
+        </div>
+    );
+};
+
 const PayrollRunManagementPage = () => {
     const API_BASE_URL = BaseURL;
     const API_TOKEN = localStorage.getItem('access_token') || '';
@@ -48,6 +205,8 @@ const PayrollRunManagementPage = () => {
     const [cameFromCalculationModal, setCameFromCalculationModal] = useState(false);
     const [searchTerm, setSearchTerm] = useState('');
 
+    const [showBulkUpdateResultsModal, setShowBulkUpdateResultsModal] = useState(false);
+    const [detailedBulkResults, setDetailedBulkResults] = useState(null);
 
     // View states
     const [currentView, setCurrentView] = useState('list'); // 'list' or 'excel'
@@ -71,6 +230,12 @@ const PayrollRunManagementPage = () => {
     const [confirmAction, setConfirmAction] = useState(null);
     const [selectedPayrollRun, setSelectedPayrollRun] = useState(null);
     const [payrollSummary, setPayrollSummary] = useState(null);
+
+    const [exportType, setExportType] = useState('basic_export');
+    const [comparePayrollRuns, setComparePayrollRuns] = useState([]);
+    const [selectedCompareRuns, setSelectedCompareRuns] = useState([]);
+
+
 
     // Form states
     const [formData, setFormData] = useState({
@@ -117,6 +282,13 @@ const PayrollRunManagementPage = () => {
     const [submitting, setSubmitting] = useState(false);
     const [calculating, setCalculating] = useState(false);
 
+
+    // Add these new states to the main component (around line 50-100)
+    const [showBulkUpdateModal, setShowBulkUpdateModal] = useState(false);
+    const [bulkUpdateFile, setBulkUpdateFile] = useState(null);
+    const [bulkUpdating, setBulkUpdating] = useState(false);
+    const [bulkUpdateResults, setBulkUpdateResults] = useState(null);
+
     // Alert state
     const [alert, setAlert] = useState({ show: false, message: '', type: '' });
 
@@ -143,6 +315,180 @@ const PayrollRunManagementPage = () => {
     }, [excelData, searchTerm]);
 
     // ==================== API FUNCTIONS ====================
+
+
+    // Add this bulk update function
+    const handleBulkUpdateFromExcel = async () => {
+        if (!bulkUpdateFile) {
+            showAlert('Please select an Excel file', 'warning');
+            return;
+        }
+
+        try {
+            setBulkUpdating(true);
+
+            const formData = new FormData();
+            formData.append('file', bulkUpdateFile);
+
+            const response = await fetch(`${API_BASE_URL}/api/service_payroll/payroll-records/bulk-update/`, {
+                method: 'POST',
+                headers: {
+                    'Authorization': `Bearer ${API_TOKEN}`,
+                },
+                body: formData
+            });
+
+            if (response.ok) {
+                const results = await response.json();
+                setDetailedBulkResults(results);
+
+                // Update the Excel data with the new results automatically
+                if (results.updated_records && results.updated_records.length > 0) {
+                    setExcelData(prevData => {
+                        return prevData.map(record => {
+                            const updatedRecord = results.updated_records.find(updated => updated.employee_id === record.employee_id_display);
+                            if (updatedRecord) {
+                                // Create updated record with new values
+                                const newRecord = { ...record };
+
+                                // Apply field updates based on the response
+                                updatedRecord.updated_fields.forEach(fieldUpdate => {
+                                    switch (fieldUpdate.field) {
+                                        case 'Total Allowances':
+                                            newRecord.total_allowances = fieldUpdate.new_value;
+                                            break;
+                                        case 'Total Overtime Amount':
+                                            newRecord.total_overtime = fieldUpdate.new_value;
+                                            break;
+                                        case 'Total Bonuses':
+                                            newRecord.total_bonuses = fieldUpdate.new_value;
+                                            break;
+                                        case 'Total Deductions (without Tax)':
+                                            newRecord.total_deductions = fieldUpdate.new_value;
+                                            break;
+                                        case 'Tax Deductions':
+                                            newRecord.tax_deductions = fieldUpdate.new_value;
+                                            break;
+                                        case 'Loan Deductions':
+                                            newRecord.loan_deductions = fieldUpdate.new_value;
+                                            break;
+                                        case 'Advance Deductions':
+                                            newRecord.advance_deductions = fieldUpdate.new_value;
+                                            break;
+                                        case 'Overtime Hours':
+                                            newRecord.overtime_hours = fieldUpdate.new_value;
+                                            break;
+                                        case 'Days Worked':
+                                            newRecord.days_worked = fieldUpdate.new_value;
+                                            break;
+                                        case 'Days Absent':
+                                            newRecord.days_absent = fieldUpdate.new_value;
+                                            break;
+                                        case 'Days on Leave':
+                                            newRecord.days_on_leave = fieldUpdate.new_value;
+                                            break;
+                                        case 'Total Working Days':
+                                            newRecord.total_working_days = fieldUpdate.new_value;
+                                            break;
+                                        case 'Total Days in Month':
+                                            newRecord.total_days_in_month = fieldUpdate.new_value;
+                                            break;
+                                    }
+                                });
+
+                                // Recalculate salary components
+                                const baseSalary = parseFloat(newRecord.base_salary) || 0;
+                                const allowances = parseFloat(newRecord.total_allowances) || 0;
+                                const overtime = parseFloat(newRecord.total_overtime) || 0;
+                                const bonuses = parseFloat(newRecord.total_bonuses) || 0;
+                                const deductions = parseFloat(newRecord.total_deductions) || 0;
+                                const taxDeductions = parseFloat(newRecord.tax_deductions) || 0;
+
+                                newRecord.gross_salary = baseSalary + allowances + overtime + bonuses;
+                                newRecord.net_salary = newRecord.gross_salary - deductions - taxDeductions;
+
+                                // Round to 2 decimal places
+                                newRecord.gross_salary = Math.round(newRecord.gross_salary * 100) / 100;
+                                newRecord.net_salary = Math.round(newRecord.net_salary * 100) / 100;
+
+                                return newRecord;
+                            }
+                            return record;
+                        });
+                    });
+
+                    // Mark as having changes so user can save or reset
+                    setHasExcelChanges(true);
+                    setValidationErrors({});
+                }
+
+                // Show results modal instead of simple alert
+                setShowBulkUpdateResultsModal(true);
+
+            } else {
+                const error = await response.json();
+                showAlert(error.error || 'Bulk update failed', 'danger');
+            }
+        } catch (error) {
+            console.error('Error during bulk update:', error);
+            showAlert('Bulk update failed', 'danger');
+        } finally {
+            setBulkUpdating(false);
+            setShowBulkUpdateModal(false);
+            setBulkUpdateFile(null);
+        }
+    };
+
+    // Add this function to download Excel template
+    const downloadExcelTemplate = async () => {
+        if (!currentPayrollRun) return;
+
+        try {
+            // Get all locations for this payroll run
+            let payrollRunLocationIds = [];
+            if (Array.isArray(currentPayrollRun.location)) {
+                payrollRunLocationIds = currentPayrollRun.location.map(loc => loc.toString());
+            } else if (currentPayrollRun.location) {
+                payrollRunLocationIds = [currentPayrollRun.location.toString()];
+            }
+
+            const params = new URLSearchParams({
+                type: 'excel',
+                company: currentPayrollRun.company.toString(),
+                payroll_run: currentPayrollRun.id.toString()
+            });
+
+            if (payrollRunLocationIds.length > 0) {
+                params.append('locations', payrollRunLocationIds.join(','));
+            }
+
+            const response = await fetch(`${API_BASE_URL}/api/service_payroll/payroll-runs/export-payroll/?${params}`, {
+                method: 'GET',
+                headers: {
+                    'Authorization': `Bearer ${API_TOKEN}`,
+                },
+            });
+
+            if (response.ok) {
+                const blob = await response.blob();
+                const url = window.URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `payroll_template_${currentPayrollRun.run_name}_${new Date().toISOString().split('T')[0]}.xlsx`;
+                document.body.appendChild(a);
+                a.click();
+                window.URL.revokeObjectURL(url);
+                document.body.removeChild(a);
+
+                showAlert('Template downloaded successfully', 'success');
+            } else {
+                showAlert('Failed to download template', 'danger');
+            }
+        } catch (error) {
+            console.error('Error downloading template:', error);
+            showAlert('Failed to download template', 'danger');
+        }
+    };
 
     const fetchPayrollRunDetails = async (payrollRunId) => {
         try {
@@ -278,6 +624,192 @@ const PayrollRunManagementPage = () => {
         }
     }, [fetchCompanies, fetchLocations, fetchPayPeriods, fetchPayrollRuns, showAlert]);
 
+
+    // Add this new export handler function
+    const handleAdvancedExport = async () => {
+        if (!exportPayrollRun) {
+            showAlert('Please select a payroll run', 'warning');
+            return;
+        }
+
+        try {
+            setExporting(true);
+            let url = '';
+            let params = new URLSearchParams();
+
+            switch (exportType) {
+                case 'basic_export':
+                    if (exportLocations.length === 0) {
+                        showAlert('Please select at least one location', 'warning');
+                        return;
+                    }
+                    params.append('type', exportFormat);
+                    params.append('company', exportPayrollRun.company.toString());
+                    params.append('locations', exportLocations.join(','));
+                    params.append('payroll_run', exportPayrollRun.id.toString());
+                    url = `${API_BASE_URL}/api/service_payroll/payroll-runs/export-payroll/?${params}`;
+                    break;
+
+                case 'main_report':
+                    params.append('company', exportPayrollRun.company.toString());
+                    params.append('payroll_run', exportPayrollRun.id.toString());
+                    if (exportLocations.length > 0) {
+                        params.append('locations', exportLocations.join(','));
+                    }
+                    url = `${API_BASE_URL}/api/service_payroll/payroll-runs/export-main-report/?${params}`;
+                    break;
+
+                case 'location_reports':
+                    params.append('company', exportPayrollRun.company.toString());
+                    params.append('payroll_run', exportPayrollRun.id.toString());
+                    if (exportLocations.length > 0) {
+                        params.append('locations', exportLocations.join(','));
+                    }
+                    url = `${API_BASE_URL}/api/service_payroll/payroll-runs/export-location-reports/?${params}`;
+                    break;
+
+                case 'tax_report':
+                    params.append('company', exportPayrollRun.company.toString());
+                    params.append('payroll_run', exportPayrollRun.id.toString());
+                    if (exportLocations.length > 0) {
+                        params.append('locations', exportLocations.join(','));
+                    }
+                    if (exportFormat) {
+                        params.append('export_format', exportFormat);
+                    }
+                    url = `${API_BASE_URL}/api/service_payroll/payroll-runs/get-tax-report-by-location/?${params}`;
+                    break;
+
+                case 'compare_payroll':
+                    if (selectedCompareRuns.length === 0) {
+                        showAlert('Please select payroll runs to compare', 'warning');
+                        return;
+                    }
+
+                    // Use URL parameters instead of body for GET request
+                    params.append('base_payroll_run', exportPayrollRun.id.toString());
+                    params.append('comparison_runs', selectedCompareRuns.join(','));
+                    params.append('export_format', exportFormat);
+
+                    url = `${API_BASE_URL}/api/service_payroll/payroll-runs/compare-payroll-runs/?${params}`;
+
+                    const response = await fetch(url, {
+                        method: 'GET',
+                        headers: {
+                            'Authorization': `Bearer ${API_TOKEN}`,
+                        },
+                        // Remove body and Content-Type header for GET request
+                    });
+
+                    if (response.ok) {
+                        const blob = await response.blob();
+                        const downloadUrl = window.URL.createObjectURL(blob);
+                        const a = document.createElement('a');
+                        a.href = downloadUrl;
+                        a.download = `payroll_comparison_${exportPayrollRun.run_name}_${new Date().toISOString().split('T')[0]}.${exportFormat === 'excel' ? 'xlsx' : exportFormat}`;
+                        document.body.appendChild(a);
+                        a.click();
+                        window.URL.revokeObjectURL(downloadUrl);
+                        document.body.removeChild(a);
+
+                        showAlert('Export completed successfully', 'success');
+                        setShowExportModal(false);
+                        resetExportModal();
+                        return;
+                    } else {
+                        const error = await response.json();
+                        showAlert(error.error || 'Export failed', 'danger');
+                        return;
+                    }
+                    break;
+
+                default:
+                    showAlert('Invalid export type selected', 'danger');
+                    return;
+            }
+
+            if (exportType !== 'compare_payroll') {
+                const response = await fetch(url, {
+                    method: 'GET',
+                    headers: {
+                        'Authorization': `Bearer ${API_TOKEN}`,
+                    },
+                });
+
+                if (response.ok) {
+                    const contentType = response.headers.get('content-type');
+                    let fileExtension = 'json';
+
+                    if (contentType && contentType.includes('application/json')) {
+                        // Handle JSON response for reports
+                        const data = await response.json();
+                        const jsonBlob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+                        const url = window.URL.createObjectURL(jsonBlob);
+                        const a = document.createElement('a');
+                        a.href = url;
+                        a.download = `${exportType}_${exportPayrollRun.run_name}_${new Date().toISOString().split('T')[0]}.json`;
+                        document.body.appendChild(a);
+                        a.click();
+                        window.URL.revokeObjectURL(url);
+                        document.body.removeChild(a);
+                    } else {
+                        // Handle file download
+                        const blob = await response.blob();
+                        const url = window.URL.createObjectURL(blob);
+                        const a = document.createElement('a');
+                        a.href = url;
+                        a.download = `${exportType}_${exportPayrollRun.run_name}_${new Date().toISOString().split('T')[0]}.${exportFormat === 'excel' ? 'xlsx' : exportFormat}`;
+                        document.body.appendChild(a);
+                        a.click();
+                        window.URL.revokeObjectURL(url);
+                        document.body.removeChild(a);
+                    }
+
+                    showAlert('Export completed successfully', 'success');
+                    setShowExportModal(false);
+                    resetExportModal();
+                } else {
+                    const error = await response.json();
+                    showAlert(error.error || 'Export failed', 'danger');
+                }
+            }
+        } catch (error) {
+            console.error('Error exporting:', error);
+            showAlert('Export failed', 'danger');
+        } finally {
+            setExporting(false);
+        }
+    };
+
+    // Add this reset function
+    const resetExportModal = () => {
+        setExportLocations([]);
+        setExportFormat('excel');
+        setExportPayrollRun(null);
+        setExportType('basic_export');
+        setSelectedCompareRuns([]);
+    };
+
+    // Add this function to fetch compare runs
+    const fetchComparePayrollRuns = useCallback(async (companyId) => {
+        try {
+            const response = await fetch(`${API_BASE_URL}/api/service_payroll/payroll-runs/fetch-all/?company_id=${companyId}`, {
+                method: 'GET',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${API_TOKEN}`,
+                },
+            });
+
+            if (response.ok) {
+                const data = await response.json();
+                setComparePayrollRuns(data || []);
+            }
+        } catch (error) {
+            console.error('Error fetching compare payroll runs:', error);
+        }
+    }, [API_BASE_URL, API_TOKEN]);
+
     const createPayrollRun = async () => {
         if (!uiPermissions.canCreate && !selectedPayrollRun) {
             showAlert('You do not have permission to create payroll runs', 'warning');
@@ -378,8 +910,17 @@ const PayrollRunManagementPage = () => {
     const getAvailableExportLocations = () => {
         if (!exportPayrollRun) return [];
 
+        // Get locations that the payroll run was created with
+        let payrollRunLocationIds = [];
+        if (Array.isArray(exportPayrollRun.location)) {
+            payrollRunLocationIds = exportPayrollRun.location.map(loc => loc.toString());
+        } else if (exportPayrollRun.location) {
+            payrollRunLocationIds = [exportPayrollRun.location.toString()];
+        }
+
+        // Filter locations to only show those that the payroll run was created with
         return locations.filter(location =>
-            location.company.toString() === exportPayrollRun.company.toString() &&
+            payrollRunLocationIds.includes(location.id.toString()) &&
             !exportLocations.includes(location.id.toString())
         );
     };
@@ -1009,8 +1550,16 @@ const PayrollRunManagementPage = () => {
     };
 
     const formatCurrency = (amount) => {
-        if (!amount) return '৳0.00';
-        return `৳${parseFloat(amount).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+        // if (!amount) return '৳0.00';
+        // return `৳${parseFloat(amount).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+
+        if (amount === null || amount === undefined || amount === '') return '৳0';
+        const num = parseFloat(amount);
+        if (isNaN(num)) return '৳0';
+        return `৳${new Intl.NumberFormat('en-US', {
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2
+        }).format(num)}`;
     };
 
     // Calculate totals for footer
@@ -1349,6 +1898,20 @@ const PayrollRunManagementPage = () => {
                                                 >
                                                     <IconifyIcon icon="solar:download-broken" className="me-1" />
                                                     Export Data
+                                                </Button>
+                                            )}
+
+                                            {/* Bulk Update Button */}
+                                            {uiPermissions.canUpdate && currentPayrollRun.status !== 'DRAFT' && !isPaid && (
+                                                <Button
+                                                    variant="outline-info"
+                                                    size="sm"
+                                                    onClick={() => setShowBulkUpdateModal(true)}
+                                                    disabled={hasExcelChanges}
+                                                    title="Bulk Update from Excel"
+                                                >
+                                                    <IconifyIcon icon="solar:upload-broken" className="me-1" />
+                                                    Bulk Update
                                                 </Button>
                                             )}
 
@@ -2035,7 +2598,7 @@ const PayrollRunManagementPage = () => {
                             </Card>
                         </Col>
                     </Row>
-                    <Modal show={showExportModal} onHide={() => { setShowExportModal(false); setExportLocations([]); setExportFormat('excel'); setExportPayrollRun(null); }} size="lg" centered>
+                    <Modal show={showExportModal} onHide={() => { setShowExportModal(false); resetExportModal(); }} size="lg" centered>
                         <Modal.Header closeButton>
                             <Modal.Title>
                                 <IconifyIcon icon="solar:download-broken" className="me-2" />
@@ -2054,88 +2617,230 @@ const PayrollRunManagementPage = () => {
                                 <Row className="g-3">
                                     <Col md={12}>
                                         <Form.Group>
-                                            <Form.Label>Export Format <span className="text-danger">*</span></Form.Label>
+                                            <Form.Label>Export Type <span className="text-danger">*</span></Form.Label>
                                             <Form.Select
-                                                value={exportFormat}
-                                                onChange={(e) => setExportFormat(e.target.value)}
-                                                required
-                                            >
-                                                <option value="excel">Excel (.xlsx)</option>
-                                                <option value="csv">CSV (.csv)</option>
-                                                <option value="pdf">PDF (.pdf)</option>
-                                            </Form.Select>
-                                        </Form.Group>
-                                    </Col>
-
-                                    <Col md={12}>
-                                        <Form.Group>
-                                            <Form.Label>Locations <span className="text-danger">*</span></Form.Label>
-
-                                            <Form.Select
-                                                value=""
+                                                value={exportType}
                                                 onChange={(e) => {
-                                                    const selectedId = e.target.value;
-                                                    if (selectedId && !exportLocations.includes(selectedId)) {
-                                                        setExportLocations(prev => [...prev, selectedId]);
+                                                    setExportType(e.target.value);
+                                                    // Fetch compare runs if compare option is selected
+                                                    if (e.target.value === 'compare_payroll' && exportPayrollRun) {
+                                                        fetchComparePayrollRuns(exportPayrollRun.company);
                                                     }
                                                 }}
+                                                required
                                             >
-                                                <option value="">Select Location to Export</option>
-                                                {getAvailableExportLocations().map(location => (
-                                                    <option key={location.id} value={location.id}>
-                                                        {location.name || location.location_name} - {location.location_type}
-                                                    </option>
-                                                ))}
+                                                <option value="basic_export">Basic Export (Payroll Records)</option>
+                                                <option value="main_report">Main Report (Detailed Employee Data)</option>
+                                                <option value="location_reports">Location-wise Reports</option>
+                                                <option value="tax_report">Tax Reports by Location</option>
+                                                <option value="compare_payroll">Compare Payroll Runs</option>
                                             </Form.Select>
-
-                                            {/* Selected Locations as Badges */}
-                                            {exportLocations.length > 0 && (
-                                                <div className="mt-2">
-                                                    <div className="d-flex flex-wrap gap-2">
-                                                        {exportLocations.map(locationId => {
-                                                            const location = locations.find(loc => loc.id.toString() === locationId.toString());
-                                                            return location ? (
-                                                                <Badge
-                                                                    key={locationId}
-                                                                    bg="primary"
-                                                                    className="d-flex align-items-center gap-1 px-2 py-1"
-                                                                >
-                                                                    <span>{location.name || location.location_name}</span>
-                                                                    <button
-                                                                        type="button"
-                                                                        className="btn-close btn-close-white"
-                                                                        style={{ fontSize: '0.7rem' }}
-                                                                        onClick={() => {
-                                                                            setExportLocations(prev => prev.filter(id => id !== locationId));
-                                                                        }}
-                                                                        aria-label="Remove location"
-                                                                    />
-                                                                </Badge>
-                                                            ) : null;
-                                                        })}
-                                                    </div>
-                                                </div>
-                                            )}
-
                                             <Form.Text className="text-muted">
-                                                {exportLocations.length === 0
-                                                    ? "Select locations to export data for"
-                                                    : `${exportLocations.length} location(s) selected`
-                                                }
+                                                {exportType === 'basic_export' && "Export payroll records with salary details"}
+                                                {exportType === 'main_report' && "Comprehensive report with employee breakdown and summary totals"}
+                                                {exportType === 'location_reports' && "Location-wise payroll summary for the company"}
+                                                {exportType === 'tax_report' && "Tax deduction reports grouped by location and payroll run"}
+                                                {exportType === 'compare_payroll' && "Compare this payroll run with other payroll runs"}
                                             </Form.Text>
                                         </Form.Group>
                                     </Col>
+
+                                    {exportType !== 'compare_payroll' && (
+                                        <Col md={12}>
+                                            <Form.Group>
+                                                <Form.Label>Export Format <span className="text-danger">*</span></Form.Label>
+                                                <Form.Select
+                                                    value={exportFormat}
+                                                    onChange={(e) => setExportFormat(e.target.value)}
+                                                    required
+                                                >
+                                                    <option value="excel">Excel (.xlsx)</option>
+                                                    <option value="csv">CSV (.csv)</option>
+                                                    <option value="pdf">PDF (.pdf)</option>
+                                                    {(exportType === 'main_report' || exportType === 'location_reports' || exportType === 'tax_report') && (
+                                                        <option value="json">JSON (.json)</option>
+                                                    )}
+                                                </Form.Select>
+                                            </Form.Group>
+                                        </Col>
+                                    )}
+
+                                    {exportType === 'compare_payroll' && (
+                                        <>
+                                            <Col md={12}>
+                                                <Form.Group>
+                                                    <Form.Label>Export Format <span className="text-danger">*</span></Form.Label>
+                                                    <Form.Select
+                                                        value={exportFormat}
+                                                        onChange={(e) => setExportFormat(e.target.value)}
+                                                        required
+                                                    >
+                                                        <option value="excel">Excel (.xlsx)</option>
+                                                        <option value="csv">CSV (.csv)</option>
+                                                    </Form.Select>
+                                                </Form.Group>
+                                            </Col>
+                                            <Col md={12}>
+                                                <Form.Group>
+                                                    <Form.Label>Base Payroll Run (Selected)</Form.Label>
+                                                    <div className="p-3 bg-light rounded border">
+                                                        <div className="d-flex align-items-center justify-content-between">
+                                                            <div className="d-flex align-items-center">
+                                                                <div className="avatar-sm bg-primary bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center me-3">
+                                                                    <IconifyIcon icon="solar:calculator-broken" className="text-primary fs-18" />
+                                                                </div>
+                                                                <div>
+                                                                    <div className="fw-medium text-dark">{exportPayrollRun?.run_name}</div>
+                                                                    <small className="text-muted">
+                                                                        {exportPayrollRun?.pay_period_name} • {exportPayrollRun?.company_name}
+                                                                    </small>
+                                                                </div>
+                                                            </div>
+                                                            <Badge bg="primary" className="px-2 py-1">
+                                                                Base Run
+                                                            </Badge>
+                                                        </div>
+                                                    </div>
+                                                    <Form.Text className="text-muted">
+                                                        This payroll run will be used as the base for comparison
+                                                    </Form.Text>
+                                                </Form.Group>
+                                            </Col>
+                                            <Col md={12}>
+                                                <Form.Group>
+                                                    <Form.Label>Select Payroll Runs to Compare <span className="text-danger">*</span></Form.Label>
+
+                                                    <SearchablePayrollRunDropdown
+                                                        payrollRuns={comparePayrollRuns}
+                                                        selectedRuns={selectedCompareRuns}
+                                                        onSelect={(runId) => {
+                                                            setSelectedCompareRuns(prev => [...prev, runId]);
+                                                        }}
+                                                        onRemove={(runId) => {
+                                                            setSelectedCompareRuns(prev => prev.filter(id => id !== runId));
+                                                        }}
+                                                        placeholder="Search and select payroll runs to compare..."
+                                                        baseRunId={exportPayrollRun?.id}
+                                                    />
+
+                                                    <Form.Text className="text-muted">
+                                                        Search and select payroll runs to compare with <strong>{exportPayrollRun?.run_name}</strong>
+                                                        {selectedCompareRuns.length > 0 && (
+                                                            <span className="text-success ms-2">
+                                                                • {selectedCompareRuns.length} run{selectedCompareRuns.length > 1 ? 's' : ''} selected for comparison
+                                                            </span>
+                                                        )}
+                                                    </Form.Text>
+                                                </Form.Group>
+                                            </Col>
+                                        </>
+                                    )}
+
+                                    {(exportType === 'basic_export' || exportType === 'location_reports' || exportType === 'tax_report') && (
+                                        <Col md={12}>
+                                            <Form.Group>
+                                                <Form.Label>
+                                                    Locations {exportType === 'basic_export' ? <span className="text-danger">*</span> : '(Optional)'}
+                                                </Form.Label>
+
+                                                {exportPayrollRun && (
+                                                    <div className="d-flex gap-2 mb-2">
+                                                        <Button
+                                                            variant="outline-primary"
+                                                            size="sm"
+                                                            onClick={() => {
+                                                                const availableLocations = getAvailableExportLocations().map(loc => loc.id.toString());
+                                                                setExportLocations(availableLocations);
+                                                            }}
+                                                            disabled={getAvailableExportLocations().length === 0}
+                                                        >
+                                                            <IconifyIcon icon="solar:check-square-broken" className="me-1" />
+                                                            Select All
+                                                        </Button>
+                                                        <Button
+                                                            variant="outline-secondary"
+                                                            size="sm"
+                                                            onClick={() => setExportLocations([])}
+                                                            disabled={exportLocations.length === 0}
+                                                        >
+                                                            <IconifyIcon icon="solar:square-broken" className="me-1" />
+                                                            Deselect All
+                                                        </Button>
+                                                        <div className="ms-auto text-muted small align-self-center">
+                                                            {exportLocations.length} of {getAvailableExportLocations().length} selected
+                                                        </div>
+                                                    </div>
+                                                )}
+
+                                                <Form.Select
+                                                    value=""
+                                                    onChange={(e) => {
+                                                        const selectedId = e.target.value;
+                                                        if (selectedId && !exportLocations.includes(selectedId)) {
+                                                            setExportLocations(prev => [...prev, selectedId]);
+                                                        }
+                                                    }}
+                                                >
+                                                    <option value="">Select Location to Export</option>
+                                                    {getAvailableExportLocations().map(location => (
+                                                        <option key={location.id} value={location.id}>
+                                                            {location.name || location.location_name} - {location.location_type}
+                                                        </option>
+                                                    ))}
+                                                </Form.Select>
+
+                                                {exportLocations.length > 0 && (
+                                                    <div className="mt-2">
+                                                        <div className="d-flex flex-wrap gap-2">
+                                                            {exportLocations.map(locationId => {
+                                                                const location = locations.find(loc => loc.id.toString() === locationId.toString());
+                                                                return location ? (
+                                                                    <Badge
+                                                                        key={locationId}
+                                                                        bg="primary"
+                                                                        className="d-flex align-items-center gap-1 px-2 py-1"
+                                                                    >
+                                                                        <span>{location.name || location.location_name}</span>
+                                                                        <button
+                                                                            type="button"
+                                                                            className="btn-close btn-close-white"
+                                                                            style={{ fontSize: '0.7rem' }}
+                                                                            onClick={() => {
+                                                                                setExportLocations(prev => prev.filter(id => id !== locationId));
+                                                                            }}
+                                                                            aria-label="Remove location"
+                                                                        />
+                                                                    </Badge>
+                                                                ) : null;
+                                                            })}
+                                                        </div>
+                                                    </div>
+                                                )}
+
+                                                <Form.Text className="text-muted">
+                                                    {exportType === 'basic_export' ?
+                                                        (exportLocations.length === 0 ? "Select locations to export data for" : `${exportLocations.length} location(s) selected`) :
+                                                        (exportLocations.length === 0 ? "Leave empty to include all locations" : `${exportLocations.length} location(s) selected`)
+                                                    }
+                                                </Form.Text>
+                                            </Form.Group>
+                                        </Col>
+                                    )}
                                 </Row>
                             </Form>
                         </Modal.Body>
                         <Modal.Footer>
-                            <Button variant="secondary" onClick={() => { setShowExportModal(false); setExportLocations([]); setExportFormat('excel'); setExportPayrollRun(null); }}>
+                            <Button variant="secondary" onClick={() => { setShowExportModal(false); resetExportModal(); }}>
                                 Cancel
                             </Button>
                             <Button
                                 variant="primary"
-                                onClick={handleExport}
-                                disabled={exporting || exportLocations.length === 0}
+                                onClick={handleAdvancedExport}
+                                disabled={
+                                    exporting ||
+                                    (exportType === 'basic_export' && exportLocations.length === 0) ||
+                                    (exportType === 'compare_payroll' && selectedCompareRuns.length === 0)
+                                }
                             >
                                 {exporting ? (
                                     <>
@@ -2145,10 +2850,357 @@ const PayrollRunManagementPage = () => {
                                 ) : (
                                     <>
                                         <IconifyIcon icon="solar:download-broken" className="me-1" />
-                                        Export {exportFormat.toUpperCase()}
+                                        Export {exportType === 'compare_payroll' ? 'Comparison' : exportFormat.toUpperCase()}
                                     </>
                                 )}
                             </Button>
+                        </Modal.Footer>
+                    </Modal>
+                    <Modal show={showBulkUpdateModal} onHide={() => { setShowBulkUpdateModal(false); setBulkUpdateFile(null); setBulkUpdateResults(null); }} size="lg" centered>
+                        <Modal.Header closeButton>
+                            <Modal.Title>
+                                <IconifyIcon icon="solar:upload-broken" className="me-2" />
+                                Bulk Update from Excel
+                            </Modal.Title>
+                        </Modal.Header>
+                        <Modal.Body>
+                            <div className="mb-4">
+                                <h6>Update Payroll Data from Excel File</h6>
+                                <p className="text-muted">
+                                    Upload an Excel file to update multiple payroll records at once. The system will match records by Employee ID
+                                    and update the allowed fields.
+                                </p>
+                            </div>
+
+                            <div className="mb-4">
+                                <h6>Allowed Fields for Update:</h6>
+                                <div className="row g-2">
+                                    <div className="col-md-6">
+                                        <ul className="list-unstyled small">
+                                            <li><IconifyIcon icon="solar:check-circle-broken" className="text-success me-1" />Total Allowances</li>
+                                            <li><IconifyIcon icon="solar:check-circle-broken" className="text-success me-1" />Total Overtime Amount</li>
+                                            <li><IconifyIcon icon="solar:check-circle-broken" className="text-success me-1" />Total Bonuses</li>
+                                            <li><IconifyIcon icon="solar:check-circle-broken" className="text-success me-1" />Total Deductions</li>
+                                            <li><IconifyIcon icon="solar:check-circle-broken" className="text-success me-1" />Tax Deductions</li>
+                                            <li><IconifyIcon icon="solar:check-circle-broken" className="text-success me-1" />Loan Deductions</li>
+                                        </ul>
+                                    </div>
+                                    <div className="col-md-6">
+                                        <ul className="list-unstyled small">
+                                            <li><IconifyIcon icon="solar:check-circle-broken" className="text-success me-1" />Advance Deductions</li>
+                                            <li><IconifyIcon icon="solar:check-circle-broken" className="text-success me-1" />Overtime Hours</li>
+                                            <li><IconifyIcon icon="solar:check-circle-broken" className="text-success me-1" />Days Worked</li>
+                                            <li><IconifyIcon icon="solar:check-circle-broken" className="text-success me-1" />Days Absent</li>
+                                            <li><IconifyIcon icon="solar:check-circle-broken" className="text-success me-1" />Days on Leave</li>
+                                            <li><IconifyIcon icon="solar:check-circle-broken" className="text-success me-1" />Working Days Totals</li>
+                                        </ul>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div className="mb-4">
+                                <div className="d-flex gap-2 mb-3">
+                                    <Button
+                                        variant="outline-secondary"
+                                        size="sm"
+                                        onClick={downloadExcelTemplate}
+                                    >
+                                        <IconifyIcon icon="solar:download-broken" className="me-1" />
+                                        Download Template
+                                    </Button>
+                                    <div className="text-muted small align-self-center">
+                                        Download current data as template to modify
+                                    </div>
+                                </div>
+                            </div>
+
+                            <Form>
+                                <Form.Group className="mb-3">
+                                    <Form.Label>Select Excel File <span className="text-danger">*</span></Form.Label>
+                                    <Form.Control
+                                        type="file"
+                                        accept=".xlsx,.xls"
+                                        onChange={(e) => setBulkUpdateFile(e.target.files[0])}
+                                        required
+                                    />
+                                    <Form.Text className="text-muted">
+                                        Only .xlsx and .xls files are supported. File must contain Employee ID column for matching.
+                                    </Form.Text>
+                                </Form.Group>
+                            </Form>
+
+                            {bulkUpdateResults && (
+                                <div className="mt-4">
+                                    <h6>Update Results:</h6>
+                                    <div className="row g-3">
+                                        <div className="col-md-4">
+                                            <div className="text-center">
+                                                <div className="fs-5 fw-bold text-success">{bulkUpdateResults.successful || 0}</div>
+                                                <small className="text-muted">Successful</small>
+                                            </div>
+                                        </div>
+                                        <div className="col-md-4">
+                                            <div className="text-center">
+                                                <div className="fs-5 fw-bold text-danger">{bulkUpdateResults.failed || 0}</div>
+                                                <small className="text-muted">Failed</small>
+                                            </div>
+                                        </div>
+                                        <div className="col-md-4">
+                                            <div className="text-center">
+                                                <div className="fs-5 fw-bold text-info">{bulkUpdateResults.total_rows || 0}</div>
+                                                <small className="text-muted">Total Rows</small>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    {bulkUpdateResults.errors && bulkUpdateResults.errors.length > 0 && (
+                                        <div className="mt-3">
+                                            <h6>Errors:</h6>
+                                            <div className="bg-light p-2 rounded" style={{ maxHeight: '200px', overflowY: 'auto' }}>
+                                                {bulkUpdateResults.errors.map((error, index) => (
+                                                    <div key={index} className="small text-danger mb-1">
+                                                        {error}
+                                                    </div>
+                                                ))}
+                                            </div>
+                                        </div>
+                                    )}
+
+                                    {bulkUpdateResults.updated_records && bulkUpdateResults.updated_records.length > 0 && (
+                                        <div className="mt-3">
+                                            <h6>Updated Records:</h6>
+                                            <div className="bg-light p-2 rounded" style={{ maxHeight: '200px', overflowY: 'auto' }}>
+                                                {bulkUpdateResults.updated_records.map((record, index) => (
+                                                    <div key={index} className="small text-success mb-1">
+                                                        Employee {record.employee_id}: {record.employee_name} - {record.updated_fields?.length || 0} fields updated
+                                                    </div>
+                                                ))}
+                                            </div>
+                                        </div>
+                                    )}
+                                </div>
+                            )}
+                        </Modal.Body>
+                        <Modal.Footer>
+                            <Button variant="secondary" onClick={() => { setShowBulkUpdateModal(false); setBulkUpdateFile(null); setBulkUpdateResults(null); }}>
+                                {bulkUpdateResults ? 'Close' : 'Cancel'}
+                            </Button>
+                            {!bulkUpdateResults && (
+                                <Button
+                                    variant="primary"
+                                    onClick={handleBulkUpdateFromExcel}
+                                    disabled={bulkUpdating || !bulkUpdateFile}
+                                >
+                                    {bulkUpdating ? (
+                                        <>
+                                            <Spinner animation="border" size="sm" className="me-1" />
+                                            Updating...
+                                        </>
+                                    ) : (
+                                        <>
+                                            <IconifyIcon icon="solar:upload-broken" className="me-1" />
+                                            Upload & Update
+                                        </>
+                                    )}
+                                </Button>
+                            )}
+                        </Modal.Footer>
+                    </Modal>
+                    {/* Bulk Update Results Modal */}
+                    <Modal
+                        show={showBulkUpdateResultsModal}
+                        onHide={() => {
+                            setShowBulkUpdateResultsModal(false);
+                            setDetailedBulkResults(null);
+                        }}
+                        size="xl"
+                        centered
+                    >
+                        <Modal.Header closeButton>
+                            <Modal.Title>
+                                <IconifyIcon icon="solar:upload-broken" className="me-2" />
+                                Bulk Update Results
+                            </Modal.Title>
+                        </Modal.Header>
+                        <Modal.Body>
+                            {detailedBulkResults && (
+                                <div>
+                                    {/* Summary Cards */}
+                                    <Row className="mb-4">
+                                        <Col md={3}>
+                                            <Card className="border-0 bg-info bg-opacity-10">
+                                                <CardBody className="text-center py-3">
+                                                    <IconifyIcon icon="solar:document-broken" className="text-info fs-24 mb-2" />
+                                                    <h5 className="mb-1 text-info">{detailedBulkResults.total_rows}</h5>
+                                                    <p className="text-muted mb-0 fs-12">Total Rows</p>
+                                                </CardBody>
+                                            </Card>
+                                        </Col>
+                                        <Col md={3}>
+                                            <Card className="border-0 bg-success bg-opacity-10">
+                                                <CardBody className="text-center py-3">
+                                                    <IconifyIcon icon="solar:check-circle-broken" className="text-success fs-24 mb-2" />
+                                                    <h5 className="mb-1 text-success">{detailedBulkResults.successful}</h5>
+                                                    <p className="text-muted mb-0 fs-12">Successful</p>
+                                                </CardBody>
+                                            </Card>
+                                        </Col>
+                                        <Col md={3}>
+                                            <Card className="border-0 bg-danger bg-opacity-10">
+                                                <CardBody className="text-center py-3">
+                                                    <IconifyIcon icon="solar:close-circle-broken" className="text-danger fs-24 mb-2" />
+                                                    <h5 className="mb-1 text-danger">{detailedBulkResults.failed}</h5>
+                                                    <p className="text-muted mb-0 fs-12">Failed</p>
+                                                </CardBody>
+                                            </Card>
+                                        </Col>
+                                        <Col md={3}>
+                                            <Card className="border-0 bg-warning bg-opacity-10">
+                                                <CardBody className="text-center py-3">
+                                                    <IconifyIcon icon="solar:pen-2-broken" className="text-warning fs-24 mb-2" />
+                                                    <h5 className="mb-1 text-warning">{detailedBulkResults.updated_records?.length || 0}</h5>
+                                                    <p className="text-muted mb-0 fs-12">Records Updated</p>
+                                                </CardBody>
+                                            </Card>
+                                        </Col>
+                                    </Row>
+
+                                    {/* Updated Records */}
+                                    {detailedBulkResults.updated_records && detailedBulkResults.updated_records.length > 0 && (
+                                        <div className="mb-4">
+                                            <h6 className="text-success mb-3">
+                                                <IconifyIcon icon="solar:check-circle-broken" className="me-2" />
+                                                Successfully Updated Records ({detailedBulkResults.updated_records.length})
+                                            </h6>
+                                            <div className="table-responsive" style={{ maxHeight: '300px', overflowY: 'auto' }}>
+                                                <Table striped size="sm" className="mb-0">
+                                                    <thead className="table-success">
+                                                        <tr>
+                                                            <th style={{ width: '100px' }}>Employee ID</th>
+                                                            <th style={{ width: '150px' }}>Employee Name</th>
+                                                            <th>Updated Fields</th>
+                                                        </tr>
+                                                    </thead>
+                                                    <tbody>
+                                                        {detailedBulkResults.updated_records.map((record, index) => (
+                                                            <tr key={index}>
+                                                                <td className="fw-medium">{record.employee_id}</td>
+                                                                <td>{record.employee_name}</td>
+                                                                <td>
+                                                                    {record.updated_fields.map((field, fieldIndex) => (
+                                                                        <div key={fieldIndex} className="mb-1">
+                                                                            <Badge bg="info" className="me-2 fs-11">
+                                                                                {field.field}
+                                                                            </Badge>
+                                                                            <span className="small">
+                                                                                <span className="text-muted">{formatCurrency(field.old_value)}</span>
+                                                                                <IconifyIcon icon="solar:arrow-right-broken" className="mx-1" />
+                                                                                <span className="text-success fw-medium">{formatCurrency(field.new_value)}</span>
+                                                                            </span>
+                                                                        </div>
+                                                                    ))}
+                                                                </td>
+                                                            </tr>
+                                                        ))}
+                                                    </tbody>
+                                                </Table>
+                                            </div>
+                                        </div>
+                                    )}
+
+                                    {/* Errors */}
+                                    {detailedBulkResults.errors && detailedBulkResults.errors.length > 0 && (
+                                        <div className="mb-4">
+                                            <h6 className="text-danger mb-3">
+                                                <IconifyIcon icon="solar:close-circle-broken" className="me-2" />
+                                                Errors ({detailedBulkResults.errors.length})
+                                            </h6>
+                                            <div className="bg-danger bg-opacity-10 p-3 rounded" style={{ maxHeight: '250px', overflowY: 'auto' }}>
+                                                {detailedBulkResults.errors.map((error, index) => (
+                                                    <div key={index} className="d-flex align-items-start mb-2">
+                                                        <IconifyIcon icon="solar:danger-triangle-broken" className="text-danger me-2 mt-1 flex-shrink-0" />
+                                                        <span className="small text-danger">{error}</span>
+                                                    </div>
+                                                ))}
+                                            </div>
+                                        </div>
+                                    )}
+
+                                    {/* Action Notice */}
+                                    {detailedBulkResults.updated_records && detailedBulkResults.updated_records.length > 0 && (
+                                        <Alert variant="info" className="mb-0">
+                                            <div className="d-flex align-items-center">
+                                                <IconifyIcon icon="solar:info-circle-broken" className="me-2 fs-18" />
+                                                <div>
+                                                    <strong>Data Updated Successfully!</strong>
+                                                    <div className="mt-1">
+                                                        The Excel view has been automatically updated with the changes. You can now:
+                                                        <ul className="mb-0 mt-2">
+                                                            <li><strong>Save Changes:</strong> Click &quot;Save Changes&quot; to permanently apply these updates</li>
+                                                            <li><strong>Reset:</strong> Click &quot;Reset&quot; to undo all changes and revert to original data</li>
+                                                        </ul>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </Alert>
+                                    )}
+                                </div>
+                            )}
+                        </Modal.Body>
+                        <Modal.Footer>
+                            <div className="d-flex justify-content-between align-items-center w-100">
+                                <div className="text-muted">
+                                    <small>
+                                        {detailedBulkResults && (
+                                            <>
+                                                <strong>{detailedBulkResults.successful}</strong> successful,
+                                                <strong className="text-danger ms-1">{detailedBulkResults.failed}</strong> failed
+                                            </>
+                                        )}
+                                    </small>
+                                </div>
+                                <div className="d-flex gap-2">
+                                    <Button
+                                        variant="secondary"
+                                        onClick={() => {
+                                            setShowBulkUpdateResultsModal(false);
+                                            setDetailedBulkResults(null);
+                                        }}
+                                    >
+                                        Close
+                                    </Button>
+                                    {detailedBulkResults?.updated_records && detailedBulkResults.updated_records.length > 0 && (
+                                        <>
+                                            <Button
+                                                variant="outline-warning"
+                                                onClick={() => {
+                                                    // Reset changes
+                                                    setExcelData(JSON.parse(JSON.stringify(originalExcelData)));
+                                                    setHasExcelChanges(false);
+                                                    setValidationErrors({});
+                                                    setShowBulkUpdateResultsModal(false);
+                                                    setDetailedBulkResults(null);
+                                                    showAlert('Changes have been reset to original values', 'info');
+                                                }}
+                                            >
+                                                <IconifyIcon icon="solar:refresh-broken" className="me-1" />
+                                                Reset Changes
+                                            </Button>
+                                            <Button
+                                                variant="success"
+                                                onClick={() => {
+                                                    setShowBulkUpdateResultsModal(false);
+                                                    setDetailedBulkResults(null);
+                                                    // The saveExcelChanges function will handle saving
+                                                }}
+                                            >
+                                                <IconifyIcon icon="solar:diskette-broken" className="me-1" />
+                                                Go to Save Changes
+                                            </Button>
+                                        </>
+                                    )}
+                                </div>
+                            </div>
                         </Modal.Footer>
                     </Modal>
                     <Modal
@@ -2728,6 +3780,53 @@ const PayrollRunManagementPage = () => {
                                     <Form.Group>
                                         <Form.Label>Locations <span className="text-danger">*</span></Form.Label>
 
+                                        {/* Select All/Deselect All Buttons */}
+                                        {formData.company && (
+                                            <div className="d-flex gap-2 mb-2">
+                                                <Button
+                                                    variant="outline-primary"
+                                                    size="sm"
+                                                    onClick={() => {
+                                                        const availableLocations = locations
+                                                            .filter(location =>
+                                                                location.company.toString() === formData.company.toString()
+                                                            )
+                                                            .map(location => location.id.toString());
+
+                                                        setFormData(prev => ({
+                                                            ...prev,
+                                                            location: availableLocations
+                                                        }));
+                                                    }}
+                                                    disabled={!formData.company || locations.filter(location =>
+                                                        location.company.toString() === formData.company.toString()
+                                                    ).length === 0}
+                                                >
+                                                    <IconifyIcon icon="solar:check-square-broken" className="me-1" />
+                                                    Select All
+                                                </Button>
+                                                <Button
+                                                    variant="outline-secondary"
+                                                    size="sm"
+                                                    onClick={() => {
+                                                        setFormData(prev => ({
+                                                            ...prev,
+                                                            location: []
+                                                        }));
+                                                    }}
+                                                    disabled={formData.location.length === 0}
+                                                >
+                                                    <IconifyIcon icon="solar:square-broken" className="me-1" />
+                                                    Deselect All
+                                                </Button>
+                                                <div className="ms-auto text-muted small align-self-center">
+                                                    {formData.location.length} of {locations.filter(location =>
+                                                        formData.company && location.company.toString() === formData.company.toString()
+                                                    ).length} selected
+                                                </div>
+                                            </div>
+                                        )}
+
                                         <Form.Select
                                             value=""
                                             onChange={(e) => {
@@ -2750,7 +3849,6 @@ const PayrollRunManagementPage = () => {
                                                 )
                                                 .map(location => (
                                                     <option key={location.id} value={location.id}>
-                                                        {/* FIXED: Use correct field names */}
                                                         {location.name || location.location_name} - {location.location_type}
                                                     </option>
                                                 ))}
@@ -2768,7 +3866,6 @@ const PayrollRunManagementPage = () => {
                                                                 bg="primary"
                                                                 className="d-flex align-items-center gap-1 px-2 py-1"
                                                             >
-                                                                {/* FIXED: Use correct field names */}
                                                                 <span>{location.name || location.location_name}</span>
                                                                 <button
                                                                     type="button"
@@ -2793,7 +3890,7 @@ const PayrollRunManagementPage = () => {
                                             {!formData.company
                                                 ? "Please select a company first"
                                                 : formData.location.length === 0
-                                                    ? "Select locations from the dropdown above"
+                                                    ? "Select locations from the dropdown above or use Select All"
                                                     : `${formData.location.length} location(s) selected`
                                             }
                                         </Form.Text>
@@ -3030,7 +4127,7 @@ const PayrollRunManagementPage = () => {
                 </Modal>
 
                 {/* Export Modal */}
-                <Modal show={showExportModal} onHide={() => { setShowExportModal(false); setExportLocations([]); setExportFormat('excel'); setExportPayrollRun(null); }} size="lg" centered>
+                <Modal show={showExportModal} onHide={() => { setShowExportModal(false); resetExportModal(); }} size="lg" centered>
                     <Modal.Header closeButton>
                         <Modal.Title>
                             <IconifyIcon icon="solar:download-broken" className="me-2" />
@@ -3049,88 +4146,230 @@ const PayrollRunManagementPage = () => {
                             <Row className="g-3">
                                 <Col md={12}>
                                     <Form.Group>
-                                        <Form.Label>Export Format <span className="text-danger">*</span></Form.Label>
+                                        <Form.Label>Export Type <span className="text-danger">*</span></Form.Label>
                                         <Form.Select
-                                            value={exportFormat}
-                                            onChange={(e) => setExportFormat(e.target.value)}
-                                            required
-                                        >
-                                            <option value="excel">Excel (.xlsx)</option>
-                                            <option value="csv">CSV (.csv)</option>
-                                            <option value="pdf">PDF (.pdf)</option>
-                                        </Form.Select>
-                                    </Form.Group>
-                                </Col>
-
-                                <Col md={12}>
-                                    <Form.Group>
-                                        <Form.Label>Locations <span className="text-danger">*</span></Form.Label>
-
-                                        <Form.Select
-                                            value=""
+                                            value={exportType}
                                             onChange={(e) => {
-                                                const selectedId = e.target.value;
-                                                if (selectedId && !exportLocations.includes(selectedId)) {
-                                                    setExportLocations(prev => [...prev, selectedId]);
+                                                setExportType(e.target.value);
+                                                // Fetch compare runs if compare option is selected
+                                                if (e.target.value === 'compare_payroll' && exportPayrollRun) {
+                                                    fetchComparePayrollRuns(exportPayrollRun.company);
                                                 }
                                             }}
+                                            required
                                         >
-                                            <option value="">Select Location to Export</option>
-                                            {getAvailableExportLocations().map(location => (
-                                                <option key={location.id} value={location.id}>
-                                                    {location.name || location.location_name} - {location.location_type}
-                                                </option>
-                                            ))}
+                                            <option value="basic_export">Basic Export (Payroll Records)</option>
+                                            <option value="main_report">Main Report (Detailed Employee Data)</option>
+                                            <option value="location_reports">Location-wise Reports</option>
+                                            <option value="tax_report">Tax Reports by Location</option>
+                                            <option value="compare_payroll">Compare Payroll Runs</option>
                                         </Form.Select>
-
-                                        {/* Selected Locations as Badges */}
-                                        {exportLocations.length > 0 && (
-                                            <div className="mt-2">
-                                                <div className="d-flex flex-wrap gap-2">
-                                                    {exportLocations.map(locationId => {
-                                                        const location = locations.find(loc => loc.id.toString() === locationId.toString());
-                                                        return location ? (
-                                                            <Badge
-                                                                key={locationId}
-                                                                bg="primary"
-                                                                className="d-flex align-items-center gap-1 px-2 py-1"
-                                                            >
-                                                                <span>{location.name || location.location_name}</span>
-                                                                <button
-                                                                    type="button"
-                                                                    className="btn-close btn-close-white"
-                                                                    style={{ fontSize: '0.7rem' }}
-                                                                    onClick={() => {
-                                                                        setExportLocations(prev => prev.filter(id => id !== locationId));
-                                                                    }}
-                                                                    aria-label="Remove location"
-                                                                />
-                                                            </Badge>
-                                                        ) : null;
-                                                    })}
-                                                </div>
-                                            </div>
-                                        )}
-
                                         <Form.Text className="text-muted">
-                                            {exportLocations.length === 0
-                                                ? "Select locations to export data for"
-                                                : `${exportLocations.length} location(s) selected`
-                                            }
+                                            {exportType === 'basic_export' && "Export payroll records with salary details"}
+                                            {exportType === 'main_report' && "Comprehensive report with employee breakdown and summary totals"}
+                                            {exportType === 'location_reports' && "Location-wise payroll summary for the company"}
+                                            {exportType === 'tax_report' && "Tax deduction reports grouped by location and payroll run"}
+                                            {exportType === 'compare_payroll' && "Compare this payroll run with other payroll runs"}
                                         </Form.Text>
                                     </Form.Group>
                                 </Col>
+
+                                {exportType !== 'compare_payroll' && (
+                                    <Col md={12}>
+                                        <Form.Group>
+                                            <Form.Label>Export Format <span className="text-danger">*</span></Form.Label>
+                                            <Form.Select
+                                                value={exportFormat}
+                                                onChange={(e) => setExportFormat(e.target.value)}
+                                                required
+                                            >
+                                                <option value="excel">Excel (.xlsx)</option>
+                                                <option value="csv">CSV (.csv)</option>
+                                                <option value="pdf">PDF (.pdf)</option>
+                                                {(exportType === 'main_report' || exportType === 'location_reports' || exportType === 'tax_report') && (
+                                                    <option value="json">JSON (.json)</option>
+                                                )}
+                                            </Form.Select>
+                                        </Form.Group>
+                                    </Col>
+                                )}
+
+                                {exportType === 'compare_payroll' && (
+                                    <>
+                                        <Col md={12}>
+                                            <Form.Group>
+                                                <Form.Label>Export Format <span className="text-danger">*</span></Form.Label>
+                                                <Form.Select
+                                                    value={exportFormat}
+                                                    onChange={(e) => setExportFormat(e.target.value)}
+                                                    required
+                                                >
+                                                    <option value="excel">Excel (.xlsx)</option>
+                                                    <option value="csv">CSV (.csv)</option>
+                                                </Form.Select>
+                                            </Form.Group>
+                                        </Col>
+                                        <Col md={12}>
+                                            <Form.Group>
+                                                <Form.Label>Base Payroll Run (Selected)</Form.Label>
+                                                <div className="p-3 bg-light rounded border">
+                                                    <div className="d-flex align-items-center justify-content-between">
+                                                        <div className="d-flex align-items-center">
+                                                            <div className="avatar-sm bg-primary bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center me-3">
+                                                                <IconifyIcon icon="solar:calculator-broken" className="text-primary fs-18" />
+                                                            </div>
+                                                            <div>
+                                                                <div className="fw-medium text-dark">{exportPayrollRun?.run_name}</div>
+                                                                <small className="text-muted">
+                                                                    {exportPayrollRun?.pay_period_name} • {exportPayrollRun?.company_name}
+                                                                </small>
+                                                            </div>
+                                                        </div>
+                                                        <Badge bg="primary" className="px-2 py-1">
+                                                            Base Run
+                                                        </Badge>
+                                                    </div>
+                                                </div>
+                                                <Form.Text className="text-muted">
+                                                    This payroll run will be used as the base for comparison
+                                                </Form.Text>
+                                            </Form.Group>
+                                        </Col>
+                                        <Col md={12}>
+                                            <Form.Group>
+                                                <Form.Label>Select Payroll Runs to Compare <span className="text-danger">*</span></Form.Label>
+
+                                                <SearchablePayrollRunDropdown
+                                                    payrollRuns={comparePayrollRuns}
+                                                    selectedRuns={selectedCompareRuns}
+                                                    onSelect={(runId) => {
+                                                        setSelectedCompareRuns(prev => [...prev, runId]);
+                                                    }}
+                                                    onRemove={(runId) => {
+                                                        setSelectedCompareRuns(prev => prev.filter(id => id !== runId));
+                                                    }}
+                                                    placeholder="Search and select payroll runs to compare..."
+                                                    baseRunId={exportPayrollRun?.id}
+                                                />
+
+                                                <Form.Text className="text-muted">
+                                                    Search and select payroll runs to compare with <strong>{exportPayrollRun?.run_name}</strong>
+                                                    {selectedCompareRuns.length > 0 && (
+                                                        <span className="text-success ms-2">
+                                                            • {selectedCompareRuns.length} run{selectedCompareRuns.length > 1 ? 's' : ''} selected for comparison
+                                                        </span>
+                                                    )}
+                                                </Form.Text>
+                                            </Form.Group>
+                                        </Col>
+                                    </>
+                                )}
+
+                                {(exportType === 'basic_export' || exportType === 'location_reports' || exportType === 'tax_report') && (
+                                    <Col md={12}>
+                                        <Form.Group>
+                                            <Form.Label>
+                                                Locations {exportType === 'basic_export' ? <span className="text-danger">*</span> : '(Optional)'}
+                                            </Form.Label>
+
+                                            {exportPayrollRun && (
+                                                <div className="d-flex gap-2 mb-2">
+                                                    <Button
+                                                        variant="outline-primary"
+                                                        size="sm"
+                                                        onClick={() => {
+                                                            const availableLocations = getAvailableExportLocations().map(loc => loc.id.toString());
+                                                            setExportLocations(availableLocations);
+                                                        }}
+                                                        disabled={getAvailableExportLocations().length === 0}
+                                                    >
+                                                        <IconifyIcon icon="solar:check-square-broken" className="me-1" />
+                                                        Select All
+                                                    </Button>
+                                                    <Button
+                                                        variant="outline-secondary"
+                                                        size="sm"
+                                                        onClick={() => setExportLocations([])}
+                                                        disabled={exportLocations.length === 0}
+                                                    >
+                                                        <IconifyIcon icon="solar:square-broken" className="me-1" />
+                                                        Deselect All
+                                                    </Button>
+                                                    <div className="ms-auto text-muted small align-self-center">
+                                                        {exportLocations.length} of {getAvailableExportLocations().length} selected
+                                                    </div>
+                                                </div>
+                                            )}
+
+                                            <Form.Select
+                                                value=""
+                                                onChange={(e) => {
+                                                    const selectedId = e.target.value;
+                                                    if (selectedId && !exportLocations.includes(selectedId)) {
+                                                        setExportLocations(prev => [...prev, selectedId]);
+                                                    }
+                                                }}
+                                            >
+                                                <option value="">Select Location to Export</option>
+                                                {getAvailableExportLocations().map(location => (
+                                                    <option key={location.id} value={location.id}>
+                                                        {location.name || location.location_name} - {location.location_type}
+                                                    </option>
+                                                ))}
+                                            </Form.Select>
+
+                                            {exportLocations.length > 0 && (
+                                                <div className="mt-2">
+                                                    <div className="d-flex flex-wrap gap-2">
+                                                        {exportLocations.map(locationId => {
+                                                            const location = locations.find(loc => loc.id.toString() === locationId.toString());
+                                                            return location ? (
+                                                                <Badge
+                                                                    key={locationId}
+                                                                    bg="primary"
+                                                                    className="d-flex align-items-center gap-1 px-2 py-1"
+                                                                >
+                                                                    <span>{location.name || location.location_name}</span>
+                                                                    <button
+                                                                        type="button"
+                                                                        className="btn-close btn-close-white"
+                                                                        style={{ fontSize: '0.7rem' }}
+                                                                        onClick={() => {
+                                                                            setExportLocations(prev => prev.filter(id => id !== locationId));
+                                                                        }}
+                                                                        aria-label="Remove location"
+                                                                    />
+                                                                </Badge>
+                                                            ) : null;
+                                                        })}
+                                                    </div>
+                                                </div>
+                                            )}
+
+                                            <Form.Text className="text-muted">
+                                                {exportType === 'basic_export' ?
+                                                    (exportLocations.length === 0 ? "Select locations to export data for" : `${exportLocations.length} location(s) selected`) :
+                                                    (exportLocations.length === 0 ? "Leave empty to include all locations" : `${exportLocations.length} location(s) selected`)
+                                                }
+                                            </Form.Text>
+                                        </Form.Group>
+                                    </Col>
+                                )}
                             </Row>
                         </Form>
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={() => { setShowExportModal(false); setExportLocations([]); setExportFormat('excel'); setExportPayrollRun(null); }}>
+                        <Button variant="secondary" onClick={() => { setShowExportModal(false); resetExportModal(); }}>
                             Cancel
                         </Button>
                         <Button
                             variant="primary"
-                            onClick={handleExport}
-                            disabled={exporting || exportLocations.length === 0}
+                            onClick={handleAdvancedExport}
+                            disabled={
+                                exporting ||
+                                (exportType === 'basic_export' && exportLocations.length === 0) ||
+                                (exportType === 'compare_payroll' && selectedCompareRuns.length === 0)
+                            }
                         >
                             {exporting ? (
                                 <>
@@ -3140,7 +4379,7 @@ const PayrollRunManagementPage = () => {
                             ) : (
                                 <>
                                     <IconifyIcon icon="solar:download-broken" className="me-1" />
-                                    Export {exportFormat.toUpperCase()}
+                                    Export {exportType === 'compare_payroll' ? 'Comparison' : exportFormat.toUpperCase()}
                                 </>
                             )}
                         </Button>
