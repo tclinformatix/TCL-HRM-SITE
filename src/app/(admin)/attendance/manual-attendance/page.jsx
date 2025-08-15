@@ -1046,8 +1046,8 @@ const ManualAttendancePage = () => {
                                                 2. Click on status buttons to cycle through: absent → present → late → half day → on leave → exchanged leave → absent<br />
                                                 3. Edit attendance details directly in the table fields<br />
                                                 4. <strong>On laptops:</strong> Use horizontal scroll or swipe gestures to view all columns<br />
-                                                5. Review all entries before clicking "{operationMode === 'create' ? 'Create' : 'Update'} Attendance"<br />
-                                                6. Use "Cancel Changes" to reset all modifications
+                                                5. Review all entries before clicking &quot;{operationMode === 'create' ? 'Create' : 'Update'} Attendance&quot;<br />
+                                                6. Use &quot;Cancel Changes&quot; to reset all modifications
                                             </small>
                                         </div>
                                     </div>
