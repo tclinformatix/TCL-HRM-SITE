@@ -528,7 +528,7 @@ const LeaveApprovalsPage = () => {
                                                         <li>Bypass the sequential approval workflow</li>
                                                     </ul>
                                                     <small className="text-muted">
-                                                        Look for the "Highest Layer" badge and additional action buttons on relevant requests.
+                                                        Look for the &quot;Highest Layer&quot; badge and additional action buttons on relevant requests.
                                                     </small>
                                                 </div>
                                             </div>
