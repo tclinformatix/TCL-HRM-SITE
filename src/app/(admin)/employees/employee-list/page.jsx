@@ -39,10 +39,19 @@ const EmployeeListPage = () => {
     const [statusFilter, setStatusFilter] = useState('');
     const [departmentFilter, setDepartmentFilter] = useState('');
     const [currentPage, setCurrentPage] = useState(1);
-    const [itemsPerPage] = useState(10);
+    const [itemsPerPage, setItemsPerPage] = useState(10);
     const [showDeleteModal, setShowDeleteModal] = useState(false);
     const [employeeToDelete, setEmployeeToDelete] = useState(null);
     const [deleteError, setDeleteError] = useState('');
+
+    const [showPayrollExportModal, setShowPayrollExportModal] = useState(false);
+    const [payrollExportLoading, setPayrollExportLoading] = useState(false);
+    const [payrollExportError, setPayrollExportError] = useState('');
+    const [selectedEmployeeForPayroll, setSelectedEmployeeForPayroll] = useState(null);
+    const [payrollExportConfig, setPayrollExportConfig] = useState({
+        month: new Date().getMonth() + 1, // Current month
+        year: new Date().getFullYear()    // Current year
+    });
 
     const [companyFilter, setCompanyFilter] = useState('');
     const [locationFilter, setLocationFilter] = useState('');
@@ -172,6 +181,104 @@ const EmployeeListPage = () => {
         }
     }, [permissionsLoading, uiPermissions.canView, fetchEmployees, fetchDropdownData]);
 
+
+    const handlePayrollExportModalOpen = (employee) => {
+        if (!uiPermissions.canExport) {
+            showPermissionAlert('export payroll statements');
+            return;
+        }
+        setSelectedEmployeeForPayroll(employee);
+        setShowPayrollExportModal(true);
+        setPayrollExportError('');
+        setPayrollExportConfig({
+            month: new Date().getMonth() + 1,
+            year: new Date().getFullYear()
+        });
+    };
+
+    const handlePayrollExportModalClose = () => {
+        setShowPayrollExportModal(false);
+        setSelectedEmployeeForPayroll(null);
+        setPayrollExportError('');
+        setPayrollExportConfig({
+            month: new Date().getMonth() + 1,
+            year: new Date().getFullYear()
+        });
+    };
+
+    const handlePayrollExportDownload = async () => {
+        if (!payrollExportConfig.month || !payrollExportConfig.year) {
+            setPayrollExportError('Please select both month and year');
+            return;
+        }
+
+        if (!selectedEmployeeForPayroll) {
+            setPayrollExportError('No employee selected for export');
+            return;
+        }
+
+        try {
+            setPayrollExportLoading(true);
+            setPayrollExportError('');
+
+            const queryParams = new URLSearchParams();
+            queryParams.append('month', payrollExportConfig.month);
+            queryParams.append('year', payrollExportConfig.year);
+            queryParams.append('company', selectedEmployeeForPayroll.employee_company);
+            queryParams.append('employee_id', selectedEmployeeForPayroll.employee_id);
+
+            if (selectedEmployeeForPayroll.employee_working_location) {
+                queryParams.append('location', selectedEmployeeForPayroll.employee_working_location);
+            }
+            if (selectedEmployeeForPayroll.employee_department) {
+                queryParams.append('department', selectedEmployeeForPayroll.employee_department);
+            }
+
+            const response = await fetch(
+                `${API_BASE_URL}/api/service_payroll/payroll-runs/export-payroll-doc/?${queryParams.toString()}`,
+                {
+                    headers: {
+                        'Authorization': `Bearer ${API_TOKEN}`
+                    }
+                }
+            );
+
+            if (response.ok) {
+                // Get filename from response headers
+                const contentDisposition = response.headers.get('content-disposition');
+                let filename = `payroll_statement_${selectedEmployeeForPayroll.employee_id}_${payrollExportConfig.month}_${payrollExportConfig.year}.docx`;
+
+                if (contentDisposition) {
+                    const filenameMatch = contentDisposition.match(/filename[^;=\n]*=((['"]).*?\2|[^;\n]*)/);
+                    if (filenameMatch && filenameMatch[1]) {
+                        filename = filenameMatch[1].replace(/['"]/g, '');
+                    }
+                }
+
+                // Create blob and download
+                const blob = await response.blob();
+                const url = window.URL.createObjectURL(blob);
+                const link = document.createElement('a');
+                link.href = url;
+                link.download = filename;
+                document.body.appendChild(link);
+                link.click();
+                link.remove();
+                window.URL.revokeObjectURL(url);
+
+                // Close modal after successful download
+                setShowPayrollExportModal(false);
+            } else {
+                const errorData = await response.json().catch(() => ({}));
+                setPayrollExportError(errorData.error || 'Failed to export payroll statement');
+            }
+        } catch (error) {
+            console.error('Error exporting payroll statement:', error);
+            setPayrollExportError('Failed to export payroll statement. Please try again.');
+        } finally {
+            setPayrollExportLoading(false);
+        }
+    };
 
 
     const fetchExportFormats = useCallback(async () => {
@@ -1134,6 +1241,11 @@ const EmployeeListPage = () => {
         };
     }, [companies, locations, departments, designations, employeeData, companyFilter, locationFilter, departmentFilter]);
 
+    const handleItemsPerPageChange = (newItemsPerPage) => {
+        setItemsPerPage(newItemsPerPage);
+        setCurrentPage(1);
+    };
+
     // Filter and search employees
     const filteredEmployees = useMemo(() => {
         return employeeData.filter(employee => {
@@ -1171,7 +1283,7 @@ const EmployeeListPage = () => {
     // Reset to first page when filters change
     useEffect(() => {
         setCurrentPage(1);
-    }, [searchTerm, statusFilter, departmentFilter, companyFilter, locationFilter, designationFilter]);
+    }, [searchTerm, statusFilter, departmentFilter, companyFilter, locationFilter, designationFilter, itemsPerPage]);
 
     // Reset dependent filters when company changes
     useEffect(() => {
@@ -1447,6 +1559,25 @@ const EmployeeListPage = () => {
                                     </Col>
                                 </Row>
 
+                                {/* Sort and Pagination Controls */}
+                                <div className="d-flex justify-content-end align-items-center mt-3">
+                                    <div className="d-flex align-items-center gap-2">
+                                        <span className="text-muted small">Show:</span>
+                                        <Form.Select
+                                            size="sm"
+                                            style={{ width: 'auto' }}
+                                            value={itemsPerPage}
+                                            onChange={(e) => handleItemsPerPageChange(Number(e.target.value))}
+                                        >
+                                            <option value={10}>10</option>
+                                            <option value={20}>20</option>
+                                            <option value={50}>50</option>
+                                            <option value={100}>100</option>
+                                        </Form.Select>
+                                        <span className="text-muted small">per page</span>
+                                    </div>
+                                </div>
+
                                 {/* Filter Summary */}
                                 {(searchTerm || statusFilter || departmentFilter || companyFilter || locationFilter || designationFilter) && (
                                     <div className="mt-3">
@@ -1495,8 +1626,8 @@ const EmployeeListPage = () => {
                                                 <tr>
                                                     <th style={{ width: 20 }}></th>
                                                     <th>Employee ID & Name</th>
-                                                    <th>Department</th>
                                                     <th>Designation</th>
+                                                    <th>Department</th>
                                                     <th>Company</th>
                                                     <th>Working Location</th> {/* Add this line */}
                                                     <th>Status</th>
@@ -1545,12 +1676,12 @@ const EmployeeListPage = () => {
                                                         </td>
                                                         <td>
                                                             <span className="text-dark fw-medium">
-                                                                {employee.employee_department_name || 'Not Assigned'}
+                                                                {employee.employee_designation_name || 'Not Assigned'}
                                                             </span>
                                                         </td>
                                                         <td>
                                                             <span className="text-dark fw-medium">
-                                                                {employee.employee_designation_name || 'Not Assigned'}
+                                                                {employee.employee_department_name || 'Not Assigned'}
                                                             </span>
                                                         </td>
                                                         <td>
@@ -1626,6 +1757,18 @@ const EmployeeListPage = () => {
                                                                         <IconifyIcon icon="solar:trash-bin-minimalistic-2-broken" className="align-middle fs-18" />
                                                                     </Button>
                                                                 )}
+
+                                                                {uiPermissions.canExport && (
+                                                                    <Button
+                                                                        variant="soft-info"
+                                                                        size="sm"
+                                                                        title="Export Payroll Statement"
+                                                                        onClick={() => handlePayrollExportModalOpen(employee)}
+                                                                        disabled={!uiPermissions.canExport}
+                                                                    >
+                                                                        <IconifyIcon icon="solar:document-broken" className="align-middle fs-18" />
+                                                                    </Button>
+                                                                )}
                                                             </div>
                                                         </td>
                                                     </tr>
@@ -1640,60 +1783,89 @@ const EmployeeListPage = () => {
                             {totalPages > 1 && (
                                 <CardFooter>
                                     <div className="d-flex justify-content-between align-items-center">
-                                        <div className="text-muted">
-                                            Showing {startIndex + 1} to {Math.min(endIndex, filteredEmployees.length)} of {filteredEmployees.length} employee{filteredEmployees.length !== 1 ? 's' : ''}
+                                        <div className="d-flex align-items-center gap-3">
+                                            <div className="text-muted">
+                                                Showing {startIndex + 1} to {Math.min(endIndex, filteredEmployees.length)} of {filteredEmployees.length} employee{filteredEmployees.length !== 1 ? 's' : ''}
+                                                {filteredEmployees.length !== employeeData.length && (
+                                                    <span className="text-info ms-1">
+                                                        (filtered from {employeeData.length} total)
+                                                    </span>
+                                                )}
+                                            </div>
                                         </div>
-                                        <nav aria-label="Page navigation">
-                                            <ul className="pagination justify-content-end mb-0">
-                                                <li className={`page-item ${currentPage === 1 ? 'disabled' : ''}`}>
-                                                    <Button
-                                                        className="page-link"
-                                                        variant="link"
-                                                        onClick={() => setCurrentPage(currentPage - 1)}
-                                                        disabled={currentPage === 1}
-                                                    >
-                                                        Previous
-                                                    </Button>
-                                                </li>
 
-                                                {/* Page numbers */}
-                                                {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
-                                                    let pageNum;
-                                                    if (totalPages <= 5) {
-                                                        pageNum = i + 1;
-                                                    } else if (currentPage <= 3) {
-                                                        pageNum = i + 1;
-                                                    } else if (currentPage >= totalPages - 2) {
-                                                        pageNum = totalPages - 4 + i;
-                                                    } else {
-                                                        pageNum = currentPage - 2 + i;
-                                                    }
+                                        <div className="d-flex align-items-center gap-3">
+                                            {/* Items per page selector */}
+                                            <div className="d-flex align-items-center gap-2">
+                                                <span className="text-muted small">Rows per page:</span>
+                                                <Form.Select
+                                                    size="sm"
+                                                    style={{ width: '70px' }}
+                                                    value={itemsPerPage}
+                                                    onChange={(e) => handleItemsPerPageChange(Number(e.target.value))}
+                                                >
+                                                    <option value={10}>10</option>
+                                                    <option value={20}>20</option>
+                                                    <option value={50}>50</option>
+                                                    <option value={100}>100</option>
+                                                </Form.Select>
+                                            </div>
 
-                                                    return (
-                                                        <li key={pageNum} className={`page-item ${currentPage === pageNum ? 'active' : ''}`}>
+                                            {/* Pagination navigation */}
+                                            {totalPages > 1 && (
+                                                <nav aria-label="Page navigation">
+                                                    <ul className="pagination justify-content-end mb-0">
+                                                        <li className={`page-item ${currentPage === 1 ? 'disabled' : ''}`}>
                                                             <Button
                                                                 className="page-link"
                                                                 variant="link"
-                                                                onClick={() => setCurrentPage(pageNum)}
+                                                                onClick={() => setCurrentPage(currentPage - 1)}
+                                                                disabled={currentPage === 1}
                                                             >
-                                                                {pageNum}
+                                                                Previous
                                                             </Button>
                                                         </li>
-                                                    );
-                                                })}
 
-                                                <li className={`page-item ${currentPage === totalPages ? 'disabled' : ''}`}>
-                                                    <Button
-                                                        className="page-link"
-                                                        variant="link"
-                                                        onClick={() => setCurrentPage(currentPage + 1)}
-                                                        disabled={currentPage === totalPages}
-                                                    >
-                                                        Next
-                                                    </Button>
-                                                </li>
-                                            </ul>
-                                        </nav>
+                                                        {/* Page numbers */}
+                                                        {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
+                                                            let pageNum;
+                                                            if (totalPages <= 5) {
+                                                                pageNum = i + 1;
+                                                            } else if (currentPage <= 3) {
+                                                                pageNum = i + 1;
+                                                            } else if (currentPage >= totalPages - 2) {
+                                                                pageNum = totalPages - 4 + i;
+                                                            } else {
+                                                                pageNum = currentPage - 2 + i;
+                                                            }
+
+                                                            return (
+                                                                <li key={pageNum} className={`page-item ${currentPage === pageNum ? 'active' : ''}`}>
+                                                                    <Button
+                                                                        className="page-link"
+                                                                        variant="link"
+                                                                        onClick={() => setCurrentPage(pageNum)}
+                                                                    >
+                                                                        {pageNum}
+                                                                    </Button>
+                                                                </li>
+                                                            );
+                                                        })}
+
+                                                        <li className={`page-item ${currentPage === totalPages ? 'disabled' : ''}`}>
+                                                            <Button
+                                                                className="page-link"
+                                                                variant="link"
+                                                                onClick={() => setCurrentPage(currentPage + 1)}
+                                                                disabled={currentPage === totalPages}
+                                                            >
+                                                                Next
+                                                            </Button>
+                                                        </li>
+                                                    </ul>
+                                                </nav>
+                                            )}
+                                        </div>
                                     </div>
                                 </CardFooter>
                             )}
@@ -2777,6 +2949,136 @@ const EmployeeListPage = () => {
                             </Button>
                         </Modal.Footer>
                     )}
+                </Modal>
+                {/* Payroll Export Modal */}
+                <Modal
+                    show={showPayrollExportModal}
+                    onHide={handlePayrollExportModalClose}
+                    centered
+                >
+                    <Modal.Header closeButton>
+                        <Modal.Title>
+                            <IconifyIcon icon="solar:document-broken" className="me-2" />
+                            Export Payroll Statement
+                        </Modal.Title>
+                    </Modal.Header>
+                    <Modal.Body>
+                        {selectedEmployeeForPayroll && (
+                            <>
+                                <Alert variant="info" className="mb-4">
+                                    <h6 className="alert-heading">
+                                        <IconifyIcon icon="solar:info-circle-broken" className="me-2" />
+                                        Employee Information
+                                    </h6>
+                                    <div className="row">
+                                        <div className="col-md-6">
+                                            <strong>Name:</strong> {selectedEmployeeForPayroll.employee_full_name}
+                                        </div>
+                                        <div className="col-md-6">
+                                            <strong>Employee ID:</strong> {selectedEmployeeForPayroll.employee_id}
+                                        </div>
+                                        <div className="col-md-6">
+                                            <strong>Company:</strong> {selectedEmployeeForPayroll.employee_company_name || 'N/A'}
+                                        </div>
+                                        <div className="col-md-6">
+                                            <strong>Department:</strong> {selectedEmployeeForPayroll.employee_department_name || 'N/A'}
+                                        </div>
+                                    </div>
+                                </Alert>
+
+                                {/* Error Display */}
+                                {payrollExportError && (
+                                    <Alert variant="danger" className="mb-3">
+                                        <IconifyIcon icon="solar:danger-circle-broken" className="me-2" />
+                                        {payrollExportError}
+                                    </Alert>
+                                )}
+
+                                <Row className="mb-3">
+                                    <Col md={6}>
+                                        <Form.Group>
+                                            <Form.Label className="fw-medium">
+                                                Month <span className="text-danger">*</span>
+                                            </Form.Label>
+                                            <Form.Select
+                                                value={payrollExportConfig.month}
+                                                onChange={(e) => {
+                                                    setPayrollExportConfig(prev => ({
+                                                        ...prev,
+                                                        month: e.target.value
+                                                    }));
+                                                    setPayrollExportError(''); // Clear error when user makes changes
+                                                }}
+                                                disabled={payrollExportLoading}
+                                            >
+                                                <option value="">Select Month...</option>
+                                                <option value="1">January</option>
+                                                <option value="2">February</option>
+                                                <option value="3">March</option>
+                                                <option value="4">April</option>
+                                                <option value="5">May</option>
+                                                <option value="6">June</option>
+                                                <option value="7">July</option>
+                                                <option value="8">August</option>
+                                                <option value="9">September</option>
+                                                <option value="10">October</option>
+                                                <option value="11">November</option>
+                                                <option value="12">December</option>
+                                            </Form.Select>
+                                        </Form.Group>
+                                    </Col>
+                                    <Col md={6}>
+                                        <Form.Group>
+                                            <Form.Label className="fw-medium">
+                                                Year <span className="text-danger">*</span>
+                                            </Form.Label>
+                                            <Form.Select
+                                                value={payrollExportConfig.year}
+                                                onChange={(e) => {
+                                                    setPayrollExportConfig(prev => ({
+                                                        ...prev,
+                                                        year: e.target.value
+                                                    }));
+                                                    setPayrollExportError(''); // Clear error when user makes changes
+                                                }}
+                                                disabled={payrollExportLoading}
+                                            >
+                                                <option value="">Select Year...</option>
+                                                {Array.from({ length: 5 }, (_, i) => {
+                                                    const year = new Date().getFullYear() - 2 + i;
+                                                    return (
+                                                        <option key={year} value={year}>{year}</option>
+                                                    );
+                                                })}
+                                            </Form.Select>
+                                        </Form.Group>
+                                    </Col>
+                                </Row>
+                            </>
+                        )}
+                    </Modal.Body>
+                    <Modal.Footer>
+                        <Button variant="secondary" onClick={handlePayrollExportModalClose}>
+                            Cancel
+                        </Button>
+                        <Button
+                            variant="primary"
+                            onClick={handlePayrollExportDownload}
+                            disabled={!payrollExportConfig.month || !payrollExportConfig.year || payrollExportLoading}
+                        >
+                            {payrollExportLoading ? (
+                                <>
+                                    <div className="spinner-border spinner-border-sm me-2" />
+                                    Exporting...
+                                </>
+                            ) : (
+                                <>
+                                    <IconifyIcon icon="solar:download-broken" className="me-1" />
+                                    Export Statement
+                                </>
+                            )}
+                        </Button>
+                    </Modal.Footer>
                 </Modal>
             </>
         </PageAccessGuard>

@@ -1,7 +1,7 @@
 'use client';
 
-import { useState, useEffect, useCallback, useMemo } from 'react';
-import { Card, CardBody, CardHeader, CardTitle, Col, Row, Alert, Button, Badge, ListGroup, Modal } from 'react-bootstrap';
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import { Card, CardBody, CardHeader, CardTitle, Col, Row, Alert, Button, Badge, ListGroup, Form, Modal } from 'react-bootstrap';
 import Calendar from 'react-calendar';
 import 'react-calendar/dist/Calendar.css';
 import PageTitle from '@/components/PageTitle';
@@ -38,6 +38,15 @@ const EmployeeDashboardPage = () => {
   const [selectedDateEvents, setSelectedDateEvents] = useState([]);
   const [selectedEmployeeDetails, setSelectedEmployeeDetails] = useState(null);
   const [showEmployeeModal, setShowEmployeeModal] = useState(false);
+  const [isInitialLoading, setIsInitialLoading] = useState(false);
+
+  const [showPayrollExportModal, setShowPayrollExportModal] = useState(false);
+  const [payrollExportLoading, setPayrollExportLoading] = useState(false);
+  const [payrollExportError, setPayrollExportError] = useState('');
+  const [payrollExportConfig, setPayrollExportConfig] = useState({
+    month: new Date().getMonth() + 1, // Current month
+    year: new Date().getFullYear()    // Current year
+  });
 
   // Initialize with current date
   const currentDate = new Date();
@@ -91,6 +100,104 @@ const EmployeeDashboardPage = () => {
     return `${year}-${month}-${day}`;
   };
 
+  const handlePayrollExportModalOpen = () => {
+    setShowPayrollExportModal(true);
+    setPayrollExportError(''); // Clear any previous errors
+    setPayrollExportConfig({
+      month: new Date().getMonth() + 1,
+      year: new Date().getFullYear()
+    });
+  };
+
+  const handlePayrollExportModalClose = () => {
+    setShowPayrollExportModal(false);
+    setPayrollExportError(''); // Clear errors when closing
+    setPayrollExportConfig({
+      month: new Date().getMonth() + 1,
+      year: new Date().getFullYear()
+    });
+  };
+
+  const handlePayrollExportDownload = async () => {
+    if (!payrollExportConfig.month || !payrollExportConfig.year) {
+      setPayrollExportError('Please select both month and year');
+      return;
+    }
+
+    if (!profileData?.employee_company) {
+      setPayrollExportError('Employee company information is required for export');
+      return;
+    }
+
+    if (!profileData?.employee_id) {
+      setPayrollExportError('Employee ID is required for export');
+      return;
+    }
+
+    try {
+      setPayrollExportLoading(true);
+      setPayrollExportError(''); // Clear previous errors
+
+      const queryParams = new URLSearchParams();
+      queryParams.append('month', payrollExportConfig.month);
+      queryParams.append('year', payrollExportConfig.year);
+      queryParams.append('company', profileData.employee_company);
+      queryParams.append('employee_id', profileData.employee_id);
+
+      // Add location and department if available
+      if (profileData.employee_working_location) {
+        queryParams.append('location', profileData.employee_working_location);
+      }
+      if (profileData.employee_department) {
+        queryParams.append('department', profileData.employee_department);
+      }
+
+      const response = await fetch(
+        `${API_BASE_URL}/api/service_payroll/payroll-runs/export-payroll-doc/?${queryParams.toString()}`,
+        {
+          headers: {
+            'Authorization': `Bearer ${API_TOKEN}`
+          }
+        }
+      );
+
+      if (response.ok) {
+        // Get filename from response headers
+        const contentDisposition = response.headers.get('content-disposition');
+        let filename = `payroll_statement_${profileData.employee_id}_${payrollExportConfig.month}_${payrollExportConfig.year}.docx`;
+
+        if (contentDisposition) {
+          const filenameMatch = contentDisposition.match(/filename[^;=\n]*=((['"]).*?\2|[^;\n]*)/);
+          if (filenameMatch && filenameMatch[1]) {
+            filename = filenameMatch[1].replace(/['"]/g, '');
+          }
+        }
+
+        // Create blob and download
+        const blob = await response.blob();
+        const url = window.URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = filename;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        window.URL.revokeObjectURL(url);
+
+        // Close modal after successful download
+        setShowPayrollExportModal(false);
+      } else {
+        const errorData = await response.json().catch(() => ({}));
+        setPayrollExportError(errorData.error || 'Failed to export payroll statement');
+      }
+    } catch (error) {
+      console.error('Error exporting payroll statement:', error);
+      setPayrollExportError('Failed to export payroll statement. Please try again.');
+    } finally {
+      setPayrollExportLoading(false);
+    }
+  };
+
   // New function to fetch stats data (only called on initial load, not on month/year change)
   const fetchStatsData = useCallback(async () => {
     try {
@@ -100,12 +207,13 @@ const EmployeeDashboardPage = () => {
         'Authorization': `Bearer ${API_TOKEN}`
       };
 
-      // Check if employee ID exists before making API call
       if (!profileData?.employee_id) {
         console.warn('No employee ID available for stats fetch');
         setStatsLoading(false);
         return;
       }
+
+      console.log('📈 Fetching stats for employee:', profileData.employee_id);
 
       const params = new URLSearchParams({
         employee_id: profileData.employee_id
@@ -124,6 +232,7 @@ const EmployeeDashboardPage = () => {
           present_days: data.current_month_attendance?.present_days || 0,
           monthly_salary: data.last_monthly_salary?.net_salary || 0
         });
+        console.log('✅ Stats data loaded successfully');
       } else {
         console.error('Failed to fetch stats:', response.status);
       }
@@ -146,6 +255,8 @@ const EmployeeDashboardPage = () => {
         return;
       }
 
+      console.log('📊 Fetching hierarchy for employee:', profileData.employee_id);
+
       const params = new URLSearchParams({
         employee_id: profileData.employee_id
       });
@@ -161,31 +272,9 @@ const EmployeeDashboardPage = () => {
 
       const data = await response.json();
 
-      // Update the condition to check for the actual API response structure
       if (data && (data.current_employee || data.report_to || data.report_from)) {
         setHierarchyData(data);
-
-        // Enhanced debug logging to show the nested structure
-        console.log('Hierarchy data loaded successfully:', data);
-
-        // Log the flattened subordinate count for debugging
-        const flattenSubordinates = (reportFromArray) => {
-          let count = 0;
-          const processSubordinates = (subordinates) => {
-            subordinates.forEach(subordinate => {
-              count++;
-              if (subordinate.report_from && subordinate.report_from.length > 0) {
-                processSubordinates(subordinate.report_from);
-              }
-            });
-          };
-          processSubordinates(reportFromArray);
-          return count;
-        };
-
-        const totalSubordinates = flattenSubordinates(data.report_from || []);
-        console.log(`Total subordinates (including nested): ${totalSubordinates}`);
-
+        console.log('✅ Hierarchy data loaded successfully');
       } else {
         console.warn('No hierarchy data received');
         setError('No hierarchy data available');
@@ -195,6 +284,176 @@ const EmployeeDashboardPage = () => {
       setError(error.message);
     }
   }, [API_BASE_URL, API_TOKEN, profileData?.employee_id]);
+
+  const fetchCompanyHolidays = useCallback(async (month, year) => {
+    try {
+      const headers = {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${API_TOKEN}`
+      };
+
+      // Check if profile data and company exists
+      if (!profileData?.employee_company) {
+        console.warn('No company information available for holiday fetch');
+        return [];
+      }
+
+      const startDate = `${year}-${String(month).padStart(2, '0')}-01`;
+      const endDate = new Date(year, month, 0).toISOString().split('T')[0];
+
+      const params = new URLSearchParams({
+        start_date: startDate,
+        end_date: endDate
+      });
+
+      const response = await fetch(
+        `${API_BASE_URL}/api/business_company/holidays/company/${profileData.employee_company}/holidays/?${params}`,
+        {
+          method: 'GET',
+          headers: headers
+        }
+      );
+
+      if (!response.ok) {
+        throw new Error(`Failed to fetch holidays: ${response.status}`);
+      }
+
+      const data = await response.json();
+      return data.holidays || [];
+    } catch (error) {
+      console.error('Error fetching holidays:', error);
+      return [];
+    }
+  }, [API_BASE_URL, API_TOKEN, profileData?.employee_company]);
+
+  // Function to convert holidays to calendar events format
+  const convertHolidaysToCalendarEvents = useCallback((holidays, month, year) => {
+    const calendarEvents = {};
+
+    // Define formatDateToLocal inside the function to avoid dependency
+    const formatDate = (date) => {
+      const year = date.getFullYear();
+      const month = String(date.getMonth() + 1).padStart(2, '0');
+      const day = String(date.getDate()).padStart(2, '0');
+      return `${year}-${month}-${day}`;
+    };
+
+    holidays.forEach(holiday => {
+      if (holiday.is_recurring_weekly && holiday.non_working_days) {
+        const nonWorkingDays = holiday.non_working_days.split(',').map(day => day.trim().toLowerCase());
+        const daysInMonth = new Date(year, month, 0).getDate();
+
+        for (let day = 1; day <= daysInMonth; day++) {
+          const date = new Date(year, month - 1, day);
+          const dayName = date.toLocaleDateString('en-US', { weekday: 'long' }).toLowerCase();
+
+          if (nonWorkingDays.includes(dayName)) {
+            const dateStr = formatDate(date);
+            if (!calendarEvents[dateStr]) {
+              calendarEvents[dateStr] = [];
+            }
+            calendarEvents[dateStr].push({
+              type: 'holiday',
+              name: holiday.name,
+              description: holiday.description || 'Weekly recurring holiday',
+              recurring_type: 'weekly',
+              holiday_id: holiday.id
+            });
+          }
+        }
+      } else if (holiday.is_recurring_monthly && holiday.date) {
+        const holidayDate = new Date(holiday.date);
+        const targetDay = holidayDate.getDate();
+        const daysInMonth = new Date(year, month, 0).getDate();
+
+        if (targetDay <= daysInMonth) {
+          const date = new Date(year, month - 1, targetDay);
+          const dateStr = formatDate(date);
+
+          if (!calendarEvents[dateStr]) {
+            calendarEvents[dateStr] = [];
+          }
+          calendarEvents[dateStr].push({
+            type: 'holiday',
+            name: holiday.name,
+            description: holiday.description || 'Monthly recurring holiday',
+            recurring_type: 'monthly',
+            holiday_id: holiday.id,
+            date: dateStr
+          });
+        }
+      } else if (holiday.is_recurring_yearly && holiday.date) {
+        const holidayDate = new Date(holiday.date);
+        const targetMonth = holidayDate.getMonth() + 1;
+        const targetDay = holidayDate.getDate();
+
+        if (targetMonth === month) {
+          const date = new Date(year, month - 1, targetDay);
+          const dateStr = formatDate(date);
+
+          if (!calendarEvents[dateStr]) {
+            calendarEvents[dateStr] = [];
+          }
+          calendarEvents[dateStr].push({
+            type: 'holiday',
+            name: holiday.name,
+            description: holiday.description || 'Yearly recurring holiday',
+            recurring_type: 'yearly',
+            holiday_id: holiday.id,
+            date: dateStr
+          });
+        }
+      } else if (holiday.date) {
+        const holidayDate = new Date(holiday.date);
+        const holidayMonth = holidayDate.getMonth() + 1;
+        const holidayYear = holidayDate.getFullYear();
+
+        if (holidayMonth === month && holidayYear === year) {
+          const dateStr = formatDate(holidayDate);
+
+          if (!calendarEvents[dateStr]) {
+            calendarEvents[dateStr] = [];
+          }
+          calendarEvents[dateStr].push({
+            type: 'holiday',
+            name: holiday.name,
+            description: holiday.description || 'Holiday',
+            recurring_type: 'none',
+            holiday_id: holiday.id,
+            date: dateStr
+          });
+
+          if (holiday.end_date) {
+            const endDate = new Date(holiday.end_date);
+            const currentDate = new Date(holidayDate);
+
+            while (currentDate <= endDate) {
+              const currentDateStr = formatDate(currentDate);
+              if (!calendarEvents[currentDateStr]) {
+                calendarEvents[currentDateStr] = [];
+              }
+
+              if (currentDateStr !== dateStr) {
+                calendarEvents[currentDateStr].push({
+                  type: 'holiday',
+                  name: holiday.name,
+                  description: holiday.description || 'Holiday (Multi-day)',
+                  recurring_type: 'none',
+                  holiday_id: holiday.id,
+                  date: currentDateStr,
+                  is_multi_day: true
+                });
+              }
+
+              currentDate.setDate(currentDate.getDate() + 1);
+            }
+          }
+        }
+      }
+    });
+
+    return calendarEvents;
+  }, []);
 
   const fetchEmployeeCalendar = useCallback(async () => {
     try {
@@ -249,75 +508,122 @@ const EmployeeDashboardPage = () => {
         'Authorization': `Bearer ${API_TOKEN}`
       };
 
-      // Check if employee ID exists before making API call
       if (!profileData?.employee_id) {
         console.warn('No employee ID available for calendar fetch');
         setCalendarLoading(false);
         return;
       }
 
-      // Use provided filters or current calendarFilters
+      // Use passed filters or current calendarFilters
       const activeFilters = filters || calendarFilters;
 
-      const params = new URLSearchParams({
-        employee_id: profileData.employee_id,
-        month: activeFilters.month.toString(),
-        year: activeFilters.year.toString(),
-        event_types: calendarFilters.event_types
-      });
+      // Fetch both calendar events and holidays in parallel
+      const [calendarResponse, holidays] = await Promise.all([
+        fetch(`${API_BASE_URL}/api/dashboard/employee-dashboard/employee-calendar/?${new URLSearchParams({
+          employee_id: profileData.employee_id,
+          month: activeFilters.month.toString(),
+          year: activeFilters.year.toString(),
+          event_types: activeFilters.event_types || 'attendance,leaves,holidays,payroll,bonuses' // Use activeFilters.event_types
+        })}`, {
+          method: 'GET',
+          headers: headers
+        }),
+        fetchCompanyHolidays(activeFilters.month, activeFilters.year)
+      ]);
 
-      const response = await fetch(`${API_BASE_URL}/api/dashboard/employee-dashboard/employee-calendar/?${params}`, {
-        method: 'GET',
-        headers: headers
-      });
-
-      if (!response.ok) {
-        throw new Error(`Failed to fetch calendar data: ${response.status}`);
+      if (!calendarResponse.ok) {
+        throw new Error(`Failed to fetch calendar data: ${calendarResponse.status}`);
       }
 
-      const data = await response.json();
-      setCalendarData(data);
+      const calendarData = await calendarResponse.json();
+      const holidayEvents = convertHolidaysToCalendarEvents(holidays, activeFilters.month, activeFilters.year);
+
+      const mergedEvents = { ...calendarData.calendar_events };
+
+      Object.keys(holidayEvents).forEach(dateStr => {
+        if (!mergedEvents[dateStr]) {
+          mergedEvents[dateStr] = [];
+        }
+        mergedEvents[dateStr] = [...mergedEvents[dateStr], ...holidayEvents[dateStr]];
+      });
+
+      const updatedCalendarData = {
+        ...calendarData,
+        calendar_events: mergedEvents,
+        holidays_loaded: holidays.length,
+        holiday_summary: {
+          total_holidays: holidays.length,
+          weekly_recurring: holidays.filter(h => h.is_recurring_weekly).length,
+          monthly_recurring: holidays.filter(h => h.is_recurring_monthly).length,
+          yearly_recurring: holidays.filter(h => h.is_recurring_yearly).length,
+          non_recurring: holidays.filter(h => !h.is_recurring_weekly && !h.is_recurring_monthly && !h.is_recurring_yearly).length
+        }
+      };
+
+      setCalendarData(updatedCalendarData);
     } catch (error) {
-      console.error('Error fetching employee calendar:', error);
+      console.error('Error fetching calendar data with holidays:', error);
       setCalendarError(error.message);
     } finally {
       setCalendarLoading(false);
     }
-  }, [API_BASE_URL, API_TOKEN, calendarFilters, profileData?.employee_id]);
+  }, [API_BASE_URL, API_TOKEN, profileData?.employee_id, calendarFilters, fetchCompanyHolidays, convertHolidaysToCalendarEvents]);
+
+  const initialLoadDone = useRef(false);
 
   useEffect(() => {
     const loadData = async () => {
-      if (!userLoading) {
-        // Check if user data is loaded but no employee_id exists
-        if (profileData && !profileData.employee_id) {
-          setLoading(false); // Stop loading since we have user data but no employee_id
-          return;
-        }
+      // Prevent multiple simultaneous loads
+      if (isInitialLoading || userLoading || initialLoadDone.current) {
+        return;
+      }
 
-        // Only fetch data if employee_id exists
-        if (profileData?.employee_id) {
-          setLoading(true);
+      // Check if user data is loaded but no employee_id exists
+      if (profileData && !profileData.employee_id) {
+        setLoading(false);
+        return;
+      }
+
+      // Only fetch data if employee_id exists and we haven't started loading yet
+      if (profileData?.employee_id && !isInitialLoading) {
+        console.log('🚀 Starting initial data load for employee:', profileData.employee_id);
+
+        initialLoadDone.current = true; // Mark as done to prevent future calls
+        setIsInitialLoading(true);
+        setLoading(true);
+
+        try {
           await Promise.all([
             fetchEmployeeHierarchy(),
-            fetchEmployeeCalendarWithFilters(), // Use the new function
+            fetchEmployeeCalendarWithFilters(),
             fetchStatsData()
           ]);
+        } catch (error) {
+          console.error('Error loading initial data:', error);
+        } finally {
           setLoading(false);
+          setIsInitialLoading(false);
         }
       }
     };
 
     loadData();
-  }, [userLoading, profileData, profileData?.employee_id, fetchEmployeeHierarchy, fetchEmployeeCalendarWithFilters, fetchStatsData]);
+  }, [userLoading, profileData, isInitialLoading, fetchEmployeeHierarchy, fetchEmployeeCalendarWithFilters, fetchStatsData]);
+
 
 
   const handleRetry = () => {
-    if (profileData?.employee_id) {
+    if (profileData?.employee_id && !isInitialLoading) {
+      console.log('🔄 Retrying data load...');
+      initialLoadDone.current = false; // Reset the ref so it can load again
+      setIsInitialLoading(false);
+
+      // Trigger reload by calling functions directly
       fetchEmployeeHierarchy();
-      fetchEmployeeCalendarWithFilters(); // Use the new function
+      fetchEmployeeCalendarWithFilters();
       fetchStatsData();
     } else {
-      console.warn('Cannot retry: No employee ID available');
+      console.warn('Cannot retry: No employee ID available or already loading');
     }
   };
 
@@ -622,7 +928,7 @@ const EmployeeDashboardPage = () => {
     ];
 
     const today = new Date();
-    const maxDate = new Date(today.getFullYear(), today.getMonth() + 1, 0); // Last day of current month
+    // const maxDate = new Date(today.getFullYear(), today.getMonth() + 1, 0); // Last day of current month
 
     return (
       <div className="react-calendar-wrapper" style={{ position: 'relative' }}>
@@ -758,10 +1064,10 @@ const EmployeeDashboardPage = () => {
           tileClassName={tileClassName}
           showNavigation={false}
           showNeighboringMonth={true}
-          maxDate={maxDate}
-          tileDisabled={({ date }) => {
-            return date > maxDate;
-          }}
+        // maxDate={maxDate}
+        // tileDisabled={({ date }) => {
+        //   return date > maxDate;
+        // }}
         />
 
         {/* Legend */}
@@ -1595,7 +1901,7 @@ const EmployeeDashboardPage = () => {
         leaves: 'warning',
         leave: 'warning',
         holidays: 'danger',
-        holiday: 'danger',
+        holiday: 'danger',  // Add specific holiday color
         payroll: 'info',
         salary_payment: 'info',
         bonuses: 'primary',
@@ -1611,7 +1917,7 @@ const EmployeeDashboardPage = () => {
         leaves: 'solar:calendar-remove-broken',
         leave: 'solar:calendar-remove-broken',
         holidays: 'solar:calendar-date-broken',
-        holiday: 'solar:calendar-date-broken',
+        holiday: 'solar:calendar-date-broken',  // Add specific holiday icon
         payroll: 'solar:card-broken',
         salary_payment: 'solar:card-broken',
         bonuses: 'solar:gift-broken',
@@ -1623,6 +1929,30 @@ const EmployeeDashboardPage = () => {
 
     const renderEventContent = () => {
       switch (event.type) {
+        case 'holiday':
+        case 'holidays':
+          return (
+            <>
+              <small className="fw-semibold">{event.name || 'Holiday'}</small>
+              {event.description && (
+                <div><small className="text-muted">{event.description}</small></div>
+              )}
+              {event.recurring_type && event.recurring_type !== 'none' && (
+                <div>
+                  <small className="text-info">
+                    {event.recurring_type === 'weekly' && 'Weekly'}
+                    {event.recurring_type === 'monthly' && 'Monthly'}
+                    {event.recurring_type === 'yearly' && 'Yearly'}
+                    {event.recurring_type !== 'none' && ' Recurring'}
+                  </small>
+                </div>
+              )}
+              {event.is_multi_day && (
+                <div><small className="text-warning">Multi-day holiday</small></div>
+              )}
+            </>
+          );
+
         case 'attendance':
           return (
             <>
@@ -1649,17 +1979,6 @@ const EmployeeDashboardPage = () => {
               )}
               {event.notes && (
                 <div><small className="text-muted">{event.notes}</small></div>
-              )}
-            </>
-          );
-
-        case 'holidays':
-        case 'holiday':
-          return (
-            <>
-              <small className="fw-semibold">{event.name || 'Holiday'}</small>
-              {event.description && (
-                <div><small className="text-muted">{event.description}</small></div>
               )}
             </>
           );
@@ -1821,8 +2140,8 @@ const EmployeeDashboardPage = () => {
                 )}
               </div>
             </Col>
-            <Col md={10}>
-              <h4 className="mb-1">Welcome back, {profileData?.employee_first_name || 'Employee'}!</h4>
+            <Col md={8}>
+              <h4 className="mb-1">Welcome back, {profileData?.employee_first_name || 'Employee'} {profileData?.employee_middle_name} {profileData?.employee_last_name}!</h4>
               <p className="text-muted mb-2">
                 <IconifyIcon icon="solar:id-card-broken" className="me-1" />
                 {profileData?.employee_id}
@@ -1851,6 +2170,19 @@ const EmployeeDashboardPage = () => {
                 {designationDetails?.is_executive && (
                   <Badge bg="success">Executive</Badge>
                 )}
+              </div>
+            </Col>
+            <Col md={2}>
+              <div className="d-grid">
+                <Button
+                  variant="outline-warning"
+                  size="sm"
+                  onClick={handlePayrollExportModalOpen}
+                  disabled={payrollExportLoading}
+                >
+                  <IconifyIcon icon="solar:document-broken" className="me-1" />
+                  {payrollExportLoading ? 'Exporting...' : 'Export Payroll Statement'}
+                </Button>
               </div>
             </Col>
           </Row>
@@ -2010,6 +2342,128 @@ const EmployeeDashboardPage = () => {
 
       {/* Employee Details Modal */}
       <EmployeeDetailsModal />
+
+      {/* Payroll Export Modal */}
+      <Modal
+        show={showPayrollExportModal}
+        onHide={handlePayrollExportModalClose}
+        centered
+      >
+        <Modal.Header closeButton>
+          <Modal.Title>
+            <IconifyIcon icon="solar:document-broken" className="me-2" />
+            Export My Payroll Statement
+          </Modal.Title>
+        </Modal.Header>
+        <Modal.Body>
+          <Alert variant="info" className="mb-4">
+            <h6 className="alert-heading">
+              <IconifyIcon icon="solar:info-circle-broken" className="me-2" />
+              Export Information
+            </h6>
+            <div className="mb-2">
+              <strong>Employee:</strong> {profileData?.employee_first_name} {profileData?.employee_middle_name} {profileData?.employee_last_name}
+            </div>
+            <div className="mb-2">
+              <strong>Employee ID:</strong> {profileData?.employee_id}
+            </div>
+            <div className="mb-0">
+              Select the month and year for the payroll statement you want to export.
+            </div>
+          </Alert>
+
+          {/* Error Display */}
+          {payrollExportError && (
+            <Alert variant="danger" className="mb-3">
+              <IconifyIcon icon="solar:danger-circle-broken" className="me-2" />
+              {payrollExportError}
+            </Alert>
+          )}
+
+          <Row className="mb-3">
+            <Col md={6}>
+              <Form.Group>
+                <Form.Label className="fw-medium">
+                  Month <span className="text-danger">*</span>
+                </Form.Label>
+                <Form.Select
+                  value={payrollExportConfig.month}
+                  onChange={(e) => {
+                    setPayrollExportConfig(prev => ({
+                      ...prev,
+                      month: e.target.value
+                    }));
+                    setPayrollExportError(''); // Clear error when user makes changes
+                  }}
+                  disabled={payrollExportLoading}
+                >
+                  <option value="">Select Month...</option>
+                  <option value="1">January</option>
+                  <option value="2">February</option>
+                  <option value="3">March</option>
+                  <option value="4">April</option>
+                  <option value="5">May</option>
+                  <option value="6">June</option>
+                  <option value="7">July</option>
+                  <option value="8">August</option>
+                  <option value="9">September</option>
+                  <option value="10">October</option>
+                  <option value="11">November</option>
+                  <option value="12">December</option>
+                </Form.Select>
+              </Form.Group>
+            </Col>
+            <Col md={6}>
+              <Form.Group>
+                <Form.Label className="fw-medium">
+                  Year <span className="text-danger">*</span>
+                </Form.Label>
+                <Form.Select
+                  value={payrollExportConfig.year}
+                  onChange={(e) => {
+                    setPayrollExportConfig(prev => ({
+                      ...prev,
+                      year: e.target.value
+                    }));
+                    setPayrollExportError(''); // Clear error when user makes changes
+                  }}
+                  disabled={payrollExportLoading}
+                >
+                  <option value="">Select Year...</option>
+                  {Array.from({ length: 5 }, (_, i) => {
+                    const year = new Date().getFullYear() - 2 + i;
+                    return (
+                      <option key={year} value={year}>{year}</option>
+                    );
+                  })}
+                </Form.Select>
+              </Form.Group>
+            </Col>
+          </Row>
+        </Modal.Body>
+        <Modal.Footer>
+          <Button variant="secondary" onClick={handlePayrollExportModalClose}>
+            Cancel
+          </Button>
+          <Button
+            variant="primary"
+            onClick={handlePayrollExportDownload}
+            disabled={!payrollExportConfig.month || !payrollExportConfig.year || payrollExportLoading}
+          >
+            {payrollExportLoading ? (
+              <>
+                <div className="spinner-border spinner-border-sm me-2" />
+                Exporting...
+              </>
+            ) : (
+              <>
+                <IconifyIcon icon="solar:download-broken" className="me-1" />
+                Export Statement
+              </>
+            )}
+          </Button>
+        </Modal.Footer>
+      </Modal>
 
       {/* Enhanced Styles for Minimal Design */}
       <style jsx global>{`
