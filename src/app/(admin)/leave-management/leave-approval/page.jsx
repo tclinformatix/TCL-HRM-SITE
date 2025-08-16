@@ -56,6 +56,10 @@ const LeaveApprovalsPage = () => {
     const [approvalAction, setApprovalAction] = useState(''); // 'approve' or 'reject'
     const [comments, setComments] = useState('');
 
+    // Override Confirmation Modal States
+    const [showOverrideModal, setShowOverrideModal] = useState(false);
+    const [pendingOverrideAction, setPendingOverrideAction] = useState(null);
+
     // Alert State
     const [alert, setAlert] = useState({ show: false, message: '', type: '' });
 
@@ -195,6 +199,7 @@ const LeaveApprovalsPage = () => {
 
     // Modal Handlers
     const handleShowApprovalModal = (action, approval) => {
+        // Check basic permissions first
         if (action === 'approve' && !uiPermissions.canApprove) {
             showAlert('You do not have permission to approve leave requests', 'warning');
             return;
@@ -204,6 +209,29 @@ const LeaveApprovalsPage = () => {
             return;
         }
 
+        // Additional validation for override scenarios
+        if (action === 'approve' && approval.status === 'Rejected' && !approval.can_override) {
+            showAlert('You cannot approve an already rejected request without override authority', 'warning');
+            return;
+        }
+
+        if (action === 'reject' && approval.status === 'Approved' && !approval.can_override) {
+            showAlert('You cannot reject an already approved request without override authority', 'warning');
+            return;
+        }
+
+        // Check if this is an override action that needs confirmation
+        const isOverrideAction = approval.can_override &&
+            ((action === 'approve' && approval.status === 'Rejected') ||
+                (action === 'reject' && approval.status === 'Approved'));
+
+        if (isOverrideAction) {
+            // Show override confirmation modal instead of browser confirm
+            handleOverrideConfirmation(action, approval);
+            return;
+        }
+
+        // Normal flow - show approval modal directly
         setApprovalAction(action);
         setSelectedApproval(approval);
         setComments('');
@@ -220,6 +248,8 @@ const LeaveApprovalsPage = () => {
             });
             if (response.ok) {
                 const data = await response.json();
+                // Add can_override property to the detailed data
+                data.can_override = calculateCanOverride(data);
                 setSelectedApproval(data);
                 setShowDetailsModal(true);
             } else {
@@ -229,6 +259,34 @@ const LeaveApprovalsPage = () => {
             // console.error('Error fetching approval details:', error);
             showAlert('Failed to load approval details', 'danger');
         }
+    };
+
+    const handleOverrideConfirmation = (action, approval) => {
+        const overrideInfo = {
+            action,
+            approval,
+            isApproveOverride: action === 'approve' && approval.status === 'Rejected',
+            isRejectOverride: action === 'reject' && approval.status === 'Approved'
+        };
+
+        setPendingOverrideAction(overrideInfo);
+        setShowOverrideModal(true);
+    };
+
+    const handleOverrideConfirmed = () => {
+        if (pendingOverrideAction) {
+            setShowOverrideModal(false);
+            setApprovalAction(pendingOverrideAction.action);
+            setSelectedApproval(pendingOverrideAction.approval);
+            setComments('');
+            setShowApprovalModal(true);
+            setPendingOverrideAction(null);
+        }
+    };
+
+    const handleOverrideCancelled = () => {
+        setShowOverrideModal(false);
+        setPendingOverrideAction(null);
     };
 
     const handleCloseApprovalModal = () => {
@@ -272,6 +330,16 @@ const LeaveApprovalsPage = () => {
         return approval.status === 'pending';
     };
 
+    const calculateCanOverride = useCallback((approval) => {
+        // Check if this approval is from the highest layer
+        if (!approval.signatory_layer || !approval.highest_layer_number) {
+            return false;
+        }
+
+        // If the signatory layer equals the highest layer number, they can override
+        return approval.signatory_layer === approval.highest_layer_number;
+    }, []);
+
     const filteredApprovals = useMemo(() => {
         // Always use allApprovals data
         const dataToFilter = allApprovals;
@@ -292,6 +360,12 @@ const LeaveApprovalsPage = () => {
             return matchesSearch && matchesStatus;
         });
 
+        // Add can_override property to each approval
+        filtered = filtered.map(approval => ({
+            ...approval,
+            can_override: calculateCanOverride(approval)
+        }));
+
         // Sort by status: pending first, then others
         filtered.sort((a, b) => {
             const statusOrder = { 'pending': 0, 'approved': 1, 'rejected': 2 };
@@ -301,7 +375,7 @@ const LeaveApprovalsPage = () => {
         });
 
         return filtered;
-    }, [allApprovals, searchTerm, selectedStatus]);
+    }, [allApprovals, searchTerm, selectedStatus, calculateCanOverride]);
 
     // ✅ NEW: Pagination logic
     const totalPages = Math.ceil(filteredApprovals.length / itemsPerPage);
@@ -437,6 +511,31 @@ const LeaveApprovalsPage = () => {
                                     </Col>
                                 </Row>
 
+                                {/* Override Authority Information */}
+                                {filteredApprovals.some(approval => approval.can_override) && (
+                                    <div className="mt-3">
+                                        <Alert variant="info" className="mb-0">
+                                            <div className="d-flex align-items-start">
+                                                <IconifyIcon icon="solar:shield-star-broken" className="me-2 mt-1" />
+                                                <div>
+                                                    <strong>Override Authority Detected</strong>
+                                                    <p className="mb-0 small">
+                                                        As a highest-layer approver, you have override authority for some requests. This means you can:
+                                                    </p>
+                                                    <ul className="small mb-0 mt-1">
+                                                        <li>Approve already rejected requests</li>
+                                                        <li>Reject already approved requests</li>
+                                                        <li>Bypass the sequential approval workflow</li>
+                                                    </ul>
+                                                    <small className="text-muted">
+                                                        Look for the "Highest Layer" badge and additional action buttons on relevant requests.
+                                                    </small>
+                                                </div>
+                                            </div>
+                                        </Alert>
+                                    </div>
+                                )}
+
                                 {/* Filter Summary */}
                                 {(searchTerm || selectedStatus) && (
                                     <div className="mt-3">
@@ -545,17 +644,37 @@ const LeaveApprovalsPage = () => {
                                                                 </Badge>
                                                                 {approval.can_override && (
                                                                     <div className="mt-1">
-                                                                        <Badge bg="warning" className="small">
-                                                                            Can Override
+                                                                        <Badge bg="warning" className="small d-flex align-items-center justify-content-center">
+                                                                            <IconifyIcon icon="solar:shield-star-broken" className="me-1" style={{ fontSize: '10px' }} />
+                                                                            Highest Layer
                                                                         </Badge>
                                                                     </div>
                                                                 )}
                                                             </div>
                                                         </td>
                                                         <td>
-                                                            <Badge bg={getStatusBadge(approval.status)}>
-                                                                {approval.status}
-                                                            </Badge>
+                                                            <div className="d-flex flex-column align-items-start">
+                                                                <Badge bg={getStatusBadge(approval.status)}>
+                                                                    {approval.status}
+                                                                </Badge>
+                                                                {approval.can_override && (
+                                                                    <div className="mt-1">
+                                                                        <Badge bg="warning" className="small d-flex align-items-center">
+                                                                            <IconifyIcon icon="solar:shield-star-broken" className="me-1" style={{ fontSize: '10px' }} />
+                                                                            Can Override
+                                                                        </Badge>
+                                                                    </div>
+                                                                )}
+                                                                {/* Show additional context for override scenarios */}
+                                                                {approval.can_override && approval.status !== 'Pending' && (
+                                                                    <small className="text-muted mt-1" style={{ fontSize: '10px' }}>
+                                                                        {approval.status === 'Approved'
+                                                                            ? 'Can still reject'
+                                                                            : 'Can re-approve'
+                                                                        }
+                                                                    </small>
+                                                                )}
+                                                            </div>
                                                         </td>
                                                         <td>
                                                             <Badge bg={getStatusBadge(approval.leave_request_details?.status)}>
@@ -571,28 +690,46 @@ const LeaveApprovalsPage = () => {
                                                                 >
                                                                     <IconifyIcon icon="solar:eye-broken" />
                                                                 </Button>
-                                                                {uiPermissions.canApprove &&
-                                                                    approval.status === 'Pending' && (
+
+                                                                {/* Approve Button Logic */}
+                                                                {uiPermissions.canApprove && (
+                                                                    // Show approve button if:
+                                                                    // 1. Status is Pending, OR
+                                                                    // 2. User can override (highest layer) and status is Rejected
+                                                                    (approval.status === 'Pending' ||
+                                                                        (approval.can_override && approval.status === 'Rejected')) && (
                                                                         <Button
-                                                                            variant="soft-success"
+                                                                            variant={approval.status === 'Rejected' ? 'success' : 'soft-success'}
                                                                             onClick={() => handleShowApprovalModal('approve', approval)}
                                                                             disabled={submitting}
-                                                                            title="Approve Request"
+                                                                            title={approval.can_override && approval.status === 'Rejected'
+                                                                                ? "Override and Approve Request"
+                                                                                : "Approve Request"}
                                                                         >
                                                                             <IconifyIcon icon="solar:check-circle-broken" />
                                                                         </Button>
-                                                                    )}
-                                                                {uiPermissions.canReject &&
-                                                                    approval.status === 'Pending' && (
+                                                                    )
+                                                                )}
+
+                                                                {/* Reject Button Logic */}
+                                                                {uiPermissions.canReject && (
+                                                                    // Show reject button if:
+                                                                    // 1. Status is Pending, OR  
+                                                                    // 2. User can override (highest layer) and status is Approved
+                                                                    (approval.status === 'Pending' ||
+                                                                        (approval.can_override && approval.status === 'Approved')) && (
                                                                         <Button
-                                                                            variant="soft-danger"
+                                                                            variant={approval.status === 'Approved' ? 'danger' : 'soft-danger'}
                                                                             onClick={() => handleShowApprovalModal('reject', approval)}
                                                                             disabled={submitting}
-                                                                            title="Reject Request"
+                                                                            title={approval.can_override && approval.status === 'Approved'
+                                                                                ? "Override and Reject Request"
+                                                                                : "Reject Request"}
                                                                         >
                                                                             <IconifyIcon icon="solar:close-circle-broken" />
                                                                         </Button>
-                                                                    )}
+                                                                    )
+                                                                )}
                                                             </div>
                                                         </td>
                                                     </tr>
@@ -675,7 +812,21 @@ const LeaveApprovalsPage = () => {
                                 icon={approvalAction === 'approve' ? 'solar:check-circle-broken' : 'solar:close-circle-broken'}
                                 className="me-2"
                             />
-                            {approvalAction === 'approve' ? 'Approve Leave Request' : 'Reject Leave Request'}
+                            {(() => {
+                                const isOverride = selectedApproval?.can_override &&
+                                    ((approvalAction === 'approve' && selectedApproval?.status === 'Rejected') ||
+                                        (approvalAction === 'reject' && selectedApproval?.status === 'Approved'));
+
+                                if (isOverride) {
+                                    return approvalAction === 'approve'
+                                        ? 'Override and Approve Leave Request'
+                                        : 'Override and Reject Leave Request';
+                                } else {
+                                    return approvalAction === 'approve'
+                                        ? 'Approve Leave Request'
+                                        : 'Reject Leave Request';
+                                }
+                            })()}
                         </Modal.Title>
                     </Modal.Header>
                     <Modal.Body>
@@ -688,33 +839,72 @@ const LeaveApprovalsPage = () => {
                                         <div><strong>Leave Type:</strong> {selectedApproval.leave_request_details?.leave_type}</div>
                                         <div><strong>Duration:</strong> {selectedApproval.leave_request_details?.days} days</div>
                                         <div><strong>Period:</strong> {new Date(selectedApproval.leave_request_details?.start_date).toLocaleDateString()} to {new Date(selectedApproval.leave_request_details?.end_date).toLocaleDateString()}</div>
+                                        <div><strong>Current Status:</strong>
+                                            <Badge bg={getStatusBadge(selectedApproval.status)} className="ms-2">
+                                                {selectedApproval.status}
+                                            </Badge>
+                                        </div>
                                     </div>
                                 </div>
 
+                                {/* Override Warning */}
+                                {selectedApproval.can_override &&
+                                    ((approvalAction === 'approve' && selectedApproval.status === 'Rejected') ||
+                                        (approvalAction === 'reject' && selectedApproval.status === 'Approved')) && (
+                                        <Alert variant="warning" className="mb-3">
+                                            <IconifyIcon icon="solar:shield-warning-broken" className="me-2" />
+                                            <strong>Override Action:</strong> You are about to override the current {selectedApproval.status.toLowerCase()} status as the highest layer approver. This action will change the leave request status and override previous decisions.
+                                        </Alert>
+                                    )}
+
+                                {/* Standard Override Authority Info */}
+                                {selectedApproval.can_override && selectedApproval.status === 'Pending' && (
+                                    <Alert variant="info" className="mb-3">
+                                        <IconifyIcon icon="solar:shield-check-broken" className="me-2" />
+                                        <strong>Override Authority:</strong> As the highest layer approver, your decision will override any pending lower layer approvals.
+                                    </Alert>
+                                )}
+
                                 <Form.Group className="mb-3">
                                     <Form.Label>
-                                        {approvalAction === 'approve' ? 'Comments (Optional)' : 'Rejection Reason'}
-                                        {approvalAction === 'reject' && <span className="text-danger">*</span>}
+                                        {(() => {
+                                            const isOverride = selectedApproval?.can_override &&
+                                                ((approvalAction === 'approve' && selectedApproval?.status === 'Rejected') ||
+                                                    (approvalAction === 'reject' && selectedApproval?.status === 'Approved'));
+
+                                            if (approvalAction === 'approve') {
+                                                return isOverride ? 'Override Reason (Optional)' : 'Comments (Optional)';
+                                            } else {
+                                                return isOverride ? 'Override Reason' : 'Rejection Reason';
+                                            }
+                                        })()}
+                                        {((selectedApproval?.can_override && selectedApproval?.status === 'Approved' && approvalAction === 'reject') ||
+                                            (!selectedApproval?.can_override && approvalAction === 'reject')) &&
+                                            <span className="text-danger">*</span>}
                                     </Form.Label>
                                     <Form.Control
                                         as="textarea"
                                         rows={4}
                                         value={comments}
                                         onChange={(e) => setComments(e.target.value)}
-                                        placeholder={approvalAction === 'approve' ?
-                                            'Enter any comments for approval...' :
-                                            'Please provide a reason for rejection...'
-                                        }
+                                        placeholder={(() => {
+                                            const isOverride = selectedApproval?.can_override &&
+                                                ((approvalAction === 'approve' && selectedApproval?.status === 'Rejected') ||
+                                                    (approvalAction === 'reject' && selectedApproval?.status === 'Approved'));
+
+                                            if (approvalAction === 'approve') {
+                                                return isOverride
+                                                    ? 'Enter reason for overriding the rejection...'
+                                                    : 'Enter any comments for approval...';
+                                            } else {
+                                                return isOverride
+                                                    ? 'Enter reason for overriding the approval...'
+                                                    : 'Please provide a reason for rejection...';
+                                            }
+                                        })()}
                                         disabled={submitting}
                                     />
                                 </Form.Group>
-
-                                {selectedApproval.can_override && (
-                                    <Alert variant="warning" className="mb-3">
-                                        <IconifyIcon icon="solar:shield-warning-broken" className="me-2" />
-                                        <strong>Override Authority:</strong> As a higher layer approver, your decision will override any pending lower layer approvals.
-                                    </Alert>
-                                )}
                             </div>
                         )}
                     </Modal.Body>
@@ -725,12 +915,30 @@ const LeaveApprovalsPage = () => {
                         <Button
                             variant={approvalAction === 'approve' ? 'success' : 'danger'}
                             onClick={handleSubmitApproval}
-                            disabled={submitting || (approvalAction === 'reject' && !comments.trim())}
+                            disabled={submitting || (
+                                // Require comments for rejection or override rejection
+                                (approvalAction === 'reject' && !comments.trim()) ||
+                                // Require comments for override actions
+                                (selectedApproval?.can_override &&
+                                    ((approvalAction === 'approve' && selectedApproval?.status === 'Rejected') ||
+                                        (approvalAction === 'reject' && selectedApproval?.status === 'Approved')) &&
+                                    !comments.trim())
+                            )}
                         >
                             {submitting ? (
                                 <>
                                     <Spinner animation="border" size="sm" className="me-1" />
-                                    {approvalAction === 'approve' ? 'Approving...' : 'Rejecting...'}
+                                    {(() => {
+                                        const isOverride = selectedApproval?.can_override &&
+                                            ((approvalAction === 'approve' && selectedApproval?.status === 'Rejected') ||
+                                                (approvalAction === 'reject' && selectedApproval?.status === 'Approved'));
+
+                                        if (approvalAction === 'approve') {
+                                            return isOverride ? 'Overriding...' : 'Approving...';
+                                        } else {
+                                            return isOverride ? 'Overriding...' : 'Rejecting...';
+                                        }
+                                    })()}
                                 </>
                             ) : (
                                 <>
@@ -738,7 +946,17 @@ const LeaveApprovalsPage = () => {
                                         icon={approvalAction === 'approve' ? 'solar:check-circle-broken' : 'solar:close-circle-broken'}
                                         className="me-1"
                                     />
-                                    {approvalAction === 'approve' ? 'Approve Request' : 'Reject Request'}
+                                    {(() => {
+                                        const isOverride = selectedApproval?.can_override &&
+                                            ((approvalAction === 'approve' && selectedApproval?.status === 'Rejected') ||
+                                                (approvalAction === 'reject' && selectedApproval?.status === 'Approved'));
+
+                                        if (approvalAction === 'approve') {
+                                            return isOverride ? 'Override and Approve' : 'Approve Request';
+                                        } else {
+                                            return isOverride ? 'Override and Reject' : 'Reject Request';
+                                        }
+                                    })()}
                                 </>
                             )}
                         </Button>
@@ -837,6 +1055,205 @@ const LeaveApprovalsPage = () => {
                     <Modal.Footer>
                         <Button variant="secondary" onClick={() => setShowDetailsModal(false)}>
                             Close
+                        </Button>
+                    </Modal.Footer>
+                </Modal>
+
+                {/* Override Confirmation Modal */}
+                <Modal show={showOverrideModal} onHide={handleOverrideCancelled} centered size="lg">
+                    <Modal.Header closeButton className="border-0 pb-0">
+                        <Modal.Title className="d-flex align-items-center w-100">
+                            <div className="d-flex align-items-center">
+                                <div className="rounded-circle bg-warning bg-opacity-10 p-2 me-3">
+                                    <IconifyIcon
+                                        icon="solar:shield-warning-broken"
+                                        className="text-warning"
+                                        style={{ fontSize: '24px' }}
+                                    />
+                                </div>
+                                <div>
+                                    <h5 className="mb-0">Override Confirmation Required</h5>
+                                    <small className="text-muted">Highest-layer approver action</small>
+                                </div>
+                            </div>
+                        </Modal.Title>
+                    </Modal.Header>
+                    <Modal.Body className="pt-0">
+                        {pendingOverrideAction && (
+                            <div>
+                                {/* Warning Alert */}
+                                <Alert variant="warning" className="mb-4 border-0" style={{ backgroundColor: '#fff8e1' }}>
+                                    <div className="d-flex align-items-start">
+                                        <IconifyIcon
+                                            icon="solar:danger-triangle-broken"
+                                            className="me-3 mt-1 text-warning"
+                                            style={{ fontSize: '20px' }}
+                                        />
+                                        <div className="flex-grow-1">
+                                            <h6 className="mb-2 text-warning">
+                                                {pendingOverrideAction.isApproveOverride ? 'Override Rejection' : 'Override Approval'}
+                                            </h6>
+                                            <p className="mb-0">
+                                                {pendingOverrideAction.isApproveOverride &&
+                                                    "You are about to override a rejected leave request. This will approve the request and notify the employee immediately."
+                                                }
+                                                {pendingOverrideAction.isRejectOverride &&
+                                                    "You are about to override an approved leave request. This will reject the request and notify the employee immediately."
+                                                }
+                                            </p>
+                                        </div>
+                                    </div>
+                                </Alert>
+
+                                {/* Request Details Card */}
+                                <Card className="mb-4 border-0 shadow-sm">
+                                    <CardHeader className="bg-light border-0">
+                                        <h6 className="mb-0 d-flex align-items-center">
+                                            <IconifyIcon icon="solar:document-text-broken" className="me-2" />
+                                            Leave Request Details
+                                        </h6>
+                                    </CardHeader>
+                                    <CardBody>
+                                        <Row>
+                                            <Col md={6}>
+                                                <div className="mb-2">
+                                                    <small className="text-muted d-block">Employee</small>
+                                                    <strong>{pendingOverrideAction.approval.leave_request_details?.employee_name}</strong>
+                                                </div>
+                                                <div className="mb-2">
+                                                    <small className="text-muted d-block">Leave Type</small>
+                                                    <span>{pendingOverrideAction.approval.leave_request_details?.leave_type}</span>
+                                                </div>
+                                            </Col>
+                                            <Col md={6}>
+                                                <div className="mb-2">
+                                                    <small className="text-muted d-block">Duration</small>
+                                                    <span>{pendingOverrideAction.approval.leave_request_details?.days} days</span>
+                                                </div>
+                                                <div className="mb-2">
+                                                    <small className="text-muted d-block">Current Status</small>
+                                                    <Badge bg={getStatusBadge(pendingOverrideAction.approval.status)}>
+                                                        {pendingOverrideAction.approval.status}
+                                                    </Badge>
+                                                </div>
+                                            </Col>
+                                        </Row>
+                                        <div className="mt-2">
+                                            <small className="text-muted d-block">Period</small>
+                                            <span>
+                                                {new Date(pendingOverrideAction.approval.leave_request_details?.start_date).toLocaleDateString()}
+                                                {' to '}
+                                                {new Date(pendingOverrideAction.approval.leave_request_details?.end_date).toLocaleDateString()}
+                                            </span>
+                                        </div>
+                                    </CardBody>
+                                </Card>
+
+                                {/* Impact Information */}
+                                <Card className="mb-4 border-0" style={{ backgroundColor: '#f8f9fa' }}>
+                                    <CardBody>
+                                        <h6 className="mb-3 d-flex align-items-center">
+                                            <IconifyIcon icon="solar:info-circle-broken" className="me-2 text-primary" />
+                                            What happens when you override?
+                                        </h6>
+                                        <Row>
+                                            <Col md={6}>
+                                                <div className="d-flex align-items-start mb-3">
+                                                    <div className="rounded-circle bg-primary bg-opacity-10 p-1 me-2 mt-1">
+                                                        <IconifyIcon icon="solar:shield-check-broken" className="text-primary" style={{ fontSize: '14px' }} />
+                                                    </div>
+                                                    <div>
+                                                        <small className="fw-medium d-block">Override Authority</small>
+                                                        <small className="text-muted">Your decision overrides current status</small>
+                                                    </div>
+                                                </div>
+                                                <div className="d-flex align-items-start mb-3">
+                                                    <div className="rounded-circle bg-info bg-opacity-10 p-1 me-2 mt-1">
+                                                        <IconifyIcon icon="solar:bell-broken" className="text-info" style={{ fontSize: '14px' }} />
+                                                    </div>
+                                                    <div>
+                                                        <small className="fw-medium d-block">Automatic Notification</small>
+                                                        <small className="text-muted">Employee gets instant notification</small>
+                                                    </div>
+                                                </div>
+                                            </Col>
+                                            <Col md={6}>
+                                                {pendingOverrideAction.isApproveOverride && (
+                                                    <div className="d-flex align-items-start mb-3">
+                                                        <div className="rounded-circle bg-success bg-opacity-10 p-1 me-2 mt-1">
+                                                            <IconifyIcon icon="solar:calendar-add-broken" className="text-success" style={{ fontSize: '14px' }} />
+                                                        </div>
+                                                        <div>
+                                                            <small className="fw-medium d-block">Balance Update</small>
+                                                            <small className="text-muted">Leave balance will be adjusted</small>
+                                                        </div>
+                                                    </div>
+                                                )}
+                                                <div className="d-flex align-items-start">
+                                                    <div className="rounded-circle bg-warning bg-opacity-10 p-1 me-2 mt-1">
+                                                        <IconifyIcon icon="solar:history-broken" className="text-warning" style={{ fontSize: '14px' }} />
+                                                    </div>
+                                                    <div>
+                                                        <small className="fw-medium d-block">Audit Trail</small>
+                                                        <small className="text-muted">Action logged for compliance</small>
+                                                    </div>
+                                                </div>
+                                            </Col>
+                                        </Row>
+                                    </CardBody>
+                                </Card>
+
+                                {/* Status Change Visualization */}
+                                <div className="text-center mb-4">
+                                    <div className="d-flex align-items-center justify-content-center">
+                                        <Badge bg={getStatusBadge(pendingOverrideAction.approval.status)} className="px-3 py-2">
+                                            Current: {pendingOverrideAction.approval.status}
+                                        </Badge>
+                                        <IconifyIcon icon="solar:arrow-right-broken" className="mx-3 text-muted" />
+                                        <Badge
+                                            bg={pendingOverrideAction.isApproveOverride ? 'success' : 'danger'}
+                                            className="px-3 py-2"
+                                        >
+                                            New: {pendingOverrideAction.isApproveOverride ? 'Approved' : 'Rejected'}
+                                        </Badge>
+                                    </div>
+                                </div>
+
+                                {/* Important Note */}
+                                <Alert variant="light" className="border mb-0">
+                                    <div className="d-flex align-items-start">
+                                        <IconifyIcon icon="solar:lightbulb-broken" className="me-2 mt-1 text-primary" />
+                                        <div>
+                                            <small className="fw-medium d-block mb-1">Please confirm your decision</small>
+                                            <small className="text-muted">
+                                                As a highest-layer approver, you have the authority to make this decision.
+                                                Please ensure this override is necessary and justified.
+                                            </small>
+                                        </div>
+                                    </div>
+                                </Alert>
+                            </div>
+                        )}
+                    </Modal.Body>
+                    <Modal.Footer className="border-0 pt-0">
+                        <Button
+                            variant="outline-secondary"
+                            onClick={handleOverrideCancelled}
+                            className="px-4"
+                        >
+                            <IconifyIcon icon="solar:close-circle-broken" className="me-2" />
+                            Cancel
+                        </Button>
+                        <Button
+                            variant={pendingOverrideAction?.isApproveOverride ? "success" : "danger"}
+                            onClick={handleOverrideConfirmed}
+                            className="px-4"
+                        >
+                            <IconifyIcon
+                                icon={pendingOverrideAction?.isApproveOverride ? "solar:check-circle-broken" : "solar:close-circle-broken"}
+                                className="me-2"
+                            />
+                            {pendingOverrideAction?.isApproveOverride ? "Proceed to Approve" : "Proceed to Reject"}
                         </Button>
                     </Modal.Footer>
                 </Modal>
