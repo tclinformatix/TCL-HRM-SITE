@@ -102,36 +102,36 @@ const HRDashboardPage = () => {
             }
 
             const data = await response.json();
-            
+
             // Debug logging to see the API response structure
             console.log('API Response for status:', status, data);
             console.log('First employee record:', data.attendance_records?.[0]);
-            
+
             // Transform the attendance records to match the modal format with better data handling
             const transformedEmployees = data.attendance_records?.map(record => {
                 // Handle different possible employee data structures
                 const employee = record.employee || {};
-                
+
                 // Try different field combinations for name
                 const firstName = employee.employee_first_name || employee.first_name || '';
                 const lastName = employee.employee_last_name || employee.last_name || '';
                 const fullName = `${firstName} ${lastName}`.trim() || employee.name || employee.full_name || 'Unknown Employee';
-                
+
                 // Try different field combinations for employee ID
                 const empId = employee.employee_id || employee.emp_id || employee.id || 'N/A';
-                
+
                 // Handle department data
-                const department = employee.employee_department?.name || 
-                                 employee.department?.name || 
-                                 employee.department || 
-                                 'N/A';
-                
+                const department = employee.employee_department?.name ||
+                    employee.department?.name ||
+                    employee.department ||
+                    'N/A';
+
                 // Handle designation data
-                const designation = employee.employee_designation?.name || 
-                                   employee.designation?.name || 
-                                   employee.designation || 
-                                   'N/A';
-                
+                const designation = employee.employee_designation?.name ||
+                    employee.designation?.name ||
+                    employee.designation ||
+                    'N/A';
+
                 // Handle contact info
                 const email = employee.employee_email || employee.email || 'N/A';
                 const phone = employee.employee_phone || employee.phone || 'N/A';
@@ -155,7 +155,7 @@ const HRDashboardPage = () => {
 
             console.log('Transformed employees:', transformedEmployees.slice(0, 2));
             setModalEmployees(transformedEmployees);
-            
+
         } catch (error) {
             console.error('Error fetching employees by status:', error);
             setModalEmployees([]);
@@ -169,7 +169,7 @@ const HRDashboardPage = () => {
         setSelectedStatus(status);
         setShowModal(true);
         setModalEmployees([]); // Clear previous data
-        
+
         // Fetch employees for this status
         await fetchEmployeesByStatus(status);
     }, [fetchEmployeesByStatus]);
@@ -200,7 +200,7 @@ const HRDashboardPage = () => {
         // Reset search when modal opens
         useEffect(() => {
             setLocalSearchTerm('');
-        }, [showModal]);
+        }, []);
 
         // Filter employees locally within modal
         const filteredEmployees = useMemo(() => {
@@ -219,7 +219,7 @@ const HRDashboardPage = () => {
                 employee.designation?.toLowerCase().includes(term) ||
                 employee.email?.toLowerCase().includes(term)
             );
-        }, [localSearchTerm, modalEmployees]);
+        }, [localSearchTerm]);
 
         if (!showModal) return null;
 

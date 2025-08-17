@@ -2734,7 +2734,7 @@ const EmployeeDashboardPage = () => {
                   <div className="col-12">
                     <Card>
                       <CardHeader>
-                        <h6 className="mb-0">Today's Attendance Details</h6>
+                        <h6 className="mb-0">Today&apos;s Attendance Details</h6>
                       </CardHeader>
                       <CardBody>
                         <div className="row">
