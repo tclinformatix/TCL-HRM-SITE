@@ -150,14 +150,15 @@ const HRDashboardPage = () => {
 
         // Filter employees locally within modal
         const filteredEmployees = useMemo(() => {
-            if (!modalEmployees || modalEmployees.length === 0) {
+            const employees = modalEmployees || [];
+            if (employees.length === 0) {
                 return [];
             }
             if (!localSearchTerm.trim()) {
-                return modalEmployees;
+                return employees;
             }
             const term = localSearchTerm.toLowerCase().trim();
-            return modalEmployees.filter(employee =>
+            return employees.filter(employee =>
                 employee.name?.toLowerCase().includes(term) ||
                 employee.employee_id?.toLowerCase().includes(term) ||
                 employee.department?.toLowerCase().includes(term) ||
