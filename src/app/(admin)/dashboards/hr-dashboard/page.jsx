@@ -2,7 +2,7 @@
 'use client';
 
 import { useState, useEffect, useCallback, useMemo } from 'react';
-import { Card, CardBody, CardHeader, CardTitle, Col, Row, Alert, Button, Badge, Form, Dropdown, DropdownItem, DropdownMenu, DropdownToggle } from 'react-bootstrap';
+import { Card, CardBody, CardHeader, CardTitle, Col, Row, Alert, Button, Badge, Form, Dropdown, DropdownItem, DropdownMenu, DropdownToggle, Modal, InputGroup } from 'react-bootstrap';
 import PageTitle from '@/components/PageTitle';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import BaseURL from '@/components/BaseURL';
@@ -45,6 +45,12 @@ const HRDashboardPage = () => {
     const [attendanceData, setAttendanceData] = useState(null);
     const [refreshKey, setRefreshKey] = useState(0);
 
+    // NEW: Modal states
+    const [showModal, setShowModal] = useState(false);
+    const [selectedStatus, setSelectedStatus] = useState('');
+    const [modalEmployees, setModalEmployees] = useState([]);
+    const [modalLoading, setModalLoading] = useState(false);
+
     // NEW: State for companies and locations
     const [companies, setCompanies] = useState([]);
     const [locations, setLocations] = useState([]);
@@ -64,6 +70,245 @@ const HRDashboardPage = () => {
     // API Configuration
     const API_BASE_URL = BaseURL;
     const API_TOKEN = localStorage.getItem('access_token') || '';
+
+    // NEW: Fetch detailed employee data for specific status
+    const fetchEmployeesByStatus = useCallback(async (status) => {
+        try {
+            setModalLoading(true);
+            const headers = {
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${API_TOKEN}`
+            };
+
+            const params = new URLSearchParams({
+                date: filters.date,
+                period_type: filters.period_type,
+                status: status,
+                include_details: 'true'
+            });
+
+            if (filters.company_id) params.append('company', filters.company_id);
+            if (filters.company_location) params.append('company_location', filters.company_location);
+
+            const response = await fetch(`${API_BASE_URL}/api/dashboard/hr-dashboard/employees-by-status/?${params}`, {
+                method: 'GET',
+                headers: headers
+            });
+
+            if (!response.ok) {
+                throw new Error(`Failed to fetch employees by status: ${response.status}`);
+            }
+
+            const data = await response.json();
+            setModalEmployees(data.employees || []);
+        } catch (error) {
+            console.error('Error fetching employees by status:', error);
+            setModalEmployees([]);
+        } finally {
+            setModalLoading(false);
+        }
+    }, [API_BASE_URL, API_TOKEN, filters]);
+
+    // NEW: Handle status item click
+    const handleStatusClick = useCallback((status) => {
+        setSelectedStatus(status);
+        setShowModal(true);
+        fetchEmployeesByStatus(status);
+    }, [fetchEmployeesByStatus]);
+
+    // NEW: Handle modal close
+    const handleModalClose = useCallback(() => {
+        setShowModal(false);
+        setSelectedStatus('');
+        setModalEmployees([]);
+    }, []);
+
+    // NEW: Get status configuration
+    const getStatusConfig = (status) => {
+        const configs = {
+            present: { color: 'success', icon: 'solar:user-check-broken', label: 'Present' },
+            absent: { color: 'danger', icon: 'solar:user-minus-broken', label: 'Absent' },
+            late: { color: 'warning', icon: 'solar:clock-circle-broken', label: 'Late' },
+            half_day: { color: 'info', icon: 'solar:user-broken', label: 'Half Day' },
+            on_leave: { color: 'secondary', icon: 'solar:calendar-remove-broken', label: 'On Leave' }
+        };
+        return configs[status] || { color: 'primary', icon: 'solar:user-broken', label: status };
+    };
+
+    // NEW: Employee Modal Component - Fully stable version
+    const EmployeeStatusModal = () => {
+        const [localSearchTerm, setLocalSearchTerm] = useState('');
+        
+        // Reset search when modal opens
+        useEffect(() => {
+            if (showModal) {
+                setLocalSearchTerm('');
+            }
+        }, [showModal]);
+
+        // Filter employees locally within modal
+        const filteredEmployees = useMemo(() => {
+            if (!modalEmployees || modalEmployees.length === 0) {
+                return [];
+            }
+            if (!localSearchTerm.trim()) {
+                return modalEmployees;
+            }
+            const term = localSearchTerm.toLowerCase().trim();
+            return modalEmployees.filter(employee =>
+                employee.name?.toLowerCase().includes(term) ||
+                employee.employee_id?.toLowerCase().includes(term) ||
+                employee.department?.toLowerCase().includes(term) ||
+                employee.designation?.toLowerCase().includes(term) ||
+                employee.email?.toLowerCase().includes(term)
+            );
+        }, [modalEmployees, localSearchTerm]);
+
+        if (!showModal) return null;
+        
+        const config = getStatusConfig(selectedStatus);
+        
+        return (
+            <Modal 
+                show={true}
+                onHide={handleModalClose} 
+                size="lg"
+                backdrop="static"
+                keyboard={false}
+            >
+                <Modal.Header closeButton className="border-bottom">
+                    <Modal.Title className="d-flex align-items-center">
+                        <IconifyIcon icon={config.icon} className={`text-${config.color} me-2`} />
+                        {config.label} Employees
+                        <Badge bg={config.color} className="ms-2">
+                            {filteredEmployees.length}
+                        </Badge>
+                    </Modal.Title>
+                </Modal.Header>
+                <Modal.Body className="p-0">
+                    {/* Search Bar - Internal state only */}
+                    <div className="p-3 border-bottom bg-light">
+                        <InputGroup>
+                            <InputGroup.Text className="bg-white">
+                                <IconifyIcon icon="solar:search-broken" />
+                            </InputGroup.Text>
+                            <Form.Control
+                                type="text"
+                                placeholder="Search employees by name, ID, department, designation, or email..."
+                                value={localSearchTerm}
+                                onChange={(e) => setLocalSearchTerm(e.target.value)}
+                                autoComplete="off"
+                                className="border-start-0"
+                            />
+                            {localSearchTerm && (
+                                <Button 
+                                    variant="outline-secondary" 
+                                    onClick={() => setLocalSearchTerm('')}
+                                    className="border-start-0"
+                                >
+                                    <IconifyIcon icon="solar:close-circle-broken" />
+                                </Button>
+                            )}
+                        </InputGroup>
+                    </div>
+
+                    {/* Content Area */}
+                    <div className="p-3">
+                        {modalLoading ? (
+                            <div className="text-center py-4">
+                                <div className="spinner-border text-primary" role="status">
+                                    <span className="visually-hidden">Loading...</span>
+                                </div>
+                                <p className="mt-2 mb-0">Loading employees...</p>
+                            </div>
+                        ) : filteredEmployees.length > 0 ? (
+                            <div className="employee-list" style={{ maxHeight: '400px', overflowY: 'auto' }}>
+                                {filteredEmployees.map((employee, index) => (
+                                    <div key={employee.id || index} className="employee-item border rounded p-3 mb-2">
+                                        <Row className="align-items-center">
+                                            <Col md={8}>
+                                                <div className="d-flex align-items-center">
+                                                    <div className={`avatar bg-${config.color} bg-opacity-10 rounded flex-centered me-3`}>
+                                                        <IconifyIcon icon="solar:user-broken" className={`text-${config.color}`} />
+                                                    </div>
+                                                    <div>
+                                                        <h6 className="mb-1">{employee.name}</h6>
+                                                        <div className="d-flex flex-wrap gap-2 mb-1">
+                                                            <Badge bg="light" text="dark" className="fs-12">
+                                                                ID: {employee.employee_id}
+                                                            </Badge>
+                                                            <Badge bg="light" text="dark" className="fs-12">
+                                                                {employee.department}
+                                                            </Badge>
+                                                            <Badge bg="light" text="dark" className="fs-12">
+                                                                {employee.designation}
+                                                            </Badge>
+                                                        </div>
+                                                        <small className="text-muted">
+                                                            {employee.email} • {employee.phone}
+                                                        </small>
+                                                    </div>
+                                                </div>
+                                            </Col>
+                                            <Col md={4} className="text-end">
+                                                {selectedStatus === 'present' && (
+                                                    <div>
+                                                        <small className="text-muted d-block">Check-in: {employee.check_in_time}</small>
+                                                        <small className="text-muted d-block">Check-out: {employee.check_out_time || 'Not yet'}</small>
+                                                    </div>
+                                                )}
+                                                {selectedStatus === 'late' && (
+                                                    <Badge bg="warning">
+                                                        Late by {employee.late_by_minutes} mins
+                                                    </Badge>
+                                                )}
+                                                {selectedStatus === 'on_leave' && (
+                                                    <Badge bg="secondary">
+                                                        {employee.leave_type}
+                                                    </Badge>
+                                                )}
+                                                {selectedStatus === 'half_day' && (
+                                                    <div>
+                                                        <Badge bg="info" className="d-block mb-1">Half Day</Badge>
+                                                        <small className="text-muted">{employee.reason}</small>
+                                                    </div>
+                                                )}
+                                                {selectedStatus === 'absent' && (
+                                                    <Badge bg="danger">
+                                                        {employee.reason || 'Absent'}
+                                                    </Badge>
+                                                )}
+                                            </Col>
+                                        </Row>
+                                    </div>
+                                ))}
+                            </div>
+                        ) : (
+                            <div className="text-center py-4">
+                                <IconifyIcon icon="solar:user-broken" className="fs-48 text-muted mb-3" />
+                                <h6 className="text-muted">
+                                    {localSearchTerm ? 'No employees found' : `No ${config.label.toLowerCase()} employees`}
+                                </h6>
+                                <p className="text-muted mb-0">
+                                    {localSearchTerm ? 'Try adjusting your search criteria.' : `There are no employees with ${config.label.toLowerCase()} status.`}
+                                </p>
+                            </div>
+                        )}
+                    </div>
+                </Modal.Body>
+                <Modal.Footer className="border-top">
+                    <div className="d-flex justify-content-between w-100 align-items-center">
+                        <small className="text-muted">
+                            Showing {filteredEmployees.length} of {modalEmployees.length} employees
+                        </small>
+                        <Button variant="secondary" onClick={handleModalClose}>
+                            Close
+                        </Button>
+                    </div>
+                </Modal.Footer>
+            </Modal>
+        );
+    };
 
     // NEW: Fetch companies
     const fetchCompanies = useCallback(async () => {
@@ -911,21 +1156,16 @@ const HRDashboardPage = () => {
                                         <div className="h-100 d-flex flex-column justify-content-center">
                                             {Object.entries(attendanceData?.attendance_summary?.attendance_counts || {}).map(([status, count]) => {
                                                 const percentage = attendanceData?.attendance_summary?.attendance_percentages?.[status] || 0;
-                                                const getStatusConfig = (status) => {
-                                                    const configs = {
-                                                        present: { color: 'success', icon: 'solar:user-check-broken', label: 'Present' },
-                                                        absent: { color: 'danger', icon: 'solar:user-minus-broken', label: 'Absent' },
-                                                        late: { color: 'warning', icon: 'solar:clock-circle-broken', label: 'Late' },
-                                                        half_day: { color: 'info', icon: 'solar:user-broken', label: 'Half Day' },
-                                                        on_leave: { color: 'secondary', icon: 'solar:calendar-remove-broken', label: 'On Leave' }
-                                                    };
-                                                    return configs[status] || { color: 'primary', icon: 'solar:user-broken', label: status };
-                                                };
-
                                                 const config = getStatusConfig(status);
 
                                                 return (
-                                                    <div key={status} className="d-flex align-items-center justify-content-between mb-3 p-2 border rounded">
+                                                    <div 
+                                                        key={status} 
+                                                        className="d-flex align-items-center justify-content-between mb-3 p-2 border rounded cursor-pointer hover-bg-light" 
+                                                        onClick={() => handleStatusClick(status)}
+                                                        style={{ cursor: 'pointer' }}
+                                                        title={`Click to view all ${config.label.toLowerCase()} employees`}
+                                                    >
                                                         <div className="d-flex align-items-center">
                                                             <div className={`avatar-sm bg-${config.color} bg-opacity-10 rounded flex-centered me-3`}>
                                                                 <IconifyIcon icon={config.icon} className={`text-${config.color}`} />
@@ -935,9 +1175,12 @@ const HRDashboardPage = () => {
                                                                 <small className="text-muted">{count} employees</small>
                                                             </div>
                                                         </div>
-                                                        <Badge bg={`${config.color}-subtle`} text={config.color}>
-                                                            {percentage.toFixed(1)}%
-                                                        </Badge>
+                                                        <div className="d-flex align-items-center">
+                                                            <Badge bg={`${config.color}-subtle`} text={config.color} className="me-2">
+                                                                {percentage.toFixed(1)}%
+                                                            </Badge>
+                                                            <IconifyIcon icon="solar:arrow-right-broken" className="text-muted" />
+                                                        </div>
                                                     </div>
                                                 );
                                             })}
@@ -998,6 +1241,9 @@ const HRDashboardPage = () => {
                         </Card> */}
                     </Col>
                 </Row>
+
+                {/* Employee Status Modal */}
+                <EmployeeStatusModal />
             </>
         </PageAccessGuard>
     );
