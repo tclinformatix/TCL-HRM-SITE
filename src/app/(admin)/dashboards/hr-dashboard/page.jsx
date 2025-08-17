@@ -62,7 +62,6 @@ const HRDashboardPage = () => {
     const [filterLoading, setFilterLoading] = useState(false);
     const [showHolidaysModal, setShowHolidaysModal] = useState(false);
 
-
     // Filter states
     const [filters, setFilters] = useState({
         company_id: '',
@@ -75,14 +74,69 @@ const HRDashboardPage = () => {
     const API_BASE_URL = BaseURL;
     const API_TOKEN = localStorage.getItem('access_token') || '';
 
-  
+    // NEW: Fetch employees by status from attendance records API
+    const fetchEmployeesByStatus = useCallback(async (status) => {
+        try {
+            setModalLoading(true);
+            const headers = {
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${API_TOKEN}`
+            };
 
-    // NEW: Handle status item click
-    const handleStatusClick = useCallback((status) => {
+            const params = new URLSearchParams({
+                date: filters.date,
+                status: status
+            });
+
+            if (filters.company_id) params.append('company_id', filters.company_id);
+
+            const response = await fetch(`${API_BASE_URL}/api/service_attendance/attendance-records/list-by-date/?${params}`, {
+                method: 'GET',
+                headers: headers
+            });
+
+            if (!response.ok) {
+                throw new Error(`Failed to fetch employees: ${response.status}`);
+            }
+
+            const data = await response.json();
+            
+            // Transform the attendance records to match the modal format
+            const transformedEmployees = data.attendance_records?.map(record => ({
+                id: record.id,
+                name: `${record.employee?.employee_first_name || ''} ${record.employee?.employee_last_name || ''}`.trim(),
+                employee_id: record.employee?.employee_id || '',
+                department: record.employee?.employee_department?.name || '',
+                designation: record.employee?.employee_designation?.name || '',
+                email: record.employee?.employee_email || '',
+                phone: record.employee?.employee_phone || '',
+                check_in_time: record.check_in_time || '',
+                check_out_time: record.check_out_time || '',
+                late_by_minutes: record.late_by_minutes || 0,
+                reason: record.reason || '',
+                leave_type: record.leave_type || '',
+                status: record.status
+            })) || [];
+
+            setModalEmployees(transformedEmployees);
+            
+        } catch (error) {
+            console.error('Error fetching employees by status:', error);
+            setModalEmployees([]);
+        } finally {
+            setModalLoading(false);
+        }
+    }, [API_BASE_URL, API_TOKEN, filters.date, filters.company_id]);
+
+    // NEW: Handle status item click with API call
+    const handleStatusClick = useCallback(async (status) => {
         setSelectedStatus(status);
         setShowModal(true);
-       
-    }, []);
+        setModalEmployees([]); // Clear previous data
+        
+        // Fetch employees for this status
+        await fetchEmployeesByStatus(status);
+    }, [fetchEmployeesByStatus]);
 
     // NEW: Handle modal close
     const handleModalClose = useCallback(() => {
