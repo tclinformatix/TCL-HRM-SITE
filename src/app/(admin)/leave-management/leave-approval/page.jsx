@@ -1361,8 +1361,8 @@ const LeaveApprovalsPage = () => {
                                     <IconifyIcon icon="solar:warning-broken" className="me-2" />
                                     <strong>Warning:</strong> You are about to cancel an approved leave request. This action will:
                                     <ul className="mb-0 mt-2">
-                                        <li>Change the leave status to 'Cancelled'</li>
-                                        <li>Restore the employee's leave balance</li>
+                                        <li>Change the leave status to &apos;Cancelled&apos;</li>
+                                        <li>Restore the employee&apos;s leave balance</li>
                                         <li>Notify the employee immediately</li>
                                         <li>Create an audit trail of this action</li>
                                     </ul>
