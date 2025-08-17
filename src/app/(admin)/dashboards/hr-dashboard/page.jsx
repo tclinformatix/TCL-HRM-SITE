@@ -130,12 +130,9 @@ const HRDashboardPage = () => {
                     employee_id: emp.employee_id || 'N/A',
                     department: emp.department?.name || 'N/A',
                     designation: emp.designation?.title || 'N/A',
-                    email: emp.email || 'N/A',
-                    phone: emp.phone || 'N/A',
                     employment_status: emp.status || 'N/A',
                     check_in_time: emp.attendance_record?.check_in_time || '',
                     check_out_time: emp.attendance_record?.check_out_time || '',
-                    late_by_minutes: emp.attendance_record?.late_by_minutes || 0,
                     reason: emp.attendance_record?.reason || '',
                     leave_type: emp.attendance_record?.leave_type || '',
                     status: emp.attendance_record?.status || status,
@@ -181,12 +178,9 @@ const HRDashboardPage = () => {
                         employee_id: employee.employee_id || 'N/A',
                         department: employee.employee_department?.name || 'N/A',
                         designation: employee.employee_designation?.name || 'N/A',
-                        email: employee.employee_email || 'N/A',
-                        phone: employee.employee_phone || 'N/A',
                         employment_status: employee.employee_status || 'N/A',
                         check_in_time: record.check_in_time || '',
                         check_out_time: record.check_out_time || '',
-                        late_by_minutes: record.late_by_minutes || 0,
                         reason: record.reason || '',
                         leave_type: record.leave_type || '',
                         status: record.status
@@ -257,8 +251,7 @@ const HRDashboardPage = () => {
                 employee.name?.toLowerCase().includes(term) ||
                 employee.employee_id?.toLowerCase().includes(term) ||
                 employee.department?.toLowerCase().includes(term) ||
-                employee.designation?.toLowerCase().includes(term) ||
-                employee.email?.toLowerCase().includes(term)
+                employee.designation?.toLowerCase().includes(term)
             );
         }, [localSearchTerm, modalEmployees]);
 
@@ -292,7 +285,7 @@ const HRDashboardPage = () => {
                             </InputGroup.Text>
                             <Form.Control
                                 type="text"
-                                placeholder="Search employees by name, ID, department, designation, or email..."
+                                placeholder="Search employees by name, ID, department, designation.."
                                 value={localSearchTerm}
                                 onChange={(e) => setLocalSearchTerm(e.target.value)}
                                 autoComplete="off"
@@ -358,9 +351,7 @@ const HRDashboardPage = () => {
                                                                 {employee.designation || 'N/A'}
                                                             </Badge>
                                                         </div>
-                                                        <small className="text-muted d-block">
-                                                            {employee.email || 'N/A'} • {employee.phone || 'N/A'}
-                                                        </small>
+                                                    
                                                         {employee.employment_status !== 'N/A' && (
                                                             <small className="text-info d-block">
                                                                 Status: {employee.employment_status}
@@ -383,9 +374,7 @@ const HRDashboardPage = () => {
                                                 )}
                                                 {selectedStatus === 'late' && (
                                                     <div>
-                                                        <Badge bg="warning" className="d-block mb-1">
-                                                            Late by {employee.late_by_minutes || 0} mins
-                                                        </Badge>
+                                                       
                                                         {employee.check_in_time && (
                                                             <small className="text-muted d-block">
                                                                 Check-in: {employee.check_in_time}
