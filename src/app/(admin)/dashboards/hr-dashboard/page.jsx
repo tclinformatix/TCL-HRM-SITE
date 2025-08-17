@@ -2,7 +2,7 @@
 'use client';
 
 import { useState, useEffect, useCallback, useMemo } from 'react';
-import { Card, CardBody, CardHeader, CardTitle, Col, Row, Alert, Button, Badge, Form, Dropdown, DropdownItem, DropdownMenu, DropdownToggle } from 'react-bootstrap';
+import { Card, CardBody, CardHeader, CardTitle, Col, Row, Alert, Button, Badge, Form, Dropdown, DropdownItem, DropdownMenu, DropdownToggle, Modal } from 'react-bootstrap';
 import PageTitle from '@/components/PageTitle';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import BaseURL from '@/components/BaseURL';
@@ -52,6 +52,11 @@ const HRDashboardPage = () => {
     const [companiesLoading, setCompaniesLoading] = useState(false);
     const [locationsLoading, setLocationsLoading] = useState(false);
 
+    // NEW: Filter loading state
+    const [filterLoading, setFilterLoading] = useState(false);
+    const [showHolidaysModal, setShowHolidaysModal] = useState(false);
+
+
     // Filter states
     const [filters, setFilters] = useState({
         company_id: '',
@@ -59,7 +64,6 @@ const HRDashboardPage = () => {
         date: new Date().toISOString().split('T')[0],
         period_type: 'daily'
     });
-    const [showFilters, setShowFilters] = useState(false);
 
     // API Configuration
     const API_BASE_URL = BaseURL;
@@ -145,6 +149,7 @@ const HRDashboardPage = () => {
             };
 
             const params = new URLSearchParams({
+                date: filters.date,                    // ADD THIS LINE
                 period_type: filters.period_type,
                 include_details: 'true',
                 status: 'current'
@@ -166,7 +171,6 @@ const HRDashboardPage = () => {
             setEmployeesOnLeaveData(data);
         } catch (error) {
             console.error('Error fetching employees on leave:', error);
-
         }
     }, [API_BASE_URL, API_TOKEN, filters]);
 
@@ -177,10 +181,9 @@ const HRDashboardPage = () => {
                 'Authorization': `Bearer ${API_TOKEN}`
             };
 
-            // Get current month's start and end dates
-            const currentDate = new Date();
-            const firstDayOfMonth = new Date(currentDate.getFullYear(), currentDate.getMonth(), 1);
-            const lastDayOfMonth = new Date(currentDate.getFullYear(), currentDate.getMonth() + 1, 0);
+            // Calculate start and end dates based on period_type and selected date
+            const selectedDate = new Date(filters.date);
+            let startDate, endDate;
 
             // Format dates as YYYY-MM-DD (using local timezone)
             const formatLocalDate = (date) => {
@@ -190,8 +193,29 @@ const HRDashboardPage = () => {
                 return `${year}-${month}-${day}`;
             };
 
-            const startDate = formatLocalDate(firstDayOfMonth);
-            const endDate = formatLocalDate(lastDayOfMonth);
+            if (filters.period_type === 'daily') {
+                // For daily: start and end date are the same (selected date)
+                startDate = formatLocalDate(selectedDate);
+                endDate = formatLocalDate(selectedDate);
+            } else if (filters.period_type === 'weekly') {
+                // For weekly: calculate start of week (Sunday) and end of week (Saturday)
+                const dayOfWeek = selectedDate.getDay(); // 0 = Sunday, 1 = Monday, etc.
+                const startOfWeek = new Date(selectedDate);
+                startOfWeek.setDate(selectedDate.getDate() - dayOfWeek); // Go back to Sunday
+
+                const endOfWeek = new Date(startOfWeek);
+                endOfWeek.setDate(startOfWeek.getDate() + 6); // Saturday
+
+                startDate = formatLocalDate(startOfWeek);
+                endDate = formatLocalDate(endOfWeek);
+            } else if (filters.period_type === 'monthly') {
+                // For monthly: first day and last day of the month containing selected date
+                const firstDayOfMonth = new Date(selectedDate.getFullYear(), selectedDate.getMonth(), 1);
+                const lastDayOfMonth = new Date(selectedDate.getFullYear(), selectedDate.getMonth() + 1, 0);
+
+                startDate = formatLocalDate(firstDayOfMonth);
+                endDate = formatLocalDate(lastDayOfMonth);
+            }
 
             const params = new URLSearchParams({
                 start_date: startDate,
@@ -219,24 +243,40 @@ const HRDashboardPage = () => {
         }
     }, [API_BASE_URL, API_TOKEN, filters]);
 
-    // Add helper function to get current month date range description
-    const getCurrentMonthDateRange = () => {
-        const currentDate = new Date();
-        const firstDayOfMonth = new Date(currentDate.getFullYear(), currentDate.getMonth(), 1);
-        const lastDayOfMonth = new Date(currentDate.getFullYear(), currentDate.getMonth() + 1, 0);
+    // Add helper function to get current period date range description
+    const getCurrentPeriodDateRange = () => {
+        if (filters.period_type === 'daily') {
+            return new Date(filters.date).toLocaleDateString('en-US', {
+                month: 'long',
+                day: 'numeric',
+                year: 'numeric'
+            });
+        } else if (filters.period_type === 'monthly') {
+            const date = new Date(filters.date);
+            const firstDayOfMonth = new Date(date.getFullYear(), date.getMonth(), 1);
+            const lastDayOfMonth = new Date(date.getFullYear(), date.getMonth() + 1, 0);
 
-        // Format dates as YYYY-MM-DD (using local timezone)
-        const formatLocalDate = (date) => {
-            const year = date.getFullYear();
-            const month = String(date.getMonth() + 1).padStart(2, '0');
-            const day = String(date.getDate()).padStart(2, '0');
-            return `${year}-${month}-${day}`;
-        };
+            const formatLocalDate = (date) => {
+                const year = date.getFullYear();
+                const month = String(date.getMonth() + 1).padStart(2, '0');
+                const day = String(date.getDate()).padStart(2, '0');
+                return `${year}-${month}-${day}`;
+            };
 
-        const startDate = formatLocalDate(firstDayOfMonth);
-        const endDate = formatLocalDate(lastDayOfMonth);
+            const startDate = formatLocalDate(firstDayOfMonth);
+            const endDate = formatLocalDate(lastDayOfMonth);
+            return `${startDate} to ${endDate}`;
+        } else {
+            // weekly calculation
+            const date = new Date(filters.date);
+            const dayOfWeek = date.getDay();
+            const startOfWeek = new Date(date);
+            startOfWeek.setDate(date.getDate() - dayOfWeek);
+            const endOfWeek = new Date(startOfWeek);
+            endOfWeek.setDate(startOfWeek.getDate() + 6);
 
-        return `${startDate} to ${endDate}`;
+            return `${startOfWeek.toLocaleDateString()} to ${endOfWeek.toLocaleDateString()}`;
+        }
     };
 
     const fetchAttendanceAnalytics = useCallback(async () => {
@@ -292,6 +332,29 @@ const HRDashboardPage = () => {
         }
     }, [fetchEmployeesOnLeave, fetchHolidays, fetchAttendanceAnalytics, uiPermissions.canView]);
 
+    // NEW: Handle apply filters
+    const handleApplyFilters = async () => {
+        if (!uiPermissions.canView) return;
+
+        try {
+            setFilterLoading(true);
+            setError(null);
+
+            // Call all three APIs with current filters
+            await Promise.all([
+                fetchEmployeesOnLeave(),
+                fetchHolidays(),
+                fetchAttendanceAnalytics()
+            ]);
+
+        } catch (error) {
+            console.error('Error applying filters:', error);
+            setError(error.message);
+        } finally {
+            setFilterLoading(false);
+        }
+    };
+
     // NEW: Load companies and locations on component mount
     useEffect(() => {
         if (!permissionsLoading && uiPermissions.canView) {
@@ -300,13 +363,17 @@ const HRDashboardPage = () => {
         }
     }, [permissionsLoading, uiPermissions.canView, fetchCompanies, fetchAllLocations]);
 
+    // Updated useEffect for initial load only
     useEffect(() => {
         if (!permissionsLoading && uiPermissions.canView && companies.length > 0 && allLocations.length > 0) {
-            fetchDashboardData();
+            // Only fetch data on initial load with default filters
+            if (refreshKey === 0 && !employeesOnLeaveData && !holidaysData && !attendanceData) {
+                fetchDashboardData();
+            }
         } else if (!permissionsLoading && !uiPermissions.canView) {
             setLoading(false);
         }
-    }, [permissionsLoading, uiPermissions.canView, fetchDashboardData, refreshKey, companies, allLocations]);
+    }, [permissionsLoading, uiPermissions.canView, companies, allLocations, attendanceData, employeesOnLeaveData, holidaysData, fetchDashboardData, refreshKey]);
 
     const handleFilterChange = (key, value) => {
         setFilters(prev => {
@@ -326,10 +393,10 @@ const HRDashboardPage = () => {
     };
 
     const handleRefresh = () => {
-        setRefreshKey(prev => prev + 1);
+        handleApplyFilters();
     };
 
-    const resetFilters = () => {
+    const resetFilters = async () => {
         setFilters({
             company_id: '',
             company_location: '',
@@ -338,6 +405,11 @@ const HRDashboardPage = () => {
         });
         // Reset locations to show all
         setLocations(allLocations);
+
+        // Wait a bit for state to update, then apply filters
+        setTimeout(() => {
+            handleApplyFilters();
+        }, 100);
     };
 
     // NEW: Get selected company name for display
@@ -526,21 +598,96 @@ const HRDashboardPage = () => {
         );
     }
 
+    if (filterLoading) {
+        return (
+            <PageAccessGuard featureName="hr-dashboard" requiredAction="view">
+                <>
+                    <PageTitle subName="Dashboard" title="HR Dashboard" />
+
+                    {/* Show filters even during loading */}
+                    <Card className="mb-3">
+                        <CardBody className="py-3">
+                            <div className="d-flex justify-content-between align-items-center mb-3">
+                                <div>
+                                    <h6 className="mb-0">
+                                        <IconifyIcon icon="solar:filter-broken" className="me-2" />
+                                        Dashboard Filters
+                                    </h6>
+                                    {(filters.company_id || filters.company_location) && (
+                                        <div className="mt-1">
+                                            {filters.company_id && (
+                                                <Badge bg="primary" className="me-1">
+                                                    {getSelectedCompanyName()}
+                                                </Badge>
+                                            )}
+                                            {filters.company_location && (
+                                                <Badge bg="info" className="me-1">
+                                                    {getSelectedLocationName()}
+                                                </Badge>
+                                            )}
+                                        </div>
+                                    )}
+                                </div>
+                                <div className="d-flex align-items-center gap-2">
+                                    <Button variant="outline-secondary" size="sm" disabled>
+                                        <IconifyIcon icon="solar:refresh-broken" className="me-1" />
+                                        Reset
+                                    </Button>
+                                    <Button variant="outline-primary" size="sm" disabled>
+                                        <IconifyIcon icon="solar:refresh-broken" className="me-1" />
+                                        Refresh
+                                    </Button>
+                                </div>
+                            </div>
+                            <Row>
+                                <Col md={12}>
+                                    <div className="text-center py-3">
+                                        <div className="d-flex justify-content-center align-items-center">
+                                            <div className="spinner-border text-primary me-2" role="status">
+                                                <span className="visually-hidden">Loading...</span>
+                                            </div>
+                                            <span>Applying filters and loading data...</span>
+                                        </div>
+                                    </div>
+                                </Col>
+                            </Row>
+                        </CardBody>
+                    </Card>
+
+                    <Row>
+                        <Col xl={12}>
+                            <Card>
+                                <CardBody className="text-center py-5">
+                                    <div className="d-flex justify-content-center align-items-center">
+                                        <div className="spinner-border text-primary" role="status">
+                                            <span className="visually-hidden">Loading...</span>
+                                        </div>
+                                        <span className="ms-2">Loading filtered data...</span>
+                                    </div>
+                                </CardBody>
+                            </Card>
+                        </Col>
+                    </Row>
+                </>
+            </PageAccessGuard>
+        );
+    }
+
     return (
         <PageAccessGuard featureName="hr-dashboard" requiredAction="view">
             <>
                 <PageTitle subName="Dashboard" title="HR Dashboard" />
 
-                {/* Enhanced Filters Section */}
+                {/* Enhanced Filters Section - Always Visible */}
                 <Card className="mb-3">
-                    <CardBody className="py-2">
-                        <div className="d-flex justify-content-between align-items-center">
+                    <CardBody className="py-3">
+                        <div className="d-flex justify-content-between align-items-center mb-3">
                             <div>
                                 <h6 className="mb-0">
                                     <IconifyIcon icon="solar:filter-broken" className="me-2" />
                                     Dashboard Filters
                                 </h6>
-                                {/* NEW: Show applied filters */}
+                                {/* Show applied filters */}
                                 {(filters.company_id || filters.company_location) && (
                                     <div className="mt-1">
                                         {filters.company_id && (
@@ -557,117 +704,131 @@ const HRDashboardPage = () => {
                                 )}
                             </div>
                             <div className="d-flex align-items-center gap-2">
-                                <Button variant="outline-secondary" size="sm" onClick={resetFilters}>
+                                <Button variant="outline-secondary" size="sm" onClick={resetFilters} disabled={filterLoading}>
                                     <IconifyIcon icon="solar:refresh-broken" className="me-1" />
                                     Reset
                                 </Button>
-                                <Button variant="outline-primary" size="sm" onClick={handleRefresh}>
+                                <Button variant="outline-primary" size="sm" onClick={handleRefresh} disabled={filterLoading}>
                                     <IconifyIcon icon="solar:refresh-broken" className="me-1" />
                                     Refresh
-                                </Button>
-                                <Button
-                                    variant="outline-primary"
-                                    size="sm"
-                                    onClick={() => setShowFilters(!showFilters)}
-                                >
-                                    <IconifyIcon icon={showFilters ? "solar:eye-closed-broken" : "solar:eye-broken"} className="me-1" />
-                                    {showFilters ? 'Hide' : 'Show'} Filters
                                 </Button>
                             </div>
                         </div>
 
-                        {showFilters && (
-                            <Row className="mt-3">
-                                <Col md={3}>
-                                    <Form.Group>
-                                        <Form.Label className="fs-13 fw-medium">
-                                            Company
-                                            {companiesLoading && (
-                                                <div className="spinner-border spinner-border-sm ms-2" role="status" />
-                                            )}
-                                        </Form.Label>
-                                        <Form.Select
-                                            size="sm"
-                                            value={filters.company_id}
-                                            onChange={(e) => handleFilterChange('company_id', e.target.value)}
-                                            disabled={companiesLoading}
-                                        >
-                                            <option value="">All Companies</option>
-                                            {companies.map(company => (
-                                                <option key={company.id} value={company.id}>
-                                                    {company.name} {company.short_name && `(${company.short_name})`}
-                                                </option>
-                                            ))}
-                                        </Form.Select>
-                                        {companies.length === 0 && !companiesLoading && (
-                                            <Form.Text className="text-muted">
-                                                No companies available
-                                            </Form.Text>
+                        {/* Always show filters */}
+                        <Row>
+                            <Col md={3}>
+                                <Form.Group>
+                                    <Form.Label className="fs-13 fw-medium">
+                                        Company
+                                        {companiesLoading && (
+                                            <div className="spinner-border spinner-border-sm ms-2" role="status" />
                                         )}
-                                    </Form.Group>
-                                </Col>
-                                <Col md={3}>
-                                    <Form.Group>
-                                        <Form.Label className="fs-13 fw-medium">
-                                            Location
-                                            {locationsLoading && (
-                                                <div className="spinner-border spinner-border-sm ms-2" role="status" />
-                                            )}
-                                        </Form.Label>
-                                        <Form.Select
-                                            size="sm"
-                                            value={filters.company_location}
-                                            onChange={(e) => handleFilterChange('company_location', e.target.value)}
-                                            disabled={locationsLoading || (filters.company_id && locations.length === 0)}
-                                        >
-                                            <option value="">
-                                                {filters.company_id ? 'All Locations for Company' : 'All Locations'}
+                                    </Form.Label>
+                                    <Form.Select
+                                        size="sm"
+                                        value={filters.company_id}
+                                        onChange={(e) => handleFilterChange('company_id', e.target.value)}
+                                        disabled={companiesLoading || filterLoading}
+                                    >
+                                        <option value="">All Companies</option>
+                                        {companies.map(company => (
+                                            <option key={company.id} value={company.id}>
+                                                {company.name} {company.short_name && `(${company.short_name})`}
                                             </option>
-                                            {locations.map(location => (
-                                                <option key={location.id} value={location.id}>
-                                                    {location.name} {location.location_type && `(${location.location_type})`}
-                                                </option>
-                                            ))}
-                                        </Form.Select>
-                                        {filters.company_id && locations.length === 0 && !locationsLoading && (
-                                            <Form.Text className="text-muted">
-                                                No locations found for selected company
-                                            </Form.Text>
+                                        ))}
+                                    </Form.Select>
+                                    {companies.length === 0 && !companiesLoading && (
+                                        <Form.Text className="text-muted">
+                                            No companies available
+                                        </Form.Text>
+                                    )}
+                                </Form.Group>
+                            </Col>
+                            <Col md={3}>
+                                <Form.Group>
+                                    <Form.Label className="fs-13 fw-medium">
+                                        Location
+                                        {locationsLoading && (
+                                            <div className="spinner-border spinner-border-sm ms-2" role="status" />
                                         )}
-                                        {!filters.company_id && (
-                                            <Form.Text className="text-muted">
-                                                Select a company to filter locations
-                                            </Form.Text>
-                                        )}
-                                    </Form.Group>
-                                </Col>
-                                <Col md={3}>
-                                    <Form.Group>
-                                        <Form.Label className="fs-13 fw-medium">Date</Form.Label>
-                                        <Form.Control
-                                            type="date"
+                                    </Form.Label>
+                                    <Form.Select
+                                        size="sm"
+                                        value={filters.company_location}
+                                        onChange={(e) => handleFilterChange('company_location', e.target.value)}
+                                        disabled={locationsLoading || (filters.company_id && locations.length === 0) || filterLoading}
+                                    >
+                                        <option value="">
+                                            {filters.company_id ? 'All Locations for Company' : 'All Locations'}
+                                        </option>
+                                        {locations.map(location => (
+                                            <option key={location.id} value={location.id}>
+                                                {location.name} {location.location_type && `(${location.location_type})`}
+                                            </option>
+                                        ))}
+                                    </Form.Select>
+                                    {filters.company_id && locations.length === 0 && !locationsLoading && (
+                                        <Form.Text className="text-muted">
+                                            No locations found for selected company
+                                        </Form.Text>
+                                    )}
+                                </Form.Group>
+                            </Col>
+                            <Col md={2}>
+                                <Form.Group>
+                                    <Form.Label className="fs-13 fw-medium">Date</Form.Label>
+                                    <Form.Control
+                                        type="date"
+                                        size="sm"
+                                        value={filters.date}
+                                        onChange={(e) => handleFilterChange('date', e.target.value)}
+                                        disabled={filterLoading}
+                                    />
+                                </Form.Group>
+                            </Col>
+                            <Col md={2}>
+                                <Form.Group>
+                                    <Form.Label className="fs-13 fw-medium">Period</Form.Label>
+                                    <Form.Select
+                                        size="sm"
+                                        value={filters.period_type}
+                                        onChange={(e) => handleFilterChange('period_type', e.target.value)}
+                                        disabled={filterLoading}
+                                    >
+                                        <option value="daily">Daily</option>
+                                        <option value="weekly">Weekly</option>
+                                        <option value="monthly">Monthly</option>
+                                    </Form.Select>
+                                </Form.Group>
+                            </Col>
+                            <Col md={2}>
+                                <Form.Group>
+                                    <Form.Label className="fs-13 fw-medium">&nbsp;</Form.Label>
+                                    <div>
+                                        <Button
+                                            variant="primary"
                                             size="sm"
-                                            value={filters.date}
-                                            onChange={(e) => handleFilterChange('date', e.target.value)}
-                                        />
-                                    </Form.Group>
-                                </Col>
-                                <Col md={3}>
-                                    <Form.Group>
-                                        <Form.Label className="fs-13 fw-medium">Period</Form.Label>
-                                        <Form.Select
-                                            size="sm"
-                                            value={filters.period_type}
-                                            onChange={(e) => handleFilterChange('period_type', e.target.value)}
+                                            onClick={handleApplyFilters}
+                                            disabled={filterLoading || companiesLoading || locationsLoading}
+                                            className="w-100"
                                         >
-                                            <option value="daily">Daily</option>
-                                            <option value="weekly">Weekly</option>
-                                            <option value="monthly">Monthly</option>
-                                        </Form.Select>
-                                    </Form.Group>
-                                </Col>
-                            </Row>
-                        )}
+                                            {filterLoading ? (
+                                                <>
+                                                    <div className="spinner-border spinner-border-sm me-2" role="status" />
+                                                    Applying...
+                                                </>
+                                            ) : (
+                                                <>
+                                                    <IconifyIcon icon="solar:check-circle-broken" className="me-1" />
+                                                    Apply Filters
+                                                </>
+                                            )}
+                                        </Button>
+                                    </div>
+                                </Form.Group>
+                            </Col>
+                        </Row>
                     </CardBody>
                 </Card>
 
@@ -684,8 +845,8 @@ const HRDashboardPage = () => {
                     </Col>
                     <Col md={3} sm={6}>
                         <StatCard
-                            title="Present Today"
-                            value={attendanceData?.attendance_summary?.attendance_counts?.total_attendance || 0}
+                            title="Present"
+                            value={attendanceData?.attendance_summary?.attendance_counts?.present || 0}
                             icon="solar:user-check-broken"
                             iconColor="success"
                             bgColor="success"
@@ -694,16 +855,16 @@ const HRDashboardPage = () => {
                     </Col>
                     <Col md={3} sm={6}>
                         <StatCard
-                            title="On Leave"
-                            value={employeesOnLeaveData?.summary?.current_employees_on_leave || 0}
-                            icon="solar:calendar-remove-broken"
+                            title="Total Attendance"
+                            value={attendanceData?.attendance_summary?.attendance_counts?.total_attendance || 0}
+                            icon="solar:user-broken"
                             iconColor="warning"
                             bgColor="warning"
                         />
                     </Col>
                     <Col md={3} sm={6}>
                         <StatCard
-                            title="Remaining Holidays This Month"
+                            title={`Remaining Holidays for ${getCurrentPeriodDateRange()}`}
                             value={holidaysData?.summary?.upcoming_holidays_count || 0}
                             icon="solar:calendar-date-broken"
                             iconColor="info"
@@ -798,18 +959,19 @@ const HRDashboardPage = () => {
                                 <div>
                                     <CardTitle as="h4" className="mb-1">
                                         <IconifyIcon icon="solar:calendar-date-broken" className="me-2" />
-                                        Holidays This Month
+                                        Holidays for {filters.period_type.charAt(0).toUpperCase() + filters.period_type.slice(1)} Period
                                     </CardTitle>
-                                    <p className="fs-13 mb-0 text-muted">{getCurrentMonthDateRange()}</p>
+                                    <p className="fs-13 mb-0 text-muted">{getCurrentPeriodDateRange()}</p>
                                 </div>
                                 <Badge bg="success" className="fs-6">
-                                    {holidaysData?.summary?.upcoming_holidays_count || 0}
+                                    {holidaysData?.summary?.total_holidays || 0}
                                 </Badge>
                             </CardHeader>
                             <CardBody>
-                                {holidaysData?.upcoming_holidays?.length > 0 ? (
+                                {holidaysData?.holidays?.length > 0 ? (
                                     <div>
-                                        {holidaysData.upcoming_holidays.slice(0, 5).map((holiday, index) => (
+                                        {/* Show only first 5 holidays */}
+                                        {holidaysData.holidays.slice(0, 5).map((holiday, index) => (
                                             <div key={index} className="d-flex justify-content-between align-items-start mb-3 p-2 border rounded">
                                                 <div className="flex-grow-1">
                                                     <div className="d-flex align-items-center mb-1">
@@ -835,12 +997,26 @@ const HRDashboardPage = () => {
                                                             bg={holiday.days_until === 0 ? 'danger' : holiday.days_until <= 7 ? 'warning' : 'info'}
                                                             className="mb-1"
                                                         >
-                                                            {holiday.days_until === 0 ? 'Today' : holiday.days_until === 1 ? 'Tomorrow' : `${holiday.days_until} days`}
+                                                            {holiday.days_until === 0 ? 'Today' : holiday.days_until === 1 ? 'Tomorrow' : `${holiday.days_until} days left`}
                                                         </Badge>
                                                     )}
                                                 </div>
                                             </div>
                                         ))}
+
+                                        {/* Show "View All" button if there are more than 5 holidays */}
+                                        {holidaysData.holidays.length > 5 && (
+                                            <div className="text-center mt-3">
+                                                <Button
+                                                    variant="outline-primary"
+                                                    size="sm"
+                                                    onClick={() => setShowHolidaysModal(true)}
+                                                >
+                                                    <IconifyIcon icon="solar:eye-broken" className="me-1" />
+                                                    View All ({holidaysData.holidays.length})
+                                                </Button>
+                                            </div>
+                                        )}
                                     </div>
                                 ) : (
                                     <div className="text-center py-4">
@@ -865,7 +1041,7 @@ const HRDashboardPage = () => {
                                     </CardTitle>
                                     <p className="fs-13 mb-0 text-muted">
                                         {filters.period_type.charAt(0).toUpperCase() + filters.period_type.slice(1)} analysis
-                                        {/* NEW: Show filter context */}
+                                        {/* Show filter context */}
                                         {(filters.company_id || filters.company_location) && (
                                             <span className="ms-2">
                                                 • Filtered by {filters.company_id ? getSelectedCompanyName() : ''}
@@ -909,95 +1085,155 @@ const HRDashboardPage = () => {
                                     </Col>
                                     <Col lg={6}>
                                         <div className="h-100 d-flex flex-column justify-content-center">
-                                            {Object.entries(attendanceData?.attendance_summary?.attendance_counts || {}).map(([status, count]) => {
-                                                const percentage = attendanceData?.attendance_summary?.attendance_percentages?.[status] || 0;
-                                                const getStatusConfig = (status) => {
-                                                    const configs = {
-                                                        present: { color: 'success', icon: 'solar:user-check-broken', label: 'Present' },
-                                                        absent: { color: 'danger', icon: 'solar:user-minus-broken', label: 'Absent' },
-                                                        late: { color: 'warning', icon: 'solar:clock-circle-broken', label: 'Late' },
-                                                        half_day: { color: 'info', icon: 'solar:user-broken', label: 'Half Day' },
-                                                        on_leave: { color: 'secondary', icon: 'solar:calendar-remove-broken', label: 'On Leave' }
+                                            {Object.entries(attendanceData?.attendance_summary?.attendance_counts || {})
+                                                .filter(([status]) => status !== 'total_attendance') // ADD THIS FILTER
+                                                .map(([status, count]) => {
+                                                    const percentage = attendanceData?.attendance_summary?.attendance_percentages?.[status] || 0;
+                                                    const getStatusConfig = (status) => {
+                                                        const configs = {
+                                                            present: { color: 'success', icon: 'solar:user-check-broken', label: 'Present' },
+                                                            absent: { color: 'danger', icon: 'solar:user-minus-broken', label: 'Absent' },
+                                                            late: { color: 'warning', icon: 'solar:clock-circle-broken', label: 'Late' },
+                                                            half_day: { color: 'info', icon: 'solar:user-broken', label: 'Half Day' },
+                                                            on_leave: { color: 'secondary', icon: 'solar:user-minus-broken', label: 'On Leave' }
+                                                        };
+                                                        return configs[status] || { color: 'primary', icon: 'solar:user-broken', label: status };
                                                     };
-                                                    return configs[status] || { color: 'primary', icon: 'solar:user-broken', label: status };
-                                                };
 
-                                                const config = getStatusConfig(status);
+                                                    const config = getStatusConfig(status);
 
-                                                return (
-                                                    <div key={status} className="d-flex align-items-center justify-content-between mb-3 p-2 border rounded">
-                                                        <div className="d-flex align-items-center">
-                                                            <div className={`avatar-sm bg-${config.color} bg-opacity-10 rounded flex-centered me-3`}>
-                                                                <IconifyIcon icon={config.icon} className={`text-${config.color}`} />
+                                                    return (
+                                                        <div key={status} className="d-flex align-items-center justify-content-between mb-3 p-2 border rounded">
+                                                            <div className="d-flex align-items-center">
+                                                                <div className={`avatar-sm bg-${config.color} bg-opacity-10 rounded flex-centered me-3`}>
+                                                                    <IconifyIcon icon={config.icon} className={`text-${config.color}`} />
+                                                                </div>
+                                                                <div>
+                                                                    <h6 className="mb-0">{config.label}</h6>
+                                                                    <small className="text-muted">{count} employees</small>
+                                                                </div>
                                                             </div>
-                                                            <div>
-                                                                <h6 className="mb-0">{config.label}</h6>
-                                                                <small className="text-muted">{count} employees</small>
-                                                            </div>
+                                                            <Badge bg={`${config.color}-subtle`} text={config.color}>
+                                                                {percentage.toFixed(1)}%
+                                                            </Badge>
                                                         </div>
-                                                        <Badge bg={`${config.color}-subtle`} text={config.color}>
-                                                            {percentage.toFixed(1)}%
-                                                        </Badge>
-                                                    </div>
-                                                );
-                                            })}
+                                                    );
+                                                })}
                                         </div>
                                     </Col>
                                 </Row>
                             </CardBody>
                         </Card>
-
-                        {/* Quick Actions */}
-                        {/* <Card>
-                            <CardHeader>
-                                <CardTitle as="h4">
-                                    <IconifyIcon icon="solar:rocket-broken" className="me-2" />
-                                    Quick Actions
-                                </CardTitle>
-                            </CardHeader>
-                            <CardBody>
-                                <Row>
-                                    <Col md={2} sm={4} xs={6}>
-                                        <div className="text-center p-3 border rounded hover-bg-light cursor-pointer">
-                                            <IconifyIcon icon="solar:user-plus-broken" className="fs-2 text-primary mb-2" />
-                                            <p className="mb-0 fs-13">Add Employee</p>
-                                        </div>
-                                    </Col>
-                                    <Col md={2} sm={4} xs={6}>
-                                        <div className="text-center p-3 border rounded hover-bg-light cursor-pointer">
-                                            <IconifyIcon icon="solar:calendar-date-broken" className="fs-2 text-success mb-2" />
-                                            <p className="mb-0 fs-13">Manage Holidays</p>
-                                        </div>
-                                    </Col>
-                                    <Col md={2} sm={4} xs={6}>
-                                        <div className="text-center p-3 border rounded hover-bg-light cursor-pointer">
-                                            <IconifyIcon icon="solar:calendar-remove-broken" className="fs-2 text-warning mb-2" />
-                                            <p className="mb-0 fs-13">Leave Requests</p>
-                                        </div>
-                                    </Col>
-                                    <Col md={2} sm={4} xs={6}>
-                                        <div className="text-center p-3 border rounded hover-bg-light cursor-pointer">
-                                            <IconifyIcon icon="solar:chart-broken" className="fs-2 text-info mb-2" />
-                                            <p className="mb-0 fs-13">Reports</p>
-                                        </div>
-                                    </Col>
-                                    <Col md={2} sm={4} xs={6}>
-                                        <div className="text-center p-3 border rounded hover-bg-light cursor-pointer">
-                                            <IconifyIcon icon="solar:settings-broken" className="fs-2 text-secondary mb-2" />
-                                            <p className="mb-0 fs-13">Settings</p>
-                                        </div>
-                                    </Col>
-                                    <Col md={2} sm={4} xs={6}>
-                                        <div className="text-center p-3 border rounded hover-bg-light cursor-pointer">
-                                            <IconifyIcon icon="solar:download-broken" className="fs-2 text-dark mb-2" />
-                                            <p className="mb-0 fs-13">Export Data</p>
-                                        </div>
-                                    </Col>
-                                </Row>
-                            </CardBody>
-                        </Card> */}
                     </Col>
                 </Row>
+
+                {/* Holidays Modal */}
+                <Modal
+                    show={showHolidaysModal}
+                    onHide={() => setShowHolidaysModal(false)}
+                    size="lg"
+                    scrollable
+                >
+                    <Modal.Header closeButton>
+                        <Modal.Title>
+                            <IconifyIcon icon="solar:calendar-date-broken" className="me-2" />
+                            All Holidays for {filters.period_type.charAt(0).toUpperCase() + filters.period_type.slice(1)} Period
+                        </Modal.Title>
+                    </Modal.Header>
+
+                    <div className="modal-header bg-light border-bottom">
+                        <div className="w-100">
+                            <p className="mb-0 text-muted">{getCurrentPeriodDateRange()}</p>
+                            <div className="d-flex justify-content-between align-items-center mt-2">
+                                <Badge bg="success">
+                                    Total: {holidaysData?.holidays?.length || 0} holidays
+                                </Badge>
+                                {(filters.company_id || filters.company_location) && (
+                                    <div>
+                                        {filters.company_id && (
+                                            <Badge bg="primary" className="me-1">
+                                                {getSelectedCompanyName()}
+                                            </Badge>
+                                        )}
+                                        {filters.company_location && (
+                                            <Badge bg="info">
+                                                {getSelectedLocationName()}
+                                            </Badge>
+                                        )}
+                                    </div>
+                                )}
+                            </div>
+                        </div>
+                    </div>
+
+                    <Modal.Body>
+                        {holidaysData?.holidays?.length > 0 ? (
+                            <div className="row">
+                                {holidaysData.holidays.map((holiday, index) => (
+                                    <div key={index} className="col-md-6 mb-3">
+                                        <div className="card h-100">
+                                            <div className="card-body">
+                                                <div className="d-flex align-items-start">
+                                                    <div className="avatar bg-success bg-opacity-10 rounded flex-centered me-3">
+                                                        <IconifyIcon icon="solar:calendar-broken" className="text-success" />
+                                                    </div>
+                                                    <div className="flex-grow-1">
+                                                        <h6 className="mb-1">{holiday.name}</h6>
+                                                        <p className="text-muted mb-2">
+                                                            {new Date(holiday.actual_date).toLocaleDateString('en-US', {
+                                                                weekday: 'long',
+                                                                year: 'numeric',
+                                                                month: 'long',
+                                                                day: 'numeric'
+                                                            })}
+                                                        </p>
+                                                        {holiday.description && (
+                                                            <p className="text-muted small mb-2">{holiday.description}</p>
+                                                        )}
+                                                        <div className="d-flex flex-wrap gap-1">
+                                                            {holiday.holiday_type && (
+                                                                <Badge bg="outline-secondary" className="small">
+                                                                    {holiday.holiday_type}
+                                                                </Badge>
+                                                            )}
+                                                            {holiday.is_recurring && (
+                                                                <Badge bg="outline-info" className="small">
+                                                                    Recurring
+                                                                </Badge>
+                                                            )}
+                                                            {holiday.is_upcoming && holiday.days_until >= 0 && (
+                                                                <Badge
+                                                                    bg={holiday.days_until === 0 ? 'danger' : holiday.days_until <= 7 ? 'warning' : 'info'}
+                                                                    className="small"
+                                                                >
+                                                                    {holiday.days_until === 0 ? 'Today' :
+                                                                        holiday.days_until === 1 ? 'Tomorrow' :
+                                                                            `${holiday.days_until} days left`}
+                                                                </Badge>
+                                                            )}
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                ))}
+                            </div>
+                        ) : (
+                            <div className="text-center py-5">
+                                <IconifyIcon icon="solar:calendar-broken" className="fs-48 text-muted mb-3" />
+                                <h6 className="text-muted">No Holidays Found</h6>
+                                <p className="text-muted mb-0">No holidays scheduled for the selected period.</p>
+                            </div>
+                        )}
+                    </Modal.Body>
+
+                    <Modal.Footer>
+                        <Button variant="secondary" onClick={() => setShowHolidaysModal(false)}>
+                            Close
+                        </Button>
+                    </Modal.Footer>
+                </Modal>
             </>
         </PageAccessGuard>
     );
