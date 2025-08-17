@@ -49,6 +49,9 @@ const LeaveApprovalsPage = () => {
     const [currentPage, setCurrentPage] = useState(1);
     const [itemsPerPage] = useState(10);
 
+    const [showCancelModal, setShowCancelModal] = useState(false);
+    const [cancelReason, setCancelReason] = useState('');
+
     // Modal States
     const [showApprovalModal, setShowApprovalModal] = useState(false);
     const [showDetailsModal, setShowDetailsModal] = useState(false);
@@ -68,7 +71,8 @@ const LeaveApprovalsPage = () => {
         { value: '', label: 'All Status' },
         { value: 'pending', label: 'Pending' },
         { value: 'approved', label: 'Approved' },
-        { value: 'rejected', label: 'Rejected' }
+        { value: 'rejected', label: 'Rejected' },
+        { value: 'cancelled', label: 'Cancelled' }
     ];
 
     // Helper Functions
@@ -197,6 +201,72 @@ const LeaveApprovalsPage = () => {
         }
     };
 
+    const cancelLeaveRequest = async (approvalId, reason) => {
+        if (!uiPermissions.canManage) {
+            showAlert('You do not have permission to cancel leave requests', 'warning');
+            return;
+        }
+
+        try {
+            setSubmitting(true);
+            const response = await fetch(`${API_BASE_URL}/api/service_leave_management/approvals/${approvalId}/cancel-leave-request/`, {
+                method: 'POST',
+                headers: {
+                    'Authorization': `Bearer ${API_TOKEN}`,
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({ reason: reason || 'Cancelled by approver' })
+            });
+
+            if (response.ok) {
+                const result = await response.json();
+                showAlert('Leave request cancelled successfully', 'success');
+                await Promise.all([fetchAllApprovals(), fetchPendingApprovals()]);
+                setShowCancelModal(false);
+                setCancelReason('');
+                setSelectedApproval(null);
+            } else {
+                const error = await response.json();
+                showAlert(`Failed to cancel request: ${error.detail || 'Unknown error'}`, 'danger');
+            }
+        } catch (error) {
+            showAlert('Failed to cancel leave request', 'danger');
+        } finally {
+            setSubmitting(false);
+        }
+    };
+
+    const handleShowCancelModal = (approval) => {
+        // Check if user can cancel this request
+        if (!approval.can_override) {
+            showAlert('You do not have permission to cancel this request', 'warning');
+            return;
+        }
+
+        if (approval.leave_request_details?.status !== 'Approved') {
+            showAlert('Only approved leave requests can be cancelled', 'warning');
+            return;
+        }
+
+        setSelectedApproval(approval);
+        setCancelReason('');
+        setShowCancelModal(true);
+    };
+
+    const handleCloseCancelModal = () => {
+        setShowCancelModal(false);
+        setSelectedApproval(null);
+        setCancelReason('');
+    };
+
+    const handleSubmitCancel = () => {
+        if (!cancelReason.trim()) {
+            showAlert('Cancellation reason is required', 'warning');
+            return;
+        }
+        cancelLeaveRequest(selectedApproval.id, cancelReason);
+    };
+
     // Modal Handlers
     const handleShowApprovalModal = (action, approval) => {
         // Check basic permissions first
@@ -315,7 +385,8 @@ const LeaveApprovalsPage = () => {
         const statusMap = {
             'pending': 'warning',
             'approved': 'success',
-            'rejected': 'danger'
+            'rejected': 'danger',
+            'cancelled': 'secondary',
         };
         return statusMap[status?.toLowerCase()] || 'secondary';
     };
@@ -368,7 +439,7 @@ const LeaveApprovalsPage = () => {
 
         // Sort by status: pending first, then others
         filtered.sort((a, b) => {
-            const statusOrder = { 'pending': 0, 'approved': 1, 'rejected': 2 };
+            const statusOrder = { 'pending': 0, 'approved': 1, 'rejected': 2, 'cancelled': 3 };
             const aOrder = statusOrder[a.status?.toLowerCase()] ?? 3;
             const bOrder = statusOrder[b.status?.toLowerCase()] ?? 3;
             return aOrder - bOrder;
@@ -691,44 +762,62 @@ const LeaveApprovalsPage = () => {
                                                                     <IconifyIcon icon="solar:eye-broken" />
                                                                 </Button>
 
-                                                                {/* Approve Button Logic */}
-                                                                {uiPermissions.canApprove && (
-                                                                    // Show approve button if:
-                                                                    // 1. Status is Pending, OR
-                                                                    // 2. User can override (highest layer) and status is Rejected
-                                                                    (approval.status === 'Pending' ||
-                                                                        (approval.can_override && approval.status === 'Rejected')) && (
-                                                                        <Button
-                                                                            variant={approval.status === 'Rejected' ? 'success' : 'soft-success'}
-                                                                            onClick={() => handleShowApprovalModal('approve', approval)}
-                                                                            disabled={submitting}
-                                                                            title={approval.can_override && approval.status === 'Rejected'
-                                                                                ? "Override and Approve Request"
-                                                                                : "Approve Request"}
-                                                                        >
-                                                                            <IconifyIcon icon="solar:check-circle-broken" />
-                                                                        </Button>
-                                                                    )
-                                                                )}
+                                                                {/* Only show action buttons if the request is not cancelled */}
+                                                                {approval.leave_request_details?.status !== 'Cancelled' && (
+                                                                    <>
+                                                                        {/* Approve Button Logic */}
+                                                                        {uiPermissions.canApprove && (
+                                                                            // Show approve button if:
+                                                                            // 1. Status is Pending, OR
+                                                                            // 2. User can override (highest layer) and status is Rejected
+                                                                            (approval.status === 'Pending' ||
+                                                                                (approval.can_override && approval.status === 'Rejected')) && (
+                                                                                <Button
+                                                                                    variant={approval.status === 'Rejected' ? 'success' : 'soft-success'}
+                                                                                    onClick={() => handleShowApprovalModal('approve', approval)}
+                                                                                    disabled={submitting}
+                                                                                    title={approval.can_override && approval.status === 'Rejected'
+                                                                                        ? "Override and Approve Request"
+                                                                                        : "Approve Request"}
+                                                                                >
+                                                                                    <IconifyIcon icon="solar:check-circle-broken" />
+                                                                                </Button>
+                                                                            )
+                                                                        )}
 
-                                                                {/* Reject Button Logic */}
-                                                                {uiPermissions.canReject && (
-                                                                    // Show reject button if:
-                                                                    // 1. Status is Pending, OR  
-                                                                    // 2. User can override (highest layer) and status is Approved
-                                                                    (approval.status === 'Pending' ||
-                                                                        (approval.can_override && approval.status === 'Approved')) && (
-                                                                        <Button
-                                                                            variant={approval.status === 'Approved' ? 'danger' : 'soft-danger'}
-                                                                            onClick={() => handleShowApprovalModal('reject', approval)}
-                                                                            disabled={submitting}
-                                                                            title={approval.can_override && approval.status === 'Approved'
-                                                                                ? "Override and Reject Request"
-                                                                                : "Reject Request"}
-                                                                        >
-                                                                            <IconifyIcon icon="solar:close-circle-broken" />
-                                                                        </Button>
-                                                                    )
+                                                                        {/* Reject Button Logic */}
+                                                                        {uiPermissions.canReject && (
+                                                                            // Show reject button if:
+                                                                            // 1. Status is Pending, OR  
+                                                                            // 2. User can override (highest layer) and status is Approved
+                                                                            (approval.status === 'Pending' ||
+                                                                                (approval.can_override && approval.status === 'Approved')) && (
+                                                                                <Button
+                                                                                    variant={approval.status === 'Approved' ? 'danger' : 'soft-danger'}
+                                                                                    onClick={() => handleShowApprovalModal('reject', approval)}
+                                                                                    disabled={submitting}
+                                                                                    title={approval.can_override && approval.status === 'Approved'
+                                                                                        ? "Override and Reject Request"
+                                                                                        : "Reject Request"}
+                                                                                >
+                                                                                    <IconifyIcon icon="solar:close-circle-broken" />
+                                                                                </Button>
+                                                                            )
+                                                                        )}
+
+                                                                        {/* Cancel Button Logic - Only for highest layer when request is approved */}
+                                                                        {approval.can_override &&
+                                                                            approval.leave_request_details?.status === 'Approved' && (
+                                                                                <Button
+                                                                                    variant="warning"
+                                                                                    onClick={() => handleShowCancelModal(approval)}
+                                                                                    disabled={submitting}
+                                                                                    title="Cancel Approved Leave Request"
+                                                                                >
+                                                                                    <IconifyIcon icon="solar:forbidden-circle-broken" />
+                                                                                </Button>
+                                                                            )}
+                                                                    </>
                                                                 )}
                                                             </div>
                                                         </td>
@@ -873,7 +962,7 @@ const LeaveApprovalsPage = () => {
                                                     (approvalAction === 'reject' && selectedApproval?.status === 'Approved'));
 
                                             if (approvalAction === 'approve') {
-                                                return isOverride ? 'Override Reason (Optional)' : 'Comments (Optional)';
+                                                return isOverride ? 'Override Reason' : 'Comments';
                                             } else {
                                                 return isOverride ? 'Override Reason' : 'Rejection Reason';
                                             }
@@ -1254,6 +1343,85 @@ const LeaveApprovalsPage = () => {
                                 className="me-2"
                             />
                             {pendingOverrideAction?.isApproveOverride ? "Proceed to Approve" : "Proceed to Reject"}
+                        </Button>
+                    </Modal.Footer>
+                </Modal>
+                {/* Cancel Leave Request Modal */}
+                <Modal show={showCancelModal} onHide={handleCloseCancelModal} centered>
+                    <Modal.Header closeButton>
+                        <Modal.Title>
+                            <IconifyIcon icon="solar:forbidden-circle-broken" className="me-2 text-warning" />
+                            Cancel Approved Leave Request
+                        </Modal.Title>
+                    </Modal.Header>
+                    <Modal.Body>
+                        {selectedApproval && (
+                            <div>
+                                <Alert variant="warning" className="mb-3">
+                                    <IconifyIcon icon="solar:warning-broken" className="me-2" />
+                                    <strong>Warning:</strong> You are about to cancel an approved leave request. This action will:
+                                    <ul className="mb-0 mt-2">
+                                        <li>Change the leave status to 'Cancelled'</li>
+                                        <li>Restore the employee's leave balance</li>
+                                        <li>Notify the employee immediately</li>
+                                        <li>Create an audit trail of this action</li>
+                                    </ul>
+                                </Alert>
+
+                                <div className="mb-3">
+                                    <h6>Leave Request Details</h6>
+                                    <div className="bg-light p-3 rounded">
+                                        <div><strong>Employee:</strong> {selectedApproval.leave_request_details?.employee_name}</div>
+                                        <div><strong>Leave Type:</strong> {selectedApproval.leave_request_details?.leave_type}</div>
+                                        <div><strong>Duration:</strong> {selectedApproval.leave_request_details?.days} days</div>
+                                        <div><strong>Period:</strong> {new Date(selectedApproval.leave_request_details?.start_date).toLocaleDateString()} to {new Date(selectedApproval.leave_request_details?.end_date).toLocaleDateString()}</div>
+                                        <div><strong>Current Status:</strong>
+                                            <Badge bg="success" className="ms-2">
+                                                {selectedApproval.leave_request_details?.status}
+                                            </Badge>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <Form.Group className="mb-3">
+                                    <Form.Label>
+                                        Cancellation Reason <span className="text-danger">*</span>
+                                    </Form.Label>
+                                    <Form.Control
+                                        as="textarea"
+                                        rows={4}
+                                        value={cancelReason}
+                                        onChange={(e) => setCancelReason(e.target.value)}
+                                        placeholder="Please provide a detailed reason for cancelling this approved leave request..."
+                                        disabled={submitting}
+                                    />
+                                    <Form.Text className="text-muted">
+                                        This reason will be visible to the employee and recorded in the audit log.
+                                    </Form.Text>
+                                </Form.Group>
+                            </div>
+                        )}
+                    </Modal.Body>
+                    <Modal.Footer>
+                        <Button variant="secondary" onClick={handleCloseCancelModal} disabled={submitting}>
+                            Cancel
+                        </Button>
+                        <Button
+                            variant="warning"
+                            onClick={handleSubmitCancel}
+                            disabled={submitting || !cancelReason.trim()}
+                        >
+                            {submitting ? (
+                                <>
+                                    <Spinner animation="border" size="sm" className="me-1" />
+                                    Cancelling...
+                                </>
+                            ) : (
+                                <>
+                                    <IconifyIcon icon="solar:forbidden-circle-broken" className="me-1" />
+                                    Cancel Leave Request
+                                </>
+                            )}
                         </Button>
                     </Modal.Footer>
                 </Modal>

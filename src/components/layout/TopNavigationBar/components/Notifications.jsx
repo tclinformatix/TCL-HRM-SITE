@@ -119,14 +119,14 @@ const NotificationItem = ({ userNotification, onMarkAsRead }) => {
 
   return (
     <DropdownItem
-      className={`py-3 border-bottom text-wrap notification-item ${!read ? 'unread' : ''}`}
+      className={`py-3 border-bottom text-wrap notification-item ${!read ? 'unread' : 'read'}`}
       onClick={handleClick}
       style={{ cursor: 'pointer' }}
     >
       <div className="d-flex">
         <div className="flex-shrink-0">
           <div className="avatar-sm me-2">
-            <span className={`avatar-title bg-soft-${style.color} text-${style.color} fs-16 rounded-circle`}>
+            <span className={`avatar-title bg-soft-${style.color} text-${style.color} fs-16 rounded-circle ${!read ? 'unread-icon' : ''}`}>
               <IconifyIcon icon={style.icon} />
             </span>
           </div>
@@ -134,24 +134,64 @@ const NotificationItem = ({ userNotification, onMarkAsRead }) => {
         <div className="flex-grow-1">
           <div className="d-flex justify-content-between align-items-start">
             <div className="flex-grow-1">
-              <p className={`mb-1 ${!read ? 'fw-bold' : 'fw-semibold'}`}>
+              {/* Status badge */}
+              <div className="d-flex align-items-center gap-2 mb-1">
+                {!read ? (
+                  <span className="badge bg-primary text-white px-2 py-1 rounded-pill" style={{ fontSize: '10px' }}>
+                    NEW
+                  </span>
+                ) : (
+                  <span className="badge bg-light text-muted px-2 py-1 rounded-pill" style={{ fontSize: '10px' }}>
+                    READ
+                  </span>
+                )}
+                {notification.company_name && (
+                  <span className="badge bg-light text-dark border" style={{ fontSize: '10px' }}>
+                    {notification.company_name}
+                  </span>
+                )}
+              </div>
+
+              {/* Title with enhanced styling */}
+              <p className={`mb-1 notification-title ${!read ? 'fw-bold text-dark' : 'fw-normal text-muted'}`}>
                 {notification.title}
+                {notification.link && (
+                  <IconifyIcon icon="ri:external-link-line" className="ms-1" style={{ fontSize: '12px' }} />
+                )}
               </p>
-              <p className="mb-1 text-muted small text-truncate" style={{ maxWidth: '250px' }}>
+
+              {/* Description */}
+              <p className={`mb-1 small text-truncate notification-description ${!read ? 'text-body' : 'text-muted'}`}
+                style={{ maxWidth: '250px' }}>
                 {notification.description}
               </p>
+
+              {/* Time and read status */}
               <div className="d-flex justify-content-between align-items-center">
-                <small className="text-muted">{time_ago} ago</small>
-                {notification.company_name && (
-                  <span className="badge bg-light text-dark">{notification.company_name}</span>
+                <small className={`${!read ? 'text-primary fw-medium' : 'text-muted'}`}>
+                  <IconifyIcon icon="ri:time-line" className="me-1" />
+                  {time_ago} ago
+                </small>
+                {read && (
+                  <small className="text-success">
+                    <IconifyIcon icon="ri:check-double-line" className="me-1" />
+                    Read
+                  </small>
                 )}
               </div>
             </div>
-            {!read && (
-              <div className="flex-shrink-0 ms-2">
-                <span className="badge bg-primary rounded-pill" style={{ width: '8px', height: '8px', padding: 0 }}></span>
-              </div>
-            )}
+
+            {/* Visual indicator */}
+            <div className="flex-shrink-0 ms-2 d-flex flex-column align-items-center">
+              {!read ? (
+                <div className="unread-indicator">
+                  <span className="badge bg-primary rounded-pill p-0"
+                    style={{ width: '10px', height: '10px' }}></span>
+                </div>
+              ) : (
+                <IconifyIcon icon="ri:check-line" className="text-success" style={{ fontSize: '14px' }} />
+              )}
+            </div>
           </div>
         </div>
       </div>
@@ -262,25 +302,47 @@ const Notifications = () => {
         aria-labelledby="page-header-notifications-dropdown"
       >
         {/* Header */}
-        <div className="p-3 border-top-0 border-start-0 border-end-0 border-dashed border">
+        <div className="p-3 border-top-0 border-start-0 border-end-0 border-dashed border bg-light">
           <Row className="align-items-center">
-            <Col>
-              <h6 className="m-0 fs-16 fw-semibold">
-                Notifications
-                {loading && <Spinner size="sm" className="ms-2" />}
-              </h6>
+            <Col className='mb-2'>
+              <div className="d-flex align-items-center gap-2">
+                <h6 className="m-0 fs-16 fw-semibold">
+                  Notifications
+                  {loading && <Spinner size="sm" className="ms-2" />}
+                </h6>
+                {notifications.length > 0 && (
+                  <div className="d-flex gap-1">
+                    {unreadCount > 0 && (
+                      <span className="badge bg-primary px-2 py-1" style={{ fontSize: '10px' }}>
+                        {unreadCount} NEW
+                      </span>
+                    )}
+                    <span className="badge bg-light text-muted px-2 py-1" style={{ fontSize: '10px' }}>
+                      {notifications.length} TOTAL
+                    </span>
+                  </div>
+                )}
+              </div>
             </Col>
             <Col xs={'auto'}>
               {unreadCount > 0 && (
                 <Link
                   href="#"
-                  className="text-dark text-decoration-underline"
+                  className="btn btn-outline-primary btn-sm"
                   onClick={handleMarkAllAsRead}
                   style={{ pointerEvents: markingAsRead ? 'none' : 'auto' }}
                 >
-                  <small>
-                    {markingAsRead ? 'Marking...' : 'Mark All Read'}
-                  </small>
+                  {markingAsRead ? (
+                    <>
+                      <Spinner size="sm" className="me-1" />
+                      Marking...
+                    </>
+                  ) : (
+                    <>
+                      <IconifyIcon icon="ri:check-double-line" className="me-1" />
+                      Mark All Read
+                    </>
+                  )}
                 </Link>
               )}
             </Col>
@@ -322,17 +384,140 @@ const Notifications = () => {
       </DropdownMenu>
 
       <style jsx>{`
+        /* Unread notification styling */
         .notification-item.unread {
-          background-color: rgba(var(--bs-primary-rgb), 0.05);
+          background: linear-gradient(135deg, rgba(var(--bs-primary-rgb), 0.08) 0%, rgba(var(--bs-primary-rgb), 0.03) 100%);
+          border-left: 4px solid var(--bs-primary);
+          position: relative;
+        }
+
+        .notification-item.unread::before {
+          content: '';
+          position: absolute;
+          top: 0;
+          left: 0;
+          right: 0;
+          height: 2px;
+          background: linear-gradient(90deg, var(--bs-primary), transparent);
         }
         
+        /* Read notification styling */
+        .notification-item.read {
+          background-color: rgba(var(--bs-secondary-rgb), 0.02);
+          border-left: 4px solid transparent;
+        }
+        
+        /* Hover effects */
         .notification-item:hover {
-          background-color: rgba(var(--bs-primary-rgb), 0.1);
+          background-color: rgba(var(--bs-primary-rgb), 0.12) !important;
+          transform: translateX(2px);
+          transition: all 0.2s ease;
+        }
+
+        .notification-item.read:hover {
+          background-color: rgba(var(--bs-secondary-rgb), 0.08) !important;
         }
         
+        /* Icon styling for unread */
+        .unread-icon {
+          box-shadow: 0 0 0 2px rgba(var(--bs-primary-rgb), 0.2);
+          transform: scale(1.05);
+        }
+
+        /* Title styling */
+        .notification-title {
+          line-height: 1.3;
+          margin-bottom: 4px !important;
+        }
+
+        .notification-item.unread .notification-title {
+          color: var(--bs-dark) !important;
+        }
+
+        .notification-item.read .notification-title {
+          opacity: 0.8;
+        }
+
+        /* Description styling */
+        .notification-description {
+          line-height: 1.4;
+        }
+
+        .notification-item.unread .notification-description {
+          color: var(--bs-body-color) !important;
+        }
+
+        .notification-item.read .notification-description {
+          opacity: 0.7;
+        }
+
+        /* Unread indicator animation */
+        .unread-indicator {
+          position: relative;
+        }
+
+        .unread-indicator::before {
+          content: '';
+          position: absolute;
+          top: 50%;
+          left: 50%;
+          width: 16px;
+          height: 16px;
+          background: rgba(var(--bs-primary-rgb), 0.3);
+          border-radius: 50%;
+          transform: translate(-50%, -50%);
+          animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+          0% {
+            transform: translate(-50%, -50%) scale(0.8);
+            opacity: 1;
+          }
+          50% {
+            transform: translate(-50%, -50%) scale(1.2);
+            opacity: 0.5;
+          }
+          100% {
+            transform: translate(-50%, -50%) scale(0.8);
+            opacity: 1;
+          }
+        }
+        
+        /* Badge positioning */
         .topbar-badge {
           top: -2px;
           right: -2px;
+          min-width: 18px;
+          height: 18px;
+          font-size: 10px;
+          font-weight: 600;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+        }
+
+        /* Enhanced badge styling */
+        .badge {
+          font-weight: 500;
+          letter-spacing: 0.5px;
+        }
+
+        /* Smooth transitions */
+        .notification-item * {
+          transition: all 0.2s ease;
+        }
+
+        /* Mobile responsiveness */
+        @media (max-width: 768px) {
+          .notification-item .notification-title {
+            font-size: 14px;
+          }
+          
+          .notification-item .notification-description {
+            font-size: 12px;
+            max-width: 200px !important;
+          }
         }
       `}</style>
     </Dropdown>
