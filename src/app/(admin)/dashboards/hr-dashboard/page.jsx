@@ -71,50 +71,14 @@ const HRDashboardPage = () => {
     const API_BASE_URL = BaseURL;
     const API_TOKEN = localStorage.getItem('access_token') || '';
 
-    // NEW: Fetch detailed employee data for specific status
-    const fetchEmployeesByStatus = useCallback(async (status) => {
-        try {
-            setModalLoading(true);
-            const headers = {
-                'Content-Type': 'application/json',
-                'Authorization': `Bearer ${API_TOKEN}`
-            };
-
-            const params = new URLSearchParams({
-                date: filters.date,
-                period_type: filters.period_type,
-                status: status,
-                include_details: 'true'
-            });
-
-            if (filters.company_id) params.append('company', filters.company_id);
-            if (filters.company_location) params.append('company_location', filters.company_location);
-
-            const response = await fetch(`${API_BASE_URL}/api/dashboard/hr-dashboard/employees-by-status/?${params}`, {
-                method: 'GET',
-                headers: headers
-            });
-
-            if (!response.ok) {
-                throw new Error(`Failed to fetch employees by status: ${response.status}`);
-            }
-
-            const data = await response.json();
-            setModalEmployees(data.employees || []);
-        } catch (error) {
-            console.error('Error fetching employees by status:', error);
-            setModalEmployees([]);
-        } finally {
-            setModalLoading(false);
-        }
-    }, [API_BASE_URL, API_TOKEN, filters]);
+  
 
     // NEW: Handle status item click
     const handleStatusClick = useCallback((status) => {
         setSelectedStatus(status);
         setShowModal(true);
-        fetchEmployeesByStatus(status);
-    }, [fetchEmployeesByStatus]);
+       
+    }, []);
 
     // NEW: Handle modal close
     const handleModalClose = useCallback(() => {
