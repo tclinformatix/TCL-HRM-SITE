@@ -112,64 +112,40 @@ const HRDashboardPage = () => {
                     throw new Error(`Failed to fetch employees: ${response.status}`);
                 }
 
-                const data = await response.json();
-                console.log('List-employees API Response:', data);
-
-                // Filter employees by the selected status
-                const employeesWithStatus = data.employees?.filter(emp => {
-                    const attendanceStatus = emp.attendance_record?.status;
-                    return attendanceStatus === status;
-                }) || [];
-
-                console.log(`Employees with status "${status}":`, employeesWithStatus.length);
-
-                // Transform the data for modal display
-                const transformedEmployees = employeesWithStatus.map(emp => ({
-                    id: emp.attendance_record?.id || emp.employee_id,
-                    name: emp.full_name || `${emp.first_name || ''} ${emp.last_name || ''}`.trim() || 'Unknown Employee',
-                    employee_id: emp.employee_id || 'N/A',
-                    department: emp.department?.name || 'N/A',
-                    designation: emp.designation?.title || 'N/A',
-                    check_in_time: emp.attendance_record?.check_in_time || '',
-                    check_out_time: emp.attendance_record?.check_out_time || '',
-                    reason: emp.attendance_record?.reason || '',
-                    leave_type: emp.attendance_record?.leave_type || '',
-                    status: emp.attendance_record?.status || status,
-                    joining_date: emp.joining_date || 'N/A'
-                }));
-
-                console.log('Transformed employees:', transformedEmployees.slice(0, 2));
-                setModalEmployees(transformedEmployees);
-            } else {
-                // Fallback to list-by-date API if no location filter
-                const params = new URLSearchParams({
-                    date: filters.date,
-                    status: status,
-                    company_id: filters.company_id
-                });
-
-                console.log('Using list-by-date API with params:', params.toString());
-
-                const response = await fetch(`${API_BASE_URL}/api/service_attendance/attendance-records/list-by-date/?${params}`, {
-                    method: 'GET',
-                    headers: headers
-                });
-
-                if (!response.ok) {
-                    throw new Error(`Failed to fetch employees: ${response.status}`);
-                }
-
-                const data = await response.json();
-                console.log('List-by-date API Response:', data);
-
-                // Transform attendance records for modal display
-                const transformedEmployees = data.attendance_records?.map(record => {
-                    const employee = record.employee || {};
-                    
-                    // Construct name from available fields
-                    const firstName = employee.employee_first_name || '';
-                    const lastName = employee.employee_last_name || '';
-                    const fullName = `${firstName} ${lastName}`.trim() || 'Unknown Employee';
+            const data = await response.json();
+            
+            // Debug logging to see the API response structure
+            console.log('API Response for status:', status, data);
+            console.log('First employee record:', data.attendance_records?.[0]);
+            
+            // Transform the attendance records to match the modal format with better data handling
+            const transformedEmployees = data.attendance_records?.map(record => {
+                // Handle different possible employee data structures
+                const employee = record.employee || {};
+                
+                // Try different field combinations for name
+                const firstName = employee.employee_first_name || employee.first_name || '';
+                const lastName = employee.employee_last_name || employee.last_name || '';
+                const fullName = `${firstName} ${lastName}`.trim() || employee.name || employee.full_name || 'Unknown Employee';
+                
+                // Try different field combinations for employee ID
+                const empId = employee.employee_id || employee.emp_id || employee.id || 'N/A';
+                
+                // Handle department data
+                const department = employee.employee_department?.name || 
+                                 employee.department?.name || 
+                                 employee.department || 
+                                 'N/A';
+                
+                // Handle designation data
+                const designation = employee.employee_designation?.name || 
+                                   employee.designation?.name || 
+                                   employee.designation || 
+                                   'N/A';
+                
+                // Handle contact info
+                const email = employee.employee_email || employee.email || 'N/A';
+                const phone = employee.employee_phone || employee.phone || 'N/A';
 
                     return {
                         id: record.id,
@@ -185,9 +161,8 @@ const HRDashboardPage = () => {
                     };
                 }) || [];
 
-                console.log('Transformed employees from list-by-date:', transformedEmployees.slice(0, 2));
-                setModalEmployees(transformedEmployees);
-            }
+            console.log('Transformed employees:', transformedEmployees.slice(0, 2));
+            setModalEmployees(transformedEmployees);
             
         } catch (error) {
             console.error('Error fetching employees by status:', error);
@@ -202,7 +177,7 @@ const HRDashboardPage = () => {
         setSelectedStatus(status);
         setShowModal(true);
         setModalEmployees([]); // Clear previous data
-        
+
         // Fetch employees for this status
         await fetchEmployeesByStatus(status);
     }, [fetchEmployeesByStatus]);
@@ -233,7 +208,7 @@ const HRDashboardPage = () => {
         // Reset search when modal opens
         useEffect(() => {
             setLocalSearchTerm('');
-        }, [showModal]);
+        }, []);
 
         // Filter employees locally within modal
         const filteredEmployees = useMemo(() => {
@@ -251,7 +226,7 @@ const HRDashboardPage = () => {
                 employee.department?.toLowerCase().includes(term) ||
                 employee.designation?.toLowerCase().includes(term)
             );
-        }, [localSearchTerm, modalEmployees]);
+        }, [localSearchTerm]);
 
         if (!showModal) return null;
 
