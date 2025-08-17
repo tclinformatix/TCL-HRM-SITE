@@ -74,7 +74,7 @@ const HRDashboardPage = () => {
     const API_BASE_URL = BaseURL;
     const API_TOKEN = localStorage.getItem('access_token') || '';
 
-    // NEW: Fetch employees by status from attendance records API
+    // FIXED: Fetch employees by status from attendance records API with location filter
     const fetchEmployeesByStatus = useCallback(async (status) => {
         try {
             setModalLoading(true);
@@ -88,7 +88,9 @@ const HRDashboardPage = () => {
                 status: status
             });
 
+            // Include both company and location filters
             if (filters.company_id) params.append('company_id', filters.company_id);
+            if (filters.company_location) params.append('company_location', filters.company_location);
 
             const response = await fetch(`${API_BASE_URL}/api/service_attendance/attendance-records/list-by-date/?${params}`, {
                 method: 'GET',
@@ -101,23 +103,57 @@ const HRDashboardPage = () => {
 
             const data = await response.json();
             
-            // Transform the attendance records to match the modal format
-            const transformedEmployees = data.attendance_records?.map(record => ({
-                id: record.id,
-                name: `${record.employee?.employee_first_name || ''} ${record.employee?.employee_last_name || ''}`.trim(),
-                employee_id: record.employee?.employee_id || '',
-                department: record.employee?.employee_department?.name || '',
-                designation: record.employee?.employee_designation?.name || '',
-                email: record.employee?.employee_email || '',
-                phone: record.employee?.employee_phone || '',
-                check_in_time: record.check_in_time || '',
-                check_out_time: record.check_out_time || '',
-                late_by_minutes: record.late_by_minutes || 0,
-                reason: record.reason || '',
-                leave_type: record.leave_type || '',
-                status: record.status
-            })) || [];
+            // Debug logging to see the API response structure
+            console.log('API Response for status:', status, data);
+            console.log('First employee record:', data.attendance_records?.[0]);
+            
+            // Transform the attendance records to match the modal format with better data handling
+            const transformedEmployees = data.attendance_records?.map(record => {
+                // Handle different possible employee data structures
+                const employee = record.employee || {};
+                
+                // Try different field combinations for name
+                const firstName = employee.employee_first_name || employee.first_name || '';
+                const lastName = employee.employee_last_name || employee.last_name || '';
+                const fullName = `${firstName} ${lastName}`.trim() || employee.name || employee.full_name || 'Unknown Employee';
+                
+                // Try different field combinations for employee ID
+                const empId = employee.employee_id || employee.emp_id || employee.id || 'N/A';
+                
+                // Handle department data
+                const department = employee.employee_department?.name || 
+                                 employee.department?.name || 
+                                 employee.department || 
+                                 'N/A';
+                
+                // Handle designation data
+                const designation = employee.employee_designation?.name || 
+                                   employee.designation?.name || 
+                                   employee.designation || 
+                                   'N/A';
+                
+                // Handle contact info
+                const email = employee.employee_email || employee.email || 'N/A';
+                const phone = employee.employee_phone || employee.phone || 'N/A';
 
+                return {
+                    id: record.id,
+                    name: fullName,
+                    employee_id: empId,
+                    department: department,
+                    designation: designation,
+                    email: email,
+                    phone: phone,
+                    check_in_time: record.check_in_time || '',
+                    check_out_time: record.check_out_time || '',
+                    late_by_minutes: record.late_by_minutes || 0,
+                    reason: record.reason || '',
+                    leave_type: record.leave_type || '',
+                    status: record.status
+                };
+            }) || [];
+
+            console.log('Transformed employees:', transformedEmployees.slice(0, 2));
             setModalEmployees(transformedEmployees);
             
         } catch (error) {
@@ -126,7 +162,7 @@ const HRDashboardPage = () => {
         } finally {
             setModalLoading(false);
         }
-    }, [API_BASE_URL, API_TOKEN, filters.date, filters.company_id]);
+    }, [API_BASE_URL, API_TOKEN, filters.date, filters.company_id, filters.company_location]); // Add company_location to dependencies
 
     // NEW: Handle status item click with API call
     const handleStatusClick = useCallback(async (status) => {
@@ -157,14 +193,14 @@ const HRDashboardPage = () => {
         return configs[status] || { color: 'primary', icon: 'solar:user-broken', label: status };
     };
 
-    // NEW: Employee Modal Component - Fully stable version
+    // ENHANCED: Employee Modal Component with better data display
     const EmployeeStatusModal = () => {
         const [localSearchTerm, setLocalSearchTerm] = useState('');
 
         // Reset search when modal opens
         useEffect(() => {
             setLocalSearchTerm('');
-        }, []);
+        }, [showModal]);
 
         // Filter employees locally within modal
         const filteredEmployees = useMemo(() => {
@@ -183,7 +219,7 @@ const HRDashboardPage = () => {
                 employee.designation?.toLowerCase().includes(term) ||
                 employee.email?.toLowerCase().includes(term)
             );
-        }, [localSearchTerm]);
+        }, [localSearchTerm, modalEmployees]);
 
         if (!showModal) return null;
 
@@ -253,20 +289,22 @@ const HRDashboardPage = () => {
                                                         <IconifyIcon icon="solar:user-broken" className={`text-${config.color}`} />
                                                     </div>
                                                     <div>
-                                                        <h6 className="mb-1">{employee.name}</h6>
+                                                        <h6 className="mb-1">
+                                                            {employee.name || 'Unknown Employee'}
+                                                        </h6>
                                                         <div className="d-flex flex-wrap gap-2 mb-1">
                                                             <Badge bg="light" text="dark" className="fs-12">
-                                                                ID: {employee.employee_id}
+                                                                ID: {employee.employee_id || 'N/A'}
                                                             </Badge>
                                                             <Badge bg="light" text="dark" className="fs-12">
-                                                                {employee.department}
+                                                                {employee.department || 'N/A'}
                                                             </Badge>
                                                             <Badge bg="light" text="dark" className="fs-12">
-                                                                {employee.designation}
+                                                                {employee.designation || 'N/A'}
                                                             </Badge>
                                                         </div>
                                                         <small className="text-muted">
-                                                            {employee.email} • {employee.phone}
+                                                            {employee.email || 'N/A'} • {employee.phone || 'N/A'}
                                                         </small>
                                                     </div>
                                                 </div>
@@ -274,24 +312,24 @@ const HRDashboardPage = () => {
                                             <Col md={4} className="text-end">
                                                 {selectedStatus === 'present' && (
                                                     <div>
-                                                        <small className="text-muted d-block">Check-in: {employee.check_in_time}</small>
+                                                        <small className="text-muted d-block">Check-in: {employee.check_in_time || 'N/A'}</small>
                                                         <small className="text-muted d-block">Check-out: {employee.check_out_time || 'Not yet'}</small>
                                                     </div>
                                                 )}
                                                 {selectedStatus === 'late' && (
                                                     <Badge bg="warning">
-                                                        Late by {employee.late_by_minutes} mins
+                                                        Late by {employee.late_by_minutes || 0} mins
                                                     </Badge>
                                                 )}
                                                 {selectedStatus === 'on_leave' && (
                                                     <Badge bg="secondary">
-                                                        {employee.leave_type}
+                                                        {employee.leave_type || 'On Leave'}
                                                     </Badge>
                                                 )}
                                                 {selectedStatus === 'half_day' && (
                                                     <div>
                                                         <Badge bg="info" className="d-block mb-1">Half Day</Badge>
-                                                        <small className="text-muted">{employee.reason}</small>
+                                                        <small className="text-muted">{employee.reason || 'Half Day'}</small>
                                                     </div>
                                                 )}
                                                 {selectedStatus === 'absent' && (
@@ -321,6 +359,12 @@ const HRDashboardPage = () => {
                     <div className="d-flex justify-content-between w-100 align-items-center">
                         <small className="text-muted">
                             Showing {filteredEmployees.length} of {modalEmployees.length} employees
+                            {(filters.company_id || filters.company_location) && (
+                                <span className="ms-2">
+                                    • Filtered by {filters.company_id ? getSelectedCompanyName() : ''}
+                                    {filters.company_location ? ` → ${getSelectedLocationName()}` : ''}
+                                </span>
+                            )}
                         </small>
                         <Button variant="secondary" onClick={handleModalClose}>
                             Close
@@ -1351,17 +1395,6 @@ const HRDashboardPage = () => {
                                                 .filter(([status]) => status !== 'total_attendance') // ADD THIS FILTER
                                                 .map(([status, count]) => {
                                                     const percentage = attendanceData?.attendance_summary?.attendance_percentages?.[status] || 0;
-                                                    const getStatusConfig = (status) => {
-                                                        const configs = {
-                                                            present: { color: 'success', icon: 'solar:user-check-broken', label: 'Present' },
-                                                            absent: { color: 'danger', icon: 'solar:user-minus-broken', label: 'Absent' },
-                                                            late: { color: 'warning', icon: 'solar:clock-circle-broken', label: 'Late' },
-                                                            half_day: { color: 'info', icon: 'solar:user-broken', label: 'Half Day' },
-                                                            on_leave: { color: 'secondary', icon: 'solar:user-minus-broken', label: 'On Leave' }
-                                                        };
-                                                        return configs[status] || { color: 'primary', icon: 'solar:user-broken', label: status };
-                                                    };
-
                                                     const config = getStatusConfig(status);
 
                                                     return (
