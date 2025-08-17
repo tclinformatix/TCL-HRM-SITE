@@ -165,7 +165,7 @@ const HRDashboardPage = () => {
                 employee.designation?.toLowerCase().includes(term) ||
                 employee.email?.toLowerCase().includes(term)
             );
-        }, [modalEmployees, localSearchTerm]);
+        }, [localSearchTerm]);
 
         if (!showModal) return null;
 
