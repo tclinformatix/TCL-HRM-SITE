@@ -43,6 +43,7 @@ const EmployeeHierarchyManagementPage = () => {
     const [departmentFilter, setDepartmentFilter] = useState('');
     const [showDeactivateModal, setShowDeactivateModal] = useState(false);
 
+
     // Add these state variables with other filter states
     const [locationFilter, setLocationFilter] = useState('');
     const [locations, setLocations] = useState([]);
@@ -227,7 +228,7 @@ const EmployeeHierarchyManagementPage = () => {
 
     // Hierarchy Tree View State
     const [selectedEmployeeForTree, setSelectedEmployeeForTree] = useState('');
-    const [treeViewMode, setTreeViewMode] = useState('full'); // 'full', 'employee'
+    const [treeViewMode, setTreeViewMode] = useState('all');
 
     const [formErrors, setFormErrors] = useState({});
     const [submitLoading, setSubmitLoading] = useState(false);
@@ -379,7 +380,14 @@ const EmployeeHierarchyManagementPage = () => {
 
             if (response.ok) {
                 const data = await response.json();
+                console.log('Hierarchy tree data:', data); // Debug log
                 setHierarchyTree(Array.isArray(data) ? data : []);
+
+                // Clear tree metadata for all companies view
+                setAnalytics(prev => ({
+                    ...prev,
+                    tree_metadata: null
+                }));
             } else {
                 throw new Error('Failed to fetch hierarchy tree');
             }
@@ -400,6 +408,8 @@ const EmployeeHierarchyManagementPage = () => {
             if (departmentId) url += `&department=${departmentId}`;
             if (employeeId) url += `&employee=${employeeId}`;
 
+            console.log('Fetching filtered tree from:', url); // Debug log
+
             const response = await fetch(url, {
                 headers: {
                     'Authorization': `Bearer ${API_TOKEN}`,
@@ -409,7 +419,10 @@ const EmployeeHierarchyManagementPage = () => {
 
             if (response.ok) {
                 const data = await response.json();
-                setHierarchyTree(data.tree_data || []);
+                console.log('Filtered hierarchy tree data:', data); // Debug log
+                setHierarchyTree(data); // Set the entire response object
+
+                // Set tree metadata if available
                 setAnalytics(prev => ({
                     ...prev,
                     tree_metadata: {
@@ -539,6 +552,37 @@ const EmployeeHierarchyManagementPage = () => {
         }
 
         return response.json();
+    };
+
+    const handleViewModeChange = (newMode) => {
+        setTreeViewMode(newMode);
+        setHierarchyTree([]); // Clear existing tree data
+        setSelectedCompany(''); // Reset filters
+        setLocationFilter('');
+        setDepartmentFilter('');
+        setSelectedEmployeeForTree('');
+
+        // Clear analytics tree metadata
+        setAnalytics(prev => ({
+            ...prev,
+            tree_metadata: null
+        }));
+    };
+
+    const handleTreeViewClick = () => {
+        setShowTreeModal(true);
+        setTreeViewMode('all'); // Reset to All Companies View
+        setHierarchyTree([]); // Clear existing tree data
+        setSelectedCompany('');
+        setLocationFilter('');
+        setDepartmentFilter('');
+        setSelectedEmployeeForTree('');
+
+        // Clear tree metadata
+        setAnalytics(prev => ({
+            ...prev,
+            tree_metadata: null
+        }));
     };
 
     // Initial Data Fetching
@@ -843,36 +887,38 @@ const EmployeeHierarchyManagementPage = () => {
         const getTreeData = () => {
             if (!hierarchyTree) return [];
 
+            console.log('HierarchyTree data:', hierarchyTree); // Debug log
+
             // Handle employee-specific response (different structure)
-            if (hierarchyTree.employee_id && hierarchyTree.employee_details) {
-                const employeeData = hierarchyTree.employee_details;
-                const upwardChain = hierarchyTree.upward_chain || [];
-                const downwardTree = hierarchyTree.downward_tree || [];
+            if (hierarchyTree.tree_data && hierarchyTree.tree_data.employee_id && hierarchyTree.tree_data.employee_details) {
+                const data = hierarchyTree.tree_data;
+                const employeeData = data.employee_details;
+                const upwardChain = data.upward_chain || [];
+                const downwardTree = data.downward_tree || [];
 
-                // Create a proper tree structure for employee-specific view
+                // Build the complete tree with upward chain pointing to employee_details, then to downward tree
                 if (upwardChain.length > 0) {
-                    // Build the tree from top manager down
-                    let currentNode = null;
+                    // Build from top manager down to employee_details
+                    let rootNode = {
+                        ...upwardChain[0],
+                        is_active: true,
+                        subordinates: []
+                    };
 
-                    // Start from the top of the upward chain
-                    for (let i = 0; i < upwardChain.length; i++) {
-                        const manager = {
+                    let currentNode = rootNode;
+
+                    // Chain the upward managers
+                    for (let i = 1; i < upwardChain.length; i++) {
+                        const nextManager = {
                             ...upwardChain[i],
                             is_active: true,
                             subordinates: []
                         };
-
-                        if (i === 0) {
-                            // This is the top manager
-                            currentNode = manager;
-                        } else {
-                            // Add this manager as a subordinate of the previous one
-                            currentNode.subordinates = [manager];
-                            currentNode = manager;
-                        }
+                        currentNode.subordinates = [nextManager];
+                        currentNode = nextManager;
                     }
 
-                    // Add the main employee as subordinate of the last manager in chain
+                    // Add the main employee as subordinate of the last manager
                     const mainEmployee = {
                         ...employeeData,
                         is_active: true,
@@ -884,10 +930,9 @@ const EmployeeHierarchyManagementPage = () => {
 
                     currentNode.subordinates = [mainEmployee];
 
-                    // Return the top manager as root
-                    return [upwardChain[0]];
+                    return [rootNode];
                 } else {
-                    // No upward chain, main employee is the root
+                    // No upward chain, employee_details is the root
                     return [{
                         ...employeeData,
                         is_active: true,
@@ -899,19 +944,19 @@ const EmployeeHierarchyManagementPage = () => {
                 }
             }
 
-            // Handle regular array response (All Companies View & Company Specific View)
+            // Handle All Companies View (hierarchy-tree API response)
             if (Array.isArray(hierarchyTree)) {
                 return hierarchyTree;
             }
 
-            // Handle filtered response with tree_data
-            if (hierarchyTree.tree_data) {
-                if (Array.isArray(hierarchyTree.tree_data)) {
-                    return hierarchyTree.tree_data;
-                } else {
-                    // Single tree_data object, treat it like employee-specific
-                    return getTreeData();
-                }
+            // Handle Company Specific View (filter-hierarchy API response with tree_data array)
+            if (hierarchyTree.tree_data && Array.isArray(hierarchyTree.tree_data)) {
+                return hierarchyTree.tree_data;
+            }
+
+            // Handle single tree_data object
+            if (hierarchyTree.tree_data && !Array.isArray(hierarchyTree.tree_data)) {
+                return [hierarchyTree.tree_data];
             }
 
             return [];
@@ -935,7 +980,7 @@ const EmployeeHierarchyManagementPage = () => {
             const cornerRadius = 12;
 
             return (
-                <g key={`tree-node-${node.employee_id}-${level}-${x}-${y}`}>
+                <g key={`tree-node-${node.employee_id}-${level}-${x}-${y}-${Math.random()}`}>
                     {/* Node background with different styling for main employee */}
                     <rect
                         x={x}
@@ -1096,7 +1141,7 @@ const EmployeeHierarchyManagementPage = () => {
             const midY = startY + (endY - startY) / 2;
 
             return (
-                <g key={`connection-${startX}-${startY}-${endX}-${endY}`}>
+                <g key={`connection-${startX}-${startY}-${endX}-${endY}-${Math.random()}`}>
                     {/* Connection line */}
                     <path
                         d={`M ${startX} ${startY} L ${startX} ${midY} L ${endX} ${midY} L ${endX} ${endY}`}
@@ -1119,25 +1164,8 @@ const EmployeeHierarchyManagementPage = () => {
             const levelHeight = 180;
             const horizontalSpacing = 60;
 
-            // Track nodes at each level for proper spacing
-            const levelCounts = {};
-
-            // Calculate the total width needed for each level
-            const calculateLevelWidths = (nodes, level = 0) => {
-                for (const node of nodes) {
-                    if (!levelCounts[level]) levelCounts[level] = 0;
-                    levelCounts[level]++;
-
-                    if (node.subordinates && node.subordinates.length > 0) {
-                        calculateLevelWidths(node.subordinates, level + 1);
-                    }
-                }
-            };
-
-            calculateLevelWidths(nodes);
-
-            // Position nodes recursively
-            const positionNode = (node, level = 0, parentX = null, siblingIndex = 0, siblingsCount = 1, levelOffset = 0) => {
+            // Recursive function to position nodes
+            const positionNode = (node, level = 0, parentX = null, siblingIndex = 0, siblingsCount = 1) => {
                 let x;
 
                 if (parentX !== null && siblingsCount > 1) {
@@ -1149,7 +1177,7 @@ const EmployeeHierarchyManagementPage = () => {
                     // Single child, center under parent
                     x = parentX - nodeWidth / 2;
                 } else {
-                    // Root level positioning with proper spacing
+                    // Root level positioning
                     const rootSpacing = nodeWidth + horizontalSpacing * 2;
                     x = 50 + siblingIndex * rootSpacing;
                 }
@@ -1158,8 +1186,8 @@ const EmployeeHierarchyManagementPage = () => {
 
                 // Check for main employee (for employee-specific view)
                 let isMainEmployee = false;
-                if (hierarchyTree.employee_id && hierarchyTree.employee_details) {
-                    isMainEmployee = node.employee_id === hierarchyTree.employee_details.employee_id;
+                if (hierarchyTree.tree_data && hierarchyTree.tree_data.employee_details) {
+                    isMainEmployee = node.employee_id === hierarchyTree.tree_data.employee_details.employee_id;
                 }
 
                 const position = {
@@ -1180,8 +1208,7 @@ const EmployeeHierarchyManagementPage = () => {
                             level + 1,
                             x + nodeWidth / 2,
                             index,
-                            node.subordinates.length,
-                            levelOffset
+                            node.subordinates.length
                         );
 
                         // Add connection from parent to child
@@ -1388,7 +1415,7 @@ const EmployeeHierarchyManagementPage = () => {
                                 <div className="d-flex justify-content-between align-items-center mb-3">
                                     <CardTitle as={'h4'} className="mb-0">Employee Hierarchies</CardTitle>
                                     <div className="d-flex gap-2">
-                                        <Button variant="outline-secondary" size="sm" onClick={() => setShowTreeModal(true)}>
+                                        <Button variant="outline-secondary" size="sm" onClick={handleTreeViewClick}>
                                             <IconifyIcon icon="solar:hierarchy-square-2-broken" className="me-1" />
                                             Tree View
                                         </Button>
@@ -2365,7 +2392,7 @@ const EmployeeHierarchyManagementPage = () => {
                                             id="allCompanies"
                                             label="All Companies View"
                                             checked={treeViewMode === 'all'}
-                                            onChange={() => setTreeViewMode('all')}
+                                            onChange={() => handleViewModeChange('all')}
                                         />
                                         <Form.Check
                                             type="radio"
@@ -2373,7 +2400,7 @@ const EmployeeHierarchyManagementPage = () => {
                                             id="companySpecific"
                                             label="Company Specific View"
                                             checked={treeViewMode === 'company'}
-                                            onChange={() => setTreeViewMode('company')}
+                                            onChange={() => handleViewModeChange('company')}
                                         />
                                         <Form.Check
                                             type="radio"
@@ -2381,7 +2408,7 @@ const EmployeeHierarchyManagementPage = () => {
                                             id="employeeSpecific"
                                             label="Employee Specific View"
                                             checked={treeViewMode === 'employee'}
-                                            onChange={() => setTreeViewMode('employee')}
+                                            onChange={() => handleViewModeChange('employee')}
                                         />
                                     </div>
                                 </Col>
@@ -2546,18 +2573,20 @@ const EmployeeHierarchyManagementPage = () => {
                             )}
                         </div>
 
-                        {analytics.tree_metadata && (
+                        {analytics.tree_metadata && analytics.tree_metadata.total_employees_in_tree && (
                             <div className="mb-3">
                                 <Alert variant="info">
                                     <div className="d-flex justify-content-between align-items-center">
                                         <span>
                                             <IconifyIcon icon="solar:info-circle-broken" className="me-2" />
                                             Showing {analytics.tree_metadata.total_employees_in_tree} employees
+                                            {treeViewMode === 'employee' && ' in hierarchy chain'}
                                         </span>
                                         <small className="text-muted">
                                             {analytics.tree_metadata.filters_applied.company_id && `Company: ${companies.find(c => c.id.toString() === analytics.tree_metadata.filters_applied.company_id)?.name}`}
                                             {analytics.tree_metadata.filters_applied.location_id && ` • Location: ${locations.find(l => l.id.toString() === analytics.tree_metadata.filters_applied.location_id)?.name}`}
                                             {analytics.tree_metadata.filters_applied.department_id && ` • Department: ${departments.find(d => d.id.toString() === analytics.tree_metadata.filters_applied.department_id)?.name}`}
+                                            {analytics.tree_metadata.filters_applied.employee_id && ` • Employee: ${employees.find(e => e.employee_id === analytics.tree_metadata.filters_applied.employee_id)?.employee_first_name} ${employees.find(e => e.employee_id === analytics.tree_metadata.filters_applied.employee_id)?.employee_last_name}`}
                                         </small>
                                     </div>
                                 </Alert>
