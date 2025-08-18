@@ -842,43 +842,78 @@ const EmployeeHierarchyManagementPage = () => {
         // Handle different response structures
         const getTreeData = () => {
             if (!hierarchyTree) return [];
-            
+
             // Handle employee-specific response (different structure)
             if (hierarchyTree.employee_id && hierarchyTree.employee_details) {
                 const employeeData = hierarchyTree.employee_details;
                 const upwardChain = hierarchyTree.upward_chain || [];
                 const downwardTree = hierarchyTree.downward_tree || [];
-                
-                // Create a combined tree structure for employee-specific view
-                const combinedTree = [];
-                
-                // Add upward chain (managers above)
-                upwardChain.forEach((manager, index) => {
-                    combinedTree.push({
-                        ...manager,
-                        subordinates: index === upwardChain.length - 1 ? [employeeData] : []
-                    });
-                });
-                
-                // Add the main employee
-                combinedTree.push({
-                    ...employeeData,
-                    subordinates: downwardTree
-                });
-                
-                return combinedTree;
+
+                // Create a proper tree structure for employee-specific view
+                if (upwardChain.length > 0) {
+                    // Build the tree from top manager down
+                    let currentNode = null;
+
+                    // Start from the top of the upward chain
+                    for (let i = 0; i < upwardChain.length; i++) {
+                        const manager = {
+                            ...upwardChain[i],
+                            is_active: true,
+                            subordinates: []
+                        };
+
+                        if (i === 0) {
+                            // This is the top manager
+                            currentNode = manager;
+                        } else {
+                            // Add this manager as a subordinate of the previous one
+                            currentNode.subordinates = [manager];
+                            currentNode = manager;
+                        }
+                    }
+
+                    // Add the main employee as subordinate of the last manager in chain
+                    const mainEmployee = {
+                        ...employeeData,
+                        is_active: true,
+                        subordinates: downwardTree.map(sub => ({
+                            ...sub,
+                            subordinates: sub.subordinates || []
+                        }))
+                    };
+
+                    currentNode.subordinates = [mainEmployee];
+
+                    // Return the top manager as root
+                    return [upwardChain[0]];
+                } else {
+                    // No upward chain, main employee is the root
+                    return [{
+                        ...employeeData,
+                        is_active: true,
+                        subordinates: downwardTree.map(sub => ({
+                            ...sub,
+                            subordinates: sub.subordinates || []
+                        }))
+                    }];
+                }
             }
-            
-            // Handle regular array response
+
+            // Handle regular array response (All Companies View & Company Specific View)
             if (Array.isArray(hierarchyTree)) {
                 return hierarchyTree;
             }
-            
+
             // Handle filtered response with tree_data
             if (hierarchyTree.tree_data) {
-                return Array.isArray(hierarchyTree.tree_data) ? hierarchyTree.tree_data : [hierarchyTree.tree_data];
+                if (Array.isArray(hierarchyTree.tree_data)) {
+                    return hierarchyTree.tree_data;
+                } else {
+                    // Single tree_data object, treat it like employee-specific
+                    return getTreeData();
+                }
             }
-            
+
             return [];
         };
 
@@ -895,8 +930,8 @@ const EmployeeHierarchyManagementPage = () => {
         }
 
         const renderTreeNode = (node, x, y, level = 0, isMainEmployee = false) => {
-            const nodeWidth = 240;
-            const nodeHeight = 90;
+            const nodeWidth = 260;
+            const nodeHeight = 100;
             const cornerRadius = 12;
 
             return (
@@ -944,8 +979,8 @@ const EmployeeHierarchyManagementPage = () => {
                         fontWeight="600"
                         fill="#111827"
                     >
-                        {node.employee_name && node.employee_name.length > 20 ?
-                            node.employee_name.substring(0, 20) + '...' :
+                        {node.employee_name && node.employee_name.length > 22 ?
+                            node.employee_name.substring(0, 22) + '...' :
                             node.employee_name || 'Unknown'}
                     </text>
 
@@ -968,10 +1003,12 @@ const EmployeeHierarchyManagementPage = () => {
                         fontSize="11"
                         fill="#6b7280"
                     >
-                        Level {node.hierarchy_level} • {node.designation || 'N/A'}
+                        Level {node.hierarchy_level} • {(node.designation && node.designation.length > 15) ?
+                            node.designation.substring(0, 15) + '...' :
+                            node.designation || 'N/A'}
                     </text>
 
-                    {/* Company/Department */}
+                    {/* Department */}
                     <text
                         x={x + 80}
                         y={y + nodeHeight / 2 + 25}
@@ -979,32 +1016,40 @@ const EmployeeHierarchyManagementPage = () => {
                         fontSize="10"
                         fill="#9ca3af"
                     >
-                        {node.department_name || node.employee_department_name || 'Unknown Dept'}
+                        {(node.department_name && node.department_name.length > 20) ?
+                            node.department_name.substring(0, 20) + '...' :
+                            node.department_name || node.employee_department_name || 'Unknown Dept'}
                     </text>
 
                     {/* Subordinate count badge */}
-                    {(node.total_subordinates > 0 || node.total_subordinates_count > 0 || (node.subordinates && node.subordinates.length > 0)) && (
-                        <>
-                            <circle
-                                cx={x + nodeWidth - 25}
-                                cy={y + 25}
-                                r="15"
-                                fill="#10b981"
-                                stroke="#ffffff"
-                                strokeWidth="2"
-                            />
-                            <text
-                                x={x + nodeWidth - 25}
-                                y={y + 30}
-                                textAnchor="middle"
-                                fontSize="11"
-                                fontWeight="600"
-                                fill="#ffffff"
-                            >
-                                {node.total_subordinates || node.total_subordinates_count || node.subordinates?.length || 0}
-                            </text>
-                        </>
-                    )}
+                    {((node.total_subordinates > 0) ||
+                        (node.total_subordinates_count > 0) ||
+                        (node.direct_subordinates_count > 0) ||
+                        (node.subordinates && node.subordinates.length > 0)) && (
+                            <>
+                                <circle
+                                    cx={x + nodeWidth - 25}
+                                    cy={y + 25}
+                                    r="15"
+                                    fill="#10b981"
+                                    stroke="#ffffff"
+                                    strokeWidth="2"
+                                />
+                                <text
+                                    x={x + nodeWidth - 25}
+                                    y={y + 30}
+                                    textAnchor="middle"
+                                    fontSize="11"
+                                    fontWeight="600"
+                                    fill="#ffffff"
+                                >
+                                    {node.total_subordinates ||
+                                        node.total_subordinates_count ||
+                                        node.direct_subordinates_count ||
+                                        node.subordinates?.length || 0}
+                                </text>
+                            </>
+                        )}
 
                     {/* Status indicator */}
                     <rect
@@ -1012,7 +1057,7 @@ const EmployeeHierarchyManagementPage = () => {
                         y={y + nodeHeight - 15}
                         width="10"
                         height="10"
-                        fill={node.is_active ? "#10b981" : "#ef4444"}
+                        fill={node.is_active !== false ? "#10b981" : "#ef4444"}
                         rx="2"
                     />
 
@@ -1034,7 +1079,7 @@ const EmployeeHierarchyManagementPage = () => {
                                 fontSize="10"
                                 fill="#ffffff"
                             >
-                                ★
+                                ⭐
                             </text>
                         </g>
                     )}
@@ -1047,7 +1092,7 @@ const EmployeeHierarchyManagementPage = () => {
             const startY = fromY + nodeHeight;
             const endX = toX + nodeWidth / 2;
             const endY = toY;
-            
+
             const midY = startY + (endY - startY) / 2;
 
             return (
@@ -1069,49 +1114,76 @@ const EmployeeHierarchyManagementPage = () => {
 
             const nodePositions = [];
             const connections = [];
-            const nodeWidth = 260;
-            const nodeHeight = 110;
-            const levelHeight = 150;
-            const horizontalSpacing = 50;
+            const nodeWidth = 280;
+            const nodeHeight = 120;
+            const levelHeight = 180;
+            const horizontalSpacing = 60;
 
-            let currentLevel = 0;
-            let nodesAtLevel = {};
+            // Track nodes at each level for proper spacing
+            const levelCounts = {};
 
-            // Recursive function to position nodes
-            const positionNode = (node, level = 0, parentX = null, siblingIndex = 0, siblingsCount = 1) => {
-                if (!nodesAtLevel[level]) {
-                    nodesAtLevel[level] = 0;
+            // Calculate the total width needed for each level
+            const calculateLevelWidths = (nodes, level = 0) => {
+                for (const node of nodes) {
+                    if (!levelCounts[level]) levelCounts[level] = 0;
+                    levelCounts[level]++;
+
+                    if (node.subordinates && node.subordinates.length > 0) {
+                        calculateLevelWidths(node.subordinates, level + 1);
+                    }
                 }
+            };
 
+            calculateLevelWidths(nodes);
+
+            // Position nodes recursively
+            const positionNode = (node, level = 0, parentX = null, siblingIndex = 0, siblingsCount = 1, levelOffset = 0) => {
                 let x;
-                if (parentX !== null) {
+
+                if (parentX !== null && siblingsCount > 1) {
                     // Position children relative to parent
                     const totalWidth = (siblingsCount - 1) * (nodeWidth + horizontalSpacing);
                     const startX = parentX - totalWidth / 2;
                     x = startX + siblingIndex * (nodeWidth + horizontalSpacing);
+                } else if (parentX !== null) {
+                    // Single child, center under parent
+                    x = parentX - nodeWidth / 2;
                 } else {
-                    // Root level positioning
-                    x = 50 + nodesAtLevel[level] * (nodeWidth + horizontalSpacing);
+                    // Root level positioning with proper spacing
+                    const rootSpacing = nodeWidth + horizontalSpacing * 2;
+                    x = 50 + siblingIndex * rootSpacing;
                 }
 
                 const y = 50 + level * levelHeight;
+
+                // Check for main employee (for employee-specific view)
+                let isMainEmployee = false;
+                if (hierarchyTree.employee_id && hierarchyTree.employee_details) {
+                    isMainEmployee = node.employee_id === hierarchyTree.employee_details.employee_id;
+                }
 
                 const position = {
                     ...node,
                     x: x,
                     y: y,
                     level: level,
-                    isMainEmployee: false // Will be set later for employee-specific view
+                    isMainEmployee: isMainEmployee
                 };
 
                 nodePositions.push(position);
-                nodesAtLevel[level]++;
 
                 // Position subordinates
                 if (node.subordinates && node.subordinates.length > 0) {
                     node.subordinates.forEach((subordinate, index) => {
-                        const childPosition = positionNode(subordinate, level + 1, x + nodeWidth / 2, index, node.subordinates.length);
-                        
+                        const childPosition = positionNode(
+                            subordinate,
+                            level + 1,
+                            x + nodeWidth / 2,
+                            index,
+                            node.subordinates.length,
+                            levelOffset
+                        );
+
                         // Add connection from parent to child
                         connections.push({
                             fromX: x,
@@ -1130,68 +1202,54 @@ const EmployeeHierarchyManagementPage = () => {
                 positionNode(node, 0, null, index, nodes.length);
             });
 
-            // For employee-specific view, mark the main employee
-            if (hierarchyTree.employee_id && hierarchyTree.employee_details) {
-                const mainEmployeeId = hierarchyTree.employee_details.employee_id;
-                const mainEmployeePos = nodePositions.find(pos => pos.employee_id === mainEmployeeId);
-                if (mainEmployeePos) {
-                    mainEmployeePos.isMainEmployee = true;
-                }
-            }
-
             return { nodePositions, connections };
         };
 
         const { nodePositions, connections } = buildTreeLayout(treeData);
-        
-        const svgWidth = Math.max(1000, nodePositions.length > 0 ? Math.max(...nodePositions.map(n => n.x)) + 300 : 1000);
-        const svgHeight = Math.max(600, nodePositions.length > 0 ? Math.max(...nodePositions.map(n => n.y)) + 150 : 600);
+
+        // Calculate SVG dimensions with proper padding
+        const padding = 100;
+        const minWidth = 1200;
+        const minHeight = 800;
+
+        const maxX = nodePositions.length > 0 ? Math.max(...nodePositions.map(n => n.x + 280)) : minWidth;
+        const maxY = nodePositions.length > 0 ? Math.max(...nodePositions.map(n => n.y + 120)) : minHeight;
+
+        const svgWidth = Math.max(minWidth, maxX + padding);
+        const svgHeight = Math.max(minHeight, maxY + padding);
 
         return (
-            <div className="border rounded p-3" style={{ overflowX: 'auto' }}>
-                <svg width={svgWidth} height={svgHeight} style={{ minWidth: '800px', minHeight: '500px' }}>
-                    {/* Define arrow marker for connection lines */}
-                    <defs>
-                        <marker
-                            id="arrowhead"
-                            markerWidth="10"
-                            markerHeight="7"
-                            refX="9"
-                            refY="3.5"
-                            orient="auto"
-                        >
-                            <polygon
-                                points="0 0, 10 3.5, 0 7"
-                                fill="#94a3b8"
-                            />
-                        </marker>
-                    </defs>
+            <div className="border rounded p-3" style={{ overflowX: 'auto', overflowY: 'auto' }}>
+                <div style={{ minWidth: svgWidth, minHeight: svgHeight }}>
+                    <svg width={svgWidth} height={svgHeight}>
+                        {/* Define arrow marker for connection lines */}
+                        <defs>
+                            <marker
+                                id="arrowhead"
+                                markerWidth="10"
+                                markerHeight="7"
+                                refX="9"
+                                refY="3.5"
+                                orient="auto"
+                            >
+                                <polygon
+                                    points="0 0, 10 3.5, 0 7"
+                                    fill="#94a3b8"
+                                />
+                            </marker>
+                        </defs>
 
-                    {/* Render connection lines first (so they appear behind nodes) */}
-                    {connections.map((conn, index) => 
-                        renderConnectionLine(conn.fromX, conn.fromY, conn.toX, conn.toY, 240, 90)
-                    )}
+                        {/* Render connection lines first (so they appear behind nodes) */}
+                        {connections.map((conn, index) =>
+                            renderConnectionLine(conn.fromX, conn.fromY, conn.toX, conn.toY, 260, 100)
+                        )}
 
-                    {/* Render nodes */}
-                    {nodePositions.map(node => 
-                        renderTreeNode(node, node.x, node.y, node.level, node.isMainEmployee)
-                    )}
-
-                    {/* Legend */}
-                    {/* <g transform="translate(20, 20)">
-                        <rect x="0" y="0" width="200" height="80" fill="white" stroke="#d1d5db" strokeWidth="1" rx="8" />
-                        <text x="10" y="20" fontSize="12" fontWeight="600" fill="#374151">Legend</text>
-                        
-                        <circle cx="20" cy="35" r="6" fill="#10b981" />
-                        <text x="35" y="40" fontSize="11" fill="#6b7280">Reports Count</text>
-                        
-                        <rect x="14" y="50" width="12" height="12" fill="#10b981" rx="2" />
-                        <text x="35" y="60" fontSize="11" fill="#6b7280">Active Status</text>
-                        
-                        <text x="120" y="40" fontSize="10" fill="#fbbf24">★ Main Employee</text>
-                        <text x="120" y="55" fontSize="10" fill="#94a3b8">→ Reports To</text>
-                    </g> */}
-                </svg>
+                        {/* Render nodes */}
+                        {nodePositions.map(node =>
+                            renderTreeNode(node, node.x, node.y, node.level, node.isMainEmployee)
+                        )}
+                    </svg>
+                </div>
             </div>
         );
     };
@@ -1324,7 +1382,7 @@ const EmployeeHierarchyManagementPage = () => {
 
                 <Row>
                     {/* Main Hierarchy List */}
-                    <Col xl={8}>
+                    <Col xl={12}>
                         <Card>
                             <CardHeader className="border-bottom">
                                 <div className="d-flex justify-content-between align-items-center mb-3">
@@ -1700,8 +1758,7 @@ const EmployeeHierarchyManagementPage = () => {
                     </Col>
 
                     {/* Sidebar */}
-                    <Col xl={4}>
-                        {/* Quick Stats */}
+                    {/* <Col xl={4}>
                         <Card className="mb-3">
                             <CardHeader>
                                 <CardTitle as={'h5'} className="mb-0">Quick Stats</CardTitle>
@@ -1727,7 +1784,6 @@ const EmployeeHierarchyManagementPage = () => {
                             </CardBody>
                         </Card>
 
-                        {/* Hierarchy Tree Preview */}
                         <Card>
                             <CardHeader className="d-flex justify-content-between align-items-center">
                                 <CardTitle as={'h5'} className="mb-0">Hierarchy Tree Preview</CardTitle>
@@ -1777,7 +1833,7 @@ const EmployeeHierarchyManagementPage = () => {
                                 </div>
                             </CardBody>
                         </Card>
-                    </Col>
+                    </Col> */}
                 </Row>
 
                 {/* Add Hierarchy Modal */}
@@ -2683,18 +2739,6 @@ const EmployeeHierarchyManagementPage = () => {
     height: 80px;
 }
 
-/* Connection line animations */
-.tree-connection {
-    stroke-dasharray: 5,5;
-    animation: dash 1s linear infinite;
-}
-
-@keyframes dash {
-    to {
-        stroke-dashoffset: -10;
-    }
-}
-
 /* Hierarchy tree container improvements */
 .hierarchy-tree-container {
     background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%);
@@ -2716,6 +2760,59 @@ const EmployeeHierarchyManagementPage = () => {
     }
     100% {
         box-shadow: 0 0 0 0 rgba(59, 130, 246, 0);
+    }
+}
+
+/* Tree visualization improvements */
+.tree-node-container {
+    position: relative;
+}
+
+.tree-connection-line {
+    stroke: #94a3b8;
+    stroke-width: 2;
+    fill: none;
+}
+
+.tree-connection-line:hover {
+    stroke: #3b82f6;
+    stroke-width: 3;
+}
+
+/* Scrollable tree container */
+.tree-scroll-container {
+    border: 1px solid #e5e7eb;
+    border-radius: 8px;
+    background: #ffffff;
+    box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1);
+}
+
+/* Employee card styling within tree */
+.tree-employee-card {
+    background: white;
+    border: 2px solid #e5e7eb;
+    border-radius: 12px;
+    transition: all 0.3s ease;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+}
+
+.tree-employee-card:hover {
+    border-color: #3b82f6;
+    box-shadow: 0 8px 25px rgba(0,0,0,0.15);
+    transform: translateY(-2px);
+}
+
+.tree-employee-card.main-employee {
+    border-color: #3b82f6;
+    background: #f0f9ff;
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+}
+
+/* Responsive tree layout */
+@media (max-width: 768px) {
+    .tree-node {
+        transform: scale(0.8);
+        transform-origin: top left;
     }
 }
 `}</style>
