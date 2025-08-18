@@ -381,12 +381,17 @@ const EmployeeHierarchyManagementPage = () => {
             if (response.ok) {
                 const data = await response.json();
                 console.log('Hierarchy tree data:', data); // Debug log
-                setHierarchyTree(Array.isArray(data) ? data : []);
 
-                // Clear tree metadata for all companies view
+                // Set the entire data object (same structure as filter-hierarchy API)
+                setHierarchyTree(data);
+
+                // Set tree metadata for all companies view
                 setAnalytics(prev => ({
                     ...prev,
-                    tree_metadata: null
+                    tree_metadata: {
+                        filters_applied: data.filters_applied,
+                        total_employees_in_tree: data.total_employees_in_tree
+                    }
                 }));
             } else {
                 throw new Error('Failed to fetch hierarchy tree');
@@ -944,14 +949,14 @@ const EmployeeHierarchyManagementPage = () => {
                 }
             }
 
-            // Handle All Companies View (hierarchy-tree API response)
-            if (Array.isArray(hierarchyTree)) {
-                return hierarchyTree;
-            }
-
-            // Handle Company Specific View (filter-hierarchy API response with tree_data array)
+            // Handle All Companies View & Company Specific View (both have tree_data array)
             if (hierarchyTree.tree_data && Array.isArray(hierarchyTree.tree_data)) {
                 return hierarchyTree.tree_data;
+            }
+
+            // Handle direct array response (fallback)
+            if (Array.isArray(hierarchyTree)) {
+                return hierarchyTree;
             }
 
             // Handle single tree_data object
@@ -1163,6 +1168,7 @@ const EmployeeHierarchyManagementPage = () => {
             const nodeHeight = 120;
             const levelHeight = 180;
             const horizontalSpacing = 60;
+            const leftPadding = 50; // Add left padding to ensure content is visible
 
             // Recursive function to position nodes
             const positionNode = (node, level = 0, parentX = null, siblingIndex = 0, siblingsCount = 1) => {
@@ -1172,14 +1178,14 @@ const EmployeeHierarchyManagementPage = () => {
                     // Position children relative to parent
                     const totalWidth = (siblingsCount - 1) * (nodeWidth + horizontalSpacing);
                     const startX = parentX - totalWidth / 2;
-                    x = startX + siblingIndex * (nodeWidth + horizontalSpacing);
+                    x = Math.max(leftPadding, startX + siblingIndex * (nodeWidth + horizontalSpacing));
                 } else if (parentX !== null) {
                     // Single child, center under parent
-                    x = parentX - nodeWidth / 2;
+                    x = Math.max(leftPadding, parentX - nodeWidth / 2);
                 } else {
                     // Root level positioning
                     const rootSpacing = nodeWidth + horizontalSpacing * 2;
-                    x = 50 + siblingIndex * rootSpacing;
+                    x = Math.max(leftPadding, leftPadding + siblingIndex * rootSpacing);
                 }
 
                 const y = 50 + level * levelHeight;
@@ -1236,19 +1242,28 @@ const EmployeeHierarchyManagementPage = () => {
 
         // Calculate SVG dimensions with proper padding
         const padding = 100;
+        const leftPadding = 50;
         const minWidth = 1200;
         const minHeight = 800;
 
+        const minX = nodePositions.length > 0 ? Math.min(...nodePositions.map(n => n.x)) : leftPadding;
         const maxX = nodePositions.length > 0 ? Math.max(...nodePositions.map(n => n.x + 280)) : minWidth;
         const maxY = nodePositions.length > 0 ? Math.max(...nodePositions.map(n => n.y + 120)) : minHeight;
 
-        const svgWidth = Math.max(minWidth, maxX + padding);
+        // Ensure we start from 0 and account for any negative positioning
+        const adjustedMinX = Math.min(0, minX - leftPadding);
+        const svgWidth = Math.max(minWidth, maxX - adjustedMinX + padding);
         const svgHeight = Math.max(minHeight, maxY + padding);
 
         return (
             <div className="border rounded p-3" style={{ overflowX: 'auto', overflowY: 'auto' }}>
-                <div style={{ minWidth: svgWidth, minHeight: svgHeight }}>
-                    <svg width={svgWidth} height={svgHeight}>
+                <div style={{ minWidth: svgWidth, minHeight: svgHeight, position: 'relative' }}>
+                    <svg
+                        width={svgWidth}
+                        height={svgHeight}
+                        viewBox={`0 0 ${svgWidth} ${svgHeight}`}
+                        style={{ display: 'block' }}
+                    >
                         {/* Define arrow marker for connection lines */}
                         <defs>
                             <marker
