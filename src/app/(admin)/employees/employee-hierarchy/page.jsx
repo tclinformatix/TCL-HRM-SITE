@@ -1167,26 +1167,69 @@ const EmployeeHierarchyManagementPage = () => {
             const nodeWidth = 280;
             const nodeHeight = 120;
             const levelHeight = 180;
-            const horizontalSpacing = 60;
-            const leftPadding = 50; // Add left padding to ensure content is visible
+            const minHorizontalGap = 40; // Minimum gap between nodes
+            const leftPadding = 50;
+
+            // First pass: calculate the width needed for each level
+            const levelWidths = {};
+            const levelNodeCounts = {};
+
+            const calculateLevelWidths = (nodes, level = 0) => {
+                if (!levelNodeCounts[level]) {
+                    levelNodeCounts[level] = 0;
+                }
+
+                nodes.forEach(node => {
+                    levelNodeCounts[level]++;
+                    if (node.subordinates && node.subordinates.length > 0) {
+                        calculateLevelWidths(node.subordinates, level + 1);
+                    }
+                });
+            };
+
+            calculateLevelWidths(nodes);
+
+            // Calculate total width needed for each level
+            Object.keys(levelNodeCounts).forEach(level => {
+                const nodeCount = levelNodeCounts[level];
+                levelWidths[level] = (nodeCount * nodeWidth) + ((nodeCount - 1) * minHorizontalGap);
+            });
+
+            // Find the maximum width to center everything
+            const maxLevelWidth = Math.max(...Object.values(levelWidths));
+            const treeStartX = leftPadding + (maxLevelWidth - (levelWidths[0] || nodeWidth)) / 2;
 
             // Recursive function to position nodes
             const positionNode = (node, level = 0, parentX = null, siblingIndex = 0, siblingsCount = 1) => {
                 let x;
 
-                if (parentX !== null && siblingsCount > 1) {
-                    // Position children relative to parent
-                    const totalWidth = (siblingsCount - 1) * (nodeWidth + horizontalSpacing);
-                    const startX = parentX - totalWidth / 2;
-                    x = Math.max(leftPadding, startX + siblingIndex * (nodeWidth + horizontalSpacing));
+                if (level === 0) {
+                    // Root level - center distribution
+                    const totalWidth = levelWidths[level] || nodeWidth;
+                    const startX = treeStartX;
+                    if (siblingsCount === 1) {
+                        x = startX;
+                    } else {
+                        const spacing = (totalWidth - nodeWidth) / (siblingsCount - 1);
+                        x = startX + (siblingIndex * spacing);
+                    }
                 } else if (parentX !== null) {
-                    // Single child, center under parent
-                    x = Math.max(leftPadding, parentX - nodeWidth / 2);
+                    // Child nodes - distribute under parent
+                    if (siblingsCount === 1) {
+                        // Single child - center under parent
+                        x = parentX + (nodeWidth / 2) - (nodeWidth / 2);
+                    } else {
+                        // Multiple children - distribute evenly
+                        const totalChildrenWidth = (siblingsCount * nodeWidth) + ((siblingsCount - 1) * minHorizontalGap);
+                        const startX = parentX + (nodeWidth / 2) - (totalChildrenWidth / 2);
+                        x = startX + (siblingIndex * (nodeWidth + minHorizontalGap));
+                    }
                 } else {
-                    // Root level positioning
-                    const rootSpacing = nodeWidth + horizontalSpacing * 2;
-                    x = Math.max(leftPadding, leftPadding + siblingIndex * rootSpacing);
+                    x = leftPadding;
                 }
+
+                // Ensure minimum left padding
+                x = Math.max(leftPadding, x);
 
                 const y = 50 + level * levelHeight;
 
@@ -1212,7 +1255,7 @@ const EmployeeHierarchyManagementPage = () => {
                         const childPosition = positionNode(
                             subordinate,
                             level + 1,
-                            x + nodeWidth / 2,
+                            x, // Pass the parent's x position
                             index,
                             node.subordinates.length
                         );
@@ -1243,6 +1286,7 @@ const EmployeeHierarchyManagementPage = () => {
         // Calculate SVG dimensions with proper padding
         const padding = 100;
         const leftPadding = 50;
+        const rightPadding = 50;
         const minWidth = 1200;
         const minHeight = 800;
 
@@ -1250,14 +1294,19 @@ const EmployeeHierarchyManagementPage = () => {
         const maxX = nodePositions.length > 0 ? Math.max(...nodePositions.map(n => n.x + 280)) : minWidth;
         const maxY = nodePositions.length > 0 ? Math.max(...nodePositions.map(n => n.y + 120)) : minHeight;
 
-        // Ensure we start from 0 and account for any negative positioning
-        const adjustedMinX = Math.min(0, minX - leftPadding);
-        const svgWidth = Math.max(minWidth, maxX - adjustedMinX + padding);
+        // Calculate proper SVG dimensions
+        const svgWidth = Math.max(minWidth, maxX + rightPadding);
         const svgHeight = Math.max(minHeight, maxY + padding);
 
         return (
             <div className="border rounded p-3" style={{ overflowX: 'auto', overflowY: 'auto' }}>
-                <div style={{ minWidth: svgWidth, minHeight: svgHeight, position: 'relative' }}>
+                <div style={{
+                    minWidth: svgWidth,
+                    minHeight: svgHeight,
+                    position: 'relative',
+                    display: 'flex',
+                    justifyContent: 'center'
+                }}>
                     <svg
                         width={svgWidth}
                         height={svgHeight}
