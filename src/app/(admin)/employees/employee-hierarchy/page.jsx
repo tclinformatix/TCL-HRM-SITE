@@ -43,6 +43,57 @@ const EmployeeHierarchyManagementPage = () => {
     const [departmentFilter, setDepartmentFilter] = useState('');
     const [showDeactivateModal, setShowDeactivateModal] = useState(false);
 
+    // Add these pan-related state variables
+    const [isPanning, setIsPanning] = useState(false);
+    const [panOffset, setPanOffset] = useState({ x: 0, y: 0 });
+    const [dragStart, setDragStart] = useState({ x: 0, y: 0 });
+    const [lastPanOffset, setLastPanOffset] = useState({ x: 0, y: 0 });
+
+
+    // Pan event handlers
+    const handlePanStart = (e) => {
+        setIsPanning(true);
+        const clientX = e.type.includes('touch') ? e.touches[0].clientX : e.clientX;
+        const clientY = e.type.includes('touch') ? e.touches[0].clientY : e.clientY;
+
+        setDragStart({
+            x: clientX - panOffset.x,
+            y: clientY - panOffset.y
+        });
+    };
+
+    const handlePanMove = (e) => {
+        if (!isPanning) return;
+
+        e.preventDefault();
+        const clientX = e.type.includes('touch') ? e.touches[0].clientX : e.clientX;
+        const clientY = e.type.includes('touch') ? e.touches[0].clientY : e.clientY;
+
+        const newOffset = {
+            x: clientX - dragStart.x,
+            y: clientY - dragStart.y
+        };
+
+        setPanOffset(newOffset);
+    };
+
+    const handlePanEnd = () => {
+        setIsPanning(false);
+        setLastPanOffset(panOffset);
+    };
+
+    // Reset pan position
+    const resetPan = () => {
+        setPanOffset({ x: 0, y: 0 });
+        setLastPanOffset({ x: 0, y: 0 });
+    };
+
+    // Zoom functions (optional)
+    const handleWheel = (e) => {
+        e.preventDefault();
+        // You can add zoom functionality here if needed
+    };
+
 
     // Add these state variables with other filter states
     const [locationFilter, setLocationFilter] = useState('');
@@ -875,6 +926,12 @@ const EmployeeHierarchyManagementPage = () => {
         setCurrentPage(1);
     }, [searchTerm, levelFilter, statusFilter, managerFilter, selectedCompany, locationFilter, departmentFilter]);
 
+    useEffect(() => {
+        if (showTreeModal) {
+            resetPan();
+        }
+    }, [showTreeModal]);
+
     const clearFilters = () => {
         setSearchTerm('');
         setLevelFilter('');
@@ -1299,47 +1356,88 @@ const EmployeeHierarchyManagementPage = () => {
         const svgHeight = Math.max(minHeight, maxY + padding);
 
         return (
-            <div className="border rounded p-3" style={{ overflowX: 'auto', overflowY: 'auto' }}>
-                <div style={{
-                    minWidth: svgWidth,
-                    minHeight: svgHeight,
-                    position: 'relative',
-                    display: 'flex',
-                    justifyContent: 'center'
-                }}>
-                    <svg
-                        width={svgWidth}
-                        height={svgHeight}
-                        viewBox={`0 0 ${svgWidth} ${svgHeight}`}
-                        style={{ display: 'block' }}
-                    >
-                        {/* Define arrow marker for connection lines */}
-                        <defs>
-                            <marker
-                                id="arrowhead"
-                                markerWidth="10"
-                                markerHeight="7"
-                                refX="9"
-                                refY="3.5"
-                                orient="auto"
-                            >
-                                <polygon
-                                    points="0 0, 10 3.5, 0 7"
-                                    fill="#94a3b8"
-                                />
-                            </marker>
-                        </defs>
+            <div className="position-relative">
+                {/* Pan Controls */}
+                <div className="position-absolute top-0 end-0 m-2" style={{ zIndex: 10 }}>
+                    <div className="d-flex gap-2">
+                        <Button
+                            variant="outline-secondary"
+                            size="sm"
+                            onClick={resetPan}
+                            title="Reset Position"
+                        >
+                            <IconifyIcon icon="solar:refresh-broken" />
+                        </Button>
+                        <div className="bg-white border rounded px-2 py-1 small text-muted">
+                            <IconifyIcon icon="solar:hand-stars-broken" className="me-1" />
+                            Drag to move
+                        </div>
+                    </div>
+                </div>
 
-                        {/* Render connection lines first (so they appear behind nodes) */}
-                        {connections.map((conn, index) =>
-                            renderConnectionLine(conn.fromX, conn.fromY, conn.toX, conn.toY, 260, 100)
-                        )}
+                <div
+                    className="border rounded p-3 position-relative"
+                    style={{
+                        overflowX: 'auto',
+                        overflowY: 'auto',
+                        cursor: isPanning ? 'grabbing' : 'grab',
+                        userSelect: 'none'
+                    }}
+                    onMouseDown={handlePanStart}
+                    onMouseMove={handlePanMove}
+                    onMouseUp={handlePanEnd}
+                    onMouseLeave={handlePanEnd}
+                    onTouchStart={handlePanStart}
+                    onTouchMove={handlePanMove}
+                    onTouchEnd={handlePanEnd}
+                    onWheel={handleWheel}
+                >
+                    <div style={{
+                        minWidth: svgWidth,
+                        minHeight: svgHeight,
+                        position: 'relative',
+                        display: 'flex',
+                        justifyContent: 'center',
+                        transform: `translate(${panOffset.x}px, ${panOffset.y}px)`,
+                        transition: isPanning ? 'none' : 'transform 0.2s ease'
+                    }}>
+                        <svg
+                            width={svgWidth}
+                            height={svgHeight}
+                            viewBox={`0 0 ${svgWidth} ${svgHeight}`}
+                            style={{
+                                display: 'block',
+                                pointerEvents: 'none' // Prevent SVG from interfering with pan events
+                            }}
+                        >
+                            {/* Define arrow marker for connection lines */}
+                            <defs>
+                                <marker
+                                    id="arrowhead"
+                                    markerWidth="10"
+                                    markerHeight="7"
+                                    refX="9"
+                                    refY="3.5"
+                                    orient="auto"
+                                >
+                                    <polygon
+                                        points="0 0, 10 3.5, 0 7"
+                                        fill="#94a3b8"
+                                    />
+                                </marker>
+                            </defs>
 
-                        {/* Render nodes */}
-                        {nodePositions.map(node =>
-                            renderTreeNode(node, node.x, node.y, node.level, node.isMainEmployee)
-                        )}
-                    </svg>
+                            {/* Render connection lines first (so they appear behind nodes) */}
+                            {connections.map((conn, index) =>
+                                renderConnectionLine(conn.fromX, conn.fromY, conn.toX, conn.toY, 260, 100)
+                            )}
+
+                            {/* Render nodes */}
+                            {nodePositions.map(node =>
+                                renderTreeNode(node, node.x, node.y, node.level, node.isMainEmployee)
+                            )}
+                        </svg>
+                    </div>
                 </div>
             </div>
         );
@@ -1513,7 +1611,7 @@ const EmployeeHierarchyManagementPage = () => {
                                             />
                                         </InputGroup>
                                     </Col>
-                                    <Col md={3}>
+                                    <Col md={2}>
                                         <Form.Select
                                             value={selectedCompany}
                                             onChange={(e) => {
@@ -1530,7 +1628,7 @@ const EmployeeHierarchyManagementPage = () => {
                                             ))}
                                         </Form.Select>
                                     </Col>
-                                    <Col md={3}>
+                                    <Col md={2}>
                                         <Form.Select
                                             value={locationFilter}
                                             onChange={(e) => {
@@ -1570,21 +1668,8 @@ const EmployeeHierarchyManagementPage = () => {
                                                 ))}
                                         </Form.Select>
                                     </Col>
-                                    <Col md={1}>
-                                        <Button
-                                            variant="outline-secondary"
-                                            className="w-100"
-                                            onClick={clearFilters}
-                                            disabled={!searchTerm && !levelFilter && !statusFilter && !managerFilter && !selectedCompany && !locationFilter && !departmentFilter}
-                                        >
-                                            <IconifyIcon icon="solar:refresh-broken" />
-                                        </Button>
-                                    </Col>
-                                </Row>
 
-                                {/* Additional Filter Row */}
-                                <Row className="g-3 mt-2">
-                                    <Col md={3}>
+                                    <Col md={1}>
                                         <Form.Select
                                             value={levelFilter}
                                             onChange={(e) => setLevelFilter(e.target.value)}
@@ -1595,7 +1680,7 @@ const EmployeeHierarchyManagementPage = () => {
                                             ))}
                                         </Form.Select>
                                     </Col>
-                                    <Col md={3}>
+                                    <Col md={1}>
                                         <Form.Select
                                             value={statusFilter}
                                             onChange={(e) => setStatusFilter(e.target.value)}
@@ -1605,7 +1690,18 @@ const EmployeeHierarchyManagementPage = () => {
                                             <option value="false">Inactive</option>
                                         </Form.Select>
                                     </Col>
-                                    <Col md={3}>
+
+                                    <Col md={1}>
+                                        <Button
+                                            variant="outline-secondary"
+                                            className="w-100"
+                                            onClick={clearFilters}
+                                            disabled={!searchTerm && !levelFilter && !statusFilter && !managerFilter && !selectedCompany && !locationFilter && !departmentFilter}
+                                        >
+                                            <IconifyIcon icon="solar:refresh-broken" />
+                                        </Button>
+                                    </Col>
+                                    {/* <Col md={3}>
                                         <Form.Select
                                             value={managerFilter}
                                             onChange={(e) => setManagerFilter(e.target.value)}
@@ -1617,7 +1713,7 @@ const EmployeeHierarchyManagementPage = () => {
                                                 </option>
                                             ))}
                                         </Form.Select>
-                                    </Col>
+                                    </Col> */}
                                 </Row>
 
                                 {/* Filter Summary */}
@@ -2186,7 +2282,7 @@ const EmployeeHierarchyManagementPage = () => {
                             <div>
                                 <div className="text-center mb-4">
                                     <div className="avatar-xl bg-primary bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center mx-auto mb-3">
-                                        <IconifyIcon icon="solar:hierarchy-square-2-broken" className="text-primary fs-48" />
+                                        <IconifyIcon icon="solar:user-broken" className="text-primary fs-48" />
                                     </div>
                                     <h4 className="mb-1">{selectedHierarchy.employee_full_name || getEmployeeName(selectedHierarchy.employee)}</h4>
                                     <p className="text-muted mb-0">Employee ID: {selectedHierarchy.employee}</p>
@@ -2687,7 +2783,7 @@ const EmployeeHierarchyManagementPage = () => {
                                 <div className="bg-light p-3 rounded">
                                     <div className="d-flex align-items-center gap-3">
                                         <div className="avatar-md bg-danger bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center">
-                                            <IconifyIcon icon="solar:hierarchy-square-2-broken" className="text-danger fs-24" />
+                                            <IconifyIcon icon="solar:trash-bin-trash-broken" className="text-danger fs-24" />
                                         </div>
                                         <div>
                                             <h6 className="mb-1">
@@ -2906,6 +3002,93 @@ const EmployeeHierarchyManagementPage = () => {
     .tree-node {
         transform: scale(0.8);
         transform-origin: top left;
+    }
+}
+
+
+/* Pan and drag styles */
+.tree-container {
+    position: relative;
+    background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%);
+}
+
+.tree-container.panning {
+    cursor: grabbing !important;
+}
+
+.tree-container:not(.panning):hover {
+    cursor: grab;
+}
+
+/* Prevent text selection during drag */
+.tree-container * {
+    user-select: none;
+    -webkit-user-select: none;
+    -moz-user-select: none;
+    -ms-user-select: none;
+}
+
+/* Smooth transitions when not panning */
+.tree-content {
+    transition: transform 0.2s ease;
+}
+
+.tree-content.panning {
+    transition: none;
+}
+
+/* Enhanced scrollbar styling */
+.tree-container::-webkit-scrollbar {
+    width: 12px;
+    height: 12px;
+}
+
+.tree-container::-webkit-scrollbar-track {
+    background: #f1f1f1;
+    border-radius: 6px;
+}
+
+.tree-container::-webkit-scrollbar-thumb {
+    background: #c1c1c1;
+    border-radius: 6px;
+    border: 2px solid #f1f1f1;
+}
+
+.tree-container::-webkit-scrollbar-thumb:hover {
+    background: #a8a8a8;
+}
+
+.tree-container::-webkit-scrollbar-corner {
+    background: #f1f1f1;
+}
+
+/* Pan control buttons */
+.pan-controls {
+    background: rgba(255, 255, 255, 0.95);
+    backdrop-filter: blur(10px);
+    border-radius: 8px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+}
+
+/* Touch device optimizations */
+@media (pointer: coarse) {
+    .tree-container {
+        touch-action: none;
+    }
+    
+    .tree-node {
+        transform: scale(1.1);
+    }
+}
+
+/* Responsive adjustments */
+@media (max-width: 768px) {
+    .pan-controls {
+        position: fixed !important;
+        bottom: 20px !important;
+        right: 20px !important;
+        top: auto !important;
+        z-index: 1060 !important;
     }
 }
 `}</style>
