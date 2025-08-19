@@ -1785,7 +1785,7 @@ const EmployeeDashboardPage = () => {
                 </div>
                 <div className="col-md-3">
                   <h6 className="text-success mb-1">{hierarchyStructure.subordinates.length}</h6>
-                  <small className="text-muted">Total Team Members</small>
+                  <small className="text-muted">Total Team Members Reports to Me</small>
                 </div>
                 <div className="col-md-3">
                   <h6 className="text-info mb-1">{hierarchyStructure.allConnectedEmployees.length + 1}</h6>
