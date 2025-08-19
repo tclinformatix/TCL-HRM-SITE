@@ -1208,25 +1208,25 @@ const EmployeeHierarchyManagementPage = () => {
         };
 
         const renderConnectionLine = (fromX, fromY, toX, toY, nodeWidth, nodeHeight) => {
-            // Start from subordinate (child) node top center
+            // Start from child (subordinate) node - top center
             const startX = fromX + nodeWidth / 2;
-            const startY = fromY; // Top of subordinate node
+            const startY = fromY; // Top of child node
 
-            // End at manager (parent) node bottom center
+            // End at parent (manager) node - bottom center  
             const endX = toX + nodeWidth / 2;
-            const endY = toY + nodeHeight; // Bottom of manager node
+            const endY = toY + nodeHeight; // Bottom of parent node
 
             const midY = startY - (startY - endY) / 2;
 
             return (
                 <g key={`connection-${startX}-${startY}-${endX}-${endY}-${Math.random()}`}>
-                    {/* Connection line from subordinate to manager */}
+                    {/* Connection line from child to parent */}
                     <path
                         d={`M ${startX} ${startY} L ${startX} ${midY} L ${endX} ${midY} L ${endX} ${endY}`}
                         stroke="#94a3b8"
                         strokeWidth="2"
                         fill="none"
-                        markerStart="url(#arrowhead)"  // Changed from markerEnd to markerStart
+                        markerEnd="url(#arrowhead)"
                     />
                 </g>
             );
@@ -1328,15 +1328,15 @@ const EmployeeHierarchyManagementPage = () => {
                         const childPosition = positionNode(
                             subordinate,
                             level + 1,
-                            x, // Pass the parent's x position
+                            x,
                             index,
                             node.subordinates.length
                         );
 
-                        // Add connection from child to parent (subordinate to manager)
+                        // Add connection from child to parent (arrow points from subordinate to manager)
                         connections.push({
                             fromX: childPosition.x,  // Start from child
-                            fromY: childPosition.y,  // Start from child
+                            fromY: childPosition.y,  // Start from child  
                             toX: x,                  // End at parent
                             toY: y                   // End at parent
                         });
@@ -1432,12 +1432,12 @@ const EmployeeHierarchyManagementPage = () => {
                                     id="arrowhead"
                                     markerWidth="10"
                                     markerHeight="7"
-                                    refX="1"
+                                    refX="9"
                                     refY="3.5"
                                     orient="auto"
                                 >
                                     <polygon
-                                        points="10 0, 0 3.5, 10 7"
+                                        points="0 0, 10 3.5, 0 7"
                                         fill="#94a3b8"
                                     />
                                 </marker>
