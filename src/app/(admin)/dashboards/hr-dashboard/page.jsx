@@ -84,7 +84,7 @@ const HRDashboardPage = () => {
             };
 
             console.log('Fetching employees for status:', status);
-            console.log('Applied filters:', filters);
+            // console.log('Applied filters:', filters);
 
             // Check if we have the required parameters
             if (!filters.company_id) {
@@ -146,7 +146,7 @@ const HRDashboardPage = () => {
 
             console.log('Transformed employees:', transformedEmployees.slice(0, 2));
             setModalEmployees(transformedEmployees);
-            
+
         } catch (error) {
             console.error('Error fetching employees by status:', error);
             setModalEmployees([]);
@@ -159,7 +159,7 @@ const HRDashboardPage = () => {
         setSelectedStatus(status);
         setShowModal(true);
         setModalEmployees([]); // Clear previous data
-        
+
         // Fetch employees for this status
         await fetchEmployeesByStatus(status);
     }, [fetchEmployeesByStatus]);
@@ -178,7 +178,7 @@ const HRDashboardPage = () => {
             absent: { color: 'danger', icon: 'solar:user-minus-broken', label: 'Absent' },
             late: { color: 'warning', icon: 'solar:clock-circle-broken', label: 'Late' },
             half_day: { color: 'info', icon: 'solar:user-broken', label: 'Half Day' },
-            on_leave: { color: 'secondary', icon: 'solar:calendar-remove-broken', label: 'On Leave' }
+            on_leave: { color: 'secondary', icon: 'solar:user-minus-broken', label: 'On Leave' }
         };
         return configs[status] || { color: 'primary', icon: 'solar:user-broken', label: status };
     };
@@ -190,7 +190,7 @@ const HRDashboardPage = () => {
         // Reset search when modal opens
         useEffect(() => {
             setLocalSearchTerm('');
-        }, [showModal]);
+        }, []);
 
         // Filter employees locally within modal
         const filteredEmployees = useMemo(() => {
@@ -208,7 +208,7 @@ const HRDashboardPage = () => {
                 employee.department?.toLowerCase().includes(term) ||
                 employee.designation?.toLowerCase().includes(term)
             );
-        }, [localSearchTerm, modalEmployees]);
+        }, [localSearchTerm]);
 
         if (!showModal) return null;
 
@@ -291,8 +291,8 @@ const HRDashboardPage = () => {
                                                     </div>
                                                     <div>
                                                         <h6 className="mb-1">
-                                                            {employee.name && employee.name !== 'Unknown Employee' 
-                                                                ? employee.name 
+                                                            {employee.name && employee.name !== 'Unknown Employee'
+                                                                ? employee.name
                                                                 : `Employee ${employee.employee_id}`}
                                                         </h6>
                                                         <div className="d-flex flex-wrap gap-2 mb-1">
@@ -306,7 +306,7 @@ const HRDashboardPage = () => {
                                                                 {employee.designation || 'N/A'}
                                                             </Badge>
                                                         </div>
-                                                    
+
                                                         {employee.employment_status !== 'N/A' && (
                                                             <small className="text-info d-block">
                                                                 Status: {employee.employment_status}
@@ -329,7 +329,7 @@ const HRDashboardPage = () => {
                                                 )}
                                                 {selectedStatus === 'late' && (
                                                     <div>
-                                                       
+
                                                         {employee.check_in_time && (
                                                             <small className="text-muted d-block">
                                                                 Check-in: {employee.check_in_time}
