@@ -7,6 +7,7 @@ import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { usePagePermissions } from '@/hooks/usePermissions';
 import PageAccessGuard from '@/components/PageAccessGuard';
 import BaseURL from '@/components/BaseURL';
+import Image from 'next/image';
 
 const EmployeeHierarchyManagementPage = () => {
     const API_BASE_URL = BaseURL;
@@ -1094,9 +1095,11 @@ const EmployeeHierarchyManagementPage = () => {
                                     justifyContent: 'center',
                                     backgroundColor: '#f3f4f6'
                                 }}>
-                                    <img
+                                    <Image
                                         src={node.employee_photo}
                                         alt={node.employee_name}
+                                        width={50}
+                                        height={50}
                                         style={{
                                             width: '100%',
                                             height: '100%',
@@ -1106,6 +1109,7 @@ const EmployeeHierarchyManagementPage = () => {
                                             e.target.style.display = 'none';
                                             e.target.parentNode.innerHTML = '<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;font-size:20px;">👤</div>';
                                         }}
+                                        unoptimized={true} // Add this if images are from external domain
                                     />
                                 </div>
                             </foreignObject>
