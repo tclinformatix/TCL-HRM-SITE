@@ -1067,17 +1067,49 @@ const EmployeeHierarchyManagementPage = () => {
                         strokeWidth="2"
                     />
 
-                    {/* Show employee photo if available, otherwise show default icon */}
-                    {node.employee_photo ? (
-                        <image
-                            x={x + 15}
-                            y={y + nodeHeight / 2 - 25}
-                            width="50"
-                            height="50"
-                            href={node.employee_photo}
-                            clipPath="url(#circleClip)"
-                            preserveAspectRatio="xMidYMid slice"
-                        />
+                    {/* Employee photo with fallback */}
+                    {node.employee_photo && node.employee_photo !== "https://hrm-api.tclinformatix.com/media_files/default.jpg" ? (
+                        <>
+                            <circle
+                                cx={x + 40}
+                                cy={y + nodeHeight / 2}
+                                r="25"
+                                fill="#f3f4f6"
+                                stroke={isMainEmployee ? "#3b82f6" : "#d1d5db"}
+                                strokeWidth="2"
+                            />
+                            <foreignObject
+                                x={x + 15}
+                                y={y + nodeHeight / 2 - 25}
+                                width="50"
+                                height="50"
+                            >
+                                <div style={{
+                                    width: '50px',
+                                    height: '50px',
+                                    borderRadius: '50%',
+                                    overflow: 'hidden',
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    justifyContent: 'center',
+                                    backgroundColor: '#f3f4f6'
+                                }}>
+                                    <img
+                                        src={node.employee_photo}
+                                        alt={node.employee_name}
+                                        style={{
+                                            width: '100%',
+                                            height: '100%',
+                                            objectFit: 'cover'
+                                        }}
+                                        onError={(e) => {
+                                            e.target.style.display = 'none';
+                                            e.target.parentNode.innerHTML = '<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;font-size:20px;">👤</div>';
+                                        }}
+                                    />
+                                </div>
+                            </foreignObject>
+                        </>
                     ) : (
                         <text
                             x={x + 40}
@@ -1441,10 +1473,6 @@ const EmployeeHierarchyManagementPage = () => {
                                         fill="#94a3b8"
                                     />
                                 </marker>
-
-                                <clipPath id="circleClip">
-                                    <circle cx="25" cy="25" r="25" />
-                                </clipPath>
                             </defs>
 
                             {/* Render connection lines first (so they appear behind nodes) */}
