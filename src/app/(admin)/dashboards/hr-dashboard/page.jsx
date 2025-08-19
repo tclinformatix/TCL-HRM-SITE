@@ -638,7 +638,7 @@ const HRDashboardPage = () => {
         } catch (error) {
             console.error('Error fetching employees on leave:', error);
         }
-    }, [API_BASE_URL, API_TOKEN]);
+    }, [API_BASE_URL, API_TOKEN, filters]);
 
     const fetchHolidaysWithParams = useCallback(async (filtersToUse = filters) => {
         try {
@@ -702,7 +702,7 @@ const HRDashboardPage = () => {
         } catch (error) {
             console.error('Error fetching holidays:', error);
         }
-    }, [API_BASE_URL, API_TOKEN]);
+    }, [API_BASE_URL, API_TOKEN, filters]);
 
     const fetchAttendanceAnalyticsWithParams = useCallback(async (filtersToUse = filters) => {
         try {
@@ -734,7 +734,7 @@ const HRDashboardPage = () => {
         } catch (error) {
             console.error('Error fetching attendance analytics:', error);
         }
-    }, [API_BASE_URL, API_TOKEN]);
+    }, [API_BASE_URL, API_TOKEN, filters]);
 
     const fetchEmployeesOnLeave = useCallback(() => fetchEmployeesOnLeaveWithParams(filters), [fetchEmployeesOnLeaveWithParams, filters]);
     const fetchHolidays = useCallback(() => fetchHolidaysWithParams(filters), [fetchHolidaysWithParams, filters]);
