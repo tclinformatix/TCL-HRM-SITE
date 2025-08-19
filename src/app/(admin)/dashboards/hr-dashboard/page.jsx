@@ -974,154 +974,285 @@ const HRDashboardPage = () => {
                 <PageTitle subName="Dashboard" title="HR Dashboard" />
 
                 {/* Enhanced Filters Section */}
-                <Card className="mb-3">
-                    <CardBody className="py-3">
-                        <div className="d-flex justify-content-between align-items-center mb-3">
+                <Card className="mb-4 shadow-sm">
+                    <CardBody className="p-4">
+                        {/* Filter Header */}
+                        <div className="d-flex justify-content-between align-items-center mb-4">
                             <div>
-                                <h6 className="mb-0">
-                                    <IconifyIcon icon="solar:filter-broken" className="me-2" />
+                                <h5 className="mb-1 d-flex align-items-center">
+                                    <IconifyIcon icon="solar:filter-broken" className="me-2 text-primary" />
                                     Dashboard Filters
-                                </h6>
-                                {(filters.company_id || filters.company_location) && (
-                                    <div className="mt-1">
+                                </h5>
+                                <p className="text-muted mb-0 small">
+                                    Filter data by company, location, and time period
+                                </p>
+                            </div>
+
+                            {/* Active Filters Summary */}
+                            <div className="d-flex align-items-center gap-2">
+                                {(filters.company_id || filters.company_location || filters.period_type !== 'daily') && (
+                                    <div className="d-flex align-items-center gap-2">
+                                        <span className="small text-muted">Active filters:</span>
                                         {filters.company_id && (
-                                            <Badge bg="primary" className="me-1">
+                                            <Badge
+                                                bg="primary-subtle"
+                                                text="primary"
+                                                className="d-flex align-items-center gap-1"
+                                            >
+                                                <IconifyIcon icon="solar:buildings-2-broken" width={12} />
                                                 {getSelectedCompanyName()}
+                                                <button
+                                                    className="btn-close btn-close-sm ms-1"
+                                                    onClick={() => handleFilterChange('company_id', '')}
+                                                    style={{ fontSize: '0.6em' }}
+                                                />
                                             </Badge>
                                         )}
                                         {filters.company_location && (
-                                            <Badge bg="info" className="me-1">
+                                            <Badge
+                                                bg="info-subtle"
+                                                text="info"
+                                                className="d-flex align-items-center gap-1"
+                                            >
+                                                <IconifyIcon icon="solar:map-point-broken" width={12} />
                                                 {getSelectedLocationName()}
+                                                <button
+                                                    className="btn-close btn-close-sm ms-1"
+                                                    onClick={() => handleFilterChange('company_location', '')}
+                                                    style={{ fontSize: '0.6em' }}
+                                                />
+                                            </Badge>
+                                        )}
+                                        {filters.period_type !== 'daily' && (
+                                            <Badge
+                                                bg="warning-subtle"
+                                                text="warning"
+                                                className="d-flex align-items-center gap-1"
+                                            >
+                                                <IconifyIcon icon="solar:calendar-broken" width={12} />
+                                                {filters.period_type}
+                                                <button
+                                                    className="btn-close btn-close-sm ms-1"
+                                                    onClick={() => handleFilterChange('period_type', 'daily')}
+                                                    style={{ fontSize: '0.6em' }}
+                                                />
                                             </Badge>
                                         )}
                                     </div>
                                 )}
-                            </div>
-                            <div className="d-flex align-items-center gap-2">
-                                <Button variant="outline-secondary" size="sm" onClick={resetFilters} disabled={filterLoading}>
-                                    <IconifyIcon icon="solar:refresh-broken" className="me-1" />
-                                    Reset
-                                </Button>
-                                <Button variant="outline-primary" size="sm" onClick={handleRefresh} disabled={filterLoading}>
-                                    <IconifyIcon icon="solar:refresh-broken" className="me-1" />
-                                    Refresh
-                                </Button>
+
+                                <div className="vr mx-2" />
+
+                                <div className="d-flex gap-2">
+                                    <Button
+                                        variant="outline-secondary"
+                                        size="sm"
+                                        onClick={resetFilters}
+                                        disabled={filterLoading}
+                                        className="d-flex align-items-center"
+                                    >
+                                        <IconifyIcon icon="solar:restart-broken" className="me-1" width={14} />
+                                        Reset
+                                    </Button>
+                                    <Button
+                                        variant="primary"
+                                        size="sm"
+                                        onClick={handleRefresh}
+                                        disabled={filterLoading}
+                                        className="d-flex align-items-center"
+                                    >
+                                        {filterLoading ? (
+                                            <>
+                                                <div className="spinner-border spinner-border-sm me-1" role="status" />
+                                                Refreshing...
+                                            </>
+                                        ) : (
+                                            <>
+                                                <IconifyIcon icon="solar:refresh-broken" className="me-1" width={14} />
+                                                Refresh
+                                            </>
+                                        )}
+                                    </Button>
+                                </div>
                             </div>
                         </div>
 
-                        <Row>
-                            <Col md={3}>
-                                <Form.Group>
-                                    <Form.Label className="fs-13 fw-medium">
+                        {/* Filter Controls */}
+                        <Row className="g-3">
+                            {/* Company Filter */}
+                            <Col lg={3} md={6}>
+                                <div className="filter-group">
+                                    <label className="form-label fw-medium text-dark mb-2 d-flex align-items-center">
+                                        <IconifyIcon icon="solar:buildings-2-broken" className="me-2 text-primary" width={16} />
                                         Company
                                         {companiesLoading && (
-                                            <div className="spinner-border spinner-border-sm ms-2" role="status" />
+                                            <div className="spinner-border spinner-border-sm ms-2 text-primary" role="status" />
                                         )}
-                                    </Form.Label>
-                                    <Form.Select
-                                        size="sm"
-                                        value={filters.company_id}
-                                        onChange={(e) => handleFilterChange('company_id', e.target.value)}
-                                        disabled={companiesLoading || filterLoading}
-                                    >
-                                        <option value="">All Companies</option>
-                                        {companies.map(company => (
-                                            <option key={company.id} value={company.id}>
-                                                {company.name} {company.short_name && `(${company.short_name})`}
-                                            </option>
-                                        ))}
-                                    </Form.Select>
+                                    </label>
+                                    <div className="position-relative">
+                                        <Form.Select
+                                            value={filters.company_id}
+                                            onChange={(e) => handleFilterChange('company_id', e.target.value)}
+                                            disabled={companiesLoading || filterLoading}
+                                            className={`form-select ${filters.company_id ? 'border-primary' : ''}`}
+                                        >
+                                            <option value="">All Companies</option>
+                                            {companies.map(company => (
+                                                <option key={company.id} value={company.id}>
+                                                    {company.name} {company.short_name && `(${company.short_name})`}
+                                                </option>
+                                            ))}
+                                        </Form.Select>
+                                        {filters.company_id && (
+                                            <button
+                                                className="btn btn-link position-absolute end-0 top-50 translate-middle-y me-4 p-0"
+                                                onClick={() => handleFilterChange('company_id', '')}
+                                                style={{ zIndex: 5 }}
+                                            >
+                                                <IconifyIcon icon="solar:close-circle-broken" className="text-muted" width={16} />
+                                            </button>
+                                        )}
+                                    </div>
                                     {companies.length === 0 && !companiesLoading && (
-                                        <Form.Text className="text-muted">
-                                            No companies available
-                                        </Form.Text>
+                                        <small className="text-danger mt-1 d-block">No companies available</small>
                                     )}
-                                </Form.Group>
+                                </div>
                             </Col>
-                            <Col md={3}>
-                                <Form.Group>
-                                    <Form.Label className="fs-13 fw-medium">
+
+                            {/* Location Filter */}
+                            <Col lg={3} md={6}>
+                                <div className="filter-group">
+                                    <label className="form-label fw-medium text-dark mb-2 d-flex align-items-center">
+                                        <IconifyIcon icon="solar:map-point-broken" className="me-2 text-info" width={16} />
                                         Location
                                         {locationsLoading && (
-                                            <div className="spinner-border spinner-border-sm ms-2" role="status" />
+                                            <div className="spinner-border spinner-border-sm ms-2 text-info" role="status" />
                                         )}
-                                    </Form.Label>
-                                    <Form.Select
-                                        size="sm"
-                                        value={filters.company_location}
-                                        onChange={(e) => handleFilterChange('company_location', e.target.value)}
-                                        disabled={locationsLoading || (filters.company_id && locations.length === 0) || filterLoading}
-                                    >
-                                        <option value="">
-                                            {filters.company_id ? 'All Locations for Company' : 'All Locations'}
-                                        </option>
-                                        {locations.map(location => (
-                                            <option key={location.id} value={location.id}>
-                                                {location.name} {location.location_type && `(${location.location_type})`}
+                                    </label>
+                                    <div className="position-relative">
+                                        <Form.Select
+                                            value={filters.company_location}
+                                            onChange={(e) => handleFilterChange('company_location', e.target.value)}
+                                            disabled={locationsLoading || (filters.company_id && locations.length === 0) || filterLoading}
+                                            className={`form-select ${filters.company_location ? 'border-info' : ''}`}
+                                        >
+                                            <option value="">
+                                                {filters.company_id ? 'All Locations for Company' : 'All Locations'}
                                             </option>
-                                        ))}
-                                    </Form.Select>
+                                            {locations.map(location => (
+                                                <option key={location.id} value={location.id}>
+                                                    {location.name} {location.location_type && `(${location.location_type})`}
+                                                </option>
+                                            ))}
+                                        </Form.Select>
+                                        {filters.company_location && (
+                                            <button
+                                                className="btn btn-link position-absolute end-0 top-50 translate-middle-y me-4 p-0"
+                                                onClick={() => handleFilterChange('company_location', '')}
+                                                style={{ zIndex: 5 }}
+                                            >
+                                                <IconifyIcon icon="solar:close-circle-broken" className="text-muted" width={16} />
+                                            </button>
+                                        )}
+                                    </div>
                                     {filters.company_id && locations.length === 0 && !locationsLoading && (
-                                        <Form.Text className="text-muted">
+                                        <small className="text-warning mt-1 d-block">
+                                            <IconifyIcon icon="solar:info-circle-broken" className="me-1" width={12} />
                                             No locations found for selected company
-                                        </Form.Text>
+                                        </small>
                                     )}
-                                </Form.Group>
+                                </div>
                             </Col>
-                            <Col md={2}>
-                                <Form.Group>
-                                    <Form.Label className="fs-13 fw-medium">Date</Form.Label>
+
+                            {/* Date Filter */}
+                            <Col lg={2} md={6}>
+                                <div className="filter-group">
+                                    <label className="form-label fw-medium text-dark mb-2 d-flex align-items-center">
+                                        <IconifyIcon icon="solar:calendar-date-broken" className="me-2 text-success" width={16} />
+                                        Date
+                                    </label>
                                     <Form.Control
                                         type="date"
-                                        size="sm"
                                         value={filters.date}
                                         onChange={(e) => handleFilterChange('date', e.target.value)}
                                         disabled={filterLoading}
+                                        className="form-control"
                                     />
-                                </Form.Group>
+                                </div>
                             </Col>
-                            <Col md={2}>
-                                <Form.Group>
-                                    <Form.Label className="fs-13 fw-medium">Period</Form.Label>
+
+                            {/* Period Filter */}
+                            <Col lg={2} md={6}>
+                                <div className="filter-group">
+                                    <label className="form-label fw-medium text-dark mb-2 d-flex align-items-center">
+                                        <IconifyIcon icon="solar:chart-2-broken" className="me-2 text-warning" width={16} />
+                                        Period
+                                    </label>
                                     <Form.Select
-                                        size="sm"
                                         value={filters.period_type}
                                         onChange={(e) => handleFilterChange('period_type', e.target.value)}
                                         disabled={filterLoading}
+                                        className={`form-select ${filters.period_type !== 'daily' ? 'border-warning' : ''}`}
                                     >
-                                        <option value="daily">Daily</option>
-                                        <option value="weekly">Weekly</option>
-                                        <option value="monthly">Monthly</option>
+                                        <option value="daily">Daily View</option>
+                                        <option value="weekly">Weekly View</option>
+                                        <option value="monthly">Monthly View</option>
                                     </Form.Select>
-                                </Form.Group>
+                                </div>
                             </Col>
-                            <Col md={2}>
-                                <Form.Group>
-                                    <Form.Label className="fs-13 fw-medium">&nbsp;</Form.Label>
-                                    <div>
-                                        <Button
-                                            variant="primary"
-                                            size="sm"
-                                            onClick={handleApplyFilters}
-                                            disabled={filterLoading || companiesLoading || locationsLoading}
-                                            className="w-100"
-                                        >
-                                            {filterLoading ? (
-                                                <>
-                                                    <div className="spinner-border spinner-border-sm me-2" role="status" />
-                                                    Applying...
-                                                </>
-                                            ) : (
-                                                <>
-                                                    <IconifyIcon icon="solar:check-circle-broken" className="me-1" />
-                                                    Apply Filters
-                                                </>
-                                            )}
-                                        </Button>
-                                    </div>
-                                </Form.Group>
+
+                            {/* Quick Apply Button */}
+                            <Col lg={2} md={12}>
+                                <div className="filter-group">
+                                    <label className="form-label fw-medium text-dark mb-2 d-flex align-items-center">
+                                        <IconifyIcon icon="solar:play-circle-broken" className="me-2 text-primary" width={16} />
+                                        Actions
+                                    </label>
+                                    <Button
+                                        variant="primary"
+                                        onClick={handleApplyFilters}
+                                        disabled={filterLoading || companiesLoading || locationsLoading}
+                                        className="w-100 d-flex align-items-center justify-content-center"
+                                    >
+                                        {filterLoading ? (
+                                            <>
+                                                <div className="spinner-border spinner-border-sm me-2" role="status" />
+                                                Applying...
+                                            </>
+                                        ) : (
+                                            <>
+                                                <IconifyIcon icon="solar:check-circle-broken" className="me-2" width={16} />
+                                                Apply Filters
+                                            </>
+                                        )}
+                                    </Button>
+                                </div>
                             </Col>
                         </Row>
+
+                        {/* Current Selection Summary */}
+                        {(filters.company_id || filters.company_location || filters.period_type !== 'daily') && (
+                            <div className="mt-4 pt-3 border-top">
+                                <div className="d-flex align-items-center justify-content-between">
+                                    <div className="d-flex align-items-center text-muted small">
+                                        <IconifyIcon icon="solar:eye-broken" className="me-2" />
+                                        <span>
+                                            Apply filter to view {filters.period_type} data for{' '}
+                                            {filters.date && (
+                                                <strong>{getCurrentPeriodDateRange()}</strong>
+                                            )}
+                                            {filters.company_id && (
+                                                <span> • Company: <strong>{getSelectedCompanyName()}</strong></span>
+                                            )}
+                                            {filters.company_location && (
+                                                <span> • Location: <strong>{getSelectedLocationName()}</strong></span>
+                                            )}
+                                        </span>
+                                    </div>
+
+                                </div>
+                            </div>
+                        )}
                     </CardBody>
                 </Card>
 
@@ -1523,6 +1654,113 @@ const HRDashboardPage = () => {
 
                 {/* Employee Status Modal */}
                 <EmployeeStatusModal />
+                <style jsx>{`
+                    .filter-group {
+  position: relative;
+}
+
+.filter-group .form-label {
+  font-size: 0.875rem;
+  font-weight: 600;
+  margin-bottom: 0.5rem;
+  color: #495057;
+}
+
+.filter-group .form-select,
+.filter-group .form-control {
+  transition: all 0.2s ease-in-out;
+  border: 1.5px solid #dee2e6;
+}
+
+.filter-group .form-select:focus,
+.filter-group .form-control:focus {
+  border-color: #0d6efd;
+  box-shadow: 0 0 0 0.2rem rgba(13, 110, 253, 0.15);
+}
+
+.filter-group .form-select.border-primary {
+  border-color: #0d6efd !important;
+  background-color: rgba(13, 110, 253, 0.05);
+}
+
+.filter-group .form-select.border-info {
+  border-color: #0dcaf0 !important;
+  background-color: rgba(13, 202, 240, 0.05);
+}
+
+.filter-group .form-select.border-warning {
+  border-color: #ffc107 !important;
+  background-color: rgba(255, 193, 7, 0.05);
+}
+
+/* Badge improvements */
+.badge.bg-primary-subtle {
+  background-color: rgba(13, 110, 253, 0.1) !important;
+  border: 1px solid rgba(13, 110, 253, 0.2);
+}
+
+.badge.bg-info-subtle {
+  background-color: rgba(13, 202, 240, 0.1) !important;
+  border: 1px solid rgba(13, 202, 240, 0.2);
+}
+
+.badge.bg-warning-subtle {
+  background-color: rgba(255, 193, 7, 0.1) !important;
+  border: 1px solid rgba(255, 193, 7, 0.2);
+}
+
+/* Enhanced button styles */
+.btn-outline-secondary:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+}
+
+.btn-primary:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 8px rgba(13, 110, 253, 0.3);
+}
+
+/* Loading state improvements */
+.filter-loading-overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(255, 255, 255, 0.8);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 10;
+  border-radius: 0.375rem;
+}
+
+/* Mobile responsive improvements */
+@media (max-width: 768px) {
+  .filter-group .form-label {
+    font-size: 0.8rem;
+    margin-bottom: 0.25rem;
+  }
+  
+  .badge {
+    font-size: 0.7rem;
+  }
+  
+  .filter-group {
+    margin-bottom: 1rem;
+  }
+}
+
+/* Animation for filter changes */
+@keyframes filterApplied {
+  0% { background-color: rgba(40, 167, 69, 0.1); }
+  100% { background-color: transparent; }
+}
+
+.filter-applied {
+  animation: filterApplied 1s ease-out;
+}
+                `}</style>
             </>
         </PageAccessGuard>
     );

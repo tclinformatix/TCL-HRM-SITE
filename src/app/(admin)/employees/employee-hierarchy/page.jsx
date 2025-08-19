@@ -7,6 +7,7 @@ import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { usePagePermissions } from '@/hooks/usePermissions';
 import PageAccessGuard from '@/components/PageAccessGuard';
 import BaseURL from '@/components/BaseURL';
+import Image from 'next/image';
 
 const EmployeeHierarchyManagementPage = () => {
     const API_BASE_URL = BaseURL;
@@ -1067,15 +1068,63 @@ const EmployeeHierarchyManagementPage = () => {
                         strokeWidth="2"
                     />
 
-                    <text
-                        x={x + 40}
-                        y={y + nodeHeight / 2 + 6}
-                        textAnchor="middle"
-                        fontSize="20"
-                        fill={isMainEmployee ? "#3b82f6" : "#6b7280"}
-                    >
-                        👤
-                    </text>
+                    {/* Employee photo with fallback */}
+                    {node.employee_photo && node.employee_photo !== "https://hrm-api.tclinformatix.com/media_files/default.jpg" ? (
+                        <>
+                            <circle
+                                cx={x + 40}
+                                cy={y + nodeHeight / 2}
+                                r="25"
+                                fill="#f3f4f6"
+                                stroke={isMainEmployee ? "#3b82f6" : "#d1d5db"}
+                                strokeWidth="2"
+                            />
+                            <foreignObject
+                                x={x + 15}
+                                y={y + nodeHeight / 2 - 25}
+                                width="50"
+                                height="50"
+                            >
+                                <div style={{
+                                    width: '50px',
+                                    height: '50px',
+                                    borderRadius: '50%',
+                                    overflow: 'hidden',
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    justifyContent: 'center',
+                                    backgroundColor: '#f3f4f6'
+                                }}>
+                                    <Image
+                                        src={node.employee_photo}
+                                        alt={node.employee_name}
+                                        width={50}
+                                        height={50}
+                                        style={{
+                                            width: '100%',
+                                            height: '100%',
+                                            objectFit: 'cover'
+                                        }}
+                                        onError={(e) => {
+                                            e.target.style.display = 'none';
+                                            e.target.parentNode.innerHTML = '<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;font-size:20px;">👤</div>';
+                                        }}
+                                        unoptimized={true} // Add this if images are from external domain
+                                    />
+                                </div>
+                            </foreignObject>
+                        </>
+                    ) : (
+                        <text
+                            x={x + 40}
+                            y={y + nodeHeight / 2 + 6}
+                            textAnchor="middle"
+                            fontSize="20"
+                            fill={isMainEmployee ? "#3b82f6" : "#6b7280"}
+                        >
+                            👤
+                        </text>
+                    )}
 
                     {/* Employee name */}
                     <text
@@ -1195,16 +1244,19 @@ const EmployeeHierarchyManagementPage = () => {
         };
 
         const renderConnectionLine = (fromX, fromY, toX, toY, nodeWidth, nodeHeight) => {
+            // Start from child (subordinate) node - top center
             const startX = fromX + nodeWidth / 2;
-            const startY = fromY + nodeHeight;
-            const endX = toX + nodeWidth / 2;
-            const endY = toY;
+            const startY = fromY; // Top of child node
 
-            const midY = startY + (endY - startY) / 2;
+            // End at parent (manager) node - bottom center  
+            const endX = toX + nodeWidth / 2;
+            const endY = toY + nodeHeight; // Bottom of parent node
+
+            const midY = startY - (startY - endY) / 2;
 
             return (
                 <g key={`connection-${startX}-${startY}-${endX}-${endY}-${Math.random()}`}>
-                    {/* Connection line */}
+                    {/* Connection line from child to parent */}
                     <path
                         d={`M ${startX} ${startY} L ${startX} ${midY} L ${endX} ${midY} L ${endX} ${endY}`}
                         stroke="#94a3b8"
@@ -1312,17 +1364,17 @@ const EmployeeHierarchyManagementPage = () => {
                         const childPosition = positionNode(
                             subordinate,
                             level + 1,
-                            x, // Pass the parent's x position
+                            x,
                             index,
                             node.subordinates.length
                         );
 
-                        // Add connection from parent to child
+                        // Add connection from child to parent (arrow points from subordinate to manager)
                         connections.push({
-                            fromX: x,
-                            fromY: y,
-                            toX: childPosition.x,
-                            toY: childPosition.y
+                            fromX: childPosition.x,  // Start from child
+                            fromY: childPosition.y,  // Start from child  
+                            toX: x,                  // End at parent
+                            toY: y                   // End at parent
                         });
                     });
                 }
