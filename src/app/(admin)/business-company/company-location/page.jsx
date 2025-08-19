@@ -27,6 +27,9 @@ const CompanyLocationManagementPage = () => {
     const [showDeleteModal, setShowDeleteModal] = useState(false);
     const [showViewModal, setShowViewModal] = useState(false);
 
+    const [employeeCounts, setEmployeeCounts] = useState({});
+
+
     // Form states
     const [selectedLocation, setSelectedLocation] = useState(null);
     const [formData, setFormData] = useState({
@@ -163,6 +166,38 @@ const CompanyLocationManagementPage = () => {
         setTimeout(() => setAlert({ show: false, message: '', type: '' }), 4000);
     }, []);
 
+    const fetchEmployeeCounts = useCallback(async () => {
+        setLoading(true);
+        try {
+            const response = await fetch(`${API_BASE_URL}/api/employee/employees/fetch-all/`, {
+                method: 'GET',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${API_TOKEN}`,
+                },
+            });
+
+            if (response.ok) {
+                const employees = await response.json();
+
+                // Count employees by location
+                const counts = {};
+                employees.forEach(employee => {
+                    const locationId = employee.employee_working_location;
+                    if (locationId) {
+                        counts[locationId] = (counts[locationId] || 0) + 1;
+                    }
+                });
+
+                setEmployeeCounts(counts);
+            }
+        } catch (error) {
+            console.error('Error fetching employee counts:', error);
+        } finally {
+            setLoading(false);
+        }
+    }, [API_BASE_URL, API_TOKEN]);
+
 
 
     // API Functions
@@ -180,16 +215,18 @@ const CompanyLocationManagementPage = () => {
             if (response.ok) {
                 const data = await response.json();
                 setLocations(data);
+                // Refresh employee counts when locations are updated
+                fetchEmployeeCounts();
             } else {
                 throw new Error('Failed to fetch locations');
             }
         } catch (error) {
-            // console.error('Error fetching locations:', error);
+            console.error('Error fetching locations:', error);
             showAlert('Failed to fetch locations', 'danger');
         } finally {
             setLoading(false);
         }
-    }, [API_BASE_URL, API_TOKEN, showAlert]);
+    }, [API_BASE_URL, API_TOKEN, showAlert, fetchEmployeeCounts]);
 
     const fetchCompanies = useCallback(async () => {
         try {
@@ -212,14 +249,14 @@ const CompanyLocationManagementPage = () => {
 
     useEffect(() => {
         if (!permissionsLoading && uiPermissions.canView) {
-            // console.log('✅ User has view permission, loading company locations...');
-            fetchLocations();
+            fetchLocations().then(() => {
+                fetchEmployeeCounts(); // Add this line
+            });
             fetchCompanies();
         } else if (!permissionsLoading && !uiPermissions.canView) {
-            // console.log('❌ User does not have view permission, skipping data load');
             setLoading(false);
         }
-    }, [permissionsLoading, uiPermissions.canView, fetchLocations, fetchCompanies]);
+    }, [permissionsLoading, uiPermissions.canView, fetchLocations, fetchCompanies, fetchEmployeeCounts]);
 
     const createLocation = async (locationData) => {
         const response = await fetch(`${API_BASE_URL}/api/business_company/company-location/create/`, {
@@ -725,6 +762,7 @@ const CompanyLocationManagementPage = () => {
                                                     <th>Contact</th>
                                                     <th>ID Prefix</th>
                                                     <th>Status</th>
+                                                    <th>Employee Count</th>
                                                     <th style={{ width: '120px' }}>Actions</th>
                                                 </tr>
                                             </thead>
@@ -786,6 +824,14 @@ const CompanyLocationManagementPage = () => {
                                                             <span className={`badge ${location.is_active ? 'bg-success' : 'bg-danger'} fs-12 px-2 py-1`}>
                                                                 {location.is_active ? 'Active' : 'Inactive'}
                                                             </span>
+                                                        </td>
+                                                        <td>
+                                                            <div className="d-flex align-items-center justify-content-center">
+                                                                <span className="badge bg-primary bg-opacity-10 text-primary fs-13 px-3 py-2">
+                                                                    {employeeCounts[location.id] || 0}
+                                                                    <small className="ms-1 text-muted">emp</small>
+                                                                </span>
+                                                            </div>
                                                         </td>
                                                         <td>
                                                             <div className="d-flex gap-2">
@@ -1563,12 +1609,22 @@ const CompanyLocationManagementPage = () => {
                                             </p>
                                         </div>
                                     </Col>
-                                    <Col md={6}>
+                                    <Col md={3}>
                                         <div className="mb-3">
                                             <label className="form-label fw-semibold">Status</label>
                                             <p className="mb-0">
                                                 <span className={`badge ${selectedLocation.is_active ? 'bg-success' : 'bg-danger'} fs-12 px-2 py-1`}>
                                                     {selectedLocation.is_active ? 'Active' : 'Inactive'}
+                                                </span>
+                                            </p>
+                                        </div>
+                                    </Col>
+                                    <Col md={3}>
+                                        <div className="mb-3">
+                                            <label className="form-label fw-semibold">Employee Count</label>
+                                            <p className="mb-0">
+                                                <span className="badge bg-primary bg-opacity-10 text-primary fs-13 px-3 py-2">
+                                                    {employeeCounts[selectedLocation?.id] || 0} Employees
                                                 </span>
                                             </p>
                                         </div>
