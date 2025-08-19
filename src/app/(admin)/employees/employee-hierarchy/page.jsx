@@ -1067,15 +1067,28 @@ const EmployeeHierarchyManagementPage = () => {
                         strokeWidth="2"
                     />
 
-                    <text
-                        x={x + 40}
-                        y={y + nodeHeight / 2 + 6}
-                        textAnchor="middle"
-                        fontSize="20"
-                        fill={isMainEmployee ? "#3b82f6" : "#6b7280"}
-                    >
-                        👤
-                    </text>
+                    {/* Show employee photo if available, otherwise show default icon */}
+                    {node.employee_photo ? (
+                        <image
+                            x={x + 15}
+                            y={y + nodeHeight / 2 - 25}
+                            width="50"
+                            height="50"
+                            href={node.employee_photo}
+                            clipPath="url(#circleClip)"
+                            preserveAspectRatio="xMidYMid slice"
+                        />
+                    ) : (
+                        <text
+                            x={x + 40}
+                            y={y + nodeHeight / 2 + 6}
+                            textAnchor="middle"
+                            fontSize="20"
+                            fill={isMainEmployee ? "#3b82f6" : "#6b7280"}
+                        >
+                            👤
+                        </text>
+                    )}
 
                     {/* Employee name */}
                     <text
@@ -1195,22 +1208,25 @@ const EmployeeHierarchyManagementPage = () => {
         };
 
         const renderConnectionLine = (fromX, fromY, toX, toY, nodeWidth, nodeHeight) => {
+            // Start from subordinate (child) node top center
             const startX = fromX + nodeWidth / 2;
-            const startY = fromY + nodeHeight;
-            const endX = toX + nodeWidth / 2;
-            const endY = toY;
+            const startY = fromY; // Top of subordinate node
 
-            const midY = startY + (endY - startY) / 2;
+            // End at manager (parent) node bottom center
+            const endX = toX + nodeWidth / 2;
+            const endY = toY + nodeHeight; // Bottom of manager node
+
+            const midY = startY - (startY - endY) / 2;
 
             return (
                 <g key={`connection-${startX}-${startY}-${endX}-${endY}-${Math.random()}`}>
-                    {/* Connection line */}
+                    {/* Connection line from subordinate to manager */}
                     <path
                         d={`M ${startX} ${startY} L ${startX} ${midY} L ${endX} ${midY} L ${endX} ${endY}`}
                         stroke="#94a3b8"
                         strokeWidth="2"
                         fill="none"
-                        markerEnd="url(#arrowhead)"
+                        markerStart="url(#arrowhead)"  // Changed from markerEnd to markerStart
                     />
                 </g>
             );
@@ -1317,12 +1333,12 @@ const EmployeeHierarchyManagementPage = () => {
                             node.subordinates.length
                         );
 
-                        // Add connection from parent to child
+                        // Add connection from child to parent (subordinate to manager)
                         connections.push({
-                            fromX: x,
-                            fromY: y,
-                            toX: childPosition.x,
-                            toY: childPosition.y
+                            fromX: childPosition.x,  // Start from child
+                            fromY: childPosition.y,  // Start from child
+                            toX: x,                  // End at parent
+                            toY: y                   // End at parent
                         });
                     });
                 }
@@ -1416,15 +1432,19 @@ const EmployeeHierarchyManagementPage = () => {
                                     id="arrowhead"
                                     markerWidth="10"
                                     markerHeight="7"
-                                    refX="9"
+                                    refX="1"
                                     refY="3.5"
                                     orient="auto"
                                 >
                                     <polygon
-                                        points="0 0, 10 3.5, 0 7"
+                                        points="10 0, 0 3.5, 10 7"
                                         fill="#94a3b8"
                                     />
                                 </marker>
+
+                                <clipPath id="circleClip">
+                                    <circle cx="25" cy="25" r="25" />
+                                </clipPath>
                             </defs>
 
                             {/* Render connection lines first (so they appear behind nodes) */}
