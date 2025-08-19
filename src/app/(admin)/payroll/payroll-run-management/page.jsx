@@ -4007,7 +4007,7 @@ const PayrollRunManagementPage = () => {
                             ) : (
                                 <>
                                     <IconifyIcon icon="solar:check-circle-broken" className="me-1" />
-                                    {selectedPayrollRun ? 'Update Payroll Run' : 'Create Payroll Run'}
+                                    {selectedPayrollRun ? 'Update Payroll Run' : 'Proceed'}
                                 </>
                             )}
                         </Button>
@@ -4507,6 +4507,17 @@ const PayrollRunManagementPage = () => {
                                                                 <div>
                                                                     <div className="fw-medium">{employee.employee_full_name}</div>
                                                                     <small className="text-muted">{employee.employee_id}</small>
+                                                                        <div className="mt-1">
+                                                                            <small className="text-info">
+                                                                                {employee.department || 'No Department'} ➡️ {employee.designation || 'No Designation'}
+                                                                            </small>
+                                                                    </div>
+                                                                    <div className="mt-1">
+                                                                        <small className="text-secondary">
+                                                                            💼 {employee.working_location || 'No Location'}
+                                                                        </small>
+                                                                    </div>
+
                                                                 </div>
                                                             </div>
                                                         </div>
@@ -4567,11 +4578,22 @@ const PayrollRunManagementPage = () => {
                                                                     <div className="fw-medium">{employee.employee_full_name}</div>
                                                                     <small className="text-muted">{employee.employee_id}</small>
                                                                     <div className="mt-1">
+                                                                        <small className="text-info">
+                                                                            {employee.department || 'No Department'} ➡️ {employee.designation || 'No Designation'}
+                                                                        </small>
+                                                                    </div>
+                                                                     <div className="mt-1">
+                                                                        <small className="text-secondary">
+                                                                            💼 {employee.working_location || 'No Location'}
+                                                                        </small>
+                                                                    </div>
+                                                                    <div className="mt-1">
                                                                         <small className="text-danger">
                                                                             → No salary structure assigned
                                                                         </small>
                                                                     </div>
                                                                 </div>
+                                                                
                                                             </div>
                                                         </div>
                                                     ))}
