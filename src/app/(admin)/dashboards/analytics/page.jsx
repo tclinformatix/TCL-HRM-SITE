@@ -318,6 +318,7 @@ const EmployeeDashboardPage = () => {
       queryParams.append('year', payrollExportConfig.year);
       queryParams.append('company', profileData.employee_company);
       queryParams.append('employee_id', profileData.employee_id);
+      queryParams.append('file_format', 'pdf'); // Specify PDF format
 
       if (profileData.employee_working_location) {
         queryParams.append('location', profileData.employee_working_location);
@@ -337,7 +338,7 @@ const EmployeeDashboardPage = () => {
 
       if (response.ok) {
         const contentDisposition = response.headers.get('content-disposition');
-        let filename = `payroll_statement_${profileData.employee_id}_${payrollExportConfig.month}_${payrollExportConfig.year}.docx`;
+        let filename = `payroll_statement_${profileData.employee_id}_${payrollExportConfig.month}_${payrollExportConfig.year}.pdf`;
 
         if (contentDisposition) {
           const filenameMatch = contentDisposition.match(/filename[^;=\n]*=((['"]).*?\2|[^;\n]*)/);

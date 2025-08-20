@@ -880,6 +880,17 @@ const RolePermissionsPage = () => {
                                         </Badge>
                                     ))}
                                 </div>
+                                {/* Companies */}
+                                {permission.company_names && permission.company_names.length > 0 && (
+                                    <div className="d-flex gap-1 align-items-center">
+                                        <small className="text-muted me-1">for:</small>
+                                        {permission.company_names.map((companyName, index) => (
+                                            <Badge key={index} bg="primary" className="fs-11">
+                                                {companyName}
+                                            </Badge>
+                                        ))}
+                                    </div>
+                                )}
                                 {permission.is_auto_generated && (
                                     <Badge bg="info" className="fs-11">Auto</Badge>
                                 )}
