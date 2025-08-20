@@ -5,7 +5,7 @@ import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { getAllEmployees, deleteEmployee } from '@/helpers/employeeData';
 import Image from 'next/image';
 import Link from 'next/link';
-import { Button, Card, CardBody, CardFooter, CardHeader, CardTitle, Col, Row, Form, Modal, InputGroup, Alert } from 'react-bootstrap';
+import { Button, Card, CardBody, CardFooter, CardHeader, CardTitle, Col, Row, Form, Modal, InputGroup, Alert, Dropdown } from 'react-bootstrap';
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import { usePagePermissions } from '@/hooks/usePermissions';
 import PageAccessGuard from '@/components/PageAccessGuard';
@@ -76,6 +76,24 @@ const EmployeeListPage = () => {
     const [validationResults, setValidationResults] = useState(null);
     const [validationErrors, setValidationErrors] = useState([]);
     const [isValidFile, setIsValidFile] = useState(false);
+
+    // Personal Info Bulk Upload States
+    const [showBulkPersonalModal, setShowBulkPersonalModal] = useState(false);
+    const [selectedPersonalCompany, setSelectedPersonalCompany] = useState('');
+    const [bulkPersonalFile, setBulkPersonalFile] = useState(null);
+    const [bulkPersonalLoading, setBulkPersonalLoading] = useState(false);
+    const [bulkPersonalResults, setBulkPersonalResults] = useState(null);
+    const [downloadingPersonalTemplate, setDownloadingPersonalTemplate] = useState(false);
+    const [personalFileInputKey, setPersonalFileInputKey] = useState(0);
+
+    // Contact Info Bulk Upload States  
+    const [showBulkContactModal, setShowBulkContactModal] = useState(false);
+    const [selectedContactCompany, setSelectedContactCompany] = useState('');
+    const [bulkContactFile, setBulkContactFile] = useState(null);
+    const [bulkContactLoading, setBulkContactLoading] = useState(false);
+    const [bulkContactResults, setBulkContactResults] = useState(null);
+    const [downloadingContactTemplate, setDownloadingContactTemplate] = useState(false);
+    const [contactFileInputKey, setContactFileInputKey] = useState(0);
 
     // Dropdown data states
     const [companies, setCompanies] = useState([]);
@@ -970,6 +988,435 @@ const EmployeeListPage = () => {
         }
     };
 
+
+    // Personal Info Bulk Upload Functions
+    const downloadPersonalTemplate = async (companyId) => {
+        try {
+            setDownloadingPersonalTemplate(true);
+            const response = await fetch(
+                `${API_BASE_URL}/api/employee/employee-personal-info/personal-information-bulk-template-download/`,
+                {
+                    method: 'GET',
+                    headers: {
+                        'Authorization': `Bearer ${API_TOKEN}`
+                    }
+                }
+            );
+
+            if (!response.ok) {
+                throw new Error('Failed to download personal info template');
+            }
+
+            const contentDisposition = response.headers.get('content-disposition');
+            let filename = 'personal_information_template.csv';
+
+            if (contentDisposition) {
+                const filenameMatch = contentDisposition.match(/filename[^;=\n]*=((['"]).*?\2|[^;\n]*)/);
+                if (filenameMatch && filenameMatch[1]) {
+                    filename = filenameMatch[1].replace(/['"]/g, '');
+                }
+            }
+
+            if (filename === 'personal_information_template.csv' && companyId) {
+                const selectedCompanyData = companies.find(c => c.id.toString() === companyId);
+                if (selectedCompanyData) {
+                    filename = `${selectedCompanyData.name.replace(/\s+/g, '_')}_personal_information_template.csv`;
+                }
+            }
+
+            const blob = await response.blob();
+            const url = window.URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = filename;
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+            window.URL.revokeObjectURL(url);
+
+            return { success: true };
+        } catch (error) {
+            console.error('Download personal template error:', error);
+            throw error;
+        } finally {
+            setDownloadingPersonalTemplate(false);
+        }
+    };
+
+    const uploadBulkPersonalInformation = async (companyId, file) => {
+        try {
+            setBulkPersonalLoading(true);
+
+            if (!file || file.size === 0) {
+                throw new Error('Invalid file selected');
+            }
+
+            const formData = new FormData();
+            formData.append('file', file, file.name);
+
+            const response = await fetch(
+                `${API_BASE_URL}/api/employee/employee-personal-info/personal-information-bulk-upload/?company_id=${companyId}`,
+                {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': `Bearer ${API_TOKEN}`
+                    },
+                    body: formData
+                }
+            );
+
+            let data;
+            try {
+                data = await response.json();
+            } catch (parseError) {
+                console.error('Failed to parse response as JSON:', parseError);
+                throw new Error('Invalid response from server');
+            }
+
+            if (!response.ok) {
+                throw new Error(data.error || `Server error: ${response.status} ${response.statusText}`);
+            }
+
+            return data;
+        } catch (error) {
+            console.error('Bulk personal upload error:', error);
+            if (error.name === 'TypeError' && error.message === 'Failed to fetch') {
+                throw new Error('Network error: Please check your internet connection and try again');
+            }
+            throw error;
+        } finally {
+            setBulkPersonalLoading(false);
+        }
+    };
+
+    const handleBulkPersonalModalOpen = () => {
+        if (!uiPermissions.canCreate) {
+            showPermissionAlert('create');
+            return;
+        }
+        setShowBulkPersonalModal(true);
+        setSelectedPersonalCompany('');
+        setBulkPersonalFile(null);
+        setBulkPersonalResults(null);
+    };
+
+    const handleBulkPersonalModalClose = () => {
+        setShowBulkPersonalModal(false);
+        setSelectedPersonalCompany('');
+        setBulkPersonalFile(null);
+        setBulkPersonalResults(null);
+        setPersonalFileInputKey(prev => prev + 1);
+    };
+
+    const handleDownloadPersonalTemplate = async () => {
+        if (!selectedPersonalCompany) {
+            alert('Please select a company first');
+            return;
+        }
+
+        try {
+            await downloadPersonalTemplate(selectedPersonalCompany);
+        } catch (error) {
+            alert('Failed to download personal info template. Please try again.');
+        }
+    };
+
+    const handlePersonalCompanyChange = (e) => {
+        const companyId = e.target.value;
+        setSelectedPersonalCompany(companyId);
+        setBulkPersonalFile(null);
+        setBulkPersonalResults(null);
+        setPersonalFileInputKey(prev => prev + 1);
+    };
+
+    const handlePersonalFileChange = (e) => {
+        const file = e.target.files[0];
+        if (file) {
+            setBulkPersonalResults(null);
+
+            const allowedTypes = [
+                'text/csv',
+                'application/vnd.ms-excel',
+                'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+            ];
+
+            if (!allowedTypes.includes(file.type)) {
+                alert('Please select a valid CSV or Excel file (.csv, .xlsx, .xls)');
+                e.target.value = '';
+                setBulkPersonalFile(null);
+                return;
+            }
+
+            const maxSize = 5 * 1024 * 1024; // 5MB
+            if (file.size > maxSize) {
+                alert('File size should not exceed 5MB');
+                e.target.value = '';
+                setBulkPersonalFile(null);
+                return;
+            }
+
+            if (file.size === 0) {
+                alert('Selected file is empty. Please choose a valid file.');
+                e.target.value = '';
+                setBulkPersonalFile(null);
+                return;
+            }
+
+            setBulkPersonalFile(file);
+        } else {
+            setBulkPersonalFile(null);
+            setBulkPersonalResults(null);
+        }
+    };
+
+    const handleBulkPersonalUpload = async () => {
+        if (!selectedPersonalCompany || !bulkPersonalFile) {
+            alert('Please select a company and choose a file');
+            return;
+        }
+
+        if (!bulkPersonalFile || bulkPersonalFile.size === 0) {
+            alert('Invalid file selected. Please choose a valid file.');
+            return;
+        }
+
+        try {
+            const result = await uploadBulkPersonalInformation(selectedPersonalCompany, bulkPersonalFile);
+            setBulkPersonalResults(result);
+
+            if (result.successful > 0) {
+                fetchEmployees();
+            }
+        } catch (error) {
+            console.error('Upload failed:', error);
+            let errorMessage = error.message || 'Failed to upload personal information';
+
+            if (errorMessage.includes('Network error') || errorMessage.includes('Failed to fetch')) {
+                errorMessage += '\n\nPlease try:\n1. Check your internet connection\n2. Ensure the file is not open in another application\n3. Try selecting the file again\n4. Contact support if the issue persists';
+            }
+
+            setBulkPersonalResults({
+                error: errorMessage
+            });
+        }
+    };
+
+    // 4. ADD CONTACT INFO HANDLER FUNCTIONS (Add after personal info handlers):
+
+    // Contact Info Bulk Upload Functions
+    const downloadContactTemplate = async (companyId) => {
+        try {
+            setDownloadingContactTemplate(true);
+            const response = await fetch(
+                `${API_BASE_URL}/api/employee/employee-contact-info/contact-information-bulk-template-download/`,
+                {
+                    method: 'GET',
+                    headers: {
+                        'Authorization': `Bearer ${API_TOKEN}`
+                    }
+                }
+            );
+
+            if (!response.ok) {
+                throw new Error('Failed to download contact info template');
+            }
+
+            const contentDisposition = response.headers.get('content-disposition');
+            let filename = 'contact_information_template.csv';
+
+            if (contentDisposition) {
+                const filenameMatch = contentDisposition.match(/filename[^;=\n]*=((['"]).*?\2|[^;\n]*)/);
+                if (filenameMatch && filenameMatch[1]) {
+                    filename = filenameMatch[1].replace(/['"]/g, '');
+                }
+            }
+
+            if (filename === 'contact_information_template.csv' && companyId) {
+                const selectedCompanyData = companies.find(c => c.id.toString() === companyId);
+                if (selectedCompanyData) {
+                    filename = `${selectedCompanyData.name.replace(/\s+/g, '_')}_contact_information_template.csv`;
+                }
+            }
+
+            const blob = await response.blob();
+            const url = window.URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = filename;
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+            window.URL.revokeObjectURL(url);
+
+            return { success: true };
+        } catch (error) {
+            console.error('Download contact template error:', error);
+            throw error;
+        } finally {
+            setDownloadingContactTemplate(false);
+        }
+    };
+
+    const uploadBulkContactInformation = async (companyId, file) => {
+        try {
+            setBulkContactLoading(true);
+
+            if (!file || file.size === 0) {
+                throw new Error('Invalid file selected');
+            }
+
+            const formData = new FormData();
+            formData.append('file', file, file.name);
+
+            const response = await fetch(
+                `${API_BASE_URL}/api/employee/employee-contact-info/contact-information-bulk-upload/?company_id=${companyId}`,
+                {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': `Bearer ${API_TOKEN}`
+                    },
+                    body: formData
+                }
+            );
+
+            let data;
+            try {
+                data = await response.json();
+            } catch (parseError) {
+                console.error('Failed to parse response as JSON:', parseError);
+                throw new Error('Invalid response from server');
+            }
+
+            if (!response.ok) {
+                throw new Error(data.error || `Server error: ${response.status} ${response.statusText}`);
+            }
+
+            return data;
+        } catch (error) {
+            console.error('Bulk contact upload error:', error);
+            if (error.name === 'TypeError' && error.message === 'Failed to fetch') {
+                throw new Error('Network error: Please check your internet connection and try again');
+            }
+            throw error;
+        } finally {
+            setBulkContactLoading(false);
+        }
+    };
+
+    const handleBulkContactModalOpen = () => {
+        if (!uiPermissions.canCreate) {
+            showPermissionAlert('create');
+            return;
+        }
+        setShowBulkContactModal(true);
+        setSelectedContactCompany('');
+        setBulkContactFile(null);
+        setBulkContactResults(null);
+    };
+
+    const handleBulkContactModalClose = () => {
+        setShowBulkContactModal(false);
+        setSelectedContactCompany('');
+        setBulkContactFile(null);
+        setBulkContactResults(null);
+        setContactFileInputKey(prev => prev + 1);
+    };
+
+    const handleDownloadContactTemplate = async () => {
+        if (!selectedContactCompany) {
+            alert('Please select a company first');
+            return;
+        }
+
+        try {
+            await downloadContactTemplate(selectedContactCompany);
+        } catch (error) {
+            alert('Failed to download contact info template. Please try again.');
+        }
+    };
+
+    const handleContactCompanyChange = (e) => {
+        const companyId = e.target.value;
+        setSelectedContactCompany(companyId);
+        setBulkContactFile(null);
+        setBulkContactResults(null);
+        setContactFileInputKey(prev => prev + 1);
+    };
+
+    const handleContactFileChange = (e) => {
+        const file = e.target.files[0];
+        if (file) {
+            setBulkContactResults(null);
+
+            const allowedTypes = [
+                'text/csv',
+                'application/vnd.ms-excel',
+                'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+            ];
+
+            if (!allowedTypes.includes(file.type)) {
+                alert('Please select a valid CSV or Excel file (.csv, .xlsx, .xls)');
+                e.target.value = '';
+                setBulkContactFile(null);
+                return;
+            }
+
+            const maxSize = 5 * 1024 * 1024; // 5MB
+            if (file.size > maxSize) {
+                alert('File size should not exceed 5MB');
+                e.target.value = '';
+                setBulkContactFile(null);
+                return;
+            }
+
+            if (file.size === 0) {
+                alert('Selected file is empty. Please choose a valid file.');
+                e.target.value = '';
+                setBulkContactFile(null);
+                return;
+            }
+
+            setBulkContactFile(file);
+        } else {
+            setBulkContactFile(null);
+            setBulkContactResults(null);
+        }
+    };
+
+    const handleBulkContactUpload = async () => {
+        if (!selectedContactCompany || !bulkContactFile) {
+            alert('Please select a company and choose a file');
+            return;
+        }
+
+        if (!bulkContactFile || bulkContactFile.size === 0) {
+            alert('Invalid file selected. Please choose a valid file.');
+            return;
+        }
+
+        try {
+            const result = await uploadBulkContactInformation(selectedContactCompany, bulkContactFile);
+            setBulkContactResults(result);
+
+            if (result.successful > 0) {
+                fetchEmployees();
+            }
+        } catch (error) {
+            console.error('Upload failed:', error);
+            let errorMessage = error.message || 'Failed to upload contact information';
+
+            if (errorMessage.includes('Network error') || errorMessage.includes('Failed to fetch')) {
+                errorMessage += '\n\nPlease try:\n1. Check your internet connection\n2. Ensure the file is not open in another application\n3. Try selecting the file again\n4. Contact support if the issue persists';
+            }
+
+            setBulkContactResults({
+                error: errorMessage
+            });
+        }
+    };
+
+
+
     const downloadBulkTemplate = async (companyId) => {
         try {
             setDownloadingTemplate(true);
@@ -1439,25 +1886,32 @@ const EmployeeListPage = () => {
                                                 Export
                                             </Button>
                                         )}
+
                                         {uiPermissions.canCreate && (
-                                            <Button
-                                                variant="warning"
-                                                size="sm"
-                                                onClick={handleBulkBankModalOpen}
-                                            >
-                                                <IconifyIcon icon="solar:card-broken" className="me-1" />
-                                                Bulk Add Bank Info
-                                            </Button>
-                                        )}
-                                        {uiPermissions.canCreate && (
-                                            <Button
-                                                variant="info"
-                                                size="sm"
-                                                onClick={handleBulkModalOpen}
-                                            >
-                                                <IconifyIcon icon="solar:upload-broken" className="me-1" />
-                                                Bulk Add Employee
-                                            </Button>
+                                            <Dropdown>
+                                                <Dropdown.Toggle variant="info" size="sm" id="bulk-operations-dropdown">
+                                                    <IconifyIcon icon="solar:upload-broken" className="me-1" />
+                                                    Bulk Operations
+                                                </Dropdown.Toggle>
+                                                <Dropdown.Menu>
+                                                    <Dropdown.Item onClick={handleBulkModalOpen}>
+                                                        <IconifyIcon icon="solar:user-plus-broken" className="me-2" />
+                                                        Bulk Add Employee
+                                                    </Dropdown.Item>
+                                                    <Dropdown.Item onClick={handleBulkPersonalModalOpen}>
+                                                        <IconifyIcon icon="solar:user-id-broken" className="me-2" />
+                                                        Bulk Add Personal Info
+                                                    </Dropdown.Item>
+                                                    <Dropdown.Item onClick={handleBulkContactModalOpen}>
+                                                        <IconifyIcon icon="solar:phone-broken" className="me-2" />
+                                                        Bulk Add Contact Info
+                                                    </Dropdown.Item>
+                                                    <Dropdown.Item onClick={handleBulkBankModalOpen}>
+                                                        <IconifyIcon icon="solar:card-broken" className="me-2" />
+                                                        Bulk Add Bank Info
+                                                    </Dropdown.Item>
+                                                </Dropdown.Menu>
+                                            </Dropdown>
                                         )}
 
                                         {uiPermissions.canCreate && (
@@ -3079,6 +3533,534 @@ const EmployeeListPage = () => {
                             )}
                         </Button>
                     </Modal.Footer>
+                </Modal>
+
+                {/* Bulk Personal Information Modal */}
+                <Modal
+                    show={showBulkPersonalModal}
+                    onHide={handleBulkPersonalModalClose}
+                    size="lg"
+                    centered
+                >
+                    <Modal.Header closeButton>
+                        <Modal.Title>
+                            <IconifyIcon icon="solar:user-id-broken" className="me-2" />
+                            Bulk Add Personal Information
+                        </Modal.Title>
+                    </Modal.Header>
+                    <Modal.Body>
+                        {!bulkPersonalResults ? (
+                            <div>
+                                <Alert variant="info" className="mb-4">
+                                    <h6 className="alert-heading">
+                                        <IconifyIcon icon="solar:info-circle-broken" className="me-2" />
+                                        How to bulk add personal information:
+                                    </h6>
+                                    <ol className="mb-0 ps-3">
+                                        <li>Select your company</li>
+                                        <li>Download the CSV template</li>
+                                        <li>Fill in the personal information for employees</li>
+                                        <li>Upload the completed file</li>
+                                    </ol>
+                                </Alert>
+
+                                {/* Company Selection */}
+                                <Row className="mb-3">
+                                    <Col md={12}>
+                                        <Form.Group>
+                                            <Form.Label className="fw-medium">
+                                                Select Company <span className="text-danger">*</span>
+                                            </Form.Label>
+                                            <Form.Select
+                                                value={selectedPersonalCompany}
+                                                onChange={handlePersonalCompanyChange}
+                                                disabled={bulkPersonalLoading}
+                                            >
+                                                <option value="">Choose a company...</option>
+                                                {companies.map(company => (
+                                                    <option key={company.id} value={company.id}>
+                                                        {company.name}
+                                                    </option>
+                                                ))}
+                                            </Form.Select>
+                                        </Form.Group>
+                                    </Col>
+                                </Row>
+
+                                {/* Template Download */}
+                                <Row className="mb-3">
+                                    <Col md={12}>
+                                        <div className="bg-light p-3 rounded">
+                                            <div className="d-flex justify-content-between align-items-center">
+                                                <div>
+                                                    <h6 className="mb-1">Step 1: Download Template</h6>
+                                                    <small className="text-muted">
+                                                        Download the CSV template with the required format for personal information
+                                                    </small>
+                                                </div>
+                                                <Button
+                                                    variant="outline-primary"
+                                                    onClick={handleDownloadPersonalTemplate}
+                                                    disabled={!selectedPersonalCompany || downloadingPersonalTemplate}
+                                                >
+                                                    {downloadingPersonalTemplate ? (
+                                                        <>
+                                                            <div className="spinner-border spinner-border-sm me-2" />
+                                                            Downloading...
+                                                        </>
+                                                    ) : (
+                                                        <>
+                                                            <IconifyIcon icon="solar:download-broken" className="me-1" />
+                                                            Download Template
+                                                        </>
+                                                    )}
+                                                </Button>
+                                            </div>
+                                        </div>
+                                    </Col>
+                                </Row>
+
+                                {/* File Upload */}
+                                <Row className="mb-3">
+                                    <Col md={12}>
+                                        <Form.Group>
+                                            <Form.Label className="fw-medium">
+                                                Step 2: Upload Completed File <span className="text-danger">*</span>
+                                            </Form.Label>
+                                            <Form.Control
+                                                key={personalFileInputKey}
+                                                type="file"
+                                                accept=".csv,.xlsx,.xls"
+                                                onChange={handlePersonalFileChange}
+                                                disabled={!selectedPersonalCompany || bulkPersonalLoading}
+                                            />
+                                            <Form.Text className="text-muted">
+                                                {!selectedPersonalCompany
+                                                    ? "Please select a company first to enable file upload"
+                                                    : "Supported formats: .csv, .xlsx, .xls (Max size: 5MB)"
+                                                }
+                                            </Form.Text>
+
+                                            {bulkPersonalFile && (
+                                                <div className="mt-2">
+                                                    <small className="text-info">
+                                                        <IconifyIcon icon="solar:document-broken" className="me-1" />
+                                                        Selected: {bulkPersonalFile.name} ({(bulkPersonalFile.size / 1024 / 1024).toFixed(2)} MB)
+                                                    </small>
+                                                </div>
+                                            )}
+                                        </Form.Group>
+                                    </Col>
+                                </Row>
+
+                                <Alert variant="warning" className="mb-0">
+                                    <h6 className="alert-heading">
+                                        <IconifyIcon icon="solar:warning-circle-broken" className="me-2" />
+                                        CSV Format Requirements:
+                                    </h6>
+                                    <ul className="mb-0 small">
+                                        <li><strong>employee_id:</strong> Must match existing employee IDs from selected company</li>
+                                        <li><strong>employee_gender:</strong> male, female, other, prefer_not_to_say</li>
+                                        <li><strong>employee_fathers_name:</strong> Required</li>
+                                        <li><strong>employee_mothers_name:</strong> Required</li>
+                                        <li><strong>employee_marital_status:</strong> Single, Married, Divorced, Widowed, Widower</li>
+                                        <li><strong>employee_spouse_name:</strong> Required for married employees</li>
+                                        <li><strong>employee_blood_group:</strong> A+, A-, B+, B-, AB+, AB-, O+, O-</li>
+                                        <li><strong>employee_date_of_birth:</strong> YYYY-MM-DD format</li>
+                                    </ul>
+                                </Alert>
+                            </div>
+                        ) : (
+                            // Results Display
+                            <div>
+                                {bulkPersonalResults.error ? (
+                                    <div>
+                                        <Alert variant="danger">
+                                            <h6 className="alert-heading">
+                                                <IconifyIcon icon="solar:danger-circle-broken" className="me-2" />
+                                                Upload Failed
+                                            </h6>
+                                            <div style={{ whiteSpace: 'pre-line' }}>
+                                                {bulkPersonalResults.error}
+                                            </div>
+                                        </Alert>
+                                    </div>
+                                ) : (
+                                    <div>
+                                        <Alert variant="success">
+                                            <h6 className="alert-heading">
+                                                <IconifyIcon icon="solar:check-circle-broken" className="me-2" />
+                                                Upload Successful!
+                                            </h6>
+                                            <div className="row text-center mb-3">
+                                                <div className="col-md-4">
+                                                    <div className="border rounded p-2">
+                                                        <h5 className="mb-1 text-primary">{bulkPersonalResults.total_rows}</h5>
+                                                        <small className="text-muted">Total Rows</small>
+                                                    </div>
+                                                </div>
+                                                <div className="col-md-4">
+                                                    <div className="border rounded p-2">
+                                                        <h5 className="mb-1 text-success">{bulkPersonalResults.successful}</h5>
+                                                        <small className="text-muted">Successfully Processed</small>
+                                                    </div>
+                                                </div>
+                                                <div className="col-md-4">
+                                                    <div className="border rounded p-2">
+                                                        <h5 className="mb-1 text-danger">{bulkPersonalResults.failed}</h5>
+                                                        <small className="text-muted">Failed</small>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </Alert>
+
+                                        {bulkPersonalResults.errors && bulkPersonalResults.errors.length > 0 && (
+                                            <Alert variant="warning" className="mt-3">
+                                                <h6 className="alert-heading">
+                                                    <IconifyIcon icon="solar:warning-circle-broken" className="me-2" />
+                                                    Processing Errors ({bulkPersonalResults.errors.length})
+                                                </h6>
+                                                <div className="mt-2" style={{ maxHeight: '200px', overflowY: 'auto' }}>
+                                                    {bulkPersonalResults.errors.map((error, index) => (
+                                                        <div key={index} className="small text-dark mb-1">
+                                                            • {error}
+                                                        </div>
+                                                    ))}
+                                                </div>
+                                            </Alert>
+                                        )}
+                                    </div>
+                                )}
+
+                                <div className="text-center mt-3">
+                                    {bulkPersonalResults.error ? (
+                                        <>
+                                            <Button
+                                                variant="warning"
+                                                onClick={() => {
+                                                    setBulkPersonalResults(null);
+                                                    setBulkPersonalFile(null);
+                                                    setPersonalFileInputKey(prev => prev + 1);
+                                                }}
+                                                className="me-2"
+                                            >
+                                                <IconifyIcon icon="solar:refresh-broken" className="me-1" />
+                                                Try Again
+                                            </Button>
+                                            <Button variant="secondary" onClick={handleBulkPersonalModalClose}>
+                                                Close
+                                            </Button>
+                                        </>
+                                    ) : (
+                                        <>
+                                            <Button
+                                                variant="outline-primary"
+                                                onClick={() => {
+                                                    setBulkPersonalResults(null);
+                                                    setBulkPersonalFile(null);
+                                                    setPersonalFileInputKey(prev => prev + 1);
+                                                }}
+                                                className="me-2"
+                                            >
+                                                Upload Another File
+                                            </Button>
+                                            <Button variant="primary" onClick={handleBulkPersonalModalClose}>
+                                                Close
+                                            </Button>
+                                        </>
+                                    )}
+                                </div>
+                            </div>
+                        )}
+                    </Modal.Body>
+                    {!bulkPersonalResults && (
+                        <Modal.Footer>
+                            <Button variant="secondary" onClick={handleBulkPersonalModalClose}>
+                                Cancel
+                            </Button>
+                            <Button
+                                variant="primary"
+                                onClick={handleBulkPersonalUpload}
+                                disabled={!selectedPersonalCompany || !bulkPersonalFile || bulkPersonalLoading}
+                            >
+                                {bulkPersonalLoading ? (
+                                    <>
+                                        <div className="spinner-border spinner-border-sm me-2" />
+                                        Processing...
+                                    </>
+                                ) : (
+                                    <>
+                                        <IconifyIcon icon="solar:upload-broken" className="me-1" />
+                                        Upload Personal Information
+                                    </>
+                                )}
+                            </Button>
+                        </Modal.Footer>
+                    )}
+                </Modal>
+
+                {/* Bulk Contact Information Modal */}
+                <Modal
+                    show={showBulkContactModal}
+                    onHide={handleBulkContactModalClose}
+                    size="lg"
+                    centered
+                >
+                    <Modal.Header closeButton>
+                        <Modal.Title>
+                            <IconifyIcon icon="solar:phone-broken" className="me-2" />
+                            Bulk Add Contact Information
+                        </Modal.Title>
+                    </Modal.Header>
+                    <Modal.Body>
+                        {!bulkContactResults ? (
+                            <div>
+                                <Alert variant="info" className="mb-4">
+                                    <h6 className="alert-heading">
+                                        <IconifyIcon icon="solar:info-circle-broken" className="me-2" />
+                                        How to bulk add contact information:
+                                    </h6>
+                                    <ol className="mb-0 ps-3">
+                                        <li>Select your company</li>
+                                        <li>Download the CSV template</li>
+                                        <li>Fill in the contact information for employees</li>
+                                        <li>Upload the completed file</li>
+                                    </ol>
+                                </Alert>
+
+                                {/* Company Selection */}
+                                <Row className="mb-3">
+                                    <Col md={12}>
+                                        <Form.Group>
+                                            <Form.Label className="fw-medium">
+                                                Select Company <span className="text-danger">*</span>
+                                            </Form.Label>
+                                            <Form.Select
+                                                value={selectedContactCompany}
+                                                onChange={handleContactCompanyChange}
+                                                disabled={bulkContactLoading}
+                                            >
+                                                <option value="">Choose a company...</option>
+                                                {companies.map(company => (
+                                                    <option key={company.id} value={company.id}>
+                                                        {company.name}
+                                                    </option>
+                                                ))}
+                                            </Form.Select>
+                                        </Form.Group>
+                                    </Col>
+                                </Row>
+
+                                {/* Template Download */}
+                                <Row className="mb-3">
+                                    <Col md={12}>
+                                        <div className="bg-light p-3 rounded">
+                                            <div className="d-flex justify-content-between align-items-center">
+                                                <div>
+                                                    <h6 className="mb-1">Step 1: Download Template</h6>
+                                                    <small className="text-muted">
+                                                        Download the CSV template with the required format for contact information
+                                                    </small>
+                                                </div>
+                                                <Button
+                                                    variant="outline-primary"
+                                                    onClick={handleDownloadContactTemplate}
+                                                    disabled={!selectedContactCompany || downloadingContactTemplate}
+                                                >
+                                                    {downloadingContactTemplate ? (
+                                                        <>
+                                                            <div className="spinner-border spinner-border-sm me-2" />
+                                                            Downloading...
+                                                        </>
+                                                    ) : (
+                                                        <>
+                                                            <IconifyIcon icon="solar:download-broken" className="me-1" />
+                                                            Download Template
+                                                        </>
+                                                    )}
+                                                </Button>
+                                            </div>
+                                        </div>
+                                    </Col>
+                                </Row>
+
+                                {/* File Upload */}
+                                <Row className="mb-3">
+                                    <Col md={12}>
+                                        <Form.Group>
+                                            <Form.Label className="fw-medium">
+                                                Step 2: Upload Completed File <span className="text-danger">*</span>
+                                            </Form.Label>
+                                            <Form.Control
+                                                key={contactFileInputKey}
+                                                type="file"
+                                                accept=".csv,.xlsx,.xls"
+                                                onChange={handleContactFileChange}
+                                                disabled={!selectedContactCompany || bulkContactLoading}
+                                            />
+                                            <Form.Text className="text-muted">
+                                                {!selectedContactCompany
+                                                    ? "Please select a company first to enable file upload"
+                                                    : "Supported formats: .csv, .xlsx, .xls (Max size: 5MB)"
+                                                }
+                                            </Form.Text>
+
+                                            {bulkContactFile && (
+                                                <div className="mt-2">
+                                                    <small className="text-info">
+                                                        <IconifyIcon icon="solar:document-broken" className="me-1" />
+                                                        Selected: {bulkContactFile.name} ({(bulkContactFile.size / 1024 / 1024).toFixed(2)} MB)
+                                                    </small>
+                                                </div>
+                                            )}
+                                        </Form.Group>
+                                    </Col>
+                                </Row>
+
+                                <Alert variant="warning" className="mb-0">
+                                    <h6 className="alert-heading">
+                                        <IconifyIcon icon="solar:warning-circle-broken" className="me-2" />
+                                        CSV Format Requirements:
+                                    </h6>
+                                    <ul className="mb-0 small">
+                                        <li><strong>employee_id:</strong> Must match existing employee IDs from selected company</li>
+                                        <li><strong>employee_personal_contact_no:</strong> Required - Personal phone number</li>
+                                        <li><strong>employee_alternative_contact_no:</strong> Optional - Alternative phone number</li>
+                                        <li><strong>employee_office_contact_no:</strong> Optional - Office phone number</li>
+                                        <li><strong>employee_personal_email:</strong> Required - Valid email format</li>
+                                        <li><strong>employee_office_email:</strong> Optional - Valid email format</li>
+                                        <li><strong>employee_present_address:</strong> Required - Current address</li>
+                                        <li><strong>employee_permanent_address:</strong> Required - Permanent address</li>
+                                    </ul>
+                                </Alert>
+                            </div>
+                        ) : (
+                            // Results Display
+                            <div>
+                                {bulkContactResults.error ? (
+                                    <div>
+                                        <Alert variant="danger">
+                                            <h6 className="alert-heading">
+                                                <IconifyIcon icon="solar:danger-circle-broken" className="me-2" />
+                                                Upload Failed
+                                            </h6>
+                                            <div style={{ whiteSpace: 'pre-line' }}>
+                                                {bulkContactResults.error}
+                                            </div>
+                                        </Alert>
+                                    </div>
+                                ) : (
+                                    <div>
+                                        <Alert variant="success">
+                                            <h6 className="alert-heading">
+                                                <IconifyIcon icon="solar:check-circle-broken" className="me-2" />
+                                                Upload Successful!
+                                            </h6>
+                                            <div className="row text-center mb-3">
+                                                <div className="col-md-4">
+                                                    <div className="border rounded p-2">
+                                                        <h5 className="mb-1 text-primary">{bulkContactResults.total_rows}</h5>
+                                                        <small className="text-muted">Total Rows</small>
+                                                    </div>
+                                                </div>
+                                                <div className="col-md-4">
+                                                    <div className="border rounded p-2">
+                                                        <h5 className="mb-1 text-success">{bulkContactResults.successful}</h5>
+                                                        <small className="text-muted">Successfully Processed</small>
+                                                    </div>
+                                                </div>
+                                                <div className="col-md-4">
+                                                    <div className="border rounded p-2">
+                                                        <h5 className="mb-1 text-danger">{bulkContactResults.failed}</h5>
+                                                        <small className="text-muted">Failed</small>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </Alert>
+
+                                        {bulkContactResults.errors && bulkContactResults.errors.length > 0 && (
+                                            <Alert variant="warning" className="mt-3">
+                                                <h6 className="alert-heading">
+                                                    <IconifyIcon icon="solar:warning-circle-broken" className="me-2" />
+                                                    Processing Errors ({bulkContactResults.errors.length})
+                                                </h6>
+                                                <div className="mt-2" style={{ maxHeight: '200px', overflowY: 'auto' }}>
+                                                    {bulkContactResults.errors.map((error, index) => (
+                                                        <div key={index} className="small text-dark mb-1">
+                                                            • {error}
+                                                        </div>
+                                                    ))}
+                                                </div>
+                                            </Alert>
+                                        )}
+                                    </div>
+                                )}
+
+                                <div className="text-center mt-3">
+                                    {bulkContactResults.error ? (
+                                        <>
+                                            <Button
+                                                variant="warning"
+                                                onClick={() => {
+                                                    setBulkContactResults(null);
+                                                    setBulkContactFile(null);
+                                                    setContactFileInputKey(prev => prev + 1);
+                                                }}
+                                                className="me-2"
+                                            >
+                                                <IconifyIcon icon="solar:refresh-broken" className="me-1" />
+                                                Try Again
+                                            </Button>
+                                            <Button variant="secondary" onClick={handleBulkContactModalClose}>
+                                                Close
+                                            </Button>
+                                        </>
+                                    ) : (
+                                        <>
+                                            <Button
+                                                variant="outline-primary"
+                                                onClick={() => {
+                                                    setBulkContactResults(null);
+                                                    setBulkContactFile(null);
+                                                    setContactFileInputKey(prev => prev + 1);
+                                                }}
+                                                className="me-2"
+                                            >
+                                                Upload Another File
+                                            </Button>
+                                            <Button variant="primary" onClick={handleBulkContactModalClose}>
+                                                Close
+                                            </Button>
+                                        </>
+                                    )}
+                                </div>
+                            </div>
+                        )}
+                    </Modal.Body>
+                    {!bulkContactResults && (
+                        <Modal.Footer>
+                            <Button variant="secondary" onClick={handleBulkContactModalClose}>
+                                Cancel
+                            </Button>
+                            <Button
+                                variant="primary"
+                                onClick={handleBulkContactUpload}
+                                disabled={!selectedContactCompany || !bulkContactFile || bulkContactLoading}
+                            >
+                                {bulkContactLoading ? (
+                                    <>
+                                        <div className="spinner-border spinner-border-sm me-2" />
+                                        Processing...
+                                    </>
+                                ) : (
+                                    <>
+                                        <IconifyIcon icon="solar:upload-broken" className="me-1" />
+                                        Upload Contact Information
+                                    </>
+                                )}
+                            </Button>
+                        </Modal.Footer>
+                    )}
                 </Modal>
             </>
         </PageAccessGuard>
