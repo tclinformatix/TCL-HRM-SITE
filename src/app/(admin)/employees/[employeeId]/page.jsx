@@ -28,7 +28,7 @@ const EmployeeDetailsPage = () => {
         hasPermission,
         hasAnyPermission,
         isSuperUser
-    } = usePagePermissions('employee-list', ['view', 'update', 'delete', 'export']); // Add 'export'
+    } = usePagePermissions('employee-list', ['view', 'update', 'delete', 'export', 'excel_export']);
 
     // ✅ PERMISSIONS: UI permissions object
     const uiPermissions = useMemo(() => ({
@@ -36,6 +36,7 @@ const EmployeeDetailsPage = () => {
         canUpdate: hasPermission('update'),
         canDelete: hasPermission('delete'),
         canExport: hasPermission('export'), // Add this line
+        canExportExcel: hasPermission('excel_export'),
         isReadOnly: hasPermission('view') && !hasPermission('update') && !hasPermission('delete'),
         isSuperUser: isSuperUser
     }), [hasPermission, isSuperUser]);
@@ -46,6 +47,7 @@ const EmployeeDetailsPage = () => {
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
     const [deleteLoading, setDeleteLoading] = useState(false);
+    const [payrollExportFormat, setPayrollExportFormat] = useState('pdf'); // Add this line
 
     const [showPayrollExportModal, setShowPayrollExportModal] = useState(false);
     const [payrollExportLoading, setPayrollExportLoading] = useState(false);
@@ -181,13 +183,14 @@ const EmployeeDetailsPage = () => {
     }, [API_BASE_URL, API_TOKEN, employeeId]);
 
     const handlePayrollExportModalOpen = () => {
-        if (!uiPermissions.canExport) { // Change from canView to canExport
+        if (!uiPermissions.canExport) {
             setError('You do not have permission to export payroll statements');
             setTimeout(() => setError(''), 3000);
             return;
         }
         setShowPayrollExportModal(true);
-        setPayrollExportError(''); // Clear any previous errors
+        setPayrollExportError('');
+        setPayrollExportFormat('pdf'); // Add this line
         setPayrollExportConfig({
             month: new Date().getMonth() + 1,
             year: new Date().getFullYear()
@@ -196,7 +199,8 @@ const EmployeeDetailsPage = () => {
 
     const handlePayrollExportModalClose = () => {
         setShowPayrollExportModal(false);
-        setPayrollExportError(''); // Clear errors when closing
+        setPayrollExportError('');
+        setPayrollExportFormat('pdf'); // Add this line
         setPayrollExportConfig({
             month: new Date().getMonth() + 1,
             year: new Date().getFullYear()
@@ -205,22 +209,42 @@ const EmployeeDetailsPage = () => {
 
     const handlePayrollExportDownload = async () => {
         if (!payrollExportConfig.month || !payrollExportConfig.year) {
-            setPayrollExportError('Please select both month and year'); // Use state instead of alert
+            setPayrollExportError('Please select both month and year');
             return;
         }
 
+        // For Employee List
+        // if (!selectedEmployeeForPayroll) {
+        //     setPayrollExportError('No employee selected for export');
+        //     return;
+        // }
+
+        // For Employee Details
         if (!employeeData?.employee_company) {
-            setPayrollExportError('Employee company information is required for export'); // Use state instead of alert
+            setPayrollExportError('Employee company information is required for export');
             return;
         }
 
         try {
             setPayrollExportLoading(true);
-            setPayrollExportError(''); // Clear previous errors
+            setPayrollExportError('');
 
             const queryParams = new URLSearchParams();
             queryParams.append('month', payrollExportConfig.month);
             queryParams.append('year', payrollExportConfig.year);
+            queryParams.append('file_format', payrollExportFormat); // Add this line
+
+            // For Employee List:
+            // queryParams.append('company', selectedEmployeeForPayroll.employee_company);
+            // queryParams.append('employee_id', selectedEmployeeForPayroll.employee_id);
+            // if (selectedEmployeeForPayroll.employee_working_location) {
+            //     queryParams.append('location', selectedEmployeeForPayroll.employee_working_location);
+            // }
+            // if (selectedEmployeeForPayroll.employee_department) {
+            //     queryParams.append('department', selectedEmployeeForPayroll.employee_department);
+            // }
+
+            // For Employee Details:
             queryParams.append('company', employeeData.employee_company);
             queryParams.append('employee_id', employeeId);
 
@@ -234,9 +258,14 @@ const EmployeeDetailsPage = () => {
             );
 
             if (response.ok) {
-                // Get filename from response headers
                 const contentDisposition = response.headers.get('content-disposition');
-                let filename = `payroll_statement_${employeeId}_${payrollExportConfig.month}_${payrollExportConfig.year}.docx`;
+                const fileExt = payrollExportFormat === 'excel' ? 'xlsx' : 'pdf';
+
+                // For Employee List:
+                // let filename = `payroll_statement_${selectedEmployeeForPayroll.employee_id}_${payrollExportConfig.month}_${payrollExportConfig.year}.${fileExt}`;
+
+                // For Employee Details:
+                let filename = `payroll_statement_${employeeId}_${payrollExportConfig.month}_${payrollExportConfig.year}.${fileExt}`;
 
                 if (contentDisposition) {
                     const filenameMatch = contentDisposition.match(/filename[^;=\n]*=((['"]).*?\2|[^;\n]*)/);
@@ -245,7 +274,6 @@ const EmployeeDetailsPage = () => {
                     }
                 }
 
-                // Create blob and download
                 const blob = await response.blob();
                 const url = window.URL.createObjectURL(blob);
                 const link = document.createElement('a');
@@ -256,15 +284,14 @@ const EmployeeDetailsPage = () => {
                 link.remove();
                 window.URL.revokeObjectURL(url);
 
-                // Close modal after successful download
                 setShowPayrollExportModal(false);
             } else {
                 const errorData = await response.json().catch(() => ({}));
-                setPayrollExportError(errorData.error || 'Failed to export payroll statement'); // Use state instead of alert
+                setPayrollExportError(errorData.error || 'Failed to export payroll statement');
             }
         } catch (error) {
             console.error('Error exporting payroll statement:', error);
-            setPayrollExportError('Failed to export payroll statement. Please try again.'); // Use state instead of alert
+            setPayrollExportError('Failed to export payroll statement. Please try again.');
         } finally {
             setPayrollExportLoading(false);
         }
@@ -684,6 +711,39 @@ const EmployeeDetailsPage = () => {
                                 <IconifyIcon icon="solar:danger-circle-broken" className="me-2" />
                                 {payrollExportError}
                             </Alert>
+                        )}
+
+                        {/* Format Selection - Only show if user has excel export permission */}
+                        {uiPermissions.canExportExcel && (
+                            <Row className="mb-3">
+                                <Col md={12}>
+                                    <Form.Group>
+                                        <Form.Label className="fw-medium">
+                                            Export Format <span className="text-danger">*</span>
+                                        </Form.Label>
+                                        <div className="d-flex gap-3">
+                                            <Form.Check
+                                                type="radio"
+                                                id="format-pdf"
+                                                name="exportFormat"
+                                                label="PDF Format"
+                                                checked={payrollExportFormat === 'pdf'}
+                                                onChange={() => setPayrollExportFormat('pdf')}
+                                                disabled={payrollExportLoading}
+                                            />
+                                            <Form.Check
+                                                type="radio"
+                                                id="format-excel"
+                                                name="exportFormat"
+                                                label="Excel Format"
+                                                checked={payrollExportFormat === 'excel'}
+                                                onChange={() => setPayrollExportFormat('excel')}
+                                                disabled={payrollExportLoading}
+                                            />
+                                        </div>
+                                    </Form.Group>
+                                </Col>
+                            </Row>
                         )}
 
                         <Row className="mb-3">
