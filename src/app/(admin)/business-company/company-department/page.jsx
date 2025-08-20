@@ -27,6 +27,11 @@ const CompanyDepartmentManagementPage = () => {
     const [selectedCompany, setSelectedCompany] = useState('');
     const [selectedLocation, setSelectedLocation] = useState('');
 
+    // Add these new state variables
+    const [showScrollIndicator, setShowScrollIndicator] = useState(false);
+    const [showSwipeIndicators, setShowSwipeIndicators] = useState(false);
+    const [tableScrollPosition, setTableScrollPosition] = useState({ canScrollLeft: false, canScrollRight: false });
+
     // Modal states
     const [showAddModal, setShowAddModal] = useState(false);
     const [showEditModal, setShowEditModal] = useState(false);
@@ -179,6 +184,53 @@ const CompanyDepartmentManagementPage = () => {
     }, [formData.company, departmentTypes]);
 
     // ==================== API FUNCTIONS ====================
+
+    // Add these scroll handling functions
+    const handleTableScroll = useCallback((e) => {
+        const element = e.target;
+        const { scrollLeft, scrollWidth, clientWidth } = element;
+
+        const canScrollLeft = scrollLeft > 0;
+        const canScrollRight = scrollLeft < scrollWidth - clientWidth - 1;
+
+        setTableScrollPosition({ canScrollLeft, canScrollRight });
+        setShowScrollIndicator(canScrollLeft || canScrollRight);
+
+        // Hide scroll indicator after 2 seconds of no scrolling
+        clearTimeout(window.scrollIndicatorTimeout);
+        window.scrollIndicatorTimeout = setTimeout(() => {
+            setShowScrollIndicator(false);
+        }, 2000);
+    }, []);
+
+    const checkTableScrollability = useCallback(() => {
+        const tableElement = document.querySelector('.departments-table-responsive');
+        if (tableElement) {
+            const { scrollWidth, clientWidth, scrollLeft } = tableElement;
+            const canScrollLeft = scrollLeft > 0;
+            const canScrollRight = scrollWidth > clientWidth;
+
+            setTableScrollPosition({ canScrollLeft, canScrollRight });
+            setShowSwipeIndicators(canScrollRight || canScrollLeft);
+        }
+    }, []);
+
+    const scrollTable = (direction) => {
+        const tableElement = document.querySelector('.departments-table-responsive');
+        if (tableElement) {
+            const scrollAmount = tableElement.clientWidth * 0.8;
+            const newScrollLeft = direction === 'left'
+                ? tableElement.scrollLeft - scrollAmount
+                : tableElement.scrollLeft + scrollAmount;
+
+            tableElement.scrollTo({
+                left: newScrollLeft,
+                behavior: 'smooth'
+            });
+        }
+    };
+
+
 
     const showAlert = useCallback((message, type) => {
         setAlert({ show: true, message, type });
@@ -2371,6 +2423,23 @@ const CompanyDepartmentManagementPage = () => {
         setCurrentPage(1);
     }, [searchTerm, companyFilter, locationFilter]);
 
+    // Add this useEffect for table scroll detection
+    useEffect(() => {
+        checkTableScrollability();
+
+        const handleResize = () => {
+            checkTableScrollability();
+        };
+
+        window.addEventListener('resize', handleResize);
+        return () => {
+            window.removeEventListener('resize', handleResize);
+            if (window.scrollIndicatorTimeout) {
+                clearTimeout(window.scrollIndicatorTimeout);
+            }
+        };
+    }, [checkTableScrollability, filteredDepartments]);
+
     const clearFilters = () => {
         setSearchTerm('');
         setCompanyFilter('');
@@ -2565,134 +2634,166 @@ const CompanyDepartmentManagementPage = () => {
                                         )}
                                     </div>
                                 ) : (
-                                    <div className="table-responsive">
-                                        <table className="table align-middle text-nowrap table-hover table-centered mb-0">
-                                            <thead className="bg-light-subtle">
-                                                <tr>
-                                                    <th style={{ width: '50px' }}>#</th>
-                                                    <th>Department Name</th>
-                                                    <th>Company</th>
-                                                    <th>Location</th>
-                                                    <th>Parent Department</th>
-                                                    <th>Department ID Prefix</th>
-                                                    <th>Types</th>
-                                                    <th style={{ width: '150px' }}>Actions</th>
-                                                </tr>
-                                            </thead>
-                                            <tbody>
-                                                {currentDepartments.map((department, idx) => (
-                                                    <tr key={department.id}>
-                                                        <td>{startIndex + idx + 1}</td>
-                                                        <td>
-                                                            <div className="d-flex align-items-center gap-2">
-                                                                <div className="avatar-sm bg-primary bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center">
-                                                                    <IconifyIcon icon="solar:buildings-3-broken" className="text-primary fs-18" />
-                                                                </div>
-                                                                <div>
-                                                                    <span
-                                                                        className={`text-dark fw-medium fs-15 ${uiPermissions.canAssign ? 'cursor-pointer text-decoration-underline' : ''}`}
-                                                                        onClick={() => uiPermissions.canAssign ? handleAssignClick(department) : null}
-                                                                        style={{ cursor: uiPermissions.canAssign ? 'pointer' : 'default' }}
-                                                                        title={uiPermissions.canAssign ? "Click to assign employees" : ""}
-                                                                    >
-                                                                        {department.name}
+                                    <>
+                                        <div className="table-container-wrapper">
+                                            {/* Swipe Indicators */}
+                                            {showSwipeIndicators && (
+                                                <>
+                                                    <div
+                                                        className={`swipe-indicator left ${!tableScrollPosition.canScrollLeft ? 'hidden' : ''}`}
+                                                        onClick={() => scrollTable('left')}
+                                                    >
+                                                        <IconifyIcon icon="solar:arrow-left-broken" />
+                                                    </div>
+                                                    <div
+                                                        className={`swipe-indicator right ${!tableScrollPosition.canScrollRight ? 'hidden' : ''}`}
+                                                        onClick={() => scrollTable('right')}
+                                                    >
+                                                        <IconifyIcon icon="solar:arrow-right-broken" />
+                                                    </div>
+                                                </>
+                                            )}
+
+                                            <div
+                                                className="table-responsive departments-table-responsive"
+                                                onScroll={handleTableScroll}
+                                            >
+                                                <table className="table align-middle text-nowrap table-hover table-centered mb-0">
+                                                    {/* Your existing table content */}
+                                                    <thead className="bg-light-subtle">
+                                                        <tr>
+                                                            <th style={{ width: '50px' }}>#</th>
+                                                            <th>Department Name</th>
+                                                            <th>Company</th>
+                                                            <th>Location</th>
+                                                            <th>Parent Department</th>
+                                                            <th>Department ID Prefix</th>
+                                                            <th>Types</th>
+                                                            <th style={{ width: '150px' }}>Actions</th>
+                                                        </tr>
+                                                    </thead>
+                                                    <tbody>
+                                                        {currentDepartments.map((department, idx) => (
+                                                            <tr key={department.id}>
+                                                                <td>{startIndex + idx + 1}</td>
+                                                                <td>
+                                                                    <div className="d-flex align-items-center gap-2">
+                                                                        <div className="avatar-sm bg-primary bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center">
+                                                                            <IconifyIcon icon="solar:buildings-3-broken" className="text-primary fs-18" />
+                                                                        </div>
+                                                                        <div>
+                                                                            <span
+                                                                                className={`text-dark fw-medium fs-15 ${uiPermissions.canAssign ? 'cursor-pointer text-decoration-underline' : ''}`}
+                                                                                onClick={() => uiPermissions.canAssign ? handleAssignClick(department) : null}
+                                                                                style={{ cursor: uiPermissions.canAssign ? 'pointer' : 'default' }}
+                                                                                title={uiPermissions.canAssign ? "Click to assign employees" : ""}
+                                                                            >
+                                                                                {department.name}
+                                                                            </span>
+                                                                            {department.description && (
+                                                                                <p className="text-muted mb-0 fs-12">
+                                                                                    {department.description.length > 30 ?
+                                                                                        department.description.substring(0, 30) + '...' :
+                                                                                        department.description
+                                                                                    }
+                                                                                </p>
+                                                                            )}
+                                                                        </div>
+                                                                    </div>
+                                                                </td>
+                                                                <td>
+                                                                    <span className="text-muted">
+                                                                        {department.company_name || 'N/A'}
                                                                     </span>
-                                                                    {department.description && (
-                                                                        <p className="text-muted mb-0 fs-12">
-                                                                            {department.description.length > 30 ?
-                                                                                department.description.substring(0, 30) + '...' :
-                                                                                department.description
-                                                                            }
-                                                                        </p>
+                                                                </td>
+                                                                <td>
+                                                                    <span className="text-muted">
+                                                                        {department.location_name || 'Not assigned'}
+                                                                    </span>
+                                                                </td>
+                                                                <td>
+                                                                    <span className="text-muted">
+                                                                        {department.parent_department_name || 'None'}
+                                                                    </span>
+                                                                </td>
+                                                                <td>
+                                                                    <Badge bg="secondary" className="fs-12">
+                                                                        {department.department_id_prefix}
+                                                                    </Badge>
+                                                                </td>
+                                                                <td>
+                                                                    {department.department_type_names && department.department_type_names.length > 0 ? (
+                                                                        <div className="d-flex flex-wrap gap-1">
+                                                                            {department.department_type_names.slice(0, 2).map((type, idx) => (
+                                                                                <Badge key={idx} bg="info" className="fs-12">
+                                                                                    {type}
+                                                                                </Badge>
+                                                                            ))}
+                                                                            {department.department_type_names.length > 2 && (
+                                                                                <Badge bg="secondary" className="fs-12">
+                                                                                    +{department.department_type_names.length - 2}
+                                                                                </Badge>
+                                                                            )}
+                                                                        </div>
+                                                                    ) : (
+                                                                        <span className="text-muted">No types</span>
                                                                     )}
-                                                                </div>
-                                                            </div>
-                                                        </td>
-                                                        <td>
-                                                            <span className="text-muted">
-                                                                {department.company_name || 'N/A'}
-                                                            </span>
-                                                        </td>
-                                                        <td>
-                                                            <span className="text-muted">
-                                                                {department.location_name || 'Not assigned'}
-                                                            </span>
-                                                        </td>
-                                                        <td>
-                                                            <span className="text-muted">
-                                                                {department.parent_department_name || 'None'}
-                                                            </span>
-                                                        </td>
-                                                        <td>
-                                                            <Badge bg="secondary" className="fs-12">
-                                                                {department.department_id_prefix}
-                                                            </Badge>
-                                                        </td>
-                                                        <td>
-                                                            {department.department_type_names && department.department_type_names.length > 0 ? (
-                                                                <div className="d-flex flex-wrap gap-1">
-                                                                    {department.department_type_names.slice(0, 2).map((type, idx) => (
-                                                                        <Badge key={idx} bg="info" className="fs-12">
-                                                                            {type}
-                                                                        </Badge>
-                                                                    ))}
-                                                                    {department.department_type_names.length > 2 && (
-                                                                        <Badge bg="secondary" className="fs-12">
-                                                                            +{department.department_type_names.length - 2}
-                                                                        </Badge>
-                                                                    )}
-                                                                </div>
-                                                            ) : (
-                                                                <span className="text-muted">No types</span>
-                                                            )}
-                                                        </td>
-                                                        <td>
-                                                            <div className="d-flex gap-1">
-                                                                <Button
-                                                                    variant="light"
-                                                                    size="sm"
-                                                                    title="View Department"
-                                                                    onClick={() => handleViewClick(department)}
-                                                                >
-                                                                    <IconifyIcon icon="solar:eye-broken" className="align-middle fs-16" />
-                                                                </Button>
-                                                                {uiPermissions.canAssign && (
-                                                                    <Button
-                                                                        variant="soft-success"
-                                                                        size="sm"
-                                                                        title="Assign Employees"
-                                                                        onClick={() => handleAssignClick(department)}
-                                                                    >
-                                                                        <IconifyIcon icon="solar:users-group-two-rounded-broken" className="align-middle fs-16" />
-                                                                    </Button>
-                                                                )}
-                                                                {uiPermissions.canUpdate && (
-                                                                    <Button
-                                                                        variant="soft-primary"
-                                                                        size="sm"
-                                                                        title="Edit Department"
-                                                                        onClick={() => handleEditClick(department)}
-                                                                    >
-                                                                        <IconifyIcon icon="solar:pen-2-broken" className="align-middle fs-16" />
-                                                                    </Button>
-                                                                )}
-                                                                {uiPermissions.canDelete && (
-                                                                    <Button
-                                                                        variant="soft-danger"
-                                                                        size="sm"
-                                                                        title="Delete Department"
-                                                                        onClick={() => handleDeleteClick(department)}
-                                                                    >
-                                                                        <IconifyIcon icon="solar:trash-bin-minimalistic-2-broken" className="align-middle fs-16" />
-                                                                    </Button>
-                                                                )}
-                                                            </div>
-                                                        </td>
-                                                    </tr>
-                                                ))}
-                                            </tbody>
-                                        </table>
-                                    </div>
+                                                                </td>
+                                                                <td>
+                                                                    <div className="d-flex gap-1">
+                                                                        <Button
+                                                                            variant="light"
+                                                                            size="sm"
+                                                                            title="View Department"
+                                                                            onClick={() => handleViewClick(department)}
+                                                                        >
+                                                                            <IconifyIcon icon="solar:eye-broken" className="align-middle fs-16" />
+                                                                        </Button>
+                                                                        {uiPermissions.canAssign && (
+                                                                            <Button
+                                                                                variant="soft-success"
+                                                                                size="sm"
+                                                                                title="Assign Employees"
+                                                                                onClick={() => handleAssignClick(department)}
+                                                                            >
+                                                                                <IconifyIcon icon="solar:users-group-two-rounded-broken" className="align-middle fs-16" />
+                                                                            </Button>
+                                                                        )}
+                                                                        {uiPermissions.canUpdate && (
+                                                                            <Button
+                                                                                variant="soft-primary"
+                                                                                size="sm"
+                                                                                title="Edit Department"
+                                                                                onClick={() => handleEditClick(department)}
+                                                                            >
+                                                                                <IconifyIcon icon="solar:pen-2-broken" className="align-middle fs-16" />
+                                                                            </Button>
+                                                                        )}
+                                                                        {uiPermissions.canDelete && (
+                                                                            <Button
+                                                                                variant="soft-danger"
+                                                                                size="sm"
+                                                                                title="Delete Department"
+                                                                                onClick={() => handleDeleteClick(department)}
+                                                                            >
+                                                                                <IconifyIcon icon="solar:trash-bin-minimalistic-2-broken" className="align-middle fs-16" />
+                                                                            </Button>
+                                                                        )}
+                                                                    </div>
+                                                                </td>
+                                                            </tr>
+                                                        ))}
+                                                    </tbody>
+                                                </table>
+                                            </div>
+                                        </div>
+                                        {/* Fixed Scroll Indicator */}
+                                        <div className={`horizontal-scroll-indicator ${showScrollIndicator ? 'visible' : ''}`}>
+                                            <IconifyIcon icon="solar:arrow-left-right-broken" className="me-2" />
+                                            Swipe to see more columns
+                                        </div>
+                                    </>
+
                                 )}
                             </CardBody>
 
@@ -5310,6 +5411,123 @@ const CompanyDepartmentManagementPage = () => {
     height: 2px;
     background: linear-gradient(90deg, transparent, #dee2e6, transparent);
     margin: 2rem 0;
+}
+
+/* Mobile Horizontal Scroll Improvements */
+.table-container-wrapper {
+    position: relative;
+}
+
+.horizontal-scroll-indicator {
+    position: fixed;
+    bottom: 20px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 1000;
+    background: rgba(0, 0, 0, 0.8);
+    color: white;
+    padding: 8px 16px;
+    border-radius: 20px;
+    font-size: 12px;
+    display: none;
+    backdrop-filter: blur(10px);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+}
+
+.horizontal-scroll-indicator.visible {
+    display: block;
+}
+
+.table-responsive {
+    /* Improve touch scrolling */
+    -webkit-overflow-scrolling: touch;
+    overflow-x: auto;
+    overflow-y: visible;
+    
+    /* Better scroll indicators */
+    scrollbar-width: thin;
+    scrollbar-color: #007bff #f1f1f1;
+}
+
+.table-responsive::-webkit-scrollbar {
+    height: 8px;
+    background: #f1f1f1;
+}
+
+.table-responsive::-webkit-scrollbar-thumb {
+    background: #007bff;
+    border-radius: 4px;
+    min-width: 40px;
+}
+
+.table-responsive::-webkit-scrollbar-thumb:hover {
+    background: #0056b3;
+}
+
+/* Touch-friendly table */
+@media (max-width: 768px) {
+    .table-responsive {
+        /* Larger touch targets */
+        font-size: 14px;
+        min-height: 200px;
+    }
+    
+    .table th,
+    .table td {
+        min-width: 120px;
+        padding: 12px 8px;
+        white-space: nowrap;
+    }
+    
+    .table th:first-child,
+    .table td:first-child {
+        position: sticky;
+        left: 0;
+        background: white;
+        z-index: 10;
+        box-shadow: 2px 0 4px rgba(0,0,0,0.1);
+    }
+    
+    .table thead th:first-child {
+        background: #f8f9fa;
+    }
+}
+
+/* Swipe indicator arrows */
+.swipe-indicator {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    background: rgba(0, 123, 255, 0.9);
+    color: white;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+    z-index: 100;
+    animation: pulse 2s infinite;
+    cursor: pointer;
+}
+
+.swipe-indicator.left {
+    left: 10px;
+}
+
+.swipe-indicator.right {
+    right: 10px;
+}
+
+@keyframes pulse {
+    0% { opacity: 0.7; transform: translateY(-50%) scale(1); }
+    50% { opacity: 1; transform: translateY(-50%) scale(1.1); }
+    100% { opacity: 0.7; transform: translateY(-50%) scale(1); }
+}
+
+.swipe-indicator.hidden {
+    display: none;
 }
 
                 `}</style>

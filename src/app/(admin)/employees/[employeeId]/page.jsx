@@ -8,7 +8,7 @@ import EmployeeInformationTabs from './components/EmployeeInformationTabs';
 import EmployeeWorkSchedule from './components/EmployeeWorkSchedule';
 import EmployeeDocuments from './components/EmployeeDocuments';
 import DeleteConfirmationModal from './components/DeleteConfirmationModal';
-import { Card, CardBody, Col, Row, Alert, Button } from 'react-bootstrap';
+import { Card, CardBody, Col, Row, Alert, Button, Modal, Form } from 'react-bootstrap';
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
@@ -28,13 +28,14 @@ const EmployeeDetailsPage = () => {
         hasPermission,
         hasAnyPermission,
         isSuperUser
-    } = usePagePermissions('employee-list', ['view', 'update', 'delete']);
+    } = usePagePermissions('employee-list', ['view', 'update', 'delete', 'export']); // Add 'export'
 
     // ✅ PERMISSIONS: UI permissions object
     const uiPermissions = useMemo(() => ({
         canView: hasPermission('view'),
         canUpdate: hasPermission('update'),
         canDelete: hasPermission('delete'),
+        canExport: hasPermission('export'), // Add this line
         isReadOnly: hasPermission('view') && !hasPermission('update') && !hasPermission('delete'),
         isSuperUser: isSuperUser
     }), [hasPermission, isSuperUser]);
@@ -45,6 +46,14 @@ const EmployeeDetailsPage = () => {
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
     const [deleteLoading, setDeleteLoading] = useState(false);
+
+    const [showPayrollExportModal, setShowPayrollExportModal] = useState(false);
+    const [payrollExportLoading, setPayrollExportLoading] = useState(false);
+    const [payrollExportConfig, setPayrollExportConfig] = useState({
+        month: new Date().getMonth() + 1, // Current month
+        year: new Date().getFullYear()    // Current year
+    });
+    const [payrollExportError, setPayrollExportError] = useState('');
 
     // ✅ MODAL: State for delete confirmation modal (for sidebar button)
     const [showDeleteModal, setShowDeleteModal] = useState(false);
@@ -170,6 +179,96 @@ const EmployeeDetailsPage = () => {
             setLoading(false);
         }
     }, [API_BASE_URL, API_TOKEN, employeeId]);
+
+    const handlePayrollExportModalOpen = () => {
+        if (!uiPermissions.canExport) { // Change from canView to canExport
+            setError('You do not have permission to export payroll statements');
+            setTimeout(() => setError(''), 3000);
+            return;
+        }
+        setShowPayrollExportModal(true);
+        setPayrollExportError(''); // Clear any previous errors
+        setPayrollExportConfig({
+            month: new Date().getMonth() + 1,
+            year: new Date().getFullYear()
+        });
+    };
+
+    const handlePayrollExportModalClose = () => {
+        setShowPayrollExportModal(false);
+        setPayrollExportError(''); // Clear errors when closing
+        setPayrollExportConfig({
+            month: new Date().getMonth() + 1,
+            year: new Date().getFullYear()
+        });
+    };
+
+    const handlePayrollExportDownload = async () => {
+        if (!payrollExportConfig.month || !payrollExportConfig.year) {
+            setPayrollExportError('Please select both month and year'); // Use state instead of alert
+            return;
+        }
+
+        if (!employeeData?.employee_company) {
+            setPayrollExportError('Employee company information is required for export'); // Use state instead of alert
+            return;
+        }
+
+        try {
+            setPayrollExportLoading(true);
+            setPayrollExportError(''); // Clear previous errors
+
+            const queryParams = new URLSearchParams();
+            queryParams.append('month', payrollExportConfig.month);
+            queryParams.append('year', payrollExportConfig.year);
+            queryParams.append('company', employeeData.employee_company);
+            queryParams.append('employee_id', employeeId);
+
+            const response = await fetch(
+                `${API_BASE_URL}/api/service_payroll/payroll-runs/export-payroll-doc/?${queryParams.toString()}`,
+                {
+                    headers: {
+                        'Authorization': `Bearer ${API_TOKEN}`
+                    }
+                }
+            );
+
+            if (response.ok) {
+                // Get filename from response headers
+                const contentDisposition = response.headers.get('content-disposition');
+                let filename = `payroll_statement_${employeeId}_${payrollExportConfig.month}_${payrollExportConfig.year}.docx`;
+
+                if (contentDisposition) {
+                    const filenameMatch = contentDisposition.match(/filename[^;=\n]*=((['"]).*?\2|[^;\n]*)/);
+                    if (filenameMatch && filenameMatch[1]) {
+                        filename = filenameMatch[1].replace(/['"]/g, '');
+                    }
+                }
+
+                // Create blob and download
+                const blob = await response.blob();
+                const url = window.URL.createObjectURL(blob);
+                const link = document.createElement('a');
+                link.href = url;
+                link.download = filename;
+                document.body.appendChild(link);
+                link.click();
+                link.remove();
+                window.URL.revokeObjectURL(url);
+
+                // Close modal after successful download
+                setShowPayrollExportModal(false);
+            } else {
+                const errorData = await response.json().catch(() => ({}));
+                setPayrollExportError(errorData.error || 'Failed to export payroll statement'); // Use state instead of alert
+            }
+        } catch (error) {
+            console.error('Error exporting payroll statement:', error);
+            setPayrollExportError('Failed to export payroll statement. Please try again.'); // Use state instead of alert
+        } finally {
+            setPayrollExportLoading(false);
+        }
+    };
 
     // ✅ DELETE: Handle delete employee functionality
     const handleDeleteEmployee = async (employeeId, employeeName) => {
@@ -442,6 +541,7 @@ const EmployeeDetailsPage = () => {
                             uiPermissions={uiPermissions}
                             onDeleteEmployee={handleDeleteEmployee}
                             deleteLoading={deleteLoading}
+                            onPayrollExport={handlePayrollExportModalOpen}
                         />
 
                         {/* Stats Cards - Pass completion stats */}
@@ -518,6 +618,17 @@ const EmployeeDetailsPage = () => {
                                         </Button>
                                     )}
 
+                                    {uiPermissions.canExport && ( // Change from canView to canExport
+                                        <Button
+                                            variant="outline-info"
+                                            onClick={handlePayrollExportModalOpen}
+                                            disabled={payrollExportLoading}
+                                        >
+                                            <IconifyIcon icon="solar:document-broken" className="me-1" />
+                                            {payrollExportLoading ? 'Exporting...' : 'Export Payroll Statement'}
+                                        </Button>
+                                    )}
+
                                     <Button variant="outline-secondary" onClick={handleBackToList}>
                                         <IconifyIcon icon="solar:arrow-left-broken" className="me-1" />
                                         Back to List
@@ -537,6 +648,128 @@ const EmployeeDetailsPage = () => {
                     employeeName={getEmployeeName()}
                     employeeId={employeeData?.employee_id}
                 />
+
+                {/* Payroll Export Modal */}
+                <Modal
+                    show={showPayrollExportModal}
+                    onHide={handlePayrollExportModalClose}
+                    centered
+                >
+                    <Modal.Header closeButton>
+                        <Modal.Title>
+                            <IconifyIcon icon="solar:document-broken" className="me-2" />
+                            Export Payroll Statement
+                        </Modal.Title>
+                    </Modal.Header>
+                    <Modal.Body>
+                        <Alert variant="info" className="mb-4">
+                            <h6 className="alert-heading">
+                                <IconifyIcon icon="solar:info-circle-broken" className="me-2" />
+                                Export Information
+                            </h6>
+                            <div className="mb-2">
+                                <strong>Employee:</strong> {getEmployeeName()}
+                            </div>
+                            <div className="mb-2">
+                                <strong>Employee ID:</strong> {employeeData?.employee_id}
+                            </div>
+                            <div className="mb-0">
+                                Select the month and year for the payroll statement you want to export.
+                            </div>
+                        </Alert>
+
+                        {/* Add Error Display */}
+                        {payrollExportError && (
+                            <Alert variant="danger" className="mb-3">
+                                <IconifyIcon icon="solar:danger-circle-broken" className="me-2" />
+                                {payrollExportError}
+                            </Alert>
+                        )}
+
+                        <Row className="mb-3">
+                            <Col md={6}>
+                                <Form.Group>
+                                    <Form.Label className="fw-medium">
+                                        Month <span className="text-danger">*</span>
+                                    </Form.Label>
+                                    <Form.Select
+                                        value={payrollExportConfig.month}
+                                        onChange={(e) => {
+                                            setPayrollExportConfig(prev => ({
+                                                ...prev,
+                                                month: e.target.value
+                                            }));
+                                            setPayrollExportError(''); // Clear error when user makes changes
+                                        }}
+                                        disabled={payrollExportLoading}
+                                    >
+                                        <option value="">Select Month...</option>
+                                        <option value="1">January</option>
+                                        <option value="2">February</option>
+                                        <option value="3">March</option>
+                                        <option value="4">April</option>
+                                        <option value="5">May</option>
+                                        <option value="6">June</option>
+                                        <option value="7">July</option>
+                                        <option value="8">August</option>
+                                        <option value="9">September</option>
+                                        <option value="10">October</option>
+                                        <option value="11">November</option>
+                                        <option value="12">December</option>
+                                    </Form.Select>
+                                </Form.Group>
+                            </Col>
+                            <Col md={6}>
+                                <Form.Group>
+                                    <Form.Label className="fw-medium">
+                                        Year <span className="text-danger">*</span>
+                                    </Form.Label>
+                                    <Form.Select
+                                        value={payrollExportConfig.year}
+                                        onChange={(e) => {
+                                            setPayrollExportConfig(prev => ({
+                                                ...prev,
+                                                year: e.target.value
+                                            }));
+                                            setPayrollExportError(''); // Clear error when user makes changes
+                                        }}
+                                        disabled={payrollExportLoading}
+                                    >
+                                        <option value="">Select Year...</option>
+                                        {Array.from({ length: 5 }, (_, i) => {
+                                            const year = new Date().getFullYear() - 2 + i;
+                                            return (
+                                                <option key={year} value={year}>{year}</option>
+                                            );
+                                        })}
+                                    </Form.Select>
+                                </Form.Group>
+                            </Col>
+                        </Row>
+                    </Modal.Body>
+                    <Modal.Footer>
+                        <Button variant="secondary" onClick={handlePayrollExportModalClose}>
+                            Cancel
+                        </Button>
+                        <Button
+                            variant="primary"
+                            onClick={handlePayrollExportDownload}
+                            disabled={!payrollExportConfig.month || !payrollExportConfig.year || payrollExportLoading}
+                        >
+                            {payrollExportLoading ? (
+                                <>
+                                    <div className="spinner-border spinner-border-sm me-2" />
+                                    Exporting...
+                                </>
+                            ) : (
+                                <>
+                                    <IconifyIcon icon="solar:download-broken" className="me-1" />
+                                    Export Statement
+                                </>
+                            )}
+                        </Button>
+                    </Modal.Footer>
+                </Modal>
             </>
         </PageAccessGuard>
     );

@@ -625,9 +625,7 @@ const EmployeePermissionPage = () => {
     // Effect for filtering departments and locations based on company
     useEffect(() => {
         if (selectedCompany) {
-            const companyDepartments = departments.filter(dept => dept.company.toString() === selectedCompany);
             const companyLocations = locations.filter(loc => loc.company.toString() === selectedCompany);
-            setFilteredDepartments(companyDepartments);
             setFilteredLocations(companyLocations);
 
             // Reset dependent filters
@@ -636,10 +634,23 @@ const EmployeePermissionPage = () => {
             setSelectedEmployee(null);
             setShowEmployeeList(true);
         } else {
-            setFilteredDepartments([]);
             setFilteredLocations([]);
         }
-    }, [selectedCompany, departments, locations]);
+    }, [selectedCompany, locations]);
+
+    useEffect(() => {
+        if (selectedLocation) {
+            const companyDepartments = departments.filter(dept => dept.location.toString() === selectedLocation);
+            setFilteredDepartments(companyDepartments);
+
+            // Reset dependent filters
+            setSelectedDepartment('');
+            setSelectedEmployee(null);
+            setShowEmployeeList(true);
+        } else {
+            setFilteredDepartments([]);
+        }
+    }, [selectedLocation, departments]);
 
     // Effect for filtering employees
     useEffect(() => {
@@ -1787,7 +1798,7 @@ const EmployeePermissionPage = () => {
                                             <Form.Select
                                                 value={selectedDepartment}
                                                 onChange={(e) => setSelectedDepartment(e.target.value)}
-                                                disabled={!selectedCompany}
+                                                disabled={!selectedCompany || !selectedLocation}
                                             >
                                                 <option value="">All Departments</option>
                                                 {filteredDepartments.map(department => (

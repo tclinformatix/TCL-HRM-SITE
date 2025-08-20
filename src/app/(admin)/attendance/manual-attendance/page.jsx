@@ -6,11 +6,78 @@ import {
     Button, Card, CardBody, CardFooter, CardHeader, CardTitle, Col, Row, Form,
     InputGroup, Alert, Badge, Table, Spinner, Modal
 } from 'react-bootstrap';
-import { useState, useEffect, useMemo, useCallback } from 'react';
+import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { usePagePermissions } from '@/hooks/usePermissions';
 import PageAccessGuard from '@/components/PageAccessGuard';
 import BaseURL from '@/components/BaseURL';
-const STATUS_CYCLE = ['absent', 'present', 'late', 'half day', 'on leave'];
+const STATUS_CYCLE = ['absent', 'present', 'late', 'half day', 'on leave', 'exchanged leave'];
+
+const tableStyles = `
+.manual-attendance-table-container {
+  position: relative;
+  max-height: calc(100vh - 300px);
+  overflow: auto;
+  border: 1px solid #dee2e6;
+  border-radius: 0.375rem;
+}
+
+.manual-attendance-table {
+  margin-bottom: 0;
+  min-width: 1400px; /* Ensure minimum width for all columns */
+}
+
+.manual-attendance-table thead th {
+  position: sticky;
+  top: 0;
+  background-color: #f8f9fa !important;
+  z-index: 10;
+  border-bottom: 2px solid #dee2e6;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+}
+
+.manual-attendance-table tbody tr:hover {
+  background-color: #f8f9fa;
+}
+
+/* Scroll indicators */
+.scroll-indicator {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  background: rgba(0,0,0,0.7);
+  color: white;
+  padding: 8px 12px;
+  border-radius: 20px;
+  z-index: 20;
+  animation: pulse 2s infinite;
+}
+
+.scroll-indicator-right {
+  right: 10px;
+}
+
+.scroll-indicator-left {
+  left: 10px;
+}
+
+@keyframes pulse {
+  0% { opacity: 0.6; }
+  50% { opacity: 1; }
+  100% { opacity: 0.6; }
+}
+
+/* Better mobile/tablet handling */
+@media (max-width: 1200px) {
+  .manual-attendance-table {
+    min-width: 1600px; /* Even wider for smaller screens */
+  }
+  
+  .manual-attendance-table-container {
+    border-radius: 0;
+    margin: 0 -15px; /* Extend to edges on mobile */
+  }
+}
+`;
 
 const ManualAttendancePage = () => {
     const API_BASE_URL = BaseURL;
@@ -46,6 +113,11 @@ const ManualAttendancePage = () => {
     const [departments, setDepartments] = useState([]);
     const [locations, setLocations] = useState([]);
     const [allEmployees, setAllEmployees] = useState([]);
+
+    const [showScrollIndicators, setShowScrollIndicators] = useState(false);
+    const [canScrollLeft, setCanScrollLeft] = useState(false);
+    const [canScrollRight, setCanScrollRight] = useState(false);
+    const tableContainerRef = useRef(null);
 
     // Loading states
     const [loading, setLoading] = useState(true);
@@ -656,13 +728,83 @@ const ManualAttendancePage = () => {
         return filtered;
     }, [attendanceData, selectedDepartment, searchTerm]);
 
+    // Add touch support for better mobile experience
+    const addTouchSupport = useCallback(() => {
+        const container = tableContainerRef.current;
+        if (!container) return;
+
+        let isScrolling = false;
+        let startX = 0;
+        let scrollLeft = 0;
+
+        const handleTouchStart = (e) => {
+            isScrolling = true;
+            startX = e.touches[0].pageX - container.offsetLeft;
+            scrollLeft = container.scrollLeft;
+        };
+
+        const handleTouchMove = (e) => {
+            if (!isScrolling) return;
+            e.preventDefault();
+            const x = e.touches[0].pageX - container.offsetLeft;
+            const walk = (x - startX) * 2; // Multiply by 2 for faster scrolling
+            container.scrollLeft = scrollLeft - walk;
+        };
+
+        const handleTouchEnd = () => {
+            isScrolling = false;
+        };
+
+        container.addEventListener('touchstart', handleTouchStart);
+        container.addEventListener('touchmove', handleTouchMove);
+        container.addEventListener('touchend', handleTouchEnd);
+
+        return () => {
+            container.removeEventListener('touchstart', handleTouchStart);
+            container.removeEventListener('touchmove', handleTouchMove);
+            container.removeEventListener('touchend', handleTouchEnd);
+        };
+    }, []);
+
+    // Add effect to initialize touch support
+    useEffect(() => {
+        const cleanup = addTouchSupport();
+        return cleanup;
+    }, [addTouchSupport]);
+
+    // Add this function to handle scroll detection
+    const handleScroll = useCallback((e) => {
+        const container = e.target;
+        const scrollLeft = container.scrollLeft;
+        const scrollWidth = container.scrollWidth;
+        const clientWidth = container.clientWidth;
+
+        setCanScrollLeft(scrollLeft > 0);
+        setCanScrollRight(scrollLeft < scrollWidth - clientWidth - 10);
+    }, []);
+
+    // Add scroll indicator check effect
+    useEffect(() => {
+        const container = tableContainerRef.current;
+        if (container) {
+            const hasHorizontalScroll = container.scrollWidth > container.clientWidth;
+            setShowScrollIndicators(hasHorizontalScroll);
+
+            if (hasHorizontalScroll) {
+                setCanScrollRight(true);
+                setCanScrollLeft(false);
+            }
+        }
+    }, [allFilteredRecords]);
+
     const getStatusColor = (status) => {
         const statusColors = {
             'present': 'success',
             'absent': 'danger',
             'late': 'warning',
             'half day': 'info',
-            'on leave': 'secondary'
+            'on leave': 'secondary',
+            'exchanged leave': 'primary',
         };
         return statusColors[status] || 'secondary';
     };
@@ -901,10 +1043,11 @@ const ManualAttendancePage = () => {
                                             </h6>
                                             <small className="text-muted">
                                                 1. Use department filter and search to find specific employees<br />
-                                                2. Click on status buttons to cycle through: absent → present → late → half day → on leave → absent<br />
+                                                2. Click on status buttons to cycle through: absent → present → late → half day → on leave → exchanged leave → absent<br />
                                                 3. Edit attendance details directly in the table fields<br />
-                                                4. Review all entries before clicking &quot;{operationMode === 'create' ? 'Create' : 'Update'} Attendance&quot;<br />
-                                                5. Use &quot;Cancel Changes&quot; to reset all modifications
+                                                4. <strong>On laptops:</strong> Use horizontal scroll or swipe gestures to view all columns<br />
+                                                5. Review all entries before clicking &quot;{operationMode === 'create' ? 'Create' : 'Update'} Attendance&quot;<br />
+                                                6. Use &quot;Cancel Changes&quot; to reset all modifications
                                             </small>
                                         </div>
                                     </div>
@@ -912,6 +1055,7 @@ const ManualAttendancePage = () => {
                             </CardHeader>
 
                             <CardBody className="p-0" style={{ paddingBottom: '100px' }}>
+                                <style dangerouslySetInnerHTML={{ __html: tableStyles }} />
                                 {!selectedCompany || !selectedLocation ? (
                                     <div className="text-center py-5">
                                         <IconifyIcon icon="solar:buildings-broken" className="fs-48 text-primary mb-3" />
@@ -950,26 +1094,46 @@ const ManualAttendancePage = () => {
                                         </p>
                                     </div>
                                 ) : (
-                                    <div className="table-responsive">
-                                        <Table className="align-middle text-nowrap table-hover mb-0">
-                                            <thead className="bg-light-subtle">
+                                    <div
+                                        ref={tableContainerRef}
+                                        className="manual-attendance-table-container position-relative"
+                                        onScroll={handleScroll}
+                                    >
+                                        {/* Scroll Indicators */}
+                                        {showScrollIndicators && canScrollRight && (
+                                            <div className="scroll-indicator scroll-indicator-right">
+                                                <IconifyIcon icon="solar:arrow-right-broken" />
+                                                <small className="ms-1">Scroll</small>
+                                            </div>
+                                        )}
+                                        {showScrollIndicators && canScrollLeft && (
+                                            <div className="scroll-indicator scroll-indicator-left">
+                                                <IconifyIcon icon="solar:arrow-left-broken" />
+                                                <small className="ms-1">Scroll</small>
+                                            </div>
+                                        )}
+
+                                        <Table className="manual-attendance-table align-middle text-nowrap table-hover">
+                                            <thead>
                                                 <tr>
-                                                    <th style={{ width: '50px' }}>#</th>
-                                                    <th>Employee</th>
-                                                    <th>Department & Location</th>
-                                                    <th style={{ width: '120px' }}>Status</th>
-                                                    <th style={{ width: '100px' }}>Check In</th>
-                                                    <th style={{ width: '100px' }}>Check Out</th>
-                                                    <th style={{ width: '120px' }}>Check In Location</th>
-                                                    <th style={{ width: '120px' }}>Check Out Location</th>
-                                                    <th style={{ width: '80px' }}>Hours</th>
-                                                    <th style={{ width: '80px' }}>Overtime</th>
-                                                    <th style={{ width: '150px' }}>Notes</th>
+                                                    <th style={{ width: '60px', minWidth: '60px' }}>#</th>
+                                                    <th style={{ width: '200px', minWidth: '200px' }}>Employee</th>
+                                                    <th style={{ width: '180px', minWidth: '180px' }}>Department & Location</th>
+                                                    <th style={{ width: '120px', minWidth: '120px' }}>Status</th>
+                                                    <th style={{ width: '110px', minWidth: '110px' }}>Check In</th>
+                                                    <th style={{ width: '110px', minWidth: '110px' }}>Check Out</th>
+                                                    <th style={{ width: '140px', minWidth: '140px' }}>Check In Location</th>
+                                                    <th style={{ width: '140px', minWidth: '140px' }}>Check Out Location</th>
+                                                    <th style={{ width: '80px', minWidth: '80px' }}>Hours</th>
+                                                    <th style={{ width: '80px', minWidth: '80px' }}>Overtime</th>
+                                                    <th style={{ width: '200px', minWidth: '200px' }}>Notes</th>
                                                 </tr>
                                             </thead>
                                             <tbody>
+                                                {/* Your existing tbody content remains the same */}
                                                 {allFilteredRecords.map((employee, idx) => (
                                                     <tr key={employee.employee_id}>
+                                                        {/* All your existing table row content remains exactly the same */}
                                                         <td>{idx + 1}</td>
                                                         <td>
                                                             <div className="d-flex align-items-center">

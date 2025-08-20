@@ -487,8 +487,7 @@ const RoleManagementPage = () => {
                                                                     overlay={<Tooltip>View Role</Tooltip>}
                                                                 >
                                                                     <Button
-                                                                        variant="outline-info"
-                                                                        size="sm"
+                                                                        variant="soft-info"
                                                                         onClick={() => handleViewRole(role)}
                                                                     >
                                                                         <IconifyIcon icon="solar:eye-broken" />
@@ -501,8 +500,7 @@ const RoleManagementPage = () => {
                                                                         overlay={<Tooltip>Edit Role</Tooltip>}
                                                                     >
                                                                         <Button
-                                                                            variant="outline-warning"
-                                                                            size="sm"
+                                                                            variant="soft-warning"
                                                                             onClick={() => handleEditRole(role)}
                                                                         >
                                                                             <IconifyIcon icon="solar:pen-broken" />
@@ -516,8 +514,7 @@ const RoleManagementPage = () => {
                                                                         overlay={<Tooltip>Delete Role</Tooltip>}
                                                                     >
                                                                         <Button
-                                                                            variant="outline-danger"
-                                                                            size="sm"
+                                                                            variant="soft-danger"
                                                                             onClick={() => handleDeleteRole(role)}
                                                                         >
                                                                             <IconifyIcon icon="solar:trash-bin-minimalistic-2-broken" />

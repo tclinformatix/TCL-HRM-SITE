@@ -13,11 +13,10 @@ const EmployeeProfileCard = ({
     departments = [],
     designations = [],
     locations = [],
-    // ✅ PERMISSIONS: Accept permissions prop
-    uiPermissions = { canView: false, canUpdate: false, canDelete: false, isReadOnly: true },
-    // ✅ DELETE: Accept delete handler and loading state
+    uiPermissions = { canView: false, canUpdate: false, canDelete: false, canExport: false, isReadOnly: true },
     onDeleteEmployee,
-    deleteLoading = false
+    deleteLoading = false,
+    onPayrollExport
 }) => {
     // ✅ MODAL: State for delete confirmation modal
     const [showDeleteModal, setShowDeleteModal] = useState(false);
@@ -242,6 +241,17 @@ const EmployeeProfileCard = ({
                                 >
                                     <IconifyIcon icon="solar:trash-bin-broken" className="me-1" />
                                     {deleteLoading ? 'Deleting...' : 'Delete Employee'}
+                                </Button>
+                            )}
+
+                            {uiPermissions.canExport && onPayrollExport && (
+                                <Button
+                                    variant="outline-info"
+                                    onClick={onPayrollExport}
+                                    className="me-2"
+                                >
+                                    <IconifyIcon icon="solar:document-broken" className="me-1" />
+                                    Export Payroll Statement
                                 </Button>
                             )}
                         </div>

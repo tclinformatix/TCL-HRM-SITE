@@ -1328,6 +1328,10 @@ const EmployeeSalaryStructurePage = () => {
                                         {salaryStructures.map(structure => (
                                             <option key={structure.id} value={structure.id}>
                                                 {structure.structure_name} - {structure.company_name} - {structure.base_salary}
+                                                {structure.min_salary && structure.max_salary 
+                                                    ? ` (Range: ${structure.min_salary}-${structure.max_salary})`
+                                                    : ' (No range set)'
+                                                }
                                             </option>
                                         ))}
                                     </Form.Select>
@@ -1484,7 +1488,7 @@ const EmployeeSalaryStructurePage = () => {
                                 </Form.Group>
                             </Col>
                             <Col md={6}>
-                                <Form.Group className="mb-3">
+                               <Form.Group className="mb-3">
                                     <Form.Label>Salary Structure <span className="text-danger">*</span></Form.Label>
                                     <Form.Select
                                         name="salary_structure"
@@ -1496,6 +1500,10 @@ const EmployeeSalaryStructurePage = () => {
                                         {salaryStructures.map(structure => (
                                             <option key={structure.id} value={structure.id}>
                                                 {structure.structure_name} - {structure.company_name} - {structure.base_salary}
+                                                {structure.min_salary && structure.max_salary 
+                                                    ? ` (Range: ${structure.min_salary}-${structure.max_salary})`
+                                                    : ' (No range set)'
+                                                }
                                             </option>
                                         ))}
                                     </Form.Select>

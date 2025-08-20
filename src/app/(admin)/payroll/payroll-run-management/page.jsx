@@ -235,7 +235,11 @@ const PayrollRunManagementPage = () => {
     const [comparePayrollRuns, setComparePayrollRuns] = useState([]);
     const [selectedCompareRuns, setSelectedCompareRuns] = useState([]);
 
-
+    const [showVerificationModal, setShowVerificationModal] = useState(false);
+    const [verificationData, setVerificationData] = useState(null);
+    const [verifying, setVerifying] = useState(false);
+    const [includeSearchTerm, setIncludeSearchTerm] = useState('');
+    const [excludeSearchTerm, setExcludeSearchTerm] = useState('');
 
     // Form states
     const [formData, setFormData] = useState({
@@ -821,6 +825,43 @@ const PayrollRunManagementPage = () => {
             return;
         }
 
+        // Both create and update go through verification
+        try {
+            setVerifying(true);
+            const verifyPayload = {
+                company_id: formData.company,
+                pay_period_id: formData.pay_period,
+                run_name: formData.run_name,
+                notes: formData.notes,
+                location_ids: formData.location
+            };
+
+            const response = await fetch(`${API_BASE_URL}/api/service_payroll/payroll-runs/verify/`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${API_TOKEN}`,
+                },
+                body: JSON.stringify(verifyPayload)
+            });
+
+            if (response.ok) {
+                const data = await response.json();
+                setVerificationData(data);
+                setShowCreateModal(false);
+                setShowVerificationModal(true);
+            } else {
+                const error = await response.json();
+                showAlert(error.error || 'Failed to verify payroll run', 'danger');
+            }
+        } catch (error) {
+            showAlert('Failed to verify payroll run', 'danger');
+        } finally {
+            setVerifying(false);
+        }
+    };
+
+    const confirmCreatePayrollRun = async () => {
         try {
             setSubmitting(true);
             const url = selectedPayrollRun
@@ -840,21 +881,45 @@ const PayrollRunManagementPage = () => {
 
             if (response.ok) {
                 showAlert(`Payroll run ${selectedPayrollRun ? 'updated' : 'created'} successfully`, 'success');
-                setShowCreateModal(false);
+                setShowVerificationModal(false);
                 resetForm();
                 setSelectedPayrollRun(null);
+                setVerificationData(null);
+                setIncludeSearchTerm('');
+                setExcludeSearchTerm('');
                 fetchPayrollRuns();
             } else {
                 const error = await response.json();
                 showAlert(error.error || `Failed to ${selectedPayrollRun ? 'update' : 'create'} payroll run`, 'danger');
             }
         } catch (error) {
-            // console.error(`Error ${selectedPayrollRun ? 'updating' : 'creating'} payroll run:`, error);
             showAlert(`Failed to ${selectedPayrollRun ? 'update' : 'create'} payroll run`, 'danger');
         } finally {
             setSubmitting(false);
         }
     };
+
+    const filteredIncludedEmployees = useMemo(() => {
+        if (!verificationData?.successful_employees) return [];
+        if (!includeSearchTerm.trim()) return verificationData.successful_employees;
+
+        const search = includeSearchTerm.toLowerCase().trim();
+        return verificationData.successful_employees.filter(emp =>
+            emp.employee_full_name?.toLowerCase().includes(search) ||
+            emp.employee_id?.toLowerCase().includes(search)
+        );
+    }, [verificationData?.successful_employees, includeSearchTerm]);
+
+    const filteredExcludedEmployees = useMemo(() => {
+        if (!verificationData?.unsuccessful_employees) return [];
+        if (!excludeSearchTerm.trim()) return verificationData.unsuccessful_employees;
+
+        const search = excludeSearchTerm.toLowerCase().trim();
+        return verificationData.unsuccessful_employees.filter(emp =>
+            emp.employee_full_name?.toLowerCase().includes(search) ||
+            emp.employee_id?.toLowerCase().includes(search)
+        );
+    }, [verificationData?.unsuccessful_employees, excludeSearchTerm]);
 
     const handleExport = async () => {
         if (!exportPayrollRun || exportLocations.length === 0) {
@@ -3932,17 +3997,17 @@ const PayrollRunManagementPage = () => {
                         <Button
                             variant="primary"
                             onClick={createPayrollRun}
-                            disabled={submitting || !formData.company || !formData.pay_period || !formData.run_name || !formData.location.length}
+                            disabled={submitting || verifying || !formData.company || !formData.pay_period || !formData.run_name || !formData.location.length}
                         >
-                            {submitting ? (
+                            {(submitting || verifying) ? (
                                 <>
                                     <Spinner animation="border" size="sm" className="me-1" />
-                                    {selectedPayrollRun ? 'Updating...' : 'Creating...'}
+                                    {selectedPayrollRun ? 'Updating...' : verifying ? 'Verifying...' : 'Creating...'}
                                 </>
                             ) : (
                                 <>
                                     <IconifyIcon icon="solar:check-circle-broken" className="me-1" />
-                                    {selectedPayrollRun ? 'Update Payroll Run' : 'Create Payroll Run'}
+                                    {selectedPayrollRun ? 'Update Payroll Run' : 'Proceed'}
                                 </>
                             )}
                         </Button>
@@ -4380,6 +4445,205 @@ const PayrollRunManagementPage = () => {
                                 <>
                                     <IconifyIcon icon="solar:download-broken" className="me-1" />
                                     Export {exportType === 'compare_payroll' ? 'Comparison' : exportFormat.toUpperCase()}
+                                </>
+                            )}
+                        </Button>
+                    </Modal.Footer>
+                </Modal>
+
+                {/* Verification Modal */}
+                <Modal show={showVerificationModal} onHide={() => {
+                    setShowVerificationModal(false);
+                    setVerificationData(null);
+                    setIncludeSearchTerm('');
+                    setExcludeSearchTerm('');
+                    setShowCreateModal(true);
+                }} size="xl" centered>
+                    <Modal.Header closeButton>
+                        <Modal.Title>
+                            <IconifyIcon icon="solar:check-circle-broken" className="me-2" />
+                            Payroll Run Verification
+                        </Modal.Title>
+                    </Modal.Header>
+                    <Modal.Body>
+                        <div className="mb-3">
+                            <h6>Are you sure you want to proceed?</h6>
+                            <p className="text-muted">
+                                Review the employees included and excluded from this payroll run before {selectedPayrollRun ? 'updating' : 'creating'}.
+                            </p>
+                        </div>
+
+                        <Row>
+                            {/* Employees included in payroll */}
+                            <Col md={6}>
+                                <Card className="h-100">
+                                    <CardHeader className="bg-success bg-opacity-10">
+                                        <h6 className="mb-0 text-success">
+                                            <IconifyIcon icon="solar:user-check-broken" className="me-2" />
+                                            Employees included in this payroll
+                                        </h6>
+                                    </CardHeader>
+                                    <CardBody>
+                                        {/* Search for included employees */}
+                                        <div className="mb-3">
+                                            <Form.Control
+                                                type="text"
+                                                size="sm"
+                                                placeholder="Search by employee name or ID..."
+                                                value={includeSearchTerm}
+                                                onChange={(e) => setIncludeSearchTerm(e.target.value)}
+                                            />
+                                        </div>
+
+                                        <div style={{ maxHeight: '300px', overflowY: 'auto' }}>
+                                            {filteredIncludedEmployees.length > 0 ? (
+                                                <div className="list-group list-group-flush">
+                                                    {filteredIncludedEmployees.map((employee, index) => (
+                                                        <div key={index} className="list-group-item border-0 px-0 py-2">
+                                                            <div className="d-flex align-items-center">
+                                                                <div className="avatar-xs bg-success bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center me-3">
+                                                                    <IconifyIcon icon="solar:user-broken" className="text-success fs-12" />
+                                                                </div>
+                                                                <div>
+                                                                    <div className="fw-medium">{employee.employee_full_name}</div>
+                                                                    <small className="text-muted">{employee.employee_id}</small>
+                                                                        <div className="mt-1">
+                                                                            <small className="text-info">
+                                                                                {employee.department || 'No Department'} ➡️ {employee.designation || 'No Designation'}
+                                                                            </small>
+                                                                    </div>
+                                                                    <div className="mt-1">
+                                                                        <small className="text-secondary">
+                                                                            💼 {employee.working_location || 'No Location'}
+                                                                        </small>
+                                                                    </div>
+
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                                                    ))}
+                                                </div>
+                                            ) : (
+                                                <div className="text-center py-3">
+                                                    <IconifyIcon icon="solar:user-broken" className="fs-48 text-muted mb-2" />
+                                                    <p className="text-muted mb-0">
+                                                        {includeSearchTerm ? 'No employees found matching search' : 'No employees to include'}
+                                                    </p>
+                                                </div>
+                                            )}
+                                        </div>
+
+                                        {verificationData?.successful_employees && (
+                                            <div className="mt-2 text-center">
+                                                <small className="text-muted">
+                                                    {filteredIncludedEmployees.length} of {verificationData.successful_employees.length} employees
+                                                </small>
+                                            </div>
+                                        )}
+                                    </CardBody>
+                                </Card>
+                            </Col>
+
+                            {/* Employees not included in payroll */}
+                            <Col md={6}>
+                                <Card className="h-100">
+                                    <CardHeader className="bg-warning bg-opacity-10">
+                                        <h6 className="mb-0 text-warning">
+                                            <IconifyIcon icon="solar:user-minus-broken" className="me-2" />
+                                            Employees who are not included in this payroll
+                                        </h6>
+                                    </CardHeader>
+                                    <CardBody>
+                                        {/* Search for excluded employees */}
+                                        <div className="mb-3">
+                                            <Form.Control
+                                                type="text"
+                                                size="sm"
+                                                placeholder="Search by employee name or ID..."
+                                                value={excludeSearchTerm}
+                                                onChange={(e) => setExcludeSearchTerm(e.target.value)}
+                                            />
+                                        </div>
+
+                                        <div style={{ maxHeight: '300px', overflowY: 'auto' }}>
+                                            {filteredExcludedEmployees.length > 0 ? (
+                                                <div className="list-group list-group-flush">
+                                                    {filteredExcludedEmployees.map((employee, index) => (
+                                                        <div key={index} className="list-group-item border-0 px-0 py-2">
+                                                            <div className="d-flex align-items-center">
+                                                                <div className="avatar-xs bg-warning bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center me-3">
+                                                                    <IconifyIcon icon="solar:user-broken" className="text-warning fs-12" />
+                                                                </div>
+                                                                <div className="flex-grow-1">
+                                                                    <div className="fw-medium">{employee.employee_full_name}</div>
+                                                                    <small className="text-muted">{employee.employee_id}</small>
+                                                                    <div className="mt-1">
+                                                                        <small className="text-info">
+                                                                            {employee.department || 'No Department'} ➡️ {employee.designation || 'No Designation'}
+                                                                        </small>
+                                                                    </div>
+                                                                     <div className="mt-1">
+                                                                        <small className="text-secondary">
+                                                                            💼 {employee.working_location || 'No Location'}
+                                                                        </small>
+                                                                    </div>
+                                                                    <div className="mt-1">
+                                                                        <small className="text-danger">
+                                                                            → No salary structure assigned
+                                                                        </small>
+                                                                    </div>
+                                                                </div>
+                                                                
+                                                            </div>
+                                                        </div>
+                                                    ))}
+                                                </div>
+                                            ) : (
+                                                <div className="text-center py-3">
+                                                    <IconifyIcon icon="solar:check-circle-broken" className="fs-48 text-success mb-2" />
+                                                    <p className="text-success mb-0">
+                                                        {excludeSearchTerm ? 'No employees found matching search' : 'All employees are included!'}
+                                                    </p>
+                                                </div>
+                                            )}
+                                        </div>
+
+                                        {verificationData?.unsuccessful_employees && (
+                                            <div className="mt-2 text-center">
+                                                <small className="text-muted">
+                                                    {filteredExcludedEmployees.length} of {verificationData.unsuccessful_employees.length} employees
+                                                </small>
+                                            </div>
+                                        )}
+                                    </CardBody>
+                                </Card>
+                            </Col>
+                        </Row>
+                    </Modal.Body>
+                    <Modal.Footer>
+                        <Button variant="secondary" onClick={() => {
+                            setShowVerificationModal(false);
+                            setVerificationData(null);
+                            setIncludeSearchTerm('');
+                            setExcludeSearchTerm('');
+                            setShowCreateModal(true);
+                        }}>
+                            Cancel
+                        </Button>
+                        <Button
+                            variant="primary"
+                            onClick={confirmCreatePayrollRun}
+                            disabled={submitting}
+                        >
+                            {submitting ? (
+                                <>
+                                    <Spinner animation="border" size="sm" className="me-1" />
+                                    {selectedPayrollRun ? 'Updating...' : 'Creating...'}
+                                </>
+                            ) : (
+                                <>
+                                    <IconifyIcon icon="solar:check-circle-broken" className="me-1" />
+                                    {selectedPayrollRun ? 'Update' : 'Create'}
                                 </>
                             )}
                         </Button>

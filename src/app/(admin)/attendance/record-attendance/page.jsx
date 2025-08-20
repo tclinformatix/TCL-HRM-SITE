@@ -960,6 +960,7 @@ const AttendanceRecordPage = () => {
                         case 'absent': absentCount++; break;
                         case 'late': lateCount++; break;
                         case 'on leave': onLeaveCount++; break;
+                        case 'exchanged leave': presentCount++; break;
                         case 'half day': halfDayCount++; break;
                     }
 
@@ -1117,6 +1118,7 @@ const AttendanceRecordPage = () => {
             'late': 'warning',
             'half day': 'info',
             'on leave': 'secondary',
+            'exchanged leave': 'primary',
             'holiday': 'primary',
             'weekend': 'dark',
             'no_record': 'light'
@@ -1212,13 +1214,13 @@ const AttendanceRecordPage = () => {
         setShowCompanyExportModal(true);
     }, [uiPermissions.canExport, showAlert]);
 
-    // UPDATED: Status choices to include "on leave"
     const statusChoices = useMemo(() => [
         { value: 'present', label: 'Present' },
         { value: 'absent', label: 'Absent' },
         { value: 'late', label: 'Late' },
         { value: 'half day', label: 'Half Day' },
-        { value: 'on leave', label: 'On Leave' }
+        { value: 'on leave', label: 'On Leave' },
+        { value: 'exchanged leave', label: 'Exchanged Leave' }
     ], []);
 
     // ENHANCED CHART.JS CONFIGURATIONS
