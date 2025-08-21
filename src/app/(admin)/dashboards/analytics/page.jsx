@@ -318,6 +318,7 @@ const EmployeeDashboardPage = () => {
       queryParams.append('year', payrollExportConfig.year);
       queryParams.append('company', profileData.employee_company);
       queryParams.append('employee_id', profileData.employee_id);
+      queryParams.append('file_format', 'pdf'); // Specify PDF format
 
       if (profileData.employee_working_location) {
         queryParams.append('location', profileData.employee_working_location);
@@ -337,7 +338,7 @@ const EmployeeDashboardPage = () => {
 
       if (response.ok) {
         const contentDisposition = response.headers.get('content-disposition');
-        let filename = `payroll_statement_${profileData.employee_id}_${payrollExportConfig.month}_${payrollExportConfig.year}.docx`;
+        let filename = `payroll_statement_${profileData.employee_id}_${payrollExportConfig.month}_${payrollExportConfig.year}.pdf`;
 
         if (contentDisposition) {
           const filenameMatch = contentDisposition.match(/filename[^;=\n]*=((['"]).*?\2|[^;\n]*)/);
@@ -1561,15 +1562,17 @@ const EmployeeDashboardPage = () => {
 
     const hierarchyStructure = buildHierarchyStructure();
 
+    // Grid-based positioning for better distribution
     const centerX = 400;
     const centerY = 300;
-    const managerRadius = 180;
-    const subordinateRadius = 180;
     const nodeWidth = 200;
     const nodeHeight = 80;
+    const horizontalSpacing = 280; // Increased spacing between nodes horizontally
+    const verticalSpacing = 160;   // Increased spacing between levels vertically
 
     const positions = new Map();
 
+    // Position current employee at center
     if (hierarchyStructure.currentEmployee) {
       positions.set(hierarchyStructure.currentEmployee.employee_id, {
         x: centerX - nodeWidth / 2,
@@ -1578,20 +1581,34 @@ const EmployeeDashboardPage = () => {
       });
     }
 
-    hierarchyStructure.managers.forEach((manager, index) => {
-      const totalManagers = hierarchyStructure.managers.length;
-      const startAngle = -Math.PI * 0.75;
-      const endAngle = -Math.PI * 0.25;
-      const angleStep = totalManagers > 1 ? (endAngle - startAngle) / (totalManagers - 1) : 0;
-      const angle = totalManagers === 1 ? -Math.PI / 2 : startAngle + (index * angleStep);
+    // Position managers above in a row with equal distribution
+    if (hierarchyStructure.managers.length > 0) {
+      const managersCount = hierarchyStructure.managers.length;
 
-      const distance = managerRadius + (Math.abs(manager.level_from_target) - 1) * 50;
-      const x = centerX + distance * Math.cos(angle) - nodeWidth / 2;
-      const y = centerY + distance * Math.sin(angle) - nodeHeight / 2;
+      if (managersCount === 1) {
+        // Single manager directly above
+        const x = centerX - nodeWidth / 2;
+        const y = centerY - verticalSpacing - nodeHeight / 2;
+        positions.set(hierarchyStructure.managers[0].employee_id, { x, y, level: -1 });
+      } else {
+        // Multiple managers distributed equally
+        const totalWidth = (managersCount - 1) * horizontalSpacing;
+        const startX = centerX - totalWidth / 2;
 
-      positions.set(manager.employee_id, { x, y, level: manager.level_from_target, angle });
-    });
+        hierarchyStructure.managers.forEach((manager, index) => {
+          const x = startX + (index * horizontalSpacing) - nodeWidth / 2;
+          const y = centerY - verticalSpacing - nodeHeight / 2;
 
+          positions.set(manager.employee_id, {
+            x,
+            y,
+            level: manager.level_from_target
+          });
+        });
+      }
+    }
+
+    // Position subordinates below in rows by level with equal distribution
     const subordinatesByLevel = {};
     hierarchyStructure.subordinates.forEach(subordinate => {
       const level = subordinate.hierarchy_level || 1;
@@ -1604,23 +1621,32 @@ const EmployeeDashboardPage = () => {
     Object.keys(subordinatesByLevel).forEach(levelKey => {
       const level = parseInt(levelKey);
       const subordinatesAtLevel = subordinatesByLevel[level];
-      const totalSubordinatesAtLevel = subordinatesAtLevel.length;
+      const subordinatesCount = subordinatesAtLevel.length;
 
-      const startAngle = Math.PI * 0.25;
-      const endAngle = Math.PI * 0.75;
-      const angleStep = totalSubordinatesAtLevel > 1 ? (endAngle - startAngle) / (totalSubordinatesAtLevel - 1) : 0;
+      if (subordinatesCount === 1) {
+        // Single subordinate directly below
+        const x = centerX - nodeWidth / 2;
+        const y = centerY + (level * verticalSpacing) - nodeHeight / 2;
+        positions.set(subordinatesAtLevel[0].employee_id, { x, y, level });
+      } else {
+        // Multiple subordinates distributed equally
+        const totalWidth = (subordinatesCount - 1) * horizontalSpacing;
+        const startX = centerX - totalWidth / 2;
+        const y = centerY + (level * verticalSpacing) - nodeHeight / 2;
 
-      subordinatesAtLevel.forEach((subordinate, index) => {
-        const angle = totalSubordinatesAtLevel === 1 ? Math.PI / 2 : startAngle + (index * angleStep);
+        subordinatesAtLevel.forEach((subordinate, index) => {
+          const x = startX + (index * horizontalSpacing) - nodeWidth / 2;
 
-        const distance = subordinateRadius + (level - 1) * 120;
-        const x = centerX + distance * Math.cos(angle) - nodeWidth / 2;
-        const y = centerY + distance * Math.sin(angle) - nodeHeight / 2;
-
-        positions.set(subordinate.employee_id, { x, y, level: subordinate.level_from_target, angle });
-      });
+          positions.set(subordinate.employee_id, {
+            x,
+            y,
+            level: subordinate.level_from_target
+          });
+        });
+      }
     });
 
+    // Enhanced arrow rendering with stepped lines
     const renderMinimalArrow = (fromEmployeeId, toEmployeeId) => {
       const fromPos = positions.get(fromEmployeeId);
       const toPos = positions.get(toEmployeeId);
@@ -1637,24 +1663,41 @@ const EmployeeDashboardPage = () => {
       const toCenterX = toPos.x + nodeWidth / 2;
       const toCenterY = toPos.y + nodeHeight / 2;
 
-      const dx = toCenterX - fromCenterX;
-      const dy = toCenterY - fromCenterY;
-      const distance = Math.sqrt(dx * dx + dy * dy);
+      // Determine if this is upward (to manager) or downward (to subordinate) connection
+      const isUpward = toEmployee.relationship_type === 'reports_to';
+      const arrowColor = isUpward ? "#ef4444" : "#10b981";
 
-      const unitX = dx / distance;
-      const unitY = dy / distance;
+      // Calculate connection points on node edges
+      let startX, startY, endX, endY;
 
-      const gap = 45;
+      if (isUpward) {
+        // Connection from subordinate to manager (upward)
+        startX = fromCenterX;
+        startY = fromPos.y; // Top edge of source node
+        endX = toCenterX;
+        endY = toPos.y + nodeHeight; // Bottom edge of target node
+      } else {
+        // Connection from manager to subordinate (downward)
+        startX = fromCenterX;
+        startY = fromPos.y + nodeHeight; // Bottom edge of source node
+        endX = toCenterX;
+        endY = toPos.y; // Top edge of target node
+      }
 
-      const startX = fromCenterX + unitX * gap;
-      const startY = fromCenterY + unitY * gap;
+      // Create org chart style stepped connection
+      const verticalOffset = 50; // Distance for vertical segments
 
-      const endX = toCenterX - unitX * gap;
-      const endY = toCenterY - unitY * gap;
+      let pathData;
 
-      const arrowColor =
-        toEmployee.relationship_type === 'reports_to' ? "#ef4444" :
-          "#10b981";
+      if (isUpward) {
+        // For upward connections: vertical up -> horizontal -> vertical up
+        const midY = startY - verticalOffset;
+        pathData = `M ${startX} ${startY} L ${startX} ${midY} L ${endX} ${midY} L ${endX} ${endY}`;
+      } else {
+        // For downward connections: vertical down -> horizontal -> vertical down
+        const midY = startY + verticalOffset;
+        pathData = `M ${startX} ${startY} L ${startX} ${midY} L ${endX} ${midY} L ${endX} ${endY}`;
+      }
 
       return (
         <g key={`arrow-${fromEmployeeId}-${toEmployeeId}`}>
@@ -1674,14 +1717,11 @@ const EmployeeDashboardPage = () => {
             </marker>
           </defs>
 
-          <line
-            x1={startX}
-            y1={startY}
-            x2={endX}
-            y2={endY}
+          <path
+            d={pathData}
             stroke={arrowColor}
             strokeWidth="2.5"
-            strokeDasharray="0"
+            fill="none"
             markerEnd={`url(#arrowhead-${fromEmployeeId}-${toEmployeeId})`}
             opacity="0.9"
           />
@@ -1689,11 +1729,12 @@ const EmployeeDashboardPage = () => {
       );
     };
 
+    // Calculate SVG dimensions with increased padding
     const allPositions = Array.from(positions.values());
-    const minX = Math.min(...allPositions.map(p => p.x)) - 80;
-    const maxX = Math.max(...allPositions.map(p => p.x + nodeWidth)) + 80;
-    const minY = Math.min(...allPositions.map(p => p.y)) - 80;
-    const maxY = Math.max(...allPositions.map(p => p.y + nodeHeight)) + 80;
+    const minX = Math.min(...allPositions.map(p => p.x)) - 150;
+    const maxX = Math.max(...allPositions.map(p => p.x + nodeWidth)) + 150;
+    const minY = Math.min(...allPositions.map(p => p.y)) - 150;
+    const maxY = Math.max(...allPositions.map(p => p.y + nodeHeight)) + 150;
 
     const svgWidth = maxX - minX;
     const svgHeight = maxY - minY;
@@ -1714,15 +1755,18 @@ const EmployeeDashboardPage = () => {
               viewBox={`${minX} ${minY} ${svgWidth} ${svgHeight}`}
               style={{ minWidth: '900px', minHeight: '600px' }}
             >
+              {/* Render arrows first (so they appear behind nodes) */}
               {hierarchyStructure.reportingRelationships.map(relationship =>
                 renderMinimalArrow(relationship.from, relationship.to)
               )}
 
+              {/* Render all connected employees */}
               {hierarchyStructure.allConnectedEmployees.map(employee => {
                 const pos = positions.get(employee.employee_id);
                 return pos ? renderMinimalNode(employee, pos.x, pos.y, false) : null;
               })}
 
+              {/* Render current employee last (so it appears on top) */}
               {hierarchyStructure.currentEmployee && (() => {
                 const pos = positions.get(hierarchyStructure.currentEmployee.employee_id);
                 return pos ? renderMinimalNode(hierarchyStructure.currentEmployee, pos.x, pos.y, true) : null;
@@ -1731,6 +1775,7 @@ const EmployeeDashboardPage = () => {
           </CardBody>
         </Card>
 
+        {/* Statistics Summary */}
         <div className="mt-3">
           <Card className="bg-light border-0">
             <CardBody className="p-3">
@@ -1741,7 +1786,7 @@ const EmployeeDashboardPage = () => {
                 </div>
                 <div className="col-md-3">
                   <h6 className="text-success mb-1">{hierarchyStructure.subordinates.length}</h6>
-                  <small className="text-muted">Total Team Members</small>
+                  <small className="text-muted">Total Team Members Reports to Me</small>
                 </div>
                 <div className="col-md-3">
                   <h6 className="text-info mb-1">{hierarchyStructure.allConnectedEmployees.length + 1}</h6>
@@ -1756,6 +1801,7 @@ const EmployeeDashboardPage = () => {
                 </div>
               </div>
 
+              {/* Team Structure Breakdown */}
               {hierarchyStructure.subordinates.length > 0 && (
                 <div className="mt-3 pt-3 border-top">
                   <small className="text-muted fw-semibold">Team Structure:</small>
@@ -2458,9 +2504,6 @@ const EmployeeDashboardPage = () => {
                   <IconifyIcon icon="solar:hierarchy-square-2-broken" className="me-2" />
                   Organization Hierarchy
                 </CardTitle>
-                <p className="fs-13 mb-0 text-muted">
-                  {hierarchyData?.hierarchy_analytics?.scope || 'Department'} view • {hierarchyData?.hierarchy_analytics?.total_employees || 0} employees
-                </p>
               </div>
               {error && (
                 <Button variant="outline-primary" size="sm" onClick={handleRetry}>

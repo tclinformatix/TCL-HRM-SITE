@@ -74,95 +74,50 @@ const HRDashboardPage = () => {
     const API_BASE_URL = BaseURL;
     const API_TOKEN = localStorage.getItem('access_token') || '';
 
-    // FIXED: Enhanced fetchEmployeesByStatus using the list-employees API
-    const fetchEmployeesByStatus = useCallback(async (status) => {
-        try {
-            setModalLoading(true);
-            const headers = {
-                'Content-Type': 'application/json',
-                'Authorization': `Bearer ${API_TOKEN}`
-            };
-
-            console.log('Fetching employees for status:', status);
-            // console.log('Applied filters:', filters);
-
-            // Check if we have the required parameters
-            if (!filters.company_id) {
-                console.error('Company ID is required for fetching employees');
-                setModalEmployees([]);
-                return;
-            }
-
-            // Always use list-employees API for better data structure and filtering
-            const params = new URLSearchParams({
-                company_id: filters.company_id,
-                date: filters.date
-            });
-
-            // Only add location_id if location filter is applied
-            if (filters.company_location) {
-                params.append('location_id', filters.company_location);
-                console.log('Using list-employees API with location filter:', params.toString());
-            } else {
-                console.log('Using list-employees API without location filter (all locations):', params.toString());
-            }
-
-            const response = await fetch(`${API_BASE_URL}/api/service_attendance/attendance-records/list-employees/?${params}`, {
-                method: 'GET',
-                headers: headers
-            });
-
-            if (!response.ok) {
-                throw new Error(`Failed to fetch employees: ${response.status}`);
-            }
-
-            const data = await response.json();
-            console.log('List-employees API Response:', data);
-
-            // Filter employees by the selected status
-            const employeesWithStatus = data.employees?.filter(emp => {
-                const attendanceStatus = emp.attendance_record?.status;
-                return attendanceStatus === status;
-            }) || [];
-
-            console.log(`Employees with status "${status}":`, employeesWithStatus.length);
-
-            // Transform the data for modal display
-            const transformedEmployees = employeesWithStatus.map(emp => ({
-                id: emp.attendance_record?.id || emp.employee_id,
-                name: emp.full_name || `${emp.first_name || ''} ${emp.last_name || ''}`.trim() || 'Unknown Employee',
-                employee_id: emp.employee_id || 'N/A',
-                department: emp.department?.name || 'N/A',
-                designation: emp.designation?.title || 'N/A',
-                employment_status: emp.status || 'N/A',
-                location: emp.location?.name || 'N/A', // Add location info for display
-                check_in_time: emp.attendance_record?.check_in_time || '',
-                check_out_time: emp.attendance_record?.check_out_time || '',
-                reason: emp.attendance_record?.reason || '',
-                leave_type: emp.attendance_record?.leave_type || '',
-                status: emp.attendance_record?.status || status,
-                joining_date: emp.joining_date || 'N/A'
-            }));
-
-            console.log('Transformed employees:', transformedEmployees.slice(0, 2));
-            setModalEmployees(transformedEmployees);
-
-        } catch (error) {
-            console.error('Error fetching employees by status:', error);
-            setModalEmployees([]);
-        } finally {
-            setModalLoading(false);
-        }
-    }, [API_BASE_URL, API_TOKEN, filters.date, filters.company_id, filters.company_location]);
     // Handle status item click with API call
-    const handleStatusClick = useCallback(async (status) => {
+    const handleStatusClick = useCallback((status) => {
         setSelectedStatus(status);
         setShowModal(true);
         setModalEmployees([]); // Clear previous data
+        setModalLoading(true);
 
-        // Fetch employees for this status
-        await fetchEmployeesByStatus(status);
-    }, [fetchEmployeesByStatus]);
+        // Get employees from attendanceData.employee_details instead of API call
+        setTimeout(() => {
+            try {
+                const employeesWithStatus = attendanceData?.employee_details?.[status] || [];
+
+                console.log(`Employees with status "${status}":`, employeesWithStatus.length);
+
+                // Transform the data for modal display
+                const transformedEmployees = employeesWithStatus.map(emp => ({
+                    id: emp.employee_id,
+                    name: emp.employee_name || 'Unknown Employee',
+                    employee_id: emp.employee_id || 'N/A',
+                    department: emp.department || 'N/A',
+                    designation: emp.designation || 'N/A',
+                    employment_status: 'Active', // This field is not in the response, so setting default
+                    location: emp.location || 'N/A',
+                    check_in_time: emp.check_in_time || '',
+                    check_out_time: emp.check_out_time || '',
+                    reason: emp.reason || '',
+                    leave_type: emp.leave_type || '',
+                    status: status,
+                    joining_date: 'N/A', // This field is not in the response
+                    work_hours: emp.work_hours || 0,
+                    overtime_hours: emp.overtime_hours || 0,
+                    attendance_date: emp.attendance_date || ''
+                }));
+
+                console.log('Transformed employees:', transformedEmployees.slice(0, 2));
+                setModalEmployees(transformedEmployees);
+            } catch (error) {
+                console.error('Error processing employee status data:', error);
+                setModalEmployees([]);
+            } finally {
+                setModalLoading(false);
+            }
+        }, 300); // Small delay to show loading state
+    }, [attendanceData]);
 
     // Handle modal close
     const handleModalClose = useCallback(() => {
@@ -325,33 +280,61 @@ const HRDashboardPage = () => {
                                                         <small className="text-muted d-block">
                                                             Check-out: {employee.check_out_time || 'Not yet'}
                                                         </small>
+                                                        {employee.work_hours > 0 && (
+                                                            <small className="text-success d-block">
+                                                                Work Hours: {employee.work_hours}h
+                                                                {employee.overtime_hours > 0 && ` • Overtime: ${employee.overtime_hours}h`}
+                                                            </small>
+                                                        )}
                                                     </div>
                                                 )}
                                                 {selectedStatus === 'late' && (
                                                     <div>
-
                                                         {employee.check_in_time && (
+                                                            <small className="text-warning d-block">
+                                                                Late Check-in: {employee.check_in_time}
+                                                            </small>
+                                                        )}
+                                                        {employee.check_out_time && (
                                                             <small className="text-muted d-block">
-                                                                Check-in: {employee.check_in_time}
+                                                                Check-out: {employee.check_out_time}
+                                                            </small>
+                                                        )}
+                                                        {employee.work_hours > 0 && (
+                                                            <small className="text-info d-block mt-1">
+                                                                Work: {employee.work_hours}h
                                                             </small>
                                                         )}
                                                     </div>
                                                 )}
                                                 {selectedStatus === 'on_leave' && (
-                                                    <Badge bg="secondary" >
+                                                    <Badge bg="secondary">
                                                         {employee.leave_type || 'On Leave'}
                                                     </Badge>
                                                 )}
                                                 {selectedStatus === 'half_day' && (
                                                     <div>
                                                         <Badge bg="info" className="d-block mb-1">Half Day</Badge>
-                                                        <small className="text-muted">{employee.reason || 'Half Day'}</small>
+                                                        {employee.check_in_time && (
+                                                            <small className="text-muted d-block">In: {employee.check_in_time}</small>
+                                                        )}
+                                                        {employee.check_out_time && (
+                                                            <small className="text-muted d-block">Out: {employee.check_out_time}</small>
+                                                        )}
+                                                        {employee.work_hours > 0 && (
+                                                            <small className="text-info d-block">Work: {employee.work_hours}h</small>
+                                                        )}
                                                     </div>
                                                 )}
                                                 {selectedStatus === 'absent' && (
-                                                    <Badge bg="danger">
-                                                        {employee.reason || 'Absent'}
-                                                    </Badge>
+                                                    <div>
+                                                        <Badge bg="danger" className="d-block mb-1">
+                                                            Absent
+                                                        </Badge>
+                                                        <small className="text-muted">
+                                                            Date: {employee.attendance_date || filters.date}
+                                                        </small>
+                                                    </div>
                                                 )}
                                             </Col>
                                         </Row>
@@ -459,102 +442,104 @@ const HRDashboardPage = () => {
         }
     }, [allLocations]);
 
-    const fetchEmployeesOnLeave = useCallback(async () => {
-        try {
-            const headers = {
-                'Content-Type': 'application/json',
-                'Authorization': `Bearer ${API_TOKEN}`
-            };
 
-            const params = new URLSearchParams({
-                date: filters.date,
-                period_type: filters.period_type,
-                include_details: 'true',
-                status: 'current'
-            });
 
-            if (filters.company_id) params.append('company', filters.company_id);
-            if (filters.company_location) params.append('company_location', filters.company_location);
+    // const fetchEmployeesOnLeave = useCallback(async () => {
+    //     try {
+    //         const headers = {
+    //             'Content-Type': 'application/json',
+    //             'Authorization': `Bearer ${API_TOKEN}`
+    //         };
 
-            const response = await fetch(`${API_BASE_URL}/api/dashboard/hr-dashboard/employees-on-leave/?${params}`, {
-                method: 'GET',
-                headers: headers
-            });
+    //         const params = new URLSearchParams({
+    //             date: filters.date,
+    //             period_type: filters.period_type,
+    //             include_details: 'true',
+    //             status: 'current'
+    //         });
 
-            if (!response.ok) {
-                throw new Error(`Failed to fetch employees on leave: ${response.status}`);
-            }
+    //         if (filters.company_id) params.append('company', filters.company_id);
+    //         if (filters.company_location) params.append('company_location', filters.company_location);
 
-            const data = await response.json();
-            setEmployeesOnLeaveData(data);
-        } catch (error) {
-            console.error('Error fetching employees on leave:', error);
-        }
-    }, [API_BASE_URL, API_TOKEN, filters]);
+    //         const response = await fetch(`${API_BASE_URL}/api/dashboard/hr-dashboard/employees-on-leave/?${params}`, {
+    //             method: 'GET',
+    //             headers: headers
+    //         });
 
-    const fetchHolidays = useCallback(async () => {
-        try {
-            const headers = {
-                'Content-Type': 'application/json',
-                'Authorization': `Bearer ${API_TOKEN}`
-            };
+    //         if (!response.ok) {
+    //             throw new Error(`Failed to fetch employees on leave: ${response.status}`);
+    //         }
 
-            const selectedDate = new Date(filters.date);
-            let startDate, endDate;
+    //         const data = await response.json();
+    //         setEmployeesOnLeaveData(data);
+    //     } catch (error) {
+    //         console.error('Error fetching employees on leave:', error);
+    //     }
+    // }, [API_BASE_URL, API_TOKEN, filters]);
 
-            const formatLocalDate = (date) => {
-                const year = date.getFullYear();
-                const month = String(date.getMonth() + 1).padStart(2, '0');
-                const day = String(date.getDate()).padStart(2, '0');
-                return `${year}-${month}-${day}`;
-            };
+    // const fetchHolidays = useCallback(async () => {
+    //     try {
+    //         const headers = {
+    //             'Content-Type': 'application/json',
+    //             'Authorization': `Bearer ${API_TOKEN}`
+    //         };
 
-            if (filters.period_type === 'daily') {
-                startDate = formatLocalDate(selectedDate);
-                endDate = formatLocalDate(selectedDate);
-            } else if (filters.period_type === 'weekly') {
-                const dayOfWeek = selectedDate.getDay();
-                const startOfWeek = new Date(selectedDate);
-                startOfWeek.setDate(selectedDate.getDate() - dayOfWeek);
+    //         const selectedDate = new Date(filters.date);
+    //         let startDate, endDate;
 
-                const endOfWeek = new Date(startOfWeek);
-                endOfWeek.setDate(startOfWeek.getDate() + 6);
+    //         const formatLocalDate = (date) => {
+    //             const year = date.getFullYear();
+    //             const month = String(date.getMonth() + 1).padStart(2, '0');
+    //             const day = String(date.getDate()).padStart(2, '0');
+    //             return `${year}-${month}-${day}`;
+    //         };
 
-                startDate = formatLocalDate(startOfWeek);
-                endDate = formatLocalDate(endOfWeek);
-            } else if (filters.period_type === 'monthly') {
-                const firstDayOfMonth = new Date(selectedDate.getFullYear(), selectedDate.getMonth(), 1);
-                const lastDayOfMonth = new Date(selectedDate.getFullYear(), selectedDate.getMonth() + 1, 0);
+    //         if (filters.period_type === 'daily') {
+    //             startDate = formatLocalDate(selectedDate);
+    //             endDate = formatLocalDate(selectedDate);
+    //         } else if (filters.period_type === 'weekly') {
+    //             const dayOfWeek = selectedDate.getDay();
+    //             const startOfWeek = new Date(selectedDate);
+    //             startOfWeek.setDate(selectedDate.getDate() - dayOfWeek);
 
-                startDate = formatLocalDate(firstDayOfMonth);
-                endDate = formatLocalDate(lastDayOfMonth);
-            }
+    //             const endOfWeek = new Date(startOfWeek);
+    //             endOfWeek.setDate(startOfWeek.getDate() + 6);
 
-            const params = new URLSearchParams({
-                start_date: startDate,
-                end_date: endDate,
-                include_recurring: 'true',
-                holiday_type: 'all'
-            });
+    //             startDate = formatLocalDate(startOfWeek);
+    //             endDate = formatLocalDate(endOfWeek);
+    //         } else if (filters.period_type === 'monthly') {
+    //             const firstDayOfMonth = new Date(selectedDate.getFullYear(), selectedDate.getMonth(), 1);
+    //             const lastDayOfMonth = new Date(selectedDate.getFullYear(), selectedDate.getMonth() + 1, 0);
 
-            if (filters.company_id) params.append('company', filters.company_id);
-            if (filters.company_location) params.append('company_location', filters.company_location);
+    //             startDate = formatLocalDate(firstDayOfMonth);
+    //             endDate = formatLocalDate(lastDayOfMonth);
+    //         }
 
-            const response = await fetch(`${API_BASE_URL}/api/dashboard/hr-dashboard/holidays-list/?${params}`, {
-                method: 'GET',
-                headers: headers
-            });
+    //         const params = new URLSearchParams({
+    //             start_date: startDate,
+    //             end_date: endDate,
+    //             include_recurring: 'true',
+    //             holiday_type: 'all'
+    //         });
 
-            if (!response.ok) {
-                throw new Error(`Failed to fetch holidays: ${response.status}`);
-            }
+    //         if (filters.company_id) params.append('company', filters.company_id);
+    //         if (filters.company_location) params.append('company_location', filters.company_location);
 
-            const data = await response.json();
-            setHolidaysData(data);
-        } catch (error) {
-            console.error('Error fetching holidays:', error);
-        }
-    }, [API_BASE_URL, API_TOKEN, filters]);
+    //         const response = await fetch(`${API_BASE_URL}/api/dashboard/hr-dashboard/holidays-list/?${params}`, {
+    //             method: 'GET',
+    //             headers: headers
+    //         });
+
+    //         if (!response.ok) {
+    //             throw new Error(`Failed to fetch holidays: ${response.status}`);
+    //         }
+
+    //         const data = await response.json();
+    //         setHolidaysData(data);
+    //     } catch (error) {
+    //         console.error('Error fetching holidays:', error);
+    //     }
+    // }, [API_BASE_URL, API_TOKEN, filters]);
 
     const getCurrentPeriodDateRange = () => {
         if (filters.period_type === 'daily') {
@@ -590,7 +575,39 @@ const HRDashboardPage = () => {
         }
     };
 
-    const fetchAttendanceAnalytics = useCallback(async () => {
+    // const fetchAttendanceAnalytics = useCallback(async () => {
+    //     try {
+    //         const headers = {
+    //             'Content-Type': 'application/json',
+    //             'Authorization': `Bearer ${API_TOKEN}`
+    //         };
+
+    //         const params = new URLSearchParams({
+    //             date: filters.date,
+    //             period_type: filters.period_type,
+    //             include_details: 'true'
+    //         });
+
+    //         if (filters.company_id) params.append('company', filters.company_id);
+    //         if (filters.company_location) params.append('company_location', filters.company_location);
+
+    //         const response = await fetch(`${API_BASE_URL}/api/dashboard/hr-dashboard/attendace-analytics/?${params}`, {
+    //             method: 'GET',
+    //             headers: headers
+    //         });
+
+    //         if (!response.ok) {
+    //             throw new Error(`Failed to fetch attendance analytics: ${response.status}`);
+    //         }
+
+    //         const data = await response.json();
+    //         setAttendanceData(data);
+    //     } catch (error) {
+    //         console.error('Error fetching attendance analytics:', error);
+    //     }
+    // }, [API_BASE_URL, API_TOKEN, filters]);
+
+    const fetchEmployeesOnLeaveWithParams = useCallback(async (filtersToUse = filters) => {
         try {
             const headers = {
                 'Content-Type': 'application/json',
@@ -598,13 +615,110 @@ const HRDashboardPage = () => {
             };
 
             const params = new URLSearchParams({
-                date: filters.date,
-                period_type: filters.period_type,
+                date: filtersToUse.date,
+                period_type: filtersToUse.period_type,
+                include_details: 'true',
+                status: 'current'
+            });
+
+            if (filtersToUse.company_id) params.append('company', filtersToUse.company_id);
+            if (filtersToUse.company_location) params.append('company_location', filtersToUse.company_location);
+
+            const response = await fetch(`${API_BASE_URL}/api/dashboard/hr-dashboard/employees-on-leave/?${params}`, {
+                method: 'GET',
+                headers: headers
+            });
+
+            if (!response.ok) {
+                throw new Error(`Failed to fetch employees on leave: ${response.status}`);
+            }
+
+            const data = await response.json();
+            setEmployeesOnLeaveData(data);
+        } catch (error) {
+            console.error('Error fetching employees on leave:', error);
+        }
+    }, [API_BASE_URL, API_TOKEN, filters]);
+
+    const fetchHolidaysWithParams = useCallback(async (filtersToUse = filters) => {
+        try {
+            const headers = {
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${API_TOKEN}`
+            };
+
+            const selectedDate = new Date(filtersToUse.date);
+            let startDate, endDate;
+
+            const formatLocalDate = (date) => {
+                const year = date.getFullYear();
+                const month = String(date.getMonth() + 1).padStart(2, '0');
+                const day = String(date.getDate()).padStart(2, '0');
+                return `${year}-${month}-${day}`;
+            };
+
+            if (filtersToUse.period_type === 'daily') {
+                startDate = formatLocalDate(selectedDate);
+                endDate = formatLocalDate(selectedDate);
+            } else if (filtersToUse.period_type === 'weekly') {
+                const dayOfWeek = selectedDate.getDay();
+                const startOfWeek = new Date(selectedDate);
+                startOfWeek.setDate(selectedDate.getDate() - dayOfWeek);
+
+                const endOfWeek = new Date(startOfWeek);
+                endOfWeek.setDate(startOfWeek.getDate() + 6);
+
+                startDate = formatLocalDate(startOfWeek);
+                endDate = formatLocalDate(endOfWeek);
+            } else if (filtersToUse.period_type === 'monthly') {
+                const firstDayOfMonth = new Date(selectedDate.getFullYear(), selectedDate.getMonth(), 1);
+                const lastDayOfMonth = new Date(selectedDate.getFullYear(), selectedDate.getMonth() + 1, 0);
+
+                startDate = formatLocalDate(firstDayOfMonth);
+                endDate = formatLocalDate(lastDayOfMonth);
+            }
+
+            const params = new URLSearchParams({
+                start_date: startDate,
+                end_date: endDate,
+                include_recurring: 'true',
+                holiday_type: 'all'
+            });
+
+            if (filtersToUse.company_id) params.append('company', filtersToUse.company_id);
+            if (filtersToUse.company_location) params.append('company_location', filtersToUse.company_location);
+
+            const response = await fetch(`${API_BASE_URL}/api/dashboard/hr-dashboard/holidays-list/?${params}`, {
+                method: 'GET',
+                headers: headers
+            });
+
+            if (!response.ok) {
+                throw new Error(`Failed to fetch holidays: ${response.status}`);
+            }
+
+            const data = await response.json();
+            setHolidaysData(data);
+        } catch (error) {
+            console.error('Error fetching holidays:', error);
+        }
+    }, [API_BASE_URL, API_TOKEN, filters]);
+
+    const fetchAttendanceAnalyticsWithParams = useCallback(async (filtersToUse = filters) => {
+        try {
+            const headers = {
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${API_TOKEN}`
+            };
+
+            const params = new URLSearchParams({
+                date: filtersToUse.date,
+                period_type: filtersToUse.period_type,
                 include_details: 'true'
             });
 
-            if (filters.company_id) params.append('company', filters.company_id);
-            if (filters.company_location) params.append('company_location', filters.company_location);
+            if (filtersToUse.company_id) params.append('company', filtersToUse.company_id);
+            if (filtersToUse.company_location) params.append('company_location', filtersToUse.company_location);
 
             const response = await fetch(`${API_BASE_URL}/api/dashboard/hr-dashboard/attendace-analytics/?${params}`, {
                 method: 'GET',
@@ -621,6 +735,10 @@ const HRDashboardPage = () => {
             console.error('Error fetching attendance analytics:', error);
         }
     }, [API_BASE_URL, API_TOKEN, filters]);
+
+    const fetchEmployeesOnLeave = useCallback(() => fetchEmployeesOnLeaveWithParams(filters), [fetchEmployeesOnLeaveWithParams, filters]);
+    const fetchHolidays = useCallback(() => fetchHolidaysWithParams(filters), [fetchHolidaysWithParams, filters]);
+    const fetchAttendanceAnalytics = useCallback(() => fetchAttendanceAnalyticsWithParams(filters), [fetchAttendanceAnalyticsWithParams, filters]);
 
     const fetchDashboardData = useCallback(async () => {
         if (!uiPermissions.canView) return;
@@ -664,6 +782,27 @@ const HRDashboardPage = () => {
         }
     };
 
+    const handleApplyFiltersWithParams = async (filtersToUse = filters) => {
+        if (!uiPermissions.canView) return;
+
+        try {
+            setFilterLoading(true);
+            setError(null);
+
+            await Promise.all([
+                fetchEmployeesOnLeaveWithParams(filtersToUse),
+                fetchHolidaysWithParams(filtersToUse),
+                fetchAttendanceAnalyticsWithParams(filtersToUse)
+            ]);
+
+        } catch (error) {
+            console.error('Error applying filters:', error);
+            setError(error.message);
+        } finally {
+            setFilterLoading(false);
+        }
+    };
+
     useEffect(() => {
         if (!permissionsLoading && uiPermissions.canView) {
             fetchCompanies();
@@ -693,6 +832,9 @@ const HRDashboardPage = () => {
                 filterLocationsByCompany(value);
             }
 
+            // Call API with new filters immediately
+            handleApplyFiltersWithParams(newFilters);
+
             return newFilters;
         });
     };
@@ -702,17 +844,17 @@ const HRDashboardPage = () => {
     };
 
     const resetFilters = async () => {
-        setFilters({
+        const defaultFilters = {
             company_id: '',
             company_location: '',
             date: new Date().toISOString().split('T')[0],
             period_type: 'daily'
-        });
+        };
+
+        setFilters(defaultFilters);
         setLocations(allLocations);
 
-        setTimeout(() => {
-            handleApplyFilters();
-        }, 100);
+        handleApplyFiltersWithParams(defaultFilters);
     };
 
     const getSelectedCompanyName = () => {
@@ -925,10 +1067,6 @@ const HRDashboardPage = () => {
                                     )}
                                 </div>
                                 <div className="d-flex align-items-center gap-2">
-                                    <Button variant="outline-secondary" size="sm" disabled>
-                                        <IconifyIcon icon="solar:refresh-broken" className="me-1" />
-                                        Reset
-                                    </Button>
                                     <Button variant="outline-primary" size="sm" disabled>
                                         <IconifyIcon icon="solar:refresh-broken" className="me-1" />
                                         Refresh
@@ -1041,19 +1179,9 @@ const HRDashboardPage = () => {
                                     </div>
                                 )}
 
-                                <div className="vr mx-2" />
+                                {/* <div className="vr mx-2" /> */}
 
                                 <div className="d-flex gap-2">
-                                    <Button
-                                        variant="outline-secondary"
-                                        size="sm"
-                                        onClick={resetFilters}
-                                        disabled={filterLoading}
-                                        className="d-flex align-items-center"
-                                    >
-                                        <IconifyIcon icon="solar:restart-broken" className="me-1" width={14} />
-                                        Reset
-                                    </Button>
                                     <Button
                                         variant="primary"
                                         size="sm"
@@ -1165,7 +1293,7 @@ const HRDashboardPage = () => {
                             </Col>
 
                             {/* Date Filter */}
-                            <Col lg={2} md={6}>
+                            <Col lg={3} md={6}>
                                 <div className="filter-group">
                                     <label className="form-label fw-medium text-dark mb-2 d-flex align-items-center">
                                         <IconifyIcon icon="solar:calendar-date-broken" className="me-2 text-success" width={16} />
@@ -1182,7 +1310,7 @@ const HRDashboardPage = () => {
                             </Col>
 
                             {/* Period Filter */}
-                            <Col lg={2} md={6}>
+                            <Col lg={3} md={6}>
                                 <div className="filter-group">
                                     <label className="form-label fw-medium text-dark mb-2 d-flex align-items-center">
                                         <IconifyIcon icon="solar:chart-2-broken" className="me-2 text-warning" width={16} />
@@ -1201,33 +1329,6 @@ const HRDashboardPage = () => {
                                 </div>
                             </Col>
 
-                            {/* Quick Apply Button */}
-                            <Col lg={2} md={12}>
-                                <div className="filter-group">
-                                    <label className="form-label fw-medium text-dark mb-2 d-flex align-items-center">
-                                        <IconifyIcon icon="solar:play-circle-broken" className="me-2 text-primary" width={16} />
-                                        Actions
-                                    </label>
-                                    <Button
-                                        variant="primary"
-                                        onClick={handleApplyFilters}
-                                        disabled={filterLoading || companiesLoading || locationsLoading}
-                                        className="w-100 d-flex align-items-center justify-content-center"
-                                    >
-                                        {filterLoading ? (
-                                            <>
-                                                <div className="spinner-border spinner-border-sm me-2" role="status" />
-                                                Applying...
-                                            </>
-                                        ) : (
-                                            <>
-                                                <IconifyIcon icon="solar:check-circle-broken" className="me-2" width={16} />
-                                                Apply Filters
-                                            </>
-                                        )}
-                                    </Button>
-                                </div>
-                            </Col>
                         </Row>
 
                         {/* Current Selection Summary */}
@@ -1237,7 +1338,7 @@ const HRDashboardPage = () => {
                                     <div className="d-flex align-items-center text-muted small">
                                         <IconifyIcon icon="solar:eye-broken" className="me-2" />
                                         <span>
-                                            Apply filter to view {filters.period_type} data for{' '}
+                                            Viewing {filters.period_type} data for{' '}
                                             {filters.date && (
                                                 <strong>{getCurrentPeriodDateRange()}</strong>
                                             )}
@@ -1249,7 +1350,6 @@ const HRDashboardPage = () => {
                                             )}
                                         </span>
                                     </div>
-
                                 </div>
                             </div>
                         )}
@@ -1258,7 +1358,7 @@ const HRDashboardPage = () => {
 
                 {/* Quick Stats */}
                 <Row className="mb-3">
-                    <Col md={3} sm={6}>
+                    <Col md={2} sm={6}>
                         <StatCard
                             title="Total Employees"
                             value={attendanceData?.attendance_summary?.total_eligible_employees || 0}
@@ -1267,17 +1367,7 @@ const HRDashboardPage = () => {
                             bgColor="primary"
                         />
                     </Col>
-                    <Col md={3} sm={6}>
-                        <StatCard
-                            title="Present"
-                            value={attendanceData?.attendance_summary?.attendance_counts?.present || 0}
-                            icon="solar:user-check-broken"
-                            iconColor="success"
-                            bgColor="success"
-                            changeType="increase"
-                        />
-                    </Col>
-                    <Col md={3} sm={6}>
+                    <Col md={2} sm={6}>
                         <StatCard
                             title="Total Attendance"
                             value={attendanceData?.attendance_summary?.attendance_counts?.total_attendance || 0}
@@ -1286,7 +1376,34 @@ const HRDashboardPage = () => {
                             bgColor="warning"
                         />
                     </Col>
-                    <Col md={3} sm={6}>
+                    <Col md={2} sm={6}>
+                        <StatCard
+                            title="On Time"
+                            value={attendanceData?.attendance_summary?.attendance_counts?.present || 0}
+                            icon="solar:user-check-broken"
+                            iconColor="success"
+                            bgColor="success"
+                        />
+                    </Col>
+                    <Col md={2} sm={6}>
+                        <StatCard
+                            title="Absent"
+                            value={attendanceData?.attendance_summary?.attendance_counts?.absent || 0}
+                            icon="solar:user-minus-broken"
+                            iconColor="danger"
+                            bgColor="danger"
+                        />
+                    </Col>
+                    <Col md={2} sm={6}>
+                        <StatCard
+                            title="Leave"
+                            value={attendanceData?.attendance_summary?.attendance_counts?.on_leave || 0}
+                            icon="solar:user-minus-broken"
+                            iconColor="primary"
+                            bgColor="primary"
+                        />
+                    </Col>
+                    <Col md={2} sm={6}>
                         <StatCard
                             title={`Remaining Holidays for ${getCurrentPeriodDateRange()}`}
                             value={holidaysData?.summary?.upcoming_holidays_count || 0}

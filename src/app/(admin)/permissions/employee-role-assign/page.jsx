@@ -1722,8 +1722,7 @@ const UserRoleAssignmentPage = () => {
                                                                                 overlay={<Tooltip>View History</Tooltip>}
                                                                             >
                                                                                 <Button
-                                                                                    variant="outline-info"
-                                                                                    size="sm"
+                                                                                    variant="soft-info"
                                                                                     onClick={() => handleViewUserHistory(userRole)}
                                                                                 >
                                                                                     <IconifyIcon icon="solar:history-broken" />
@@ -1737,8 +1736,7 @@ const UserRoleAssignmentPage = () => {
                                                                                         overlay={<Tooltip>Deactivate</Tooltip>}
                                                                                     >
                                                                                         <Button
-                                                                                            variant="outline-warning"
-                                                                                            size="sm"
+                                                                                            variant="soft-warning"
                                                                                             onClick={() => handleDeactivateUserRole(userRole)}
                                                                                         >
                                                                                             <IconifyIcon icon="solar:pause-broken" />
@@ -1752,8 +1750,7 @@ const UserRoleAssignmentPage = () => {
                                                                                         overlay={<Tooltip>Activate</Tooltip>}
                                                                                     >
                                                                                         <Button
-                                                                                            variant="outline-success"
-                                                                                            size="sm"
+                                                                                            variant="soft-success"
                                                                                             onClick={() => handleActivateUserRole(userRole)}
                                                                                         >
                                                                                             <IconifyIcon icon="solar:play-broken" />
@@ -1767,8 +1764,7 @@ const UserRoleAssignmentPage = () => {
                                                                                     overlay={<Tooltip>Delete All Role Assignments</Tooltip>}
                                                                                 >
                                                                                     <Button
-                                                                                        variant="outline-danger"
-                                                                                        size="sm"
+                                                                                        variant="soft-danger"
                                                                                         onClick={() => handleDeleteUserRole(userRole)}
                                                                                         title={`Will remove all ${userRole.roles_names?.length || 0} role(s) from this user`}
                                                                                     >
