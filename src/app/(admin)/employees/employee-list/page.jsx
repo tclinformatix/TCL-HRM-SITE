@@ -20,7 +20,7 @@ const EmployeeListPage = () => {
         hasPermission,
         hasAnyPermission,
         isSuperUser
-    } = usePagePermissions('employee-list', ['view', 'create', 'update', 'delete', 'export', 'excel_export']);
+    } = usePagePermissions('employee-list', ['view', 'create', 'update', 'delete', 'export', 'excel_export', 'analysis']);
 
     // ✅ PERMISSIONS: UI permissions object
     const uiPermissions = useMemo(() => ({
@@ -30,6 +30,7 @@ const EmployeeListPage = () => {
         canDelete: hasPermission('delete'),
         canExport: hasPermission('export'),
         canExportExcel: hasPermission('excel_export'),
+        canAnalyze: hasPermission('analysis'),
         isReadOnly: hasPermission('view') && !hasPermission('create') && !hasPermission('update') && !hasPermission('delete') && !hasPermission('export'),
         isSuperUser: isSuperUser
     }), [hasPermission, isSuperUser]);
@@ -337,7 +338,7 @@ const EmployeeListPage = () => {
 
     // Add these handler functions after the existing handlers (around line 1000)
     const handleNewcomerModalOpen = () => {
-        if (!uiPermissions.canView) {
+        if (!uiPermissions.canAnalyze) {
             showPermissionAlert('view');
             return;
         }
@@ -2025,7 +2026,7 @@ const EmployeeListPage = () => {
                                     <CardTitle as={'h4'} className="mb-0">All Employee List</CardTitle>
                                     <div className="d-flex gap-2">
 
-                                        {uiPermissions.canView && (
+                                        {uiPermissions.canAnalyze && (
                                             <Button
                                                 variant="info"
                                                 size="sm"
