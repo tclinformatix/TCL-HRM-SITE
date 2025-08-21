@@ -600,7 +600,7 @@ const HRDashboardPage = () => {
             const params = new URLSearchParams({
                 date: filters.date,
                 period_type: filters.period_type,
-                include_details: 'false'
+                include_details: 'true'
             });
 
             if (filters.company_id) params.append('company', filters.company_id);
