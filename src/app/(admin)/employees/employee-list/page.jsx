@@ -20,7 +20,7 @@ const EmployeeListPage = () => {
         hasPermission,
         hasAnyPermission,
         isSuperUser
-    } = usePagePermissions('employee-list', ['view', 'create', 'update', 'delete', 'export', 'excel_export']);
+    } = usePagePermissions('employee-list', ['view', 'create', 'update', 'delete', 'export', 'excel_export', 'analysis']);
 
     // ✅ PERMISSIONS: UI permissions object
     const uiPermissions = useMemo(() => ({
@@ -30,6 +30,7 @@ const EmployeeListPage = () => {
         canDelete: hasPermission('delete'),
         canExport: hasPermission('export'),
         canExportExcel: hasPermission('excel_export'),
+        canAnalyze: hasPermission('analysis'),
         isReadOnly: hasPermission('view') && !hasPermission('create') && !hasPermission('update') && !hasPermission('delete') && !hasPermission('export'),
         isSuperUser: isSuperUser
     }), [hasPermission, isSuperUser]);
@@ -103,6 +104,23 @@ const EmployeeListPage = () => {
     const [designations, setDesignations] = useState([]);
     const [locations, setLocations] = useState([]);
     const [dropdownLoading, setDropdownLoading] = useState(false);
+
+    const [showNewcomerModal, setShowNewcomerModal] = useState(false);
+    const [newcomerLoading, setNewcomerLoading] = useState(false);
+    const [newcomerData, setNewcomerData] = useState(null);
+    const [newcomerError, setNewcomerError] = useState('');
+    const [newcomerFilters, setNewcomerFilters] = useState({
+        start_date: new Date().toISOString().split('T')[0], // Today
+        end_date: new Date().toISOString().split('T')[0], // Today
+        company_id: '',
+        location_id: '',
+        status_filter: [],
+        include_newcomers: true,
+        include_separations: true
+    });
+    // Add these after the newcomerFilters state (around line 90)
+    const [newcomerSearch, setNewcomerSearch] = useState('');
+    const [separationSearch, setSeparationSearch] = useState('');
 
     const [showExportModal, setShowExportModal] = useState(false);
     const [exportFormats, setExportFormats] = useState({});
@@ -317,6 +335,118 @@ const EmployeeListPage = () => {
             setPayrollExportLoading(false);
         }
     };
+
+    // Add these handler functions after the existing handlers (around line 1000)
+    const handleNewcomerModalOpen = () => {
+        if (!uiPermissions.canAnalyze) {
+            showPermissionAlert('view');
+            return;
+        }
+        setShowNewcomerModal(true);
+        setNewcomerData(null);
+        setNewcomerError('');
+        setNewcomerFilters({
+            start_date: new Date().toISOString().split('T')[0],
+            end_date: new Date().toISOString().split('T')[0],
+            company_id: companyFilter || '',
+            location_id: locationFilter || '',
+            status_filter: [],
+            include_newcomers: true,
+            include_separations: true
+        });
+    };
+
+    const handleNewcomerModalClose = () => {
+        setShowNewcomerModal(false);
+        setNewcomerData(null);
+        setNewcomerError('');
+        setNewcomerSearch(''); // Add this line
+        setSeparationSearch(''); // Add this line
+    };
+
+    const handleNewcomerFiltersChange = (field, value) => {
+        setNewcomerFilters(prev => ({
+            ...prev,
+            [field]: value
+        }));
+    };
+
+    const handleStatusFilterChange = (status, checked) => {
+        setNewcomerFilters(prev => ({
+            ...prev,
+            status_filter: checked
+                ? [...prev.status_filter, status]
+                : prev.status_filter.filter(s => s !== status)
+        }));
+    };
+
+    const fetchNewcomerData = async () => {
+        if (!newcomerFilters.start_date || !newcomerFilters.end_date) {
+            setNewcomerError('Start date and end date are required');
+            return;
+        }
+
+        try {
+            setNewcomerLoading(true);
+            setNewcomerError('');
+
+            const queryParams = new URLSearchParams();
+            queryParams.append('start_date', newcomerFilters.start_date);
+            queryParams.append('end_date', newcomerFilters.end_date);
+
+            if (newcomerFilters.company_id) {
+                queryParams.append('company_id', newcomerFilters.company_id);
+            }
+
+            if (newcomerFilters.location_id) {
+                queryParams.append('location_id', newcomerFilters.location_id);
+            }
+
+            if (newcomerFilters.status_filter.length > 0) {
+                queryParams.append('status_filter', newcomerFilters.status_filter.join(','));
+            }
+
+            queryParams.append('include_newcomers', newcomerFilters.include_newcomers.toString());
+            queryParams.append('include_separations', newcomerFilters.include_separations.toString());
+
+            const response = await fetch(
+                `${API_BASE_URL}/api/employee/employee-newcomer/count/?${queryParams.toString()}`,
+                {
+                    headers: {
+                        'Authorization': `Bearer ${API_TOKEN}`
+                    }
+                }
+            );
+
+            if (response.ok) {
+                const data = await response.json();
+                setNewcomerData(data);
+            } else {
+                const errorData = await response.json();
+                setNewcomerError(errorData.error || 'Failed to fetch newcomer data');
+            }
+        } catch (error) {
+            console.error('Error fetching newcomer data:', error);
+            setNewcomerError('Failed to fetch newcomer data. Please try again.');
+        } finally {
+            setNewcomerLoading(false);
+        }
+    };
+
+    // Add these functions after the fetchNewcomerData function
+    const filterEmployeesBySearch = (employees, searchTerm) => {
+        if (!searchTerm.trim()) return employees;
+
+        return employees.filter(emp =>
+            emp.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+            emp.employee_id.toLowerCase().includes(searchTerm.toLowerCase()) ||
+            (emp.department && emp.department.toLowerCase().includes(searchTerm.toLowerCase())) ||
+            (emp.designation && emp.designation.toLowerCase().includes(searchTerm.toLowerCase()))
+        );
+    };
+
+    const filteredNewcomers = newcomerData ? filterEmployeesBySearch(newcomerData.newcomers.employees, newcomerSearch) : [];
+    const filteredSeparations = newcomerData ? filterEmployeesBySearch(newcomerData.separations.employees, separationSearch) : [];
 
 
     const fetchExportFormats = useCallback(async () => {
@@ -1895,6 +2025,17 @@ const EmployeeListPage = () => {
                                 <div className="d-flex justify-content-between align-items-center mb-3">
                                     <CardTitle as={'h4'} className="mb-0">All Employee List</CardTitle>
                                     <div className="d-flex gap-2">
+
+                                        {uiPermissions.canAnalyze && (
+                                            <Button
+                                                variant="info"
+                                                size="sm"
+                                                onClick={handleNewcomerModalOpen}
+                                            >
+                                                <IconifyIcon icon="solar:chart-broken" className="me-1" />
+                                                Analytics
+                                            </Button>
+                                        )}
 
                                         {uiPermissions.canExport && (
                                             <Button
@@ -4114,6 +4255,410 @@ const EmployeeListPage = () => {
                             </Button>
                         </Modal.Footer>
                     )}
+                </Modal>
+
+                {/* Newcomer & Termination Analytics Modal */}
+                <Modal
+                    show={showNewcomerModal}
+                    onHide={handleNewcomerModalClose}
+                    size="lg"
+                    centered
+                >
+                    <Modal.Header closeButton>
+                        <Modal.Title>
+                            <IconifyIcon icon="solar:chart-broken" className="me-2" />
+                            Employee Newcomer & Termination Analytics
+                        </Modal.Title>
+                    </Modal.Header>
+                    <Modal.Body>
+                        <div>
+                            <Alert variant="info" className="mb-4">
+                                <h6 className="alert-heading">
+                                    <IconifyIcon icon="solar:info-circle-broken" className="me-2" />
+                                    Analytics Overview
+                                </h6>
+                                <p className="mb-0">
+                                    View newcomers and separations (resignations/terminations) for a selected date range.
+                                    Configure filters to narrow down the data as needed.
+                                </p>
+                            </Alert>
+
+                            {/* Error Display */}
+                            {newcomerError && (
+                                <Alert variant="danger" className="mb-3">
+                                    <IconifyIcon icon="solar:danger-circle-broken" className="me-2" />
+                                    {newcomerError}
+                                </Alert>
+                            )}
+
+                            {/* Date Range Selection */}
+                            <Row className="mb-3">
+                                <Col md={6}>
+                                    <Form.Group>
+                                        <Form.Label className="fw-medium">
+                                            Start Date <span className="text-danger">*</span>
+                                        </Form.Label>
+                                        <Form.Control
+                                            type="date"
+                                            value={newcomerFilters.start_date}
+                                            onChange={(e) => handleNewcomerFiltersChange('start_date', e.target.value)}
+                                            disabled={newcomerLoading}
+                                        />
+                                    </Form.Group>
+                                </Col>
+                                <Col md={6}>
+                                    <Form.Group>
+                                        <Form.Label className="fw-medium">
+                                            End Date <span className="text-danger">*</span>
+                                        </Form.Label>
+                                        <Form.Control
+                                            type="date"
+                                            value={newcomerFilters.end_date}
+                                            onChange={(e) => handleNewcomerFiltersChange('end_date', e.target.value)}
+                                            disabled={newcomerLoading}
+                                        />
+                                    </Form.Group>
+                                </Col>
+                            </Row>
+
+                            {/* Company and Location Filters */}
+                            <Row className="mb-3">
+                                <Col md={6}>
+                                    <Form.Group>
+                                        <Form.Label className="fw-medium">Company</Form.Label>
+                                        <Form.Select
+                                            value={newcomerFilters.company_id}
+                                            onChange={(e) => handleNewcomerFiltersChange('company_id', e.target.value)}
+                                            disabled={newcomerLoading}
+                                        >
+                                            <option value="">All Companies</option>
+                                            {companies.map(company => (
+                                                <option key={company.id} value={company.id}>
+                                                    {company.name}
+                                                </option>
+                                            ))}
+                                        </Form.Select>
+                                    </Form.Group>
+                                </Col>
+                                <Col md={6}>
+                                    <Form.Group>
+                                        <Form.Label className="fw-medium">Location</Form.Label>
+                                        <Form.Select
+                                            value={newcomerFilters.location_id}
+                                            onChange={(e) => handleNewcomerFiltersChange('location_id', e.target.value)}
+                                            disabled={!newcomerFilters.company_id || newcomerLoading}
+                                        >
+                                            <option value="">All Locations</option>
+                                            {locations
+                                                .filter(loc => !newcomerFilters.company_id || loc.company?.toString() === newcomerFilters.company_id)
+                                                .map(location => (
+                                                    <option key={location.id} value={location.id}>
+                                                        {location.name} - {location.location_type}
+                                                    </option>
+                                                ))
+                                            }
+                                        </Form.Select>
+                                    </Form.Group>
+                                </Col>
+                            </Row>
+
+                            {/* Status Filters */}
+                            <Row className="mb-3">
+                                <Col md={12}>
+                                    <Form.Group>
+                                        <Form.Label className="fw-medium">Employee Status Filters</Form.Label>
+                                        <div className="d-flex flex-wrap gap-3 mt-2">
+                                            {filterOptions.statuses.map(status => (
+                                                <Form.Check
+                                                    key={status}
+                                                    type="checkbox"
+                                                    label={status}
+                                                    checked={newcomerFilters.status_filter.includes(status)}
+                                                    onChange={(e) => handleStatusFilterChange(status, e.target.checked)}
+                                                    disabled={newcomerLoading}
+                                                />
+                                            ))}
+                                        </div>
+                                        <Form.Text className="text-muted">
+                                            Leave empty to include all statuses
+                                        </Form.Text>
+                                    </Form.Group>
+                                </Col>
+                            </Row>
+
+                            {/* Include/Exclude Options */}
+                            <Row className="mb-4">
+                                <Col md={6}>
+                                    <Form.Check
+                                        type="checkbox"
+                                        label="Include Newcomers"
+                                        checked={newcomerFilters.include_newcomers}
+                                        onChange={(e) => handleNewcomerFiltersChange('include_newcomers', e.target.checked)}
+                                        disabled={newcomerLoading}
+                                    />
+                                </Col>
+                                <Col md={6}>
+                                    <Form.Check
+                                        type="checkbox"
+                                        label="Include Separations (Resignations/Terminations)"
+                                        checked={newcomerFilters.include_separations}
+                                        onChange={(e) => handleNewcomerFiltersChange('include_separations', e.target.checked)}
+                                        disabled={newcomerLoading}
+                                    />
+                                </Col>
+                            </Row>
+
+                            {/* Generate Report Button */}
+                            <div className="text-center mb-4">
+                                <Button
+                                    variant="primary"
+                                    onClick={fetchNewcomerData}
+                                    disabled={!newcomerFilters.start_date || !newcomerFilters.end_date || newcomerLoading}
+                                >
+                                    {newcomerLoading ? (
+                                        <>
+                                            <div className="spinner-border spinner-border-sm me-2" />
+                                            Generating Report...
+                                        </>
+                                    ) : (
+                                        <>
+                                            <IconifyIcon icon="solar:chart-broken" className="me-1" />
+                                            Generate Report
+                                        </>
+                                    )}
+                                </Button>
+                            </div>
+
+                            {/* Results Display */}
+                            {newcomerData && (
+                                <div>
+                                    <hr className="my-4" />
+                                    <h6 className="mb-3">
+                                        <IconifyIcon icon="solar:chart-square-broken" className="me-2" />
+                                        Analytics Results
+                                    </h6>
+
+                                    {/* Summary Cards */}
+                                    <Row className="mb-4">
+                                        <Col md={3}>
+                                            <div className="border rounded p-3 text-center bg-light">
+                                                <h4 className="mb-1 text-primary">{newcomerData.summary.total_employees}</h4>
+                                                <small className="text-muted">Total Employees</small>
+                                            </div>
+                                        </Col>
+                                        <Col md={3}>
+                                            <div className="border rounded p-3 text-center bg-light">
+                                                <h4 className="mb-1 text-success">{newcomerData.summary.total_newcomers}</h4>
+                                                <small className="text-muted">Newcomers</small>
+                                            </div>
+                                        </Col>
+                                        <Col md={3}>
+                                            <div className="border rounded p-3 text-center bg-light">
+                                                <h4 className="mb-1 text-warning">{newcomerData.summary.total_separations}</h4>
+                                                <small className="text-muted">Separations</small>
+                                            </div>
+                                        </Col>
+                                        <Col md={3}>
+                                            <div className="border rounded p-3 text-center bg-light">
+                                                <h4 className="mb-1 text-info">
+                                                    {newcomerData.summary.total_newcomers - newcomerData.summary.total_separations}
+                                                </h4>
+                                                <small className="text-muted">Net Change</small>
+                                            </div>
+                                        </Col>
+                                    </Row>
+
+                                    {/* Status Breakdown */}
+                                    {/* {Object.keys(newcomerData.summary.status_breakdown).length > 0 && (
+                                        <div className="mb-4">
+                                            <h6 className="mb-3">Status Breakdown</h6>
+                                            <div className="row">
+                                                {Object.entries(newcomerData.summary.status_breakdown).map(([status, count]) => (
+                                                    <div key={status} className="col-md-4 mb-2">
+                                                        <div className="border rounded p-2 d-flex justify-content-between">
+                                                            <span className="fw-medium">{status.charAt(0).toUpperCase() + status.slice(1)}</span>
+                                                            <span className="badge bg-secondary">{count}</span>
+                                                        </div>
+                                                    </div>
+                                                ))}
+                                            </div>
+                                        </div>
+                                    )} */}
+
+                                    {/* Detailed Lists */}
+                                    <Row>
+                                        {/* Determine layout based on what data is available */}
+                                        {(() => {
+                                            const showNewcomers = newcomerData.newcomers.count > 0;
+                                            const showSeparations = newcomerData.separations.count > 0;
+                                            const colClass = (showNewcomers && showSeparations) ? "md-6" : "md-12";
+
+                                            return (
+                                                <>
+                                                    {showNewcomers && (
+                                                        <Col md={colClass === "md-6" ? 6 : 12}>
+                                                            <h6 className="mb-3">
+                                                                <IconifyIcon icon="solar:user-plus-broken" className="me-2" />
+                                                                Newcomers ({newcomerData.newcomers.count})
+                                                            </h6>
+
+                                                            {/* Search Field for Newcomers */}
+                                                            <div className="mb-3">
+                                                                <InputGroup size="sm">
+                                                                    <InputGroup.Text>
+                                                                        <IconifyIcon icon="solar:magnifer-broken" />
+                                                                    </InputGroup.Text>
+                                                                    <Form.Control
+                                                                        type="text"
+                                                                        placeholder="Search newcomers..."
+                                                                        value={newcomerSearch}
+                                                                        onChange={(e) => setNewcomerSearch(e.target.value)}
+                                                                    />
+                                                                </InputGroup>
+                                                            </div>
+
+                                                            <div className="border rounded" style={{ maxHeight: '300px', overflowY: 'auto' }}>
+                                                                {filteredNewcomers.length > 0 ? (
+                                                                    filteredNewcomers.map((emp, index) => (
+                                                                        <div key={index} className="p-2 border-bottom">
+                                                                            <div className="fw-medium">{emp.name}</div>
+                                                                            <small className="text-muted">
+                                                                                ID: {emp.employee_id} | {emp.department || 'N/A'} | {emp.designation || 'N/A'}
+                                                                            </small>
+                                                                            {emp.company && (
+                                                                                <>
+                                                                                    <br />
+                                                                                    <small className="text-muted">Company: {emp.company}</small>
+                                                                                </>
+                                                                            )}
+                                                                            {emp.location && (
+                                                                                <>
+                                                                                    <br />
+                                                                                    <small className="text-muted">Location: {emp.location}</small>
+                                                                                </>
+                                                                            )}
+                                                                            <br />
+                                                                            <small className="text-success">
+                                                                                Joined: {emp.joining_date || 'N/A'} | Status: {emp.employment_status}
+                                                                            </small>
+                                                                        </div>
+                                                                    ))
+                                                                ) : (
+                                                                    <div className="p-3 text-center text-muted">
+                                                                        {newcomerSearch.trim() ? 'No newcomers match your search' : 'No newcomers found'}
+                                                                    </div>
+                                                                )}
+                                                            </div>
+
+                                                            {/* Show filtered count */}
+                                                            {newcomerSearch.trim() && (
+                                                                <small className="text-muted mt-2 d-block">
+                                                                    Showing {filteredNewcomers.length} of {newcomerData.newcomers.count} newcomers
+                                                                </small>
+                                                            )}
+                                                        </Col>
+                                                    )}
+
+                                                    {showSeparations && (
+                                                        <Col md={colClass === "md-6" ? 6 : 12}>
+                                                            <h6 className="mb-3">
+                                                                <IconifyIcon icon="solar:user-minus-broken" className="me-2" />
+                                                                Separations ({newcomerData.separations.count})
+                                                            </h6>
+
+                                                            {/* Search Field for Separations */}
+                                                            <div className="mb-3">
+                                                                <InputGroup size="sm">
+                                                                    <InputGroup.Text>
+                                                                        <IconifyIcon icon="solar:magnifer-broken" />
+                                                                    </InputGroup.Text>
+                                                                    <Form.Control
+                                                                        type="text"
+                                                                        placeholder="Search separations..."
+                                                                        value={separationSearch}
+                                                                        onChange={(e) => setSeparationSearch(e.target.value)}
+                                                                    />
+                                                                </InputGroup>
+                                                            </div>
+
+                                                            <div className="border rounded" style={{ maxHeight: '300px', overflowY: 'auto' }}>
+                                                                {filteredSeparations.length > 0 ? (
+                                                                    filteredSeparations.map((emp, index) => (
+                                                                        <div key={index} className="p-2 border-bottom">
+                                                                            <div className="fw-medium">{emp.name}</div>
+                                                                            <small className="text-muted">
+                                                                                ID: {emp.employee_id} | {emp.department || 'N/A'} | {emp.designation || 'N/A'}
+                                                                            </small>
+                                                                            {emp.company && (
+                                                                                <>
+                                                                                    <br />
+                                                                                    <small className="text-muted">Company: {emp.company}</small>
+                                                                                </>
+                                                                            )}
+                                                                            {emp.location && (
+                                                                                <>
+                                                                                    <br />
+                                                                                    <small className="text-muted">Location: {emp.location}</small>
+                                                                                </>
+                                                                            )}
+                                                                            <br />
+                                                                            <small className="text-danger">
+                                                                                Status: {emp.employment_status}
+                                                                                {emp.resignation_reason && ` | Reason: ${emp.resignation_reason}`}
+                                                                                {emp.termination_reason && ` | Reason: ${emp.termination_reason}`}
+                                                                                {emp.termination_type && ` | Type: ${emp.termination_type}`}
+                                                                            </small>
+                                                                            {(emp.submission_date || emp.initiation_date) && (
+                                                                                <>
+                                                                                    <br />
+                                                                                    <small className="text-warning">
+                                                                                        Date: {emp.submission_date || emp.initiation_date}
+                                                                                    </small>
+                                                                                </>
+                                                                            )}
+                                                                        </div>
+                                                                    ))
+                                                                ) : (
+                                                                    <div className="p-3 text-center text-muted">
+                                                                        {separationSearch.trim() ? 'No separations match your search' : 'No separations found'}
+                                                                    </div>
+                                                                )}
+                                                            </div>
+
+                                                            {/* Show filtered count */}
+                                                            {separationSearch.trim() && (
+                                                                <small className="text-muted mt-2 d-block">
+                                                                    Showing {filteredSeparations.length} of {newcomerData.separations.count} separations
+                                                                </small>
+                                                            )}
+                                                        </Col>
+                                                    )}
+
+                                                    {/* Show message when no data is available */}
+                                                    {!showNewcomers && !showSeparations && (
+                                                        <Col md={12}>
+                                                            <div className="text-center py-4">
+                                                                <IconifyIcon icon="solar:file-broken" className="fs-48 text-muted mb-3" />
+                                                                <h6 className="text-muted">No Data Available</h6>
+                                                                <p className="text-muted mb-0">
+                                                                    No newcomers or separations found for the selected date range and filters.
+                                                                </p>
+                                                            </div>
+                                                        </Col>
+                                                    )}
+                                                </>
+                                            );
+                                        })()}
+                                    </Row>
+                                </div>
+                            )}
+                        </div>
+                    </Modal.Body>
+                    <Modal.Footer>
+                        <Button variant="secondary" onClick={handleNewcomerModalClose}>
+                            Close
+                        </Button>
+                    </Modal.Footer>
                 </Modal>
             </>
         </PageAccessGuard>

@@ -40,6 +40,9 @@ const EmployeeDashboardPage = () => {
   const [showEmployeeModal, setShowEmployeeModal] = useState(false);
   const [isInitialLoading, setIsInitialLoading] = useState(false);
 
+  const [salaryVisible, setSalaryVisible] = useState(false);
+  const salaryTimeoutRef = useRef(null);
+
   // Payroll export states
   const [showPayrollExportModal, setShowPayrollExportModal] = useState(false);
   const [payrollExportLoading, setPayrollExportLoading] = useState(false);
@@ -89,6 +92,31 @@ const EmployeeDashboardPage = () => {
   // API Configuration
   const API_BASE_URL = BaseURL;
   const API_TOKEN = localStorage.getItem('access_token') || '';
+
+  // Add this function after other handlers
+  const handleSalaryToggle = () => {
+    // Clear any existing timeout
+    if (salaryTimeoutRef.current) {
+      clearTimeout(salaryTimeoutRef.current);
+    }
+
+    // Show salary
+    setSalaryVisible(true);
+
+    // Hide after 5 seconds
+    salaryTimeoutRef.current = setTimeout(() => {
+      setSalaryVisible(false);
+    }, 5000);
+  };
+
+  // Clean up timeout on component unmount
+  useEffect(() => {
+    return () => {
+      if (salaryTimeoutRef.current) {
+        clearTimeout(salaryTimeoutRef.current);
+      }
+    };
+  }, []);
 
   // NEW: Report API functions (copied and adapted from attendance records page)
   const fetchEmployeeDailyReport = useCallback(async (employeeId, date) => {
@@ -890,7 +918,7 @@ const EmployeeDashboardPage = () => {
   };
 
   // NEW: Enhanced Stat Card Component with click handler for Present Days
-  const StatCard = ({ title, value, icon, iconColor, bgColor, trendLabel, isClickable = false, onClick }) => (
+  const StatCard = ({ title, value, icon, iconColor, bgColor, trendLabel, isClickable = false, onClick, isSalary = false, salaryVisible = false }) => (
     <Card className="h-100">
       <CardBody style={{ cursor: isClickable ? 'pointer' : 'default' }} onClick={isClickable ? onClick : undefined}>
         <div className="d-flex align-items-center gap-3">
@@ -908,12 +936,18 @@ const EmployeeDashboardPage = () => {
             {trendLabel && (
               <small className={`text-${iconColor}`}>{trendLabel}</small>
             )}
-            {isClickable && (
+            {isClickable && !isSalary && (
               <small className="text-primary d-block">
                 <IconifyIcon icon="solar:cursor-broken" className="me-1" />
                 Click to view reports
               </small>
             )}
+            {/* {isSalary && (
+              <small className="text-warning d-block">
+                <IconifyIcon icon={salaryVisible ? "solar:eye-broken" : "solar:eye-closed-broken"} className="me-1" />
+                {salaryVisible ? "Visible for 5 seconds" : "Click to view"}
+              </small>
+            )} */}
           </div>
         </div>
         {/* Month/Year Picker Modal */}
@@ -1499,8 +1533,8 @@ const EmployeeDashboardPage = () => {
           });
 
           reportingRelationships.push({
-            from: managerId,
-            to: subordinate.employee_id
+            from: subordinate.employee_id,      // Arrow FROM subordinate  
+            to: managerId                       // TO their manager
           });
 
           if (subordinate.report_from && subordinate.report_from.length > 0) {
@@ -1664,20 +1698,24 @@ const EmployeeDashboardPage = () => {
       const toCenterY = toPos.y + nodeHeight / 2;
 
       // Determine if this is upward (to manager) or downward (to subordinate) connection
-      const isUpward = toEmployee.relationship_type === 'reports_to';
-      const arrowColor = isUpward ? "#ef4444" : "#10b981";
+      const isUpward = fromEmployee.relationship_type === 'manages' ||
+        (fromEmployee.is_current_employee && toEmployee.relationship_type === 'reports_to');
+
+      // Always use green for manages relationships, red for reports_to relationships
+      const arrowColor = (fromEmployee.relationship_type === 'manages' ||
+        toEmployee.relationship_type === 'manages') ? "#10b981" : "#ef4444";
 
       // Calculate connection points on node edges
       let startX, startY, endX, endY;
 
       if (isUpward) {
-        // Connection from subordinate to manager (upward)
+        // Connection going upward (subordinate to manager)
         startX = fromCenterX;
         startY = fromPos.y; // Top edge of source node
         endX = toCenterX;
         endY = toPos.y + nodeHeight; // Bottom edge of target node
       } else {
-        // Connection from manager to subordinate (downward)
+        // Connection going downward (manager to subordinate)  
         startX = fromCenterX;
         startY = fromPos.y + nodeHeight; // Bottom edge of source node
         endX = toCenterX;
@@ -2484,11 +2522,16 @@ const EmployeeDashboardPage = () => {
         <Col md={3} sm={6}>
           <StatCard
             title="Monthly Salary"
-            value={statsLoading ? 'Loading...' : `৳${statsData.monthly_salary.toLocaleString()}`}
+            value={statsLoading ? 'Loading...' :
+              salaryVisible ? `৳${statsData.monthly_salary.toLocaleString()}` : '৳******'}
             icon="solar:card-broken"
             iconColor="warning"
             bgColor="warning"
-            trendLabel="last payment"
+            trendLabel={salaryVisible ? "last payment" : "click to view"}
+            isClickable={!statsLoading}
+            onClick={handleSalaryToggle}
+            isSalary={true}
+            salaryVisible={salaryVisible}
           />
         </Col>
       </Row>
@@ -3270,6 +3313,44 @@ const EmployeeDashboardPage = () => {
           transform: translateY(-2px);
           box-shadow: 0 4px 8px rgba(0,0,0,0.1);
         }
+
+        /* Salary card special styling */
+  .salary-hidden {
+    filter: blur(1px);
+    transition: filter 0.3s ease;
+  }
+  
+  .salary-visible {
+    filter: none;
+    transition: filter 0.3s ease;
+  }
+  
+  .salary-card {
+    position: relative;
+  }
+  
+  .salary-card::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: linear-gradient(45deg, transparent 40%, rgba(255,193,7,0.1) 50%, transparent 60%);
+    animation: shimmer 2s infinite;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.3s ease;
+  }
+  
+  .salary-card.salary-visible::before {
+    opacity: 1;
+  }
+  
+  @keyframes shimmer {
+    0% { transform: translateX(-100%); }
+    100% { transform: translateX(100%); }
+  }
       `}</style>
     </>
   );
