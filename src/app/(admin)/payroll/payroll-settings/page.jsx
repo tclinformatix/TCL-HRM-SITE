@@ -354,7 +354,7 @@ const PayrollSettingsManagementPage = () => {
         // ADD VALIDATION FOR LATE PENALTY FIELDS
         if (formData.allow_late_penalty) {
             if (formData.late_days_amount < 1) {
-                errors.late_days_amount = 'Late days amount must be at least 1';
+                errors.late_days_amount = 'No. of days salary to be deducted must be at least 1';
             }
 
             if (formData.late_days_threshold < 1) {
@@ -1109,7 +1109,7 @@ const PayrollSettingsManagementPage = () => {
                                                 {selectedSettings.allow_late_penalty && (
                                                     <>
                                                         <div className="mb-3">
-                                                            <label className="form-label fw-semibold">Late Days Amount</label>
+                                                            <label className="form-label fw-semibold">No. of days&apos; salary to be deducted</label>
                                                             <p className="text-muted mb-0">{selectedSettings.late_days_amount} day(s) salary</p>
                                                         </div>
                                                         <div className="mb-3">
@@ -1548,7 +1548,7 @@ const PayrollSettingsManagementPage = () => {
                                         <Row>
                                             <Col md={4}>
                                                 <Form.Group className="mb-3">
-                                                    <Form.Label>Late Days Amount</Form.Label>
+                                                    <Form.Label>No. of days&apos; salary to be deducted</Form.Label>
                                                     <Form.Control
                                                         type="number"
                                                         step="1"
@@ -2027,7 +2027,7 @@ const PayrollSettingsManagementPage = () => {
                                         <Row>
                                             <Col md={4}>
                                                 <Form.Group className="mb-3">
-                                                    <Form.Label>Late Days Amount</Form.Label>
+                                                    <Form.Label>No. of days&apos; salary to be deducted</Form.Label>
                                                     <Form.Control
                                                         type="number"
                                                         step="1"
