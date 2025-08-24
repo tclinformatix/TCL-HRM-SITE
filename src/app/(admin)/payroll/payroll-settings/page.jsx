@@ -287,8 +287,8 @@ const PayrollSettingsManagementPage = () => {
             rebate_percentage: 3,
             allow_negative_pay: false,
             round_to_nearest_cent: true,
-            // ADD THESE NEW FIELDS
             allow_late_penalty: false,
+            late_days_amount: 1,
             late_days_threshold: 3,
             late_penalty_percentage: 80.00
         });
@@ -353,6 +353,10 @@ const PayrollSettingsManagementPage = () => {
 
         // ADD VALIDATION FOR LATE PENALTY FIELDS
         if (formData.allow_late_penalty) {
+            if (formData.late_days_amount < 1) {
+                errors.late_days_amount = 'Late days amount must be at least 1';
+            }
+
             if (formData.late_days_threshold < 1) {
                 errors.late_days_threshold = 'Late days threshold must be at least 1';
             }
@@ -404,8 +408,8 @@ const PayrollSettingsManagementPage = () => {
             rebate_percentage: settings.rebate_percentage || 3,
             allow_negative_pay: settings.allow_negative_pay ?? false,
             round_to_nearest_cent: settings.round_to_nearest_cent ?? true,
-            // ADD THESE NEW FIELDS
             allow_late_penalty: settings.allow_late_penalty ?? false,
+            late_days_amount: settings.late_days_amount || 1,        // ADD THIS LINE
             late_days_threshold: settings.late_days_threshold || 3,
             late_penalty_percentage: settings.late_penalty_percentage || 80.00
         });
@@ -795,7 +799,7 @@ const PayrollSettingsManagementPage = () => {
                                                                 <div>
                                                                     <Badge bg="warning" className="fs-11">Enabled</Badge>
                                                                     <small className="text-muted d-block">
-                                                                        {settings.late_days_threshold} days / {settings.late_penalty_percentage}%
+                                                                        {settings.late_days_amount} day(s) / {settings.late_days_threshold} threshold / {settings.late_penalty_percentage}%
                                                                     </small>
                                                                 </div>
                                                             ) : (
@@ -1103,17 +1107,23 @@ const PayrollSettingsManagementPage = () => {
                                                     </p>
                                                 </div>
                                                 {selectedSettings.allow_late_penalty && (
-                                                    <div className="mb-3">
-                                                        <label className="form-label fw-semibold">Late Days Threshold</label>
-                                                        <p className="text-muted mb-0">{selectedSettings.late_days_threshold} days</p>
-                                                    </div>
+                                                    <>
+                                                        <div className="mb-3">
+                                                            <label className="form-label fw-semibold">Late Days Amount</label>
+                                                            <p className="text-muted mb-0">{selectedSettings.late_days_amount} day(s) salary</p>
+                                                        </div>
+                                                        <div className="mb-3">
+                                                            <label className="form-label fw-semibold">Late Days Threshold</label>
+                                                            <p className="text-muted mb-0">{selectedSettings.late_days_threshold} days</p>
+                                                        </div>
+                                                    </>
                                                 )}
                                             </Col>
                                             <Col md={6}>
                                                 {selectedSettings.allow_late_penalty && (
                                                     <div className="mb-3">
                                                         <label className="form-label fw-semibold">Late Penalty Percentage</label>
-                                                        <p className="text-muted mb-0">{selectedSettings.late_penalty_percentage}%</p>
+                                                        <p className="text-muted mb-0">{selectedSettings.late_penalty_percentage}% of daily salary</p>
                                                     </div>
                                                 )}
                                             </Col>
@@ -1536,7 +1546,27 @@ const PayrollSettingsManagementPage = () => {
 
                                     {formData.allow_late_penalty && (
                                         <Row>
-                                            <Col md={6}>
+                                            <Col md={4}>
+                                                <Form.Group className="mb-3">
+                                                    <Form.Label>Late Days Amount</Form.Label>
+                                                    <Form.Control
+                                                        type="number"
+                                                        step="1"
+                                                        name="late_days_amount"
+                                                        value={formData.late_days_amount}
+                                                        onChange={handleInputChange}
+                                                        min="1"
+                                                        isInvalid={!!formErrors.late_days_amount}
+                                                    />
+                                                    <Form.Text className="text-muted">
+                                                        Number of days salary to deduct
+                                                    </Form.Text>
+                                                    <Form.Control.Feedback type="invalid">
+                                                        {formErrors.late_days_amount}
+                                                    </Form.Control.Feedback>
+                                                </Form.Group>
+                                            </Col>
+                                            <Col md={4}>
                                                 <Form.Group className="mb-3">
                                                     <Form.Label>Late Days Threshold</Form.Label>
                                                     <Form.Control
@@ -1555,7 +1585,7 @@ const PayrollSettingsManagementPage = () => {
                                                     </Form.Control.Feedback>
                                                 </Form.Group>
                                             </Col>
-                                            <Col md={6}>
+                                            <Col md={4}>
                                                 <Form.Group className="mb-3">
                                                     <Form.Label>Late Penalty Percentage</Form.Label>
                                                     <Form.Control
@@ -1995,7 +2025,27 @@ const PayrollSettingsManagementPage = () => {
 
                                     {formData.allow_late_penalty && (
                                         <Row>
-                                            <Col md={6}>
+                                            <Col md={4}>
+                                                <Form.Group className="mb-3">
+                                                    <Form.Label>Late Days Amount</Form.Label>
+                                                    <Form.Control
+                                                        type="number"
+                                                        step="1"
+                                                        name="late_days_amount"
+                                                        value={formData.late_days_amount}
+                                                        onChange={handleInputChange}
+                                                        min="1"
+                                                        isInvalid={!!formErrors.late_days_amount}
+                                                    />
+                                                    <Form.Text className="text-muted">
+                                                        Number of days salary to deduct
+                                                    </Form.Text>
+                                                    <Form.Control.Feedback type="invalid">
+                                                        {formErrors.late_days_amount}
+                                                    </Form.Control.Feedback>
+                                                </Form.Group>
+                                            </Col>
+                                            <Col md={4}>
                                                 <Form.Group className="mb-3">
                                                     <Form.Label>Late Days Threshold</Form.Label>
                                                     <Form.Control
@@ -2014,7 +2064,7 @@ const PayrollSettingsManagementPage = () => {
                                                     </Form.Control.Feedback>
                                                 </Form.Group>
                                             </Col>
-                                            <Col md={6}>
+                                            <Col md={4}>
                                                 <Form.Group className="mb-3">
                                                     <Form.Label>Late Penalty Percentage</Form.Label>
                                                     <Form.Control

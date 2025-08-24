@@ -2722,7 +2722,6 @@ const PayrollRunManagementPage = () => {
                                                     required
                                                 >
                                                     <option value="excel">Excel (.xlsx)</option>
-                                                    <option value="csv">CSV (.csv)</option>
                                                     <option value="pdf">PDF (.pdf)</option>
                                                 </Form.Select>
                                             </Form.Group>
@@ -2740,7 +2739,6 @@ const PayrollRunManagementPage = () => {
                                                         required
                                                     >
                                                         <option value="excel">Excel (.xlsx)</option>
-                                                        <option value="csv">CSV (.csv)</option>
                                                     </Form.Select>
                                                 </Form.Group>
                                             </Col>
@@ -4248,7 +4246,6 @@ const PayrollRunManagementPage = () => {
                                                 required
                                             >
                                                 <option value="excel">Excel (.xlsx)</option>
-                                                <option value="csv">CSV (.csv)</option>
                                                 <option value="pdf">PDF (.pdf)</option>
                                             </Form.Select>
                                         </Form.Group>
@@ -4266,7 +4263,6 @@ const PayrollRunManagementPage = () => {
                                                     required
                                                 >
                                                     <option value="excel">Excel (.xlsx)</option>
-                                                    <option value="csv">CSV (.csv)</option>
                                                 </Form.Select>
                                             </Form.Group>
                                         </Col>
