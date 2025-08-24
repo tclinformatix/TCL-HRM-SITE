@@ -466,7 +466,7 @@ const PayrollRunManagementPage = () => {
                 params.append('locations', payrollRunLocationIds.join(','));
             }
 
-            const response = await fetch(`${API_BASE_URL}/api/service_payroll/payroll-runs/export-payroll/?${params}`, {
+            const response = await fetch(`${API_BASE_URL}/api/service_payroll/payroll-records/export-template/?${params}`, {
                 method: 'GET',
                 headers: {
                     'Authorization': `Bearer ${API_TOKEN}`,
@@ -651,7 +651,7 @@ const PayrollRunManagementPage = () => {
                     params.append('company', exportPayrollRun.company.toString());
                     params.append('locations', exportLocations.join(','));
                     params.append('payroll_run', exportPayrollRun.id.toString());
-                    url = `${API_BASE_URL}/api/service_payroll/payroll-runs/export-payroll/?${params}`;
+                    url = `${API_BASE_URL}/api/service_payroll/payroll-records/export-template/?${params}`;
                     break;
 
                 case 'main_report':
@@ -937,7 +937,7 @@ const PayrollRunManagementPage = () => {
                 payroll_run: exportPayrollRun.id.toString()
             });
 
-            const response = await fetch(`${API_BASE_URL}/api/service_payroll/payroll-runs/export-payroll/?${params}`, {
+            const response = await fetch(`${API_BASE_URL}/api/service_payroll/payroll-records/export-template/?${params}`, {
                 method: 'GET',
                 headers: {
                     'Authorization': `Bearer ${API_TOKEN}`,
@@ -4507,10 +4507,10 @@ const PayrollRunManagementPage = () => {
                                                                 <div>
                                                                     <div className="fw-medium">{employee.employee_full_name}</div>
                                                                     <small className="text-muted">{employee.employee_id}</small>
-                                                                        <div className="mt-1">
-                                                                            <small className="text-info">
-                                                                                {employee.department || 'No Department'} ➡️ {employee.designation || 'No Designation'}
-                                                                            </small>
+                                                                    <div className="mt-1">
+                                                                        <small className="text-info">
+                                                                            {employee.department || 'No Department'} ➡️ {employee.designation || 'No Designation'}
+                                                                        </small>
                                                                     </div>
                                                                     <div className="mt-1">
                                                                         <small className="text-secondary">
@@ -4582,7 +4582,7 @@ const PayrollRunManagementPage = () => {
                                                                             {employee.department || 'No Department'} ➡️ {employee.designation || 'No Designation'}
                                                                         </small>
                                                                     </div>
-                                                                     <div className="mt-1">
+                                                                    <div className="mt-1">
                                                                         <small className="text-secondary">
                                                                             💼 {employee.working_location || 'No Location'}
                                                                         </small>
@@ -4593,7 +4593,7 @@ const PayrollRunManagementPage = () => {
                                                                         </small>
                                                                     </div>
                                                                 </div>
-                                                                
+
                                                             </div>
                                                         </div>
                                                     ))}
