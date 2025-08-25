@@ -1629,6 +1629,16 @@ const PayrollRunManagementPage = () => {
         }).format(num)}`;
     };
 
+    const formatUpdateCurrency = (amount) => {
+        if (amount === null || amount === undefined || amount === '') return '0';
+        const num = parseFloat(amount);
+        if (isNaN(num)) return '0';
+        return `${new Intl.NumberFormat('en-US', {
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2
+        }).format(num)}`;
+    };
+
     // Calculate totals for footer
     const calculateTotals = () => {
         return filteredExcelData.reduce((totals, record) => ({
@@ -3155,9 +3165,9 @@ const PayrollRunManagementPage = () => {
                                                                                 {field.field}
                                                                             </Badge>
                                                                             <span className="small">
-                                                                                <span className="text-muted">{formatCurrency(field.old_value)}</span>
+                                                                                <span className="text-muted">{formatUpdateCurrency(field.old_value)}</span>
                                                                                 <IconifyIcon icon="solar:arrow-right-broken" className="mx-1" />
-                                                                                <span className="text-success fw-medium">{formatCurrency(field.new_value)}</span>
+                                                                                <span className="text-success fw-medium">{formatUpdateCurrency(field.new_value)}</span>
                                                                             </span>
                                                                         </div>
                                                                     ))}
@@ -3196,11 +3206,7 @@ const PayrollRunManagementPage = () => {
                                                 <div>
                                                     <strong>Data Updated Successfully!</strong>
                                                     <div className="mt-1">
-                                                        The Excel view has been automatically updated with the changes. You can now:
-                                                        <ul className="mb-0 mt-2">
-                                                            <li><strong>Save Changes:</strong> Click &quot;Save Changes&quot; to permanently apply these updates</li>
-                                                            <li><strong>Reset:</strong> Click &quot;Reset&quot; to undo all changes and revert to original data</li>
-                                                        </ul>
+                                                        The Excel view has been automatically updated with the changes. You can now review and save these changes to apply them to the payroll run.
                                                     </div>
                                                 </div>
                                             </div>
@@ -3231,7 +3237,7 @@ const PayrollRunManagementPage = () => {
                                     >
                                         Close
                                     </Button>
-                                    {detailedBulkResults?.updated_records && detailedBulkResults.updated_records.length > 0 && (
+                                    {/* {detailedBulkResults?.updated_records && detailedBulkResults.updated_records.length > 0 && (
                                         <>
                                             <Button
                                                 variant="outline-warning"
@@ -3260,7 +3266,7 @@ const PayrollRunManagementPage = () => {
                                                 Go to Save Changes
                                             </Button>
                                         </>
-                                    )}
+                                    )} */}
                                 </div>
                             </div>
                         </Modal.Footer>
