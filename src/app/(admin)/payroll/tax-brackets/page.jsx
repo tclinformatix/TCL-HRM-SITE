@@ -36,6 +36,7 @@ const TaxBracketPage = () => {
     const [formData, setFormData] = useState({
         company: '',
         bracket_name: '',
+        gender: 'male', // Add this line
         min_amount: '',
         max_amount: '',
         tax_rate: '',
@@ -44,11 +45,14 @@ const TaxBracketPage = () => {
         is_active: true
     });
 
+    const [genderFilter, setGenderFilter] = useState('');
+
     const [bulkCreateData, setBulkCreateData] = useState({
         tax_brackets: [
             {
                 company: '',
                 bracket_name: '',
+                gender: 'male', // Add this line
                 min_amount: '',
                 max_amount: '',
                 tax_rate: '',
@@ -261,6 +265,7 @@ const TaxBracketPage = () => {
         setFormData({
             company: '',
             bracket_name: '',
+            gender: 'male', // Add this line
             min_amount: '',
             max_amount: '',
             tax_rate: '',
@@ -280,6 +285,9 @@ const TaxBracketPage = () => {
         }
         if (!formData.bracket_name.trim()) {
             errors.bracket_name = 'Bracket name is required';
+        }
+        if (!formData.gender) { // Add this validation
+            errors.gender = 'Gender is required';
         }
         if (!formData.min_amount || formData.min_amount < 0) {
             errors.min_amount = 'Valid minimum amount is required';
@@ -324,6 +332,7 @@ const TaxBracketPage = () => {
         setFormData({
             company: taxBracket.company,
             bracket_name: taxBracket.bracket_name,
+            gender: taxBracket.gender || 'male', // Add this line
             min_amount: amounts.min,
             max_amount: amounts.max || '',
             tax_rate: parseFloat(taxBracket.tax_rate) || 0,
@@ -467,6 +476,7 @@ const TaxBracketPage = () => {
                 {
                     company: '',
                     bracket_name: '',
+                    gender: 'male',
                     min_amount: '',
                     max_amount: '',
                     tax_rate: '',
@@ -475,6 +485,21 @@ const TaxBracketPage = () => {
                 }
             ]
         }));
+    };
+
+    const getGenderBadge = (gender) => {
+        const genderConfig = {
+            male: { bg: 'info', text: 'Male', icon: 'solar:user-broken' },
+            female: { bg: 'pink', text: 'Female', icon: 'solar:user-broken' }
+        };
+
+        const config = genderConfig[gender] || { bg: 'secondary', text: gender, icon: 'solar:user-broken' };
+
+        return (
+            <Badge bg={config.bg} className="fs-12">
+                {config.text}
+            </Badge>
+        );
     };
 
     const removeBulkBracket = (index) => {
@@ -517,10 +542,11 @@ const TaxBracketPage = () => {
             const matchesStatus = statusFilter === '' ||
                 (statusFilter === 'active' && bracket.is_active) ||
                 (statusFilter === 'inactive' && !bracket.is_active);
+            const matchesGender = genderFilter === '' || bracket.gender === genderFilter; // Add this line
 
-            return matchesSearch && matchesCompany && matchesStatus;
+            return matchesSearch && matchesCompany && matchesStatus && matchesGender; // Update this line
         });
-    }, [taxBrackets, searchTerm, companyFilter, statusFilter]);
+    }, [taxBrackets, searchTerm, companyFilter, statusFilter, genderFilter]);
 
     // Pagination
     const totalPages = Math.ceil(filteredTaxBrackets.length / itemsPerPage);
@@ -537,6 +563,7 @@ const TaxBracketPage = () => {
         setSearchTerm('');
         setCompanyFilter('');
         setStatusFilter('');
+        setGenderFilter(''); // Add this line
         setCurrentPage(1);
     };
 
@@ -703,7 +730,7 @@ const TaxBracketPage = () => {
 
                                 {/* Search and Filters */}
                                 <Row className="g-3">
-                                    <Col md={4}>
+                                    <Col md={3}>
                                         <InputGroup>
                                             <InputGroup.Text>
                                                 <IconifyIcon icon="solar:magnifer-broken" />
@@ -716,7 +743,7 @@ const TaxBracketPage = () => {
                                             />
                                         </InputGroup>
                                     </Col>
-                                    <Col md={3}>
+                                    <Col md={2}>
                                         <Form.Select
                                             value={companyFilter}
                                             onChange={(e) => setCompanyFilter(e.target.value)}
@@ -729,7 +756,17 @@ const TaxBracketPage = () => {
                                             ))}
                                         </Form.Select>
                                     </Col>
-                                    <Col md={3}>
+                                    <Col md={2}>
+                                        <Form.Select
+                                            value={genderFilter}
+                                            onChange={(e) => setGenderFilter(e.target.value)}
+                                        >
+                                            <option value="">All Genders</option>
+                                            <option value="male">Male</option>
+                                            <option value="female">Female</option>
+                                        </Form.Select>
+                                    </Col>
+                                    <Col md={2}>
                                         <Form.Select
                                             value={statusFilter}
                                             onChange={(e) => setStatusFilter(e.target.value)}
@@ -739,12 +776,12 @@ const TaxBracketPage = () => {
                                             <option value="inactive">Inactive</option>
                                         </Form.Select>
                                     </Col>
-                                    <Col md={2}>
+                                    <Col md={3}>
                                         <Button
                                             variant="outline-secondary"
                                             className="w-100"
                                             onClick={clearFilters}
-                                            disabled={!searchTerm && !companyFilter && !statusFilter}
+                                            disabled={!searchTerm && !companyFilter && !statusFilter && !genderFilter}
                                         >
                                             <IconifyIcon icon="solar:refresh-broken" className="me-1" />
                                             Clear
@@ -753,12 +790,13 @@ const TaxBracketPage = () => {
                                 </Row>
 
                                 {/* Filter Summary */}
-                                {(searchTerm || companyFilter || statusFilter) && (
+                                {(searchTerm || companyFilter || statusFilter || genderFilter) && (
                                     <div className="mt-3">
                                         <small className="text-muted">
                                             Showing {filteredTaxBrackets.length} of {taxBrackets.length} tax brackets
                                             {searchTerm && <span className="ms-1">• Search: &quot;{searchTerm}&quot;</span>}
                                             {companyFilter && <span className="ms-1">• Company: {companies.find(c => c.id.toString() === companyFilter)?.name}</span>}
+                                            {genderFilter && <span className="ms-1">• Gender: {genderFilter.charAt(0).toUpperCase() + genderFilter.slice(1)}</span>}
                                             {statusFilter && <span className="ms-1">• Status: {statusFilter}</span>}
                                         </small>
                                     </div>
@@ -800,6 +838,7 @@ const TaxBracketPage = () => {
                                                     <th style={{ width: '50px' }}>#</th>
                                                     <th>Bracket Name</th>
                                                     <th>Company</th>
+                                                    <th>Gender</th>
                                                     <th>Tax Range</th>
                                                     <th>Tax Rate</th>
                                                     <th>Effective Period</th>
@@ -827,6 +866,9 @@ const TaxBracketPage = () => {
                                                             <span className="fw-medium text-dark">
                                                                 {bracket.company_name}
                                                             </span>
+                                                        </td>
+                                                        <td>
+                                                            {getGenderBadge(bracket.gender)}
                                                         </td>
                                                         <td>
                                                             <div>
@@ -977,7 +1019,7 @@ const TaxBracketPage = () => {
                     </Modal.Header>
                     <Modal.Body>
                         <Row>
-                            <Col md={6}>
+                            <Col md={4}>
                                 <Form.Group className="mb-3">
                                     <Form.Label>Company <span className="text-danger">*</span></Form.Label>
                                     <Form.Select
@@ -998,7 +1040,7 @@ const TaxBracketPage = () => {
                                     </Form.Control.Feedback>
                                 </Form.Group>
                             </Col>
-                            <Col md={6}>
+                            <Col md={4}>
                                 <Form.Group className="mb-3">
                                     <Form.Label>Bracket Name <span className="text-danger">*</span></Form.Label>
                                     <Form.Control
@@ -1011,6 +1053,23 @@ const TaxBracketPage = () => {
                                     />
                                     <Form.Control.Feedback type="invalid">
                                         {formErrors.bracket_name}
+                                    </Form.Control.Feedback>
+                                </Form.Group>
+                            </Col>
+                            <Col md={4}>
+                                <Form.Group className="mb-3">
+                                    <Form.Label>Gender <span className="text-danger">*</span></Form.Label>
+                                    <Form.Select
+                                        name="gender"
+                                        value={formData.gender}
+                                        onChange={handleInputChange}
+                                        isInvalid={!!formErrors.gender}
+                                    >
+                                        <option value="male">Male</option>
+                                        <option value="female">Female</option>
+                                    </Form.Select>
+                                    <Form.Control.Feedback type="invalid">
+                                        {formErrors.gender}
                                     </Form.Control.Feedback>
                                 </Form.Group>
                             </Col>
@@ -1156,7 +1215,7 @@ const TaxBracketPage = () => {
                     </Modal.Header>
                     <Modal.Body>
                         <Row>
-                            <Col md={6}>
+                            <Col md={4}>
                                 <Form.Group className="mb-3">
                                     <Form.Label>Company <span className="text-danger">*</span></Form.Label>
                                     <Form.Select
@@ -1177,7 +1236,7 @@ const TaxBracketPage = () => {
                                     </Form.Control.Feedback>
                                 </Form.Group>
                             </Col>
-                            <Col md={6}>
+                            <Col md={4}>
                                 <Form.Group className="mb-3">
                                     <Form.Label>Bracket Name <span className="text-danger">*</span></Form.Label>
                                     <Form.Control
@@ -1190,6 +1249,23 @@ const TaxBracketPage = () => {
                                     />
                                     <Form.Control.Feedback type="invalid">
                                         {formErrors.bracket_name}
+                                    </Form.Control.Feedback>
+                                </Form.Group>
+                            </Col>
+                            <Col md={4}>
+                                <Form.Group className="mb-3">
+                                    <Form.Label>Gender <span className="text-danger">*</span></Form.Label>
+                                    <Form.Select
+                                        name="gender"
+                                        value={formData.gender}
+                                        onChange={handleInputChange}
+                                        isInvalid={!!formErrors.gender}
+                                    >
+                                        <option value="male">Male</option>
+                                        <option value="female">Female</option>
+                                    </Form.Select>
+                                    <Form.Control.Feedback type="invalid">
+                                        {formErrors.gender}
                                     </Form.Control.Feedback>
                                 </Form.Group>
                             </Col>
@@ -1347,6 +1423,12 @@ const TaxBracketPage = () => {
                                         <div className="fw-medium">{selectedTaxBracket.company_name}</div>
                                     </div>
                                     <div className="mb-3">
+                                        <small className="text-muted">Gender:</small>
+                                        <div className="fw-medium">
+                                            {getGenderBadge(selectedTaxBracket.gender)}
+                                        </div>
+                                    </div>
+                                    <div className="mb-3">
                                         <small className="text-muted">Tax Rate:</small>
                                         <div className="fw-medium">
                                             <Badge bg="info" className="fs-12">{parseFloat(selectedTaxBracket.tax_rate) || 0}%</Badge>
@@ -1429,11 +1511,15 @@ const TaxBracketPage = () => {
                                             <small className="text-muted">Company:</small>
                                             <div className="fw-medium">{selectedTaxBracket.company_name}</div>
                                         </div>
-                                        <div className="col-6 mt-2">
+                                        <div className="col-4 mt-2">
+                                            <small className="text-muted">Gender:</small>
+                                            <div className="fw-medium">{getGenderBadge(selectedTaxBracket.gender)}</div>
+                                        </div>
+                                        <div className="col-4 mt-2">
                                             <small className="text-muted">Tax Range:</small>
                                             <div className="fw-medium">{getAmountRange(selectedTaxBracket)}</div>
                                         </div>
-                                        <div className="col-6 mt-2">
+                                        <div className="col-4 mt-2">
                                             <small className="text-muted">Tax Rate:</small>
                                             <div className="fw-medium">{parseFloat(selectedTaxBracket.tax_rate) || 0}%</div>
                                         </div>
@@ -1498,7 +1584,7 @@ const TaxBracketPage = () => {
                                     </div>
 
                                     <Row>
-                                        <Col md={6}>
+                                        <Col md={4}>
                                             <Form.Group className="mb-3">
                                                 <Form.Label>Company <span className="text-danger">*</span></Form.Label>
                                                 <Form.Select
@@ -1514,7 +1600,7 @@ const TaxBracketPage = () => {
                                                 </Form.Select>
                                             </Form.Group>
                                         </Col>
-                                        <Col md={6}>
+                                        <Col md={4}>
                                             <Form.Group className="mb-3">
                                                 <Form.Label>Bracket Name <span className="text-danger">*</span></Form.Label>
                                                 <Form.Control
@@ -1523,6 +1609,18 @@ const TaxBracketPage = () => {
                                                     onChange={(e) => handleBulkInputChange(index, 'bracket_name', e.target.value)}
                                                     placeholder="e.g., Low Income Bracket"
                                                 />
+                                            </Form.Group>
+                                        </Col>
+                                        <Col md={4}>
+                                            <Form.Group className="mb-3">
+                                                <Form.Label>Gender <span className="text-danger">*</span></Form.Label>
+                                                <Form.Select
+                                                    value={bracket.gender}
+                                                    onChange={(e) => handleBulkInputChange(index, 'gender', e.target.value)}
+                                                >
+                                                    <option value="male">Male</option>
+                                                    <option value="female">Female</option>
+                                                </Form.Select>
                                             </Form.Group>
                                         </Col>
                                     </Row>
@@ -1651,6 +1749,10 @@ const TaxBracketPage = () => {
                                             <div className="fw-medium">{selectedTaxBracket.company_name}</div>
                                         </div>
                                         <div className="col-6 mt-2">
+                                            <small className="text-muted">Gender:</small>
+                                            <div className="fw-medium">{getGenderBadge(selectedTaxBracket.gender)}</div>
+                                        </div>
+                                        <div className="col-6 mt-2">
                                             <small className="text-muted">Tax Range:</small>
                                             <div className="fw-medium">{getAmountRange(selectedTaxBracket)}</div>
                                         </div>
@@ -1735,6 +1837,11 @@ const TaxBracketPage = () => {
 
                     .fs-48 {
                         font-size: 3rem;
+                    }
+
+                    .badge.bg-pink {
+                        background-color: #e91e63 !important;
+                        color: white;
                     }
                 `}</style>
             </>
