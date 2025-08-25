@@ -651,10 +651,11 @@ const PayrollRunManagementPage = () => {
                     params.append('company', exportPayrollRun.company.toString());
                     params.append('locations', exportLocations.join(','));
                     params.append('payroll_run', exportPayrollRun.id.toString());
-                    url = `${API_BASE_URL}/api/service_payroll/payroll-records/export-template/?${params}`;
+                    url = `${API_BASE_URL}/api/service_payroll/payroll-runs/export-payroll/?${params}`;
                     break;
 
                 case 'main_report':
+                    params.append('type', exportFormat);
                     params.append('company', exportPayrollRun.company.toString());
                     params.append('payroll_run', exportPayrollRun.id.toString());
                     if (exportLocations.length > 0) {
@@ -664,6 +665,7 @@ const PayrollRunManagementPage = () => {
                     break;
 
                 case 'location_reports':
+                    params.append('type', exportFormat);
                     params.append('company', exportPayrollRun.company.toString());
                     params.append('payroll_run', exportPayrollRun.id.toString());
                     if (exportLocations.length > 0) {
@@ -937,7 +939,7 @@ const PayrollRunManagementPage = () => {
                 payroll_run: exportPayrollRun.id.toString()
             });
 
-            const response = await fetch(`${API_BASE_URL}/api/service_payroll/payroll-records/export-template/?${params}`, {
+            const response = await fetch(`${API_BASE_URL}/api/service_payroll/payroll-runs/export-payroll/?${params}`, {
                 method: 'GET',
                 headers: {
                     'Authorization': `Bearer ${API_TOKEN}`,
@@ -2720,11 +2722,7 @@ const PayrollRunManagementPage = () => {
                                                     required
                                                 >
                                                     <option value="excel">Excel (.xlsx)</option>
-                                                    <option value="csv">CSV (.csv)</option>
                                                     <option value="pdf">PDF (.pdf)</option>
-                                                    {(exportType === 'main_report' || exportType === 'location_reports' || exportType === 'tax_report') && (
-                                                        <option value="json">JSON (.json)</option>
-                                                    )}
                                                 </Form.Select>
                                             </Form.Group>
                                         </Col>
@@ -2741,7 +2739,6 @@ const PayrollRunManagementPage = () => {
                                                         required
                                                     >
                                                         <option value="excel">Excel (.xlsx)</option>
-                                                        <option value="csv">CSV (.csv)</option>
                                                     </Form.Select>
                                                 </Form.Group>
                                             </Col>
@@ -4249,11 +4246,7 @@ const PayrollRunManagementPage = () => {
                                                 required
                                             >
                                                 <option value="excel">Excel (.xlsx)</option>
-                                                <option value="csv">CSV (.csv)</option>
                                                 <option value="pdf">PDF (.pdf)</option>
-                                                {(exportType === 'main_report' || exportType === 'location_reports' || exportType === 'tax_report') && (
-                                                    <option value="json">JSON (.json)</option>
-                                                )}
                                             </Form.Select>
                                         </Form.Group>
                                     </Col>
@@ -4270,7 +4263,6 @@ const PayrollRunManagementPage = () => {
                                                     required
                                                 >
                                                     <option value="excel">Excel (.xlsx)</option>
-                                                    <option value="csv">CSV (.csv)</option>
                                                 </Form.Select>
                                             </Form.Group>
                                         </Col>
