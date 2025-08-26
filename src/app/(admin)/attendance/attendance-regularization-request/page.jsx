@@ -20,6 +20,15 @@ const AttendanceRegularizationPage = () => {
 
     const [createModalAlert, setCreateModalAlert] = useState({ show: false, message: '', type: '' });
 
+    // ✅ ATTENDANCE STATUS OPTIONS - matching backend choices
+    const ATTENDANCE_STATUS_OPTIONS = [
+        { value: 'present', label: 'Present' },
+        { value: 'absent', label: 'Absent' },
+        { value: 'late', label: 'Late' },
+        { value: 'half day', label: 'Half Day' },
+        { value: 'on leave', label: 'On Leave' },
+        { value: 'exchanged leave', label: 'Exchanged Leave' }
+    ];
 
     // ✅ PERMISSIONS: Hook for attendance-regularization permissions
     const {
@@ -85,11 +94,13 @@ const AttendanceRegularizationPage = () => {
         date: '',
         requested_check_in_time: '',
         requested_check_out_time: '',
+        requested_status: '', // ✅ ADD: New field for requested status
         reason: ''
     });
     const [editFormData, setEditFormData] = useState({
         requested_check_in_time: '',
         requested_check_out_time: '',
+        requested_status: '', // ✅ ADD: New field for requested status
         reason: ''
     });
     const [approvalFormData, setApprovalFormData] = useState({
@@ -530,6 +541,7 @@ const AttendanceRegularizationPage = () => {
                     formatDateTimeForAPI(editFormData.requested_check_in_time) : null,
                 requested_check_out_time: editFormData.requested_check_out_time ?
                     formatDateTimeForAPI(editFormData.requested_check_out_time) : null,
+                requested_status: editFormData.requested_status || null, // ✅ ADD: Include requested_status
                 reason: editFormData.reason
             };
 
@@ -623,6 +635,7 @@ const AttendanceRegularizationPage = () => {
             date: '',
             requested_check_in_time: '',
             requested_check_out_time: '',
+            requested_status: '', // ✅ ADD: Reset requested_status
             reason: ''
         });
         setCreateModalAlert({ show: false, message: '', type: '' });
@@ -632,6 +645,7 @@ const AttendanceRegularizationPage = () => {
         setEditFormData({
             requested_check_in_time: '',
             requested_check_out_time: '',
+            requested_status: '', // ✅ ADD: Reset requested_status
             reason: ''
         });
     };
@@ -708,9 +722,16 @@ const AttendanceRegularizationPage = () => {
             'absent': 'danger',
             'late': 'warning',
             'half day': 'info',
-            'on leave': 'secondary'
+            'on leave': 'secondary',
+            'exchanged leave': 'primary'
         };
         return colors[status] || 'light';
+    };
+
+    // ✅ ADD: Helper function to get attendance status display name
+    const getAttendanceStatusDisplay = (status) => {
+        const statusOption = ATTENDANCE_STATUS_OPTIONS.find(option => option.value === status);
+        return statusOption ? statusOption.label : status;
     };
 
     const handleCreateModalClose = () => {
@@ -754,6 +775,7 @@ const AttendanceRegularizationPage = () => {
             date: selectedDate,
             requested_check_in_time: checkInTime,
             requested_check_out_time: checkOutTime,
+            requested_status: 'present', // ✅ ADD: Default to 'present' status
             reason: ''
         });
 
@@ -776,6 +798,7 @@ const AttendanceRegularizationPage = () => {
         setEditFormData({
             requested_check_in_time: request.requested_check_in_time || '',
             requested_check_out_time: request.requested_check_out_time || '',
+            requested_status: request.requested_status || '', // ✅ ADD: Include requested_status
             reason: request.reason || ''
         });
         setShowEditModal(true);
@@ -1312,6 +1335,7 @@ const AttendanceRegularizationPage = () => {
                                                             <th>Employee</th>
                                                             <th>Date</th>
                                                             <th>Requested Times</th>
+                                                            <th>Requested Status</th> {/* ✅ ADD: New column for requested status */}
                                                             <th>Current Times</th>
                                                             <th>Status</th>
                                                             <th>Created</th>
@@ -1355,6 +1379,16 @@ const AttendanceRegularizationPage = () => {
                                                                             {formatDateTime(request.requested_check_out_time)}
                                                                         </small>
                                                                     </div>
+                                                                </td>
+                                                                {/* ✅ ADD: Display requested status */}
+                                                                <td>
+                                                                    {request.requested_status ? (
+                                                                        <Badge bg={getAttendanceStatusColor(request.requested_status)} className="fs-12">
+                                                                            {getAttendanceStatusDisplay(request.requested_status)}
+                                                                        </Badge>
+                                                                    ) : (
+                                                                        <span className="text-muted small">--</span>
+                                                                    )}
                                                                 </td>
                                                                 <td>
                                                                     <div className="text-muted">
@@ -1658,6 +1692,32 @@ const AttendanceRegularizationPage = () => {
                                         </Col>
                                     </Row>
 
+                                    {/* ✅ ADD: Requested Status Field */}
+                                    <Row>
+                                        <Col md={12}>
+                                            <Form.Group className="mb-3">
+                                                <Form.Label>Requested Attendance Status</Form.Label>
+                                                <Form.Select
+                                                    value={createFormData.requested_status}
+                                                    onChange={(e) => setCreateFormData(prev => ({
+                                                        ...prev,
+                                                        requested_status: e.target.value
+                                                    }))}
+                                                >
+                                                    <option value="">Select status (optional)</option>
+                                                    {ATTENDANCE_STATUS_OPTIONS.map(option => (
+                                                        <option key={option.value} value={option.value}>
+                                                            {option.label}
+                                                        </option>
+                                                    ))}
+                                                </Form.Select>
+                                                <Form.Text className="text-muted">
+                                                    Choose the attendance status you want for this date. Leave blank to only request time changes.
+                                                </Form.Text>
+                                            </Form.Group>
+                                        </Col>
+                                    </Row>
+
                                     <Form.Group className="mb-3">
                                         <Form.Label>Reason for Regularization <span className="text-danger">*</span></Form.Label>
                                         <Form.Control
@@ -1796,6 +1856,32 @@ const AttendanceRegularizationPage = () => {
                                         </Col>
                                     </Row>
 
+                                    {/* ✅ ADD: Requested Status Field for Edit */}
+                                    <Row>
+                                        <Col md={12}>
+                                            <Form.Group className="mb-3">
+                                                <Form.Label>Requested Attendance Status</Form.Label>
+                                                <Form.Select
+                                                    value={editFormData.requested_status || ''}
+                                                    onChange={(e) => setEditFormData(prev => ({
+                                                        ...prev,
+                                                        requested_status: e.target.value
+                                                    }))}
+                                                >
+                                                    <option value="">Select status (optional)</option>
+                                                    {ATTENDANCE_STATUS_OPTIONS.map(option => (
+                                                        <option key={option.value} value={option.value}>
+                                                            {option.label}
+                                                        </option>
+                                                    ))}
+                                                </Form.Select>
+                                                <Form.Text className="text-muted">
+                                                    Choose the attendance status you want for this date. Leave blank to only request time changes.
+                                                </Form.Text>
+                                            </Form.Group>
+                                        </Col>
+                                    </Row>
+
                                     <Form.Group className="mb-3">
                                         <Form.Label>Reason for Regularization</Form.Label>
                                         <Form.Control
@@ -1876,6 +1962,19 @@ const AttendanceRegularizationPage = () => {
                                                     Out: {formatDateTime(selectedRequest.requested_check_out_time)}
                                                 </small>
                                             </div>
+                                            {/* ✅ ADD: Show requested status in approval modal */}
+                                            {selectedRequest.requested_status && (
+                                                <>
+                                                    <div className="col-6">
+                                                        <strong>Requested Status:</strong>
+                                                    </div>
+                                                    <div className="col-6">
+                                                        <Badge bg={getAttendanceStatusColor(selectedRequest.requested_status)} className="fs-12">
+                                                            {getAttendanceStatusDisplay(selectedRequest.requested_status)}
+                                                        </Badge>
+                                                    </div>
+                                                </>
+                                            )}
                                             <div className="col-12 mt-2">
                                                 <strong>Reason:</strong>
                                                 <p className="text-muted mb-0 mt-1">{selectedRequest.reason}</p>
@@ -1905,7 +2004,8 @@ const AttendanceRegularizationPage = () => {
                                 {approvalFormData.action === 'approved' && (
                                     <Alert variant="info">
                                         <IconifyIcon icon="solar:info-circle-broken" className="me-2" />
-                                        Approving this request will automatically update the attendance record with the requested times and mark it as regularized.
+                                        Approving this request will automatically update the attendance record with the requested times
+                                        {selectedRequest.requested_status && ` and status (${getAttendanceStatusDisplay(selectedRequest.requested_status)})`} and mark it as regularized.
                                     </Alert>
                                 )}
                             </div>
@@ -2010,6 +2110,22 @@ const AttendanceRegularizationPage = () => {
                                     </Col>
                                 </Row>
 
+                                {/* ✅ ADD: Show requested status in details modal */}
+                                {selectedRequest.requested_status && (
+                                    <Row>
+                                        <Col md={12}>
+                                            <div className="mb-3">
+                                                <label className="form-label fw-semibold">Requested Status</label>
+                                                <p className="mb-0">
+                                                    <Badge bg={getAttendanceStatusColor(selectedRequest.requested_status)} className="fs-14">
+                                                        {getAttendanceStatusDisplay(selectedRequest.requested_status)}
+                                                    </Badge>
+                                                </p>
+                                            </div>
+                                        </Col>
+                                    </Row>
+                                )}
+
                                 <div className="mb-3">
                                     <label className="form-label fw-semibold">Reason</label>
                                     <div className="bg-light rounded p-3">
@@ -2076,19 +2192,27 @@ const AttendanceRegularizationPage = () => {
                                             </div>
                                         </div>
                                         <div className="col-md-6">
-                                            <h6 className="text-muted mb-2">Requested Times</h6>
+                                            <h6 className="text-muted mb-2">Requested Changes</h6>
                                             <div className="mb-2">
                                                 <small className="text-muted">Check-in:</small><br />
                                                 <span className="text-success">
                                                     {formatDateTime(selectedRequest.requested_check_in_time)}
                                                 </span>
                                             </div>
-                                            <div>
+                                            <div className="mb-2">
                                                 <small className="text-muted">Check-out:</small><br />
                                                 <span className="text-success">
                                                     {formatDateTime(selectedRequest.requested_check_out_time)}
                                                 </span>
                                             </div>
+                                            {selectedRequest.requested_status && (
+                                                <div>
+                                                    <small className="text-muted">Status:</small><br />
+                                                    <Badge bg={getAttendanceStatusColor(selectedRequest.requested_status)} className="fs-12">
+                                                        {getAttendanceStatusDisplay(selectedRequest.requested_status)}
+                                                    </Badge>
+                                                </div>
+                                            )}
                                         </div>
                                     </div>
                                 </div>
