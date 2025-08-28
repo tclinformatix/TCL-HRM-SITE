@@ -249,9 +249,19 @@ export const MENU_ITEMS = [
       url: '/payroll/pay-period',
       parentKey: 'payroll'
     }, {
+      key: 'payroll-signatory',
+      label: 'Payroll Signatory',
+      url: '/payroll/payroll-signatory',
+      parentKey: 'payroll'
+    }, {
       key: 'payroll-run-management',
       label: 'Payroll Run',
       url: '/payroll/payroll-run-management',
+      parentKey: 'payroll'
+    }, {
+      key: 'payroll-approval',
+      label: 'Payroll Approval',
+      url: '/payroll/payroll-approval',
       parentKey: 'payroll'
     }, {
       key: 'payroll-record-management',
