@@ -38,6 +38,9 @@ const LeaveApprovalsPage = () => {
     const [allApprovals, setAllApprovals] = useState([]);
     const [pendingApprovals, setPendingApprovals] = useState([]);
 
+    const [detailedApprovalData, setDetailedApprovalData] = useState(null);
+    const [loadingDetailedData, setLoadingDetailedData] = useState(false);
+
     // Loading states
     const [loading, setLoading] = useState(true);
     const [submitting, setSubmitting] = useState(false);
@@ -236,7 +239,36 @@ const LeaveApprovalsPage = () => {
         }
     };
 
-    const handleShowCancelModal = (approval) => {
+    const fetchDetailedRequestData = async (leaveRequestId) => {
+        if (!leaveRequestId) return null;
+
+        setLoadingDetailedData(true);
+        try {
+            const response = await fetch(`${API_BASE_URL}/api/service_leave_management/hr/requests/${leaveRequestId}/fetch-request/`, {
+                headers: {
+                    'Authorization': `Bearer ${API_TOKEN}`,
+                    'Content-Type': 'application/json',
+                },
+            });
+
+            if (response.ok) {
+                const data = await response.json();
+                setDetailedApprovalData(data);
+                return data;
+            } else {
+                throw new Error('Failed to fetch detailed request data');
+            }
+        } catch (error) {
+            console.error('Error fetching detailed request data:', error);
+            showAlert('Failed to load detailed approval information', 'warning');
+            return null;
+        } finally {
+            setLoadingDetailedData(false);
+        }
+    };
+
+
+    const handleShowCancelModal = async (approval) => {
         // Check if user can cancel this request
         if (!approval.can_override) {
             showAlert('You do not have permission to cancel this request', 'warning');
@@ -248,6 +280,9 @@ const LeaveApprovalsPage = () => {
             return;
         }
 
+        // ADDITIONALLY fetch detailed approval data
+        await fetchDetailedRequestData(approval.leave_request_details?.id);
+
         setSelectedApproval(approval);
         setCancelReason('');
         setShowCancelModal(true);
@@ -257,6 +292,13 @@ const LeaveApprovalsPage = () => {
         setShowCancelModal(false);
         setSelectedApproval(null);
         setCancelReason('');
+        setDetailedApprovalData(null); // ADD this line
+    };
+
+    const handleCloseDetailsModal = () => {
+        setShowDetailsModal(false);
+        setSelectedApproval(null);
+        setDetailedApprovalData(null); // Clear detailed data
     };
 
     const handleSubmitCancel = () => {
@@ -268,7 +310,7 @@ const LeaveApprovalsPage = () => {
     };
 
     // Modal Handlers
-    const handleShowApprovalModal = (action, approval) => {
+    const handleShowApprovalModal = async (action, approval) => {
         // Check basic permissions first
         if (action === 'approve' && !uiPermissions.canApprove) {
             showAlert('You do not have permission to approve leave requests', 'warning');
@@ -301,6 +343,9 @@ const LeaveApprovalsPage = () => {
             return;
         }
 
+        // ADDITIONALLY fetch detailed approval data
+        await fetchDetailedRequestData(approval.leave_request_details?.id);
+
         // Normal flow - show approval modal directly
         setApprovalAction(action);
         setSelectedApproval(approval);
@@ -321,6 +366,10 @@ const LeaveApprovalsPage = () => {
                 // Add can_override property to the detailed data
                 data.can_override = calculateCanOverride(data);
                 setSelectedApproval(data);
+
+                // ADDITIONALLY fetch detailed request data for approval status
+                await fetchDetailedRequestData(data.leave_request_details?.id);
+
                 setShowDetailsModal(true);
             } else {
                 throw new Error('Failed to fetch approval details');
@@ -364,6 +413,7 @@ const LeaveApprovalsPage = () => {
         setSelectedApproval(null);
         setApprovalAction('');
         setComments('');
+        setDetailedApprovalData(null); // ADD this line
     };
 
     const handleSubmitApproval = () => {
@@ -709,7 +759,7 @@ const LeaveApprovalsPage = () => {
                                                             </div>
                                                         </td>
                                                         <td>
-                                                            <div className="text-center">
+                                                            <div>
                                                                 <Badge bg="primary">
                                                                     Layer {approval.signatory_layer}
                                                                 </Badge>
@@ -919,6 +969,12 @@ const LeaveApprovalsPage = () => {
                         </Modal.Title>
                     </Modal.Header>
                     <Modal.Body>
+                        {loadingDetailedData && (
+                            <div className="text-center py-3 mb-3">
+                                <Spinner animation="border" size="sm" variant="primary" />
+                                <span className="ms-2 small text-muted">Loading approval details...</span>
+                            </div>
+                        )}
                         {selectedApproval && (
                             <div>
                                 <div className="mb-3">
@@ -933,6 +989,7 @@ const LeaveApprovalsPage = () => {
                                                 {selectedApproval.status}
                                             </Badge>
                                         </div>
+                                        <div><strong>Reason:</strong> {selectedApproval.leave_request_details?.reason} </div>
                                     </div>
                                 </div>
 
@@ -952,6 +1009,54 @@ const LeaveApprovalsPage = () => {
                                         <IconifyIcon icon="solar:shield-check-broken" className="me-2" />
                                         <strong>Override Authority:</strong> As the highest layer approver, your decision will override any pending lower layer approvals.
                                     </Alert>
+                                )}
+
+                                {detailedApprovalData && detailedApprovalData.approvals && detailedApprovalData.approvals.length > 0 && (
+                                    <div className="mb-3">
+                                        <h6>Current Approval Status</h6>
+                                        <div className="table-responsive">
+                                            <Table size="sm" className="mb-0">
+                                                <thead className="bg-light">
+                                                    <tr>
+                                                        <th>Layer</th>
+                                                        <th>Approver</th>
+                                                        <th>Status</th>
+                                                        <th>Comments</th>
+                                                        <th>Date</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody>
+                                                    {detailedApprovalData.approvals.map((approvalItem, idx) => (
+                                                        <tr key={idx}>
+                                                            <td>
+                                                                {approvalItem.signatory_layer === "Department Head" ?
+                                                                    "Dept Head" :
+                                                                    `Layer ${approvalItem.signatory_layer}`
+                                                                }
+                                                            </td>
+                                                            <td>{approvalItem.signatory_name || 'Not Assigned'}</td>
+                                                            <td>
+                                                                <Badge bg={getStatusBadge(approvalItem.status)}>
+                                                                    {approvalItem.status}
+                                                                </Badge>
+                                                            </td>
+                                                            <td>
+                                                                <small>{approvalItem.comments || '-'}</small>
+                                                            </td>
+                                                            <td>
+                                                                <small>
+                                                                    {approvalItem.updated_at ?
+                                                                        new Date(approvalItem.updated_at).toLocaleDateString() :
+                                                                        '-'
+                                                                    }
+                                                                </small>
+                                                            </td>
+                                                        </tr>
+                                                    ))}
+                                                </tbody>
+                                            </Table>
+                                        </div>
+                                    </div>
                                 )}
 
                                 <Form.Group className="mb-3">
@@ -1053,7 +1158,7 @@ const LeaveApprovalsPage = () => {
                 </Modal>
 
                 {/* Approval Details Modal */}
-                <Modal show={showDetailsModal} onHide={() => setShowDetailsModal(false)} size="lg" centered>
+                <Modal show={showDetailsModal} onHide={handleCloseDetailsModal} size="lg" centered>
                     <Modal.Header closeButton>
                         <Modal.Title>
                             <IconifyIcon icon="solar:document-text-broken" className="me-2" />
@@ -1061,6 +1166,12 @@ const LeaveApprovalsPage = () => {
                         </Modal.Title>
                     </Modal.Header>
                     <Modal.Body>
+                        {loadingDetailedData && (
+                            <div className="text-center py-3 mb-3">
+                                <Spinner animation="border" size="sm" variant="primary" />
+                                <span className="ms-2 small text-muted">Loading approval details...</span>
+                            </div>
+                        )}
                         {selectedApproval && (
                             <div>
                                 <Row>
@@ -1093,6 +1204,7 @@ const LeaveApprovalsPage = () => {
                                         <div><strong>Start Date:</strong> {new Date(selectedApproval.leave_request_details?.start_date).toLocaleDateString()}</div>
                                         <div><strong>End Date:</strong> {new Date(selectedApproval.leave_request_details?.end_date).toLocaleDateString()}</div>
                                         <div><strong>Status:</strong> <Badge bg={getStatusBadge(selectedApproval.leave_request_details?.status)}>{selectedApproval.leave_request_details?.status}</Badge></div>
+                                        <div><strong>Reason:</strong> {selectedApproval.leave_request_details?.reason} </div>
                                     </div>
                                 </div>
 
@@ -1103,7 +1215,53 @@ const LeaveApprovalsPage = () => {
                                     </div>
                                 )}
 
-                                {selectedApproval.all_layer_statuses && selectedApproval.all_layer_statuses.length > 0 && (
+                                {detailedApprovalData && detailedApprovalData.approvals && detailedApprovalData.approvals.length > 0 ? (
+                                    <div>
+                                        <h6>All Layer Status</h6>
+                                        <div className="table-responsive">
+                                            <Table size="sm">
+                                                <thead>
+                                                    <tr>
+                                                        <th>Layer</th>
+                                                        <th>Approver</th>
+                                                        <th>Status</th>
+                                                        <th>Comments</th>
+                                                        <th>Date</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody>
+                                                    {detailedApprovalData.approvals.map((approvalItem, idx) => (
+                                                        <tr key={idx}>
+                                                            <td>
+                                                                {approvalItem.signatory_layer === "Department Head" ?
+                                                                    "Dept Head" :
+                                                                    `Layer ${approvalItem.signatory_layer}`
+                                                                }
+                                                            </td>
+                                                            <td>{approvalItem.signatory_name || 'Not Assigned'}</td>
+                                                            <td>
+                                                                <Badge bg={getStatusBadge(approvalItem.status)}>
+                                                                    {approvalItem.status}
+                                                                </Badge>
+                                                            </td>
+                                                            <td>
+                                                                <small>{approvalItem.comments || '-'}</small>
+                                                            </td>
+                                                            <td>
+                                                                <small>
+                                                                    {approvalItem.updated_at ?
+                                                                        new Date(approvalItem.updated_at).toLocaleDateString() :
+                                                                        '-'
+                                                                    }
+                                                                </small>
+                                                            </td>
+                                                        </tr>
+                                                    ))}
+                                                </tbody>
+                                            </Table>
+                                        </div>
+                                    </div>
+                                ) : selectedApproval.all_layer_statuses && selectedApproval.all_layer_statuses.length > 0 && (
                                     <div>
                                         <h6>All Layer Status</h6>
                                         <div className="table-responsive">
@@ -1142,7 +1300,7 @@ const LeaveApprovalsPage = () => {
                         )}
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={() => setShowDetailsModal(false)}>
+                        <Button variant="secondary" onClick={handleCloseDetailsModal}>
                             Close
                         </Button>
                     </Modal.Footer>
@@ -1168,6 +1326,12 @@ const LeaveApprovalsPage = () => {
                         </Modal.Title>
                     </Modal.Header>
                     <Modal.Body className="pt-0">
+                        {loadingDetailedData && (
+                            <div className="text-center py-3 mb-3">
+                                <Spinner animation="border" size="sm" variant="primary" />
+                                <span className="ms-2 small text-muted">Loading approval details...</span>
+                            </div>
+                        )}
                         {pendingOverrideAction && (
                             <div>
                                 {/* Warning Alert */}
@@ -1218,6 +1382,10 @@ const LeaveApprovalsPage = () => {
                                                 <div className="mb-2">
                                                     <small className="text-muted d-block">Duration</small>
                                                     <span>{pendingOverrideAction.approval.leave_request_details?.days} days</span>
+                                                </div>
+                                                <div className="mb-2">
+                                                    <small className="text-muted d-block">Reason</small>
+                                                    <span>{pendingOverrideAction.approval.leave_request_details?.reason}</span>
                                                 </div>
                                                 <div className="mb-2">
                                                     <small className="text-muted d-block">Current Status</small>
@@ -1321,6 +1489,55 @@ const LeaveApprovalsPage = () => {
                                         </div>
                                     </div>
                                 </Alert>
+
+                                {/* ADDITIONAL: Current Approval Status Section */}
+                                {detailedApprovalData && detailedApprovalData.approvals && detailedApprovalData.approvals.length > 0 && (
+                                    <div className="mt-3">
+                                        <h6>Current Approval Status</h6>
+                                        <div className="table-responsive">
+                                            <Table size="sm" className="mb-0">
+                                                <thead className="bg-light">
+                                                    <tr>
+                                                        <th>Layer</th>
+                                                        <th>Approver</th>
+                                                        <th>Status</th>
+                                                        <th>Comments</th>
+                                                        <th>Date</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody>
+                                                    {detailedApprovalData.approvals.map((approvalItem, idx) => (
+                                                        <tr key={idx}>
+                                                            <td>
+                                                                {approvalItem.signatory_layer === "Department Head" ?
+                                                                    "Dept Head" :
+                                                                    `Layer ${approvalItem.signatory_layer}`
+                                                                }
+                                                            </td>
+                                                            <td>{approvalItem.signatory_name || 'Not Assigned'}</td>
+                                                            <td>
+                                                                <Badge bg={getStatusBadge(approvalItem.status)}>
+                                                                    {approvalItem.status}
+                                                                </Badge>
+                                                            </td>
+                                                            <td>
+                                                                <small>{approvalItem.comments || '-'}</small>
+                                                            </td>
+                                                            <td>
+                                                                <small>
+                                                                    {approvalItem.updated_at ?
+                                                                        new Date(approvalItem.updated_at).toLocaleDateString() :
+                                                                        '-'
+                                                                    }
+                                                                </small>
+                                                            </td>
+                                                        </tr>
+                                                    ))}
+                                                </tbody>
+                                            </Table>
+                                        </div>
+                                    </div>
+                                )}
                             </div>
                         )}
                     </Modal.Body>
@@ -1355,6 +1572,12 @@ const LeaveApprovalsPage = () => {
                         </Modal.Title>
                     </Modal.Header>
                     <Modal.Body>
+                        {loadingDetailedData && (
+                            <div className="text-center py-3 mb-3">
+                                <Spinner animation="border" size="sm" variant="primary" />
+                                <span className="ms-2 small text-muted">Loading approval details...</span>
+                            </div>
+                        )}
                         {selectedApproval && (
                             <div>
                                 <Alert variant="warning" className="mb-3">
@@ -1380,6 +1603,7 @@ const LeaveApprovalsPage = () => {
                                                 {selectedApproval.leave_request_details?.status}
                                             </Badge>
                                         </div>
+                                        <div><strong>Reason:</strong> {selectedApproval.leave_request_details?.reason} </div>
                                     </div>
                                 </div>
 
@@ -1399,6 +1623,54 @@ const LeaveApprovalsPage = () => {
                                         This reason will be visible to the employee and recorded in the audit log.
                                     </Form.Text>
                                 </Form.Group>
+                            </div>
+                        )}
+                        {/* ADDITIONAL: Current Approval Status Section */}
+                        {detailedApprovalData && detailedApprovalData.approvals && detailedApprovalData.approvals.length > 0 && (
+                            <div className="mb-3">
+                                <h6>Current Approval Status</h6>
+                                <div className="table-responsive">
+                                    <Table size="sm" className="mb-0">
+                                        <thead className="bg-light">
+                                            <tr>
+                                                <th>Layer</th>
+                                                <th>Approver</th>
+                                                <th>Status</th>
+                                                <th>Comments</th>
+                                                <th>Date</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            {detailedApprovalData.approvals.map((approvalItem, idx) => (
+                                                <tr key={idx}>
+                                                    <td>
+                                                        {approvalItem.signatory_layer === "Department Head" ?
+                                                            "Dept Head" :
+                                                            `Layer ${approvalItem.signatory_layer}`
+                                                        }
+                                                    </td>
+                                                    <td>{approvalItem.signatory_name || 'Not Assigned'}</td>
+                                                    <td>
+                                                        <Badge bg={getStatusBadge(approvalItem.status)}>
+                                                            {approvalItem.status}
+                                                        </Badge>
+                                                    </td>
+                                                    <td>
+                                                        <small>{approvalItem.comments || '-'}</small>
+                                                    </td>
+                                                    <td>
+                                                        <small>
+                                                            {approvalItem.updated_at ?
+                                                                new Date(approvalItem.updated_at).toLocaleDateString() :
+                                                                '-'
+                                                            }
+                                                        </small>
+                                                    </td>
+                                                </tr>
+                                            ))}
+                                        </tbody>
+                                    </Table>
+                                </div>
                             </div>
                         )}
                     </Modal.Body>
