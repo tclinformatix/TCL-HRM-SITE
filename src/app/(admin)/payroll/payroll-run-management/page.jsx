@@ -1409,8 +1409,8 @@ const PayrollRunManagementPage = () => {
                     const updatedRecord = { ...record };
                     updatedRecord[field] = parseFloat(value) || 0;
 
-                    // Recalculate salary components for salary-related fields
-                    if (['base_salary', 'total_allowances', 'total_overtime', 'total_bonuses', 'total_deductions', 'tax_deductions'].includes(field)) {
+                    // Recalculate salary components for salary-related fields OR attendance fields
+                    if (['base_salary', 'total_allowances', 'total_overtime', 'total_bonuses', 'total_deductions', 'tax_deductions', 'days_worked', 'days_absent', 'days_on_leave'].includes(field)) {
 
                         // Get all current values from the updated record
                         const baseSalary = parseFloat(updatedRecord.base_salary) || 0;
@@ -1420,13 +1420,33 @@ const PayrollRunManagementPage = () => {
                         const deductions = parseFloat(updatedRecord.total_deductions) || 0;
                         const taxDeductions = parseFloat(updatedRecord.tax_deductions) || 0;
 
-                        // Calculate gross salary: base + allowances + overtime + bonuses
-                        // This matches the backend calculation: monthly_gross_salary = (base_salary + allowance_data['total_allowances'] + bonus_data['total_bonuses'])
-                        // Note: overtime is not included in gross salary in backend, but keeping it here for frontend consistency
-                        updatedRecord.gross_salary = baseSalary + allowances + overtime + bonuses;
+                        // Get attendance data
+                        const totalWorkingDays = parseFloat(updatedRecord.total_working_days) || 0;
+                        const daysAbsent = parseFloat(updatedRecord.days_absent) || 0;
+                        const daysOnLeave = parseFloat(updatedRecord.days_on_leave) || 0;
 
-                        // Calculate net salary: gross - deductions - tax
-                        // This matches the backend calculation: net_salary = gross_salary - total_deductions - tax_deductions
+                        // Calculate salary deductions for absent and leave days (similar to backend logic)
+                        let effectiveBaseSalary = baseSalary;
+
+                        if (totalWorkingDays > 0) {
+                            // Calculate daily salary rate
+                            const salaryPerDay = baseSalary / totalWorkingDays;
+
+                            // Calculate deductions for absent days
+                            const salaryDeductedForAbsentDays = salaryPerDay * daysAbsent;
+
+                            // Note: In backend, leave days might also result in deductions depending on leave policy
+                            // For now, we'll assume unpaid leave also reduces salary
+                            const salaryDeductedForLeaveDays = salaryPerDay * daysOnLeave;
+
+                            // Apply deductions to get effective base salary
+                            effectiveBaseSalary = Math.max(0, baseSalary - salaryDeductedForAbsentDays - salaryDeductedForLeaveDays);
+                        }
+
+                        // Calculate gross salary using effective base salary (matches backend: monthly_gross_salary = monthly_salary + allowances + bonuses + overtime)
+                        updatedRecord.gross_salary = effectiveBaseSalary + allowances + overtime + bonuses;
+
+                        // Calculate net salary: gross - deductions - tax (matches backend calculation)
                         updatedRecord.net_salary = updatedRecord.gross_salary - deductions - taxDeductions;
 
                         // Round to 2 decimal places
@@ -1437,14 +1457,12 @@ const PayrollRunManagementPage = () => {
                         updatedRecord.gross_salary = Math.max(0, updatedRecord.gross_salary);
                         updatedRecord.net_salary = Math.max(0, updatedRecord.net_salary);
 
-                        // Log the calculation for debugging (remove in production)
-                        if (field === 'tax_deductions') {
-                            // console.log(`Tax changed for employee ${updatedRecord.employee_name}:`);
-                            // console.log(`- Gross Salary: ${updatedRecord.gross_salary}`);
-                            // console.log(`- Total Deductions: ${deductions}`);
-                            // console.log(`- Tax Deductions: ${taxDeductions}`);
-                            // console.log(`- Net Salary: ${updatedRecord.net_salary}`);
-                            // console.log(`- Calculation: ${updatedRecord.gross_salary} - ${deductions} - ${taxDeductions} = ${updatedRecord.net_salary}`);
+                        // Optional: Store the salary deduction amounts for transparency
+                        if (totalWorkingDays > 0) {
+                            const salaryPerDay = baseSalary / totalWorkingDays;
+                            updatedRecord._salary_deduction_absent = Math.round((salaryPerDay * daysAbsent) * 100) / 100;
+                            updatedRecord._salary_deduction_leave = Math.round((salaryPerDay * daysOnLeave) * 100) / 100;
+                            updatedRecord._effective_base_salary = Math.round(effectiveBaseSalary * 100) / 100;
                         }
                     }
 
@@ -2185,6 +2203,15 @@ const PayrollRunManagementPage = () => {
                                                         verticalAlign: 'middle'
                                                     }}>Tax</th>
                                                     <th style={{
+                                                        width: columnWidths.daysWorked,
+
+                                                        padding: '12px 8px',
+                                                        fontSize: '13px',
+                                                        fontWeight: '600',
+                                                        textAlign: 'center',
+                                                        verticalAlign: 'middle'
+                                                    }}>Days Worked</th>
+                                                    <th style={{
                                                         width: columnWidths.totalAbsent,
                                                         padding: '12px 8px',
                                                         fontSize: '13px',
@@ -2200,15 +2227,6 @@ const PayrollRunManagementPage = () => {
                                                         textAlign: 'center',
                                                         verticalAlign: 'middle'
                                                     }}>Total Leave</th>
-                                                    <th style={{
-                                                        width: columnWidths.daysWorked,
-
-                                                        padding: '12px 8px',
-                                                        fontSize: '13px',
-                                                        fontWeight: '600',
-                                                        textAlign: 'center',
-                                                        verticalAlign: 'middle'
-                                                    }}>Days Worked</th>
                                                     <th style={{
                                                         width: columnWidths.otHours,
 
@@ -2468,6 +2486,47 @@ const PayrollRunManagementPage = () => {
                                                             />
                                                         </td>
 
+                                                        {/* Editable Days Worked with validation */}
+                                                        <td style={{
+                                                            width: columnWidths.daysWorked,
+                                                            border: `1px solid ${validationErrors[`${record.id}_days_worked`] ? '#dc3545' : 'var(--bs-border-color)'}`,
+                                                            padding: '6px',
+                                                            verticalAlign: 'middle',
+                                                            backgroundColor: validationErrors[`${record.id}_days_worked`] ? '#fff5f5' : 'transparent'
+                                                        }}>
+                                                            <div className="d-flex align-items-center justify-content-center">
+                                                                <Form.Control
+                                                                    type="number"
+                                                                    size="sm"
+                                                                    value={record.days_worked || 0}
+                                                                    onChange={(e) => handleExcelDataUpdate(record.id, 'days_worked', e.target.value)}
+                                                                    disabled={uiPermissions.isReadOnly || isPaid}
+                                                                    title={validationErrors[`${record.id}_days_worked`] || ''}
+                                                                    style={{
+                                                                        fontSize: '13px',
+                                                                        border: validationErrors[`${record.id}_days_worked`] ? '1px solid #dc3545' : '1px solid var(--bs-border-color)',
+                                                                        borderRadius: '4px',
+                                                                        textAlign: 'center',
+                                                                        width: '50px',
+                                                                        height: '36px',
+                                                                        backgroundColor: uiPermissions.isReadOnly ? 'var(--bs-secondary-bg)' : 'var(--bs-body-bg)',
+                                                                        color: 'var(--bs-body-color)'
+                                                                    }}
+                                                                    max={record.total_working_days || 31}
+                                                                    min="0"
+                                                                />
+                                                                <span style={{ fontSize: '13px', margin: '0 4px', color: 'var(--bs-body-color)' }}>/</span>
+                                                                <span style={{ fontSize: '13px', color: 'var(--bs-secondary-color)', minWidth: '20px' }}>
+                                                                    {record.total_working_days || 0}
+                                                                </span>
+                                                            </div>
+                                                            {validationErrors[`${record.id}_days_worked`] && (
+                                                                <div className="invalid-feedback d-block" style={{ fontSize: '10px' }}>
+                                                                    Working days equation error
+                                                                </div>
+                                                            )}
+                                                        </td>
+
                                                         {/* Editable Total Absent */}
                                                         <td style={{
                                                             width: columnWidths.totalAbsent,
@@ -2532,47 +2591,6 @@ const PayrollRunManagementPage = () => {
                                                                 max="31"
                                                             />
                                                             {validationErrors[`${record.id}_days_on_leave`] && (
-                                                                <div className="invalid-feedback d-block" style={{ fontSize: '10px' }}>
-                                                                    Working days equation error
-                                                                </div>
-                                                            )}
-                                                        </td>
-
-                                                        {/* Editable Days Worked with validation */}
-                                                        <td style={{
-                                                            width: columnWidths.daysWorked,
-                                                            border: `1px solid ${validationErrors[`${record.id}_days_worked`] ? '#dc3545' : 'var(--bs-border-color)'}`,
-                                                            padding: '6px',
-                                                            verticalAlign: 'middle',
-                                                            backgroundColor: validationErrors[`${record.id}_days_worked`] ? '#fff5f5' : 'transparent'
-                                                        }}>
-                                                            <div className="d-flex align-items-center justify-content-center">
-                                                                <Form.Control
-                                                                    type="number"
-                                                                    size="sm"
-                                                                    value={record.days_worked || 0}
-                                                                    onChange={(e) => handleExcelDataUpdate(record.id, 'days_worked', e.target.value)}
-                                                                    disabled={uiPermissions.isReadOnly || isPaid}
-                                                                    title={validationErrors[`${record.id}_days_worked`] || ''}
-                                                                    style={{
-                                                                        fontSize: '13px',
-                                                                        border: validationErrors[`${record.id}_days_worked`] ? '1px solid #dc3545' : '1px solid var(--bs-border-color)',
-                                                                        borderRadius: '4px',
-                                                                        textAlign: 'center',
-                                                                        width: '50px',
-                                                                        height: '36px',
-                                                                        backgroundColor: uiPermissions.isReadOnly ? 'var(--bs-secondary-bg)' : 'var(--bs-body-bg)',
-                                                                        color: 'var(--bs-body-color)'
-                                                                    }}
-                                                                    max={record.total_working_days || 31}
-                                                                    min="0"
-                                                                />
-                                                                <span style={{ fontSize: '13px', margin: '0 4px', color: 'var(--bs-body-color)' }}>/</span>
-                                                                <span style={{ fontSize: '13px', color: 'var(--bs-secondary-color)', minWidth: '20px' }}>
-                                                                    {record.total_working_days || 0}
-                                                                </span>
-                                                            </div>
-                                                            {validationErrors[`${record.id}_days_worked`] && (
                                                                 <div className="invalid-feedback d-block" style={{ fontSize: '10px' }}>
                                                                     Working days equation error
                                                                 </div>
