@@ -877,7 +877,8 @@ const PayrollApprovalPage = () => {
                                                 <thead className="bg-light">
                                                     <tr>
                                                         <th>Layer</th>
-                                                        <th>Approver</th>
+                                                        <th>Potential Approvers</th>
+                                                        <th>Approved By</th>
                                                         <th>Status</th>
                                                         <th>Comments</th>
                                                         <th>Date</th>
@@ -890,6 +891,11 @@ const PayrollApprovalPage = () => {
                                                             <td>
                                                                 <div>
                                                                     {approvalItem.signatory_details?.map(emp => emp.name).join(', ') || 'Not Assigned'}
+                                                                </div>
+                                                            </td>
+                                                            <td>
+                                                                <div>
+                                                                    {approvalItem.action_by || '-'}
                                                                 </div>
                                                             </td>
                                                             <td>
@@ -1078,7 +1084,8 @@ const PayrollApprovalPage = () => {
                                                 <thead>
                                                     <tr>
                                                         <th>Layer</th>
-                                                        <th>Approver</th>
+                                                        <th>Potential Approvers</th>
+                                                        <th>Approved By</th>
                                                         <th>Status</th>
                                                         <th>Comments</th>
                                                         <th>Date</th>
@@ -1091,6 +1098,11 @@ const PayrollApprovalPage = () => {
                                                             <td>
                                                                 <div>
                                                                     {approvalItem.signatory_details?.map(emp => emp.name).join(', ') || 'Not Assigned'}
+                                                                </div>
+                                                            </td>
+                                                            <td>
+                                                                <div>
+                                                                    {approvalItem.action_by || '-'}
                                                                 </div>
                                                             </td>
                                                             <td>
@@ -1193,7 +1205,8 @@ const PayrollApprovalPage = () => {
                                                     <thead className="bg-light">
                                                         <tr>
                                                             <th>Layer</th>
-                                                            <th>Approver(s)</th>
+                                                            <th>Potential Approvers</th>
+                                                            <th>Approved By</th>
                                                             <th>Status</th>
                                                             <th>Comments</th>
                                                             <th>Date</th>
@@ -1206,6 +1219,11 @@ const PayrollApprovalPage = () => {
                                                                 <td>
                                                                     <div>
                                                                         {approvalItem.signatory_details?.map(emp => emp.name).join(', ') || 'Not Assigned'}
+                                                                    </div>
+                                                                </td>
+                                                                <td>
+                                                                    <div>
+                                                                        {approvalItem.action_by || '-'}
                                                                     </div>
                                                                 </td>
                                                                 <td>

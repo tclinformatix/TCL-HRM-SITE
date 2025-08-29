@@ -3331,9 +3331,10 @@ const PayrollRunManagementPage = () => {
                                     <table className="table table-sm table-hover">
                                         <thead className="table-light">
                                             <tr>
-                                                <th style={{ width: '200px' }}>Type</th>
+                                                <th style={{ width: '150px' }}>Type</th>
                                                 <th>Description</th>
                                                 <th style={{ width: '120px', textAlign: 'right' }}>Amount</th>
+                                                <th style={{ width: '200px' }}>Details</th>
                                             </tr>
                                         </thead>
                                         <tbody>
@@ -3428,13 +3429,47 @@ const PayrollRunManagementPage = () => {
                                                             {formatCurrency(item.amount)}
                                                         </div>
                                                     </td>
+                                                    <td>
+                                                        <div style={{ fontSize: '12px', lineHeight: '1.3' }}>
+                                                            {/* Show Explanation if not null */}
+                                                            {item.explanation && (
+                                                                <div className="mb-2">
+                                                                    <div className="text-muted small fw-medium mb-1">
+                                                                        <IconifyIcon icon="solar:info-circle-broken" className="me-1" />
+                                                                        Explanation:
+                                                                    </div>
+                                                                    <div className="bg-info bg-opacity-10 p-2 rounded small text-dark">
+                                                                        {item.explanation}
+                                                                    </div>
+                                                                </div>
+                                                            )}
+
+                                                            {/* Show Formula if not null */}
+                                                            {item.formula && (
+                                                                <div className="mb-1">
+                                                                    <div className="text-muted small fw-medium mb-1">
+                                                                        <IconifyIcon icon="solar:calculator-broken" className="me-1" />
+                                                                        Formula:
+                                                                    </div>
+                                                                    <div className="bg-warning bg-opacity-10 p-2 rounded small text-dark font-monospace">
+                                                                        {item.formula}
+                                                                    </div>
+                                                                </div>
+                                                            )}
+
+                                                            {/* Show dash if both explanation and formula are null */}
+                                                            {!item.explanation && !item.formula && (
+                                                                <div className="text-muted small">-</div>
+                                                            )}
+                                                        </div>
+                                                    </td>
                                                 </tr>
                                             ))}
                                         </tbody>
                                         <tfoot className="table-light">
                                             <tr>
-                                                <td colSpan="2" className="fw-bold">Total Line Items:</td>
-                                                <td style={{ textAlign: 'right' }} className="fw-bold">
+                                                <td colSpan="3" className="fw-bold">Total Line Items:</td>
+                                                <td className="fw-bold">
                                                     {selectedRecordLineItems.length} items
                                                 </td>
                                             </tr>
