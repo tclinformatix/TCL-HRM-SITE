@@ -46,7 +46,7 @@ const AttendanceRegularizationPage = () => {
         canUpdate: hasPermission('update'),
         canApprove: hasPermission('approve'),
         canReject: hasPermission('reject'),
-        canManagePendingRequests: hasPermission('pending_request'), // Changed from canPendingRequest
+        canManagePendingRequests: hasPermission('pending_request'),
         canManage: hasAnyPermission(['approve', 'reject']),
         isReadOnly: hasPermission('view') && !hasAnyPermission(['create', 'update', 'approve', 'reject', 'pending_request']),
         isSuperUser: isSuperUser
@@ -94,18 +94,24 @@ const AttendanceRegularizationPage = () => {
         date: '',
         requested_check_in_time: '',
         requested_check_out_time: '',
-        requested_status: '', // ✅ ADD: New field for requested status
+        requested_status: '',
         reason: ''
     });
     const [editFormData, setEditFormData] = useState({
         requested_check_in_time: '',
         requested_check_out_time: '',
-        requested_status: '', // ✅ ADD: New field for requested status
+        requested_status: '',
         reason: ''
     });
+    
+    // ✅ UPDATED: Enhanced approval form data to include HR override fields
     const [approvalFormData, setApprovalFormData] = useState({
         action: '',
-        reviewer_comments: ''
+        reviewer_comments: '',
+        // HR Override fields (only used when approving)
+        approved_check_in_time: '',
+        approved_check_out_time: '',
+        approved_status: ''
     });
 
     // Alert State
@@ -118,7 +124,6 @@ const AttendanceRegularizationPage = () => {
         total_rejected: 0,
         my_requests: 0
     });
-
 
     const fetchCompanies = useCallback(async () => {
         try {
@@ -291,7 +296,7 @@ const AttendanceRegularizationPage = () => {
         } finally {
             setLoading(false);
         }
-    }, [fetchCompanies, fetchLocations, fetchDepartments]); // Empty dependency array since it doesn't depend on external values
+    }, [fetchCompanies, fetchLocations, fetchDepartments]);
 
     // ✅ PERMISSIONS: Modified initial data loading with permission check
     useEffect(() => {
@@ -304,13 +309,12 @@ const AttendanceRegularizationPage = () => {
 
     useEffect(() => {
         if (selectedCompany && uiPermissions.canView) {
-            if (uiPermissions.canManagePendingRequests) { // Changed from canPendingRequest
+            if (uiPermissions.canManagePendingRequests) {
                 fetchPendingRequests();
             }
             fetchRequestHistory();
         }
     }, [selectedCompany, selectedLocation, selectedDepartment, dateFrom, dateTo, uiPermissions.canView, uiPermissions.canManagePendingRequests, fetchPendingRequests, fetchRequestHistory]);
-
 
     useEffect(() => {
         if (activeTab === 'create' && selectedCompany && uiPermissions.canCreate) {
@@ -319,7 +323,7 @@ const AttendanceRegularizationPage = () => {
     }, [activeTab, selectedCompany, selectedDate, uiPermissions.canCreate, fetchAttendanceRecordsForRegularization]);
 
     useEffect(() => {
-    // Set default tab based on permissions after permissions are loaded
+        // Set default tab based on permissions after permissions are loaded
         if (!permissionsLoading && uiPermissions.canView) {
             if (activeTab === 'pending' && !uiPermissions.canManagePendingRequests) {
                 // If currently on pending tab but no permission, switch to history
@@ -422,7 +426,6 @@ const AttendanceRegularizationPage = () => {
                 hour12: true
             });
         } catch (error) {
-            // console.error('Error formatting datetime:', error);
             return '--';
         }
     };
@@ -447,8 +450,6 @@ const AttendanceRegularizationPage = () => {
         }
     }, [selectedLocation]);
 
-
-
     const formatAttendanceTime = (isoDateTimeString) => {
         if (!isoDateTimeString) return '--:--';
         try {
@@ -460,7 +461,6 @@ const AttendanceRegularizationPage = () => {
                 hour12: true
             });
         } catch (error) {
-            // console.error('Error formatting time:', error);
             return '--:--';
         }
     };
@@ -519,7 +519,6 @@ const AttendanceRegularizationPage = () => {
                 showCreateModalAlert(errorMessage, 'danger');
             }
         } catch (error) {
-            // console.error('Error creating request:', error);
             showCreateModalAlert(error.message || 'An unexpected error occurred', 'danger');
         } finally {
             setActionLoading(false);
@@ -535,13 +534,13 @@ const AttendanceRegularizationPage = () => {
         try {
             setActionLoading(true);
 
-            // ✅ FIX: Format the data properly before sending, just like in createRegularizationRequest
+            // Format the data properly before sending
             const formattedData = {
                 requested_check_in_time: editFormData.requested_check_in_time ?
                     formatDateTimeForAPI(editFormData.requested_check_in_time) : null,
                 requested_check_out_time: editFormData.requested_check_out_time ?
                     formatDateTimeForAPI(editFormData.requested_check_out_time) : null,
-                requested_status: editFormData.requested_status || null, // ✅ ADD: Include requested_status
+                requested_status: editFormData.requested_status || null,
                 reason: editFormData.reason
             };
 
@@ -568,14 +567,13 @@ const AttendanceRegularizationPage = () => {
                 throw new Error(errorData.detail || 'Failed to update request');
             }
         } catch (error) {
-            // console.error('Error updating request:', error);
             showAlert(error.message, 'danger');
         } finally {
             setActionLoading(false);
         }
     };
 
-    // ✅ PERMISSIONS: Protected approval function
+    // ✅ UPDATED: Enhanced approval function with HR override support
     const approveOrRejectRequest = async () => {
         const isApprove = approvalFormData.action === 'approved';
 
@@ -591,6 +589,26 @@ const AttendanceRegularizationPage = () => {
 
         try {
             setActionLoading(true);
+
+            // Build the request payload
+            const payload = {
+                action: approvalFormData.action,
+                reviewer_comments: approvalFormData.reviewer_comments
+            };
+
+            // ✅ ADD: Include HR override fields only if approving and values are provided
+            if (isApprove) {
+                if (approvalFormData.approved_check_in_time) {
+                    payload.approved_check_in_time = formatDateTimeForAPI(approvalFormData.approved_check_in_time);
+                }
+                if (approvalFormData.approved_check_out_time) {
+                    payload.approved_check_out_time = formatDateTimeForAPI(approvalFormData.approved_check_out_time);
+                }
+                if (approvalFormData.approved_status) {
+                    payload.approved_status = approvalFormData.approved_status;
+                }
+            }
+
             const response = await fetch(
                 `${API_BASE_URL}/api/service_attendance/attendance-regularization-requests/${selectedRequest.id}/approve-regularization/`,
                 {
@@ -599,13 +617,28 @@ const AttendanceRegularizationPage = () => {
                         'Authorization': `Bearer ${API_TOKEN}`,
                         'Content-Type': 'application/json',
                     },
-                    body: JSON.stringify(approvalFormData)
+                    body: JSON.stringify(payload)
                 }
             );
 
             if (response.ok) {
                 const data = await response.json();
-                showAlert(data.message, 'success');
+                
+                // ✅ ENHANCED: Show detailed success message including HR modifications
+                let successMessage = data.message;
+                if (data.hr_modifications && data.action_taken === 'approved') {
+                    const overrides = data.hr_modifications.hr_overrides_applied;
+                    const overrideList = [];
+                    if (overrides.check_in_time) overrideList.push('check-in time');
+                    if (overrides.check_out_time) overrideList.push('check-out time');  
+                    if (overrides.status) overrideList.push('status');
+                    
+                    if (overrideList.length > 0) {
+                        successMessage += ` HR modified: ${overrideList.join(', ')}.`;
+                    }
+                }
+                
+                showAlert(successMessage, 'success');
                 setShowApprovalModal(false);
                 resetApprovalForm();
                 await fetchPendingRequests();
@@ -615,7 +648,6 @@ const AttendanceRegularizationPage = () => {
                 throw new Error(errorData.detail || 'Failed to process request');
             }
         } catch (error) {
-            // console.error('Error processing request:', error);
             showAlert(error.message, 'danger');
         } finally {
             setActionLoading(false);
@@ -635,7 +667,7 @@ const AttendanceRegularizationPage = () => {
             date: '',
             requested_check_in_time: '',
             requested_check_out_time: '',
-            requested_status: '', // ✅ ADD: Reset requested_status
+            requested_status: '',
             reason: ''
         });
         setCreateModalAlert({ show: false, message: '', type: '' });
@@ -645,15 +677,19 @@ const AttendanceRegularizationPage = () => {
         setEditFormData({
             requested_check_in_time: '',
             requested_check_out_time: '',
-            requested_status: '', // ✅ ADD: Reset requested_status
+            requested_status: '',
             reason: ''
         });
     };
 
+    // ✅ UPDATED: Enhanced reset approval form
     const resetApprovalForm = () => {
         setApprovalFormData({
             action: '',
-            reviewer_comments: ''
+            reviewer_comments: '',
+            approved_check_in_time: '',
+            approved_check_out_time: '',
+            approved_status: ''
         });
     };
 
@@ -661,7 +697,7 @@ const AttendanceRegularizationPage = () => {
         if (!dateTimeString) return '--';
         try {
             const date = new Date(dateTimeString);
-            if (isNaN(date.getTime())) return '--'; // Check if date is valid
+            if (isNaN(date.getTime())) return '--';
             return date.toLocaleString('en-US', {
                 year: 'numeric',
                 month: 'short',
@@ -671,7 +707,6 @@ const AttendanceRegularizationPage = () => {
                 hour12: true
             });
         } catch (error) {
-            // console.error('Error formatting datetime:', error);
             return '--';
         }
     };
@@ -680,7 +715,7 @@ const AttendanceRegularizationPage = () => {
         if (!timeString) return '--';
         try {
             // Create a date object with today's date and the provided time
-            const today = new Date().toISOString().split('T')[0]; // Get today's date in YYYY-MM-DD format
+            const today = new Date().toISOString().split('T')[0];
             const dateTime = new Date(`${today}T${timeString}`);
 
             return dateTime.toLocaleTimeString('en-US', {
@@ -728,7 +763,6 @@ const AttendanceRegularizationPage = () => {
         return colors[status] || 'light';
     };
 
-    // ✅ ADD: Helper function to get attendance status display name
     const getAttendanceStatusDisplay = (status) => {
         const statusOption = ATTENDANCE_STATUS_OPTIONS.find(option => option.value === status);
         return statusOption ? statusOption.label : status;
@@ -736,7 +770,7 @@ const AttendanceRegularizationPage = () => {
 
     const handleCreateModalClose = () => {
         setShowCreateModal(false);
-        resetCreateForm(); // This will also clear the modal alert
+        resetCreateForm();
     };
 
     const handleCreateRequest = (attendanceRecord) => {
@@ -747,11 +781,9 @@ const AttendanceRegularizationPage = () => {
 
         setSelectedAttendanceRecord(attendanceRecord);
 
-        // Create default datetime strings in datetime-local format for form inputs
         const defaultCheckInTime = `${selectedDate}T09:00`;
         const defaultCheckOutTime = `${selectedDate}T18:00`;
 
-        // Use existing times if available, but ensure they're on the correct date
         let checkInTime = defaultCheckInTime;
         let checkOutTime = defaultCheckOutTime;
 
@@ -775,13 +807,11 @@ const AttendanceRegularizationPage = () => {
             date: selectedDate,
             requested_check_in_time: checkInTime,
             requested_check_out_time: checkOutTime,
-            requested_status: 'present', // ✅ ADD: Default to 'present' status
+            requested_status: 'present',
             reason: ''
         });
 
-        // ✅ ADD: Clear any existing modal alerts when opening the modal
         setCreateModalAlert({ show: false, message: '', type: '' });
-
         setShowCreateModal(true);
     };
 
@@ -793,22 +823,18 @@ const AttendanceRegularizationPage = () => {
 
         setSelectedRequest(request);
 
-        // ✅ FIX: Store the original datetime strings for form display
-        // The form inputs will handle the conversion to datetime-local format
         setEditFormData({
             requested_check_in_time: request.requested_check_in_time || '',
             requested_check_out_time: request.requested_check_out_time || '',
-            requested_status: request.requested_status || '', // ✅ ADD: Include requested_status
+            requested_status: request.requested_status || '',
             reason: request.reason || ''
         });
         setShowEditModal(true);
     };
 
-    // Add this function to validate datetime consistency
     const validateDateTimeConsistency = (formData) => {
         if (!formData.date) return false;
 
-        // Check if check-in time date matches selected date
         if (formData.requested_check_in_time) {
             const checkInDate = extractDateFromDateTime(formData.requested_check_in_time);
             if (checkInDate && checkInDate !== formData.date) {
@@ -816,7 +842,6 @@ const AttendanceRegularizationPage = () => {
             }
         }
 
-        // Check if check-out time date matches selected date
         if (formData.requested_check_out_time) {
             const checkOutDate = extractDateFromDateTime(formData.requested_check_out_time);
             if (checkOutDate && checkOutDate !== formData.date) {
@@ -841,9 +866,15 @@ const AttendanceRegularizationPage = () => {
         }
 
         setSelectedRequest(request);
+        
+        // ✅ UPDATED: Initialize approval form with HR override fields
         setApprovalFormData({
             action: action,
-            reviewer_comments: ''
+            reviewer_comments: '',
+            // Initialize HR override fields with originally requested values
+            approved_check_in_time: isApprove ? formatDateTimeForInput(request.requested_check_in_time) : '',
+            approved_check_out_time: isApprove ? formatDateTimeForInput(request.requested_check_out_time) : '',
+            approved_status: isApprove ? (request.requested_status || '') : ''
         });
         setShowApprovalModal(true);
     };
@@ -853,7 +884,6 @@ const AttendanceRegularizationPage = () => {
         setShowDetailsModal(true);
     };
 
-    // ✅ PERMISSIONS: Protected tab handler
     const handleCreateTabClick = () => {
         if (!uiPermissions.canCreate) {
             showAlert('You do not have permission to create regularization requests', 'warning');
@@ -894,7 +924,6 @@ const AttendanceRegularizationPage = () => {
 
     const { currentItems, totalPages, totalItems, startIndex, endIndex } = getCurrentData();
 
-    // PERMISSIONS: Permission loading check
     if (permissionsLoading) {
         return (
             <>
@@ -936,7 +965,6 @@ const AttendanceRegularizationPage = () => {
     }
 
     return (
-        // ✅ PERMISSIONS: PageAccessGuard wrapper
         <PageAccessGuard featureName="attendance-regularization-request" requiredAction="view">
             <>
                 <PageTitle subName="Attendance Management" title="Regularization Requests" />
@@ -1081,16 +1109,13 @@ const AttendanceRegularizationPage = () => {
                                                     .filter(dept => {
                                                         if (!selectedCompany && !selectedLocation) return false;
 
-                                                        // Check if department belongs to selected company
                                                         const belongsToCompany = safeCompare(dept.company, selectedCompany);
 
                                                         if (selectedLocation) {
-                                                            // If location is selected, check both company and location
                                                             const belongsToLocation = safeCompare(dept.location, selectedLocation);
                                                             return belongsToCompany && belongsToLocation;
                                                         }
 
-                                                        // If no location selected, just check company
                                                         return belongsToCompany;
                                                     })
                                                     .map(dept => (
@@ -1143,9 +1168,7 @@ const AttendanceRegularizationPage = () => {
                                 <Tabs
                                     activeKey={activeTab}
                                     onSelect={(key) => {
-                                        // Check permissions before switching tabs
                                         if (key === 'pending' && !uiPermissions.canManagePendingRequests) {
-                                            // Auto-redirect to history instead of showing error
                                             setActiveTab('history');
                                             setCurrentPage(1);
                                             return;
@@ -1335,7 +1358,7 @@ const AttendanceRegularizationPage = () => {
                                                             <th>Employee</th>
                                                             <th>Date</th>
                                                             <th>Requested Times</th>
-                                                            <th>Requested Status</th> {/* ✅ ADD: New column for requested status */}
+                                                            <th>Requested Status</th>
                                                             <th>Current Times</th>
                                                             <th>Status</th>
                                                             <th>Created</th>
@@ -1380,7 +1403,6 @@ const AttendanceRegularizationPage = () => {
                                                                         </small>
                                                                     </div>
                                                                 </td>
-                                                                {/* ✅ ADD: Display requested status */}
                                                                 <td>
                                                                     {request.requested_status ? (
                                                                         <Badge bg={getAttendanceStatusColor(request.requested_status)} className="fs-12">
@@ -1419,7 +1441,6 @@ const AttendanceRegularizationPage = () => {
                                                                 </td>
                                                                 <td>
                                                                     <div className="d-flex gap-1">
-                                                                        {/* ✅ ALWAYS SHOW: View Details Button */}
                                                                         <OverlayTrigger
                                                                             placement="top"
                                                                             overlay={<Tooltip>View Details</Tooltip>}
@@ -1433,10 +1454,8 @@ const AttendanceRegularizationPage = () => {
                                                                             </Button>
                                                                         </OverlayTrigger>
 
-                                                                        {/* Show Edit, Approve, Reject buttons ONLY in pending tab for pending requests */}
                                                                         {activeTab === 'pending' && request.status === 'pending' && (
                                                                             <>
-                                                                                {/* ✅ PERMISSIONS: Protected Edit Button - Only for managers */}
                                                                                 {uiPermissions.canUpdate && (
                                                                                     <OverlayTrigger
                                                                                         placement="top"
@@ -1452,7 +1471,6 @@ const AttendanceRegularizationPage = () => {
                                                                                     </OverlayTrigger>
                                                                                 )}
 
-                                                                                {/* ✅ PERMISSIONS: Protected Approve Button */}
                                                                                 {uiPermissions.canApprove && (
                                                                                     <OverlayTrigger
                                                                                         placement="top"
@@ -1468,7 +1486,6 @@ const AttendanceRegularizationPage = () => {
                                                                                     </OverlayTrigger>
                                                                                 )}
 
-                                                                                {/* ✅ PERMISSIONS: Protected Reject Button */}
                                                                                 {uiPermissions.canReject && (
                                                                                     <OverlayTrigger
                                                                                         placement="top"
@@ -1486,7 +1503,6 @@ const AttendanceRegularizationPage = () => {
                                                                             </>
                                                                         )}
 
-                                                                        {/* Show Edit button ONLY for employees in history tab for their own pending requests */}
                                                                         {activeTab === 'history' && request.status === 'pending' && 
                                                                         uiPermissions.canUpdate && (
                                                                             <OverlayTrigger
@@ -1587,7 +1603,6 @@ const AttendanceRegularizationPage = () => {
                         </Modal.Title>
                     </Modal.Header>
                     <Modal.Body>
-                        {/* ✅ ADD: Modal-specific error alert */}
                         {createModalAlert.show && (
                             <Alert variant={createModalAlert.type} dismissible onClose={() => setCreateModalAlert({ show: false, message: '', type: '' })} className="mb-3">
                                 <div className="d-flex align-items-center">
@@ -1651,7 +1666,7 @@ const AttendanceRegularizationPage = () => {
                                                         setCreateFormData(prev => ({
                                                             ...prev,
                                                             requested_check_in_time: newDateTime,
-                                                            date: newDate // Auto-update date to match check-in date
+                                                            date: newDate
                                                         }));
                                                     }}
                                                     min={`${selectedDate}T00:00`}
@@ -1672,14 +1687,13 @@ const AttendanceRegularizationPage = () => {
                                                         const newDateTime = e.target.value;
                                                         const newDate = newDateTime ? newDateTime.split('T')[0] : selectedDate;
 
-                                                        // Ensure check-out is on the same date as check-in or the next day
                                                         const checkInDate = createFormData.requested_check_in_time ?
                                                             createFormData.requested_check_in_time.split('T')[0] : selectedDate;
 
                                                         setCreateFormData(prev => ({
                                                             ...prev,
                                                             requested_check_out_time: newDateTime,
-                                                            date: checkInDate // Keep date consistent with check-in
+                                                            date: checkInDate
                                                         }));
                                                     }}
                                                     min={`${selectedDate}T00:00`}
@@ -1692,19 +1706,18 @@ const AttendanceRegularizationPage = () => {
                                         </Col>
                                     </Row>
 
-                                    {/* ✅ ADD: Requested Status Field */}
                                     <Row>
                                         <Col md={12}>
-                                            <Form.Group className="mb-3">
+                                           <Form.Group className="mb-3">
                                                 <Form.Label>Requested Attendance Status</Form.Label>
                                                 <Form.Select
-                                                    value={createFormData.requested_status}
+                                                    value={createFormData.requested_status || selectedRequest?.attendance_record?.status || ""}
                                                     onChange={(e) => setCreateFormData(prev => ({
                                                         ...prev,
                                                         requested_status: e.target.value
                                                     }))}
                                                 >
-                                                    <option value="">Select status (optional)</option>
+                                                    <option value="">Select status</option>
                                                     {ATTENDANCE_STATUS_OPTIONS.map(option => (
                                                         <option key={option.value} value={option.value}>
                                                             {option.label}
@@ -1712,7 +1725,8 @@ const AttendanceRegularizationPage = () => {
                                                     ))}
                                                 </Form.Select>
                                                 <Form.Text className="text-muted">
-                                                    Choose the attendance status you want for this date. Leave blank to only request time changes.
+                                                    Current status: <strong>{selectedRequest?.attendance_record?.status || 'Not set'}</strong>. 
+                                                    Choose a new status or leave blank to only request time changes.
                                                 </Form.Text>
                                             </Form.Group>
                                         </Col>
@@ -1856,7 +1870,6 @@ const AttendanceRegularizationPage = () => {
                                         </Col>
                                     </Row>
 
-                                    {/* ✅ ADD: Requested Status Field for Edit */}
                                     <Row>
                                         <Col md={12}>
                                             <Form.Group className="mb-3">
@@ -1923,8 +1936,8 @@ const AttendanceRegularizationPage = () => {
                     </Modal.Footer>
                 </Modal>
 
-                {/* Approval Modal */}
-                <Modal show={showApprovalModal} onHide={() => setShowApprovalModal(false)} centered>
+                {/* ✅ ENHANCED: Approval Modal with HR Override Fields */}
+                <Modal show={showApprovalModal} onHide={() => setShowApprovalModal(false)} size="lg" centered>
                     <Modal.Header closeButton>
                         <Modal.Title className={approvalFormData.action === 'approved' ? 'text-success' : 'text-danger'}>
                             <IconifyIcon
@@ -1962,7 +1975,6 @@ const AttendanceRegularizationPage = () => {
                                                     Out: {formatDateTime(selectedRequest.requested_check_out_time)}
                                                 </small>
                                             </div>
-                                            {/* ✅ ADD: Show requested status in approval modal */}
                                             {selectedRequest.requested_status && (
                                                 <>
                                                     <div className="col-6">
@@ -1983,6 +1995,85 @@ const AttendanceRegularizationPage = () => {
                                     </div>
                                 </div>
 
+                                {/* ✅ NEW: HR Override Section - Only shown when approving */}
+                                {approvalFormData.action === 'approved' && (
+                                    <div className="mb-4">
+                                        <div className="d-flex align-items-center mb-3">
+                                            <h6 className="mb-0 me-2">HR Override Options</h6>
+                                            <Badge bg="info" className="fs-12">Optional</Badge>
+                                        </div>
+                                        <Alert variant="info" className="mb-3">
+                                            <IconifyIcon icon="solar:info-circle-broken" className="me-2" />
+                                            <strong>HR Override:</strong> You can modify the requested times and status before approving. 
+                                            Leave fields unchanged to approve the original request as submitted.
+                                        </Alert>
+                                        
+                                        <Form>
+                                            <Row>
+                                                <Col md={6}>
+                                                    <Form.Group className="mb-3">
+                                                        <Form.Label>Final Check-in Time</Form.Label>
+                                                        <Form.Control
+                                                            type="datetime-local"
+                                                            value={approvalFormData.approved_check_in_time}
+                                                            onChange={(e) => setApprovalFormData(prev => ({
+                                                                ...prev,
+                                                                approved_check_in_time: e.target.value
+                                                            }))}
+                                                        />
+                                                        <Form.Text className="text-muted">
+                                                            Override the requested check-in time if needed. 
+                                                            Current: {formatDateTime(selectedRequest.requested_check_in_time)}
+                                                        </Form.Text>
+                                                    </Form.Group>
+                                                </Col>
+                                                <Col md={6}>
+                                                    <Form.Group className="mb-3">
+                                                        <Form.Label>Final Check-out Time</Form.Label>
+                                                        <Form.Control
+                                                            type="datetime-local"
+                                                            value={approvalFormData.approved_check_out_time}
+                                                            onChange={(e) => setApprovalFormData(prev => ({
+                                                                ...prev,
+                                                                approved_check_out_time: e.target.value
+                                                            }))}
+                                                        />
+                                                        <Form.Text className="text-muted">
+                                                            Override the requested check-out time if needed.
+                                                            Current: {formatDateTime(selectedRequest.requested_check_out_time)}
+                                                        </Form.Text>
+                                                    </Form.Group>
+                                                </Col>
+                                            </Row>
+                                            
+                                            <Row>
+                                                <Col md={12}>
+                                                    <Form.Group className="mb-3">
+                                                        <Form.Label>Final Attendance Status</Form.Label>
+                                                        <Form.Select
+                                                            value={approvalFormData.approved_status}
+                                                            onChange={(e) => setApprovalFormData(prev => ({
+                                                                ...prev,
+                                                                approved_status: e.target.value
+                                                            }))}
+                                                        >
+                                                            <option value="">Keep original request ({selectedRequest.requested_status ? getAttendanceStatusDisplay(selectedRequest.requested_status) : 'No status change'})</option>
+                                                            {ATTENDANCE_STATUS_OPTIONS.map(option => (
+                                                                <option key={option.value} value={option.value}>
+                                                                    {option.label}
+                                                                </option>
+                                                            ))}
+                                                        </Form.Select>
+                                                        <Form.Text className="text-muted">
+                                                            Override the requested status if needed. Leave blank to use original request.
+                                                        </Form.Text>
+                                                    </Form.Group>
+                                                </Col>
+                                            </Row>
+                                        </Form>
+                                    </div>
+                                )}
+
                                 <Form>
                                     <Form.Group className="mb-3">
                                         <Form.Label>
@@ -2002,10 +2093,13 @@ const AttendanceRegularizationPage = () => {
                                 </Form>
 
                                 {approvalFormData.action === 'approved' && (
-                                    <Alert variant="info">
-                                        <IconifyIcon icon="solar:info-circle-broken" className="me-2" />
-                                        Approving this request will automatically update the attendance record with the requested times
-                                        {selectedRequest.requested_status && ` and status (${getAttendanceStatusDisplay(selectedRequest.requested_status)})`} and mark it as regularized.
+                                    <Alert variant="success">
+                                        <IconifyIcon icon="solar:check-circle-broken" className="me-2" />
+                                        Approving this request will automatically update the attendance record 
+                                        {approvalFormData.approved_check_in_time || approvalFormData.approved_check_out_time || approvalFormData.approved_status
+                                            ? ' with your HR-modified values'
+                                            : ' with the requested values'
+                                        } and mark it as regularized.
                                     </Alert>
                                 )}
                             </div>
@@ -2038,7 +2132,7 @@ const AttendanceRegularizationPage = () => {
                     </Modal.Footer>
                 </Modal>
 
-                {/* Details Modal */}
+{/* ✅ ENHANCED: Details Modal with HR Override Information */}
                 <Modal show={showDetailsModal} onHide={() => setShowDetailsModal(false)} size="lg" centered>
                     <Modal.Header closeButton>
                         <Modal.Title>
@@ -2092,7 +2186,7 @@ const AttendanceRegularizationPage = () => {
                                 <Row>
                                     <Col md={6}>
                                         <div className="mb-3">
-                                            <label className="form-label fw-semibold">Requested Check-in</label>
+                                            <label className="form-label fw-semibold">Original Requested Check-in</label>
                                             <p className="mb-0 text-success">
                                                 <IconifyIcon icon="solar:login-2-broken" className="me-1" />
                                                 {formatDateTime(selectedRequest.requested_check_in_time)}
@@ -2101,7 +2195,7 @@ const AttendanceRegularizationPage = () => {
                                     </Col>
                                     <Col md={6}>
                                         <div className="mb-3">
-                                            <label className="form-label fw-semibold">Requested Check-out</label>
+                                            <label className="form-label fw-semibold">Original Requested Check-out</label>
                                             <p className="mb-0 text-success">
                                                 <IconifyIcon icon="solar:logout-2-broken" className="me-1" />
                                                 {formatDateTime(selectedRequest.requested_check_out_time)}
@@ -2110,12 +2204,11 @@ const AttendanceRegularizationPage = () => {
                                     </Col>
                                 </Row>
 
-                                {/* ✅ ADD: Show requested status in details modal */}
                                 {selectedRequest.requested_status && (
                                     <Row>
                                         <Col md={12}>
                                             <div className="mb-3">
-                                                <label className="form-label fw-semibold">Requested Status</label>
+                                                <label className="form-label fw-semibold">Original Requested Status</label>
                                                 <p className="mb-0">
                                                     <Badge bg={getAttendanceStatusColor(selectedRequest.requested_status)} className="fs-14">
                                                         {getAttendanceStatusDisplay(selectedRequest.requested_status)}
@@ -2124,6 +2217,81 @@ const AttendanceRegularizationPage = () => {
                                             </div>
                                         </Col>
                                     </Row>
+                                )}
+
+                                {/* Show HR approved values if different from requested */}
+                                {selectedRequest.status === 'approved' && (
+                                    selectedRequest.approved_check_in_time || 
+                                    selectedRequest.approved_check_out_time || 
+                                    selectedRequest.approved_requested_status
+                                ) && (
+                                    <>
+                                        <hr className="my-4" />
+                                        <div className="mb-3">
+                                            <h6 className="text-primary mb-3">
+                                                <IconifyIcon icon="solar:shield-check-broken" className="me-2" />
+                                                HR Final Approved Values
+                                            </h6>
+                                            <Alert variant="info" className="mb-3">
+                                                <IconifyIcon icon="solar:info-circle-broken" className="me-2" />
+                                                HR modified some values during approval process.
+                                            </Alert>
+                                        </div>
+
+                                        <Row>
+                                            <Col md={6}>
+                                                <div className="mb-3">
+                                                    <label className="form-label fw-semibold">Final Approved Check-in</label>
+                                                    <p className="mb-0 text-primary">
+                                                        <IconifyIcon icon="solar:login-2-broken" className="me-1" />
+                                                        {selectedRequest.approved_check_in_time ? 
+                                                            formatDateTime(selectedRequest.approved_check_in_time) : 
+                                                            formatDateTime(selectedRequest.requested_check_in_time)
+                                                        }
+                                                        {selectedRequest.approved_check_in_time && 
+                                                         selectedRequest.approved_check_in_time !== selectedRequest.requested_check_in_time && (
+                                                            <Badge bg="warning" className="ms-2 fs-11">HR Modified</Badge>
+                                                        )}
+                                                    </p>
+                                                </div>
+                                            </Col>
+                                            <Col md={6}>
+                                                <div className="mb-3">
+                                                    <label className="form-label fw-semibold">Final Approved Check-out</label>
+                                                    <p className="mb-0 text-primary">
+                                                        <IconifyIcon icon="solar:logout-2-broken" className="me-1" />
+                                                        {selectedRequest.approved_check_out_time ? 
+                                                            formatDateTime(selectedRequest.approved_check_out_time) : 
+                                                            formatDateTime(selectedRequest.requested_check_out_time)
+                                                        }
+                                                        {selectedRequest.approved_check_out_time && 
+                                                         selectedRequest.approved_check_out_time !== selectedRequest.requested_check_out_time && (
+                                                            <Badge bg="warning" className="ms-2 fs-11">HR Modified</Badge>
+                                                        )}
+                                                    </p>
+                                                </div>
+                                            </Col>
+                                        </Row>
+
+                                        {(selectedRequest.approved_requested_status || selectedRequest.requested_status) && (
+                                            <Row>
+                                                <Col md={12}>
+                                                    <div className="mb-3">
+                                                        <label className="form-label fw-semibold">Final Approved Status</label>
+                                                        <p className="mb-0">
+                                                            <Badge bg={getAttendanceStatusColor(selectedRequest.approved_requested_status || selectedRequest.requested_status)} className="fs-14">
+                                                                {getAttendanceStatusDisplay(selectedRequest.approved_requested_status || selectedRequest.requested_status)}
+                                                            </Badge>
+                                                            {selectedRequest.approved_requested_status && 
+                                                             selectedRequest.approved_requested_status !== selectedRequest.requested_status && (
+                                                                <Badge bg="warning" className="ms-2 fs-11">HR Modified</Badge>
+                                                            )}
+                                                        </p>
+                                                    </div>
+                                                </Col>
+                                            </Row>
+                                        )}
+                                    </>
                                 )}
 
                                 <div className="mb-3">
@@ -2168,12 +2336,12 @@ const AttendanceRegularizationPage = () => {
                                     </div>
                                 )}
 
-                                {/* Current vs Requested Comparison */}
+                                {/* Current vs Requested vs Approved Comparison */}
                                 <div className="bg-light rounded p-3">
                                     <h6 className="mb-3">Attendance Comparison</h6>
                                     <div className="row">
-                                        <div className="col-md-6">
-                                            <h6 className="text-muted mb-2">Current Times</h6>
+                                        <div className="col-md-4">
+                                            <h6 className="text-muted mb-2">Current/Original Times</h6>
                                             <div className="mb-2">
                                                 <small className="text-muted">Check-in:</small><br />
                                                 <span className="text-danger">
@@ -2182,7 +2350,7 @@ const AttendanceRegularizationPage = () => {
                                                     }
                                                 </span>
                                             </div>
-                                            <div>
+                                            <div className="mb-2">
                                                 <small className="text-muted">Check-out:</small><br />
                                                 <span className="text-danger">
                                                     {selectedRequest.attendance_record?.check_out_time ?
@@ -2190,18 +2358,27 @@ const AttendanceRegularizationPage = () => {
                                                     }
                                                 </span>
                                             </div>
+                                            {selectedRequest.attendance_record?.status && (
+                                                <div>
+                                                    <small className="text-muted">Status:</small><br />
+                                                    <Badge bg={getAttendanceStatusColor(selectedRequest.attendance_record.status)} className="fs-12">
+                                                        {getAttendanceStatusDisplay(selectedRequest.attendance_record.status)}
+                                                    </Badge>
+                                                </div>
+                                            )}
                                         </div>
-                                        <div className="col-md-6">
-                                            <h6 className="text-muted mb-2">Requested Changes</h6>
+                                        
+                                        <div className="col-md-4">
+                                            <h6 className="text-muted mb-2">Employee Requested</h6>
                                             <div className="mb-2">
                                                 <small className="text-muted">Check-in:</small><br />
-                                                <span className="text-success">
+                                                <span className="text-warning">
                                                     {formatDateTime(selectedRequest.requested_check_in_time)}
                                                 </span>
                                             </div>
                                             <div className="mb-2">
                                                 <small className="text-muted">Check-out:</small><br />
-                                                <span className="text-success">
+                                                <span className="text-warning">
                                                     {formatDateTime(selectedRequest.requested_check_out_time)}
                                                 </span>
                                             </div>
@@ -2214,6 +2391,52 @@ const AttendanceRegularizationPage = () => {
                                                 </div>
                                             )}
                                         </div>
+
+                                        {/* Show final approved values if request was approved */}
+                                        {selectedRequest.status === 'approved' && (
+                                            <div className="col-md-4">
+                                                <h6 className="text-success mb-2">
+                                                    Final Approved
+                                                    {(selectedRequest.approved_check_in_time || 
+                                                      selectedRequest.approved_check_out_time || 
+                                                      selectedRequest.approved_requested_status) && (
+                                                        <Badge bg="info" className="ms-2 fs-11">HR Modified</Badge>
+                                                    )}
+                                                </h6>
+                                                <div className="mb-2">
+                                                    <small className="text-muted">Check-in:</small><br />
+                                                    <span className="text-success">
+                                                        {formatDateTime(selectedRequest.approved_check_in_time || selectedRequest.requested_check_in_time)}
+                                                    </span>
+                                                    {selectedRequest.approved_check_in_time && 
+                                                     selectedRequest.approved_check_in_time !== selectedRequest.requested_check_in_time && (
+                                                        <div><small className="text-info">↗ HR Override</small></div>
+                                                    )}
+                                                </div>
+                                                <div className="mb-2">
+                                                    <small className="text-muted">Check-out:</small><br />
+                                                    <span className="text-success">
+                                                        {formatDateTime(selectedRequest.approved_check_out_time || selectedRequest.requested_check_out_time)}
+                                                    </span>
+                                                    {selectedRequest.approved_check_out_time && 
+                                                     selectedRequest.approved_check_out_time !== selectedRequest.requested_check_out_time && (
+                                                        <div><small className="text-info">↗ HR Override</small></div>
+                                                    )}
+                                                </div>
+                                                {(selectedRequest.approved_requested_status || selectedRequest.requested_status) && (
+                                                    <div>
+                                                        <small className="text-muted">Status:</small><br />
+                                                        <Badge bg={getAttendanceStatusColor(selectedRequest.approved_requested_status || selectedRequest.requested_status)} className="fs-12">
+                                                            {getAttendanceStatusDisplay(selectedRequest.approved_requested_status || selectedRequest.requested_status)}
+                                                        </Badge>
+                                                        {selectedRequest.approved_requested_status && 
+                                                         selectedRequest.approved_requested_status !== selectedRequest.requested_status && (
+                                                            <div><small className="text-info">↗ HR Override</small></div>
+                                                        )}
+                                                    </div>
+                                                )}
+                                            </div>
+                                        )}
                                     </div>
                                 </div>
                             </div>

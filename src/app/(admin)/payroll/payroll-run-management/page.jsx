@@ -180,7 +180,7 @@ const PayrollRunManagementPage = () => {
         hasAnyPermission,
         isSuperUser
     } = usePagePermissions('payroll-run-management', [
-        'view', 'create', 'update', 'delete', 'approve', 'generate', 'export'
+        'view', 'create', 'update', 'delete', 'approve', 'generate', 'export', 'finalize', 'mark-as-pay', 'calculate'
     ]);
 
     const uiPermissions = useMemo(() => ({
@@ -191,6 +191,9 @@ const PayrollRunManagementPage = () => {
         canApprove: hasPermission('approve'),
         canGenerate: hasPermission('generate'),
         canExport: hasPermission('export'),
+        canCalculate: hasPermission('calculate'),
+        canFinalize: hasPermission('finalize'),
+        canMarkAsPay: hasPermission('mark-as-pay'),
         canManage: hasAnyPermission(['create', 'update', 'delete']),
         isReadOnly: hasPermission('view') && !hasAnyPermission(['create', 'update', 'delete', 'approve']),
         isSuperUser: isSuperUser
@@ -317,6 +320,25 @@ const PayrollRunManagementPage = () => {
             record.employee_id_display?.toLowerCase().includes(search)
         );
     }, [excelData, searchTerm]);
+
+
+    // Helper function to parse progressive tax breakdown
+    const parseProgressiveTaxBreakdown = (description) => {
+        try {
+            // Extract JSON from the description
+            const jsonMatch = description.match(/\[.*\]/);
+            if (!jsonMatch) return null;
+
+            // Replace Python Decimal syntax with regular numbers
+            const cleanedJson = jsonMatch[0]
+                .replace(/Decimal\('([^']+)'\)/g, '$1')
+                .replace(/'/g, '"');
+
+            return JSON.parse(cleanedJson);
+        } catch (error) {
+            return null;
+        }
+    };
 
     // ==================== API FUNCTIONS ====================
 
@@ -1871,6 +1893,7 @@ const PayrollRunManagementPage = () => {
         const totals = calculateTotals();
 
         const isPaid = currentPayrollRun.status === 'PAID';
+        const isApproved = currentPayrollRun.status === 'APPROVED';
 
         // Define consistent column widths
         const columnWidths = {
@@ -1997,7 +2020,7 @@ const PayrollRunManagementPage = () => {
                                             )}
 
                                             {/* Bulk Update Button */}
-                                            {uiPermissions.canUpdate && currentPayrollRun.status !== 'DRAFT' && !isPaid && (
+                                            {uiPermissions.canUpdate && currentPayrollRun.status !== 'DRAFT' && !isPaid && !isApproved && (
                                                 <Button
                                                     variant="outline-info"
                                                     size="sm"
@@ -2011,7 +2034,7 @@ const PayrollRunManagementPage = () => {
                                             )}
 
                                             {/* Action Buttons */}
-                                            {hasExcelChanges && uiPermissions.canUpdate && !isPaid && (
+                                            {hasExcelChanges && uiPermissions.canUpdate && !isPaid && !isApproved && (
                                                 <>
                                                     <Button
                                                         variant="outline-secondary"
@@ -2340,7 +2363,7 @@ const PayrollRunManagementPage = () => {
                                                                 size="sm"
                                                                 value={record.total_allowances || 0}
                                                                 onChange={(e) => handleExcelDataUpdate(record.id, 'total_allowances', e.target.value)}
-                                                                disabled={uiPermissions.isReadOnly || isPaid}
+                                                                disabled={uiPermissions.isReadOnly || isPaid || isApproved}
                                                                 style={{
                                                                     fontSize: '13px',
                                                                     border: '1px solid var(--bs-border-color)',
@@ -2367,7 +2390,7 @@ const PayrollRunManagementPage = () => {
                                                                 size="sm"
                                                                 value={record.total_overtime || 0}
                                                                 onChange={(e) => handleExcelDataUpdate(record.id, 'total_overtime', e.target.value)}
-                                                                disabled={uiPermissions.isReadOnly || isPaid}
+                                                                disabled={uiPermissions.isReadOnly || isPaid || isApproved}
                                                                 style={{
                                                                     fontSize: '13px',
                                                                     border: '1px solid var(--bs-border-color)',
@@ -2394,7 +2417,7 @@ const PayrollRunManagementPage = () => {
                                                                 size="sm"
                                                                 value={record.total_bonuses || 0}
                                                                 onChange={(e) => handleExcelDataUpdate(record.id, 'total_bonuses', e.target.value)}
-                                                                disabled={uiPermissions.isReadOnly || isPaid}
+                                                                disabled={uiPermissions.isReadOnly || isPaid || isApproved}
                                                                 style={{
                                                                     fontSize: '13px',
                                                                     border: '1px solid var(--bs-border-color)',
@@ -2435,7 +2458,7 @@ const PayrollRunManagementPage = () => {
                                                                 size="sm"
                                                                 value={record.total_deductions || 0}
                                                                 onChange={(e) => handleExcelDataUpdate(record.id, 'total_deductions', e.target.value)}
-                                                                disabled={uiPermissions.isReadOnly || isPaid}
+                                                                disabled={uiPermissions.isReadOnly || isPaid || isApproved}
                                                                 style={{
                                                                     fontSize: '13px',
                                                                     border: '1px solid var(--bs-border-color)',
@@ -2462,7 +2485,7 @@ const PayrollRunManagementPage = () => {
                                                                 size="sm"
                                                                 value={record.tax_deductions || 0}
                                                                 onChange={(e) => handleExcelDataUpdate(record.id, 'tax_deductions', e.target.value)}
-                                                                disabled={uiPermissions.isReadOnly || isPaid}
+                                                                disabled={uiPermissions.isReadOnly || isPaid || isApproved}
                                                                 title={`Tax Deductions - Changes will affect Net Salary\nCurrent: ${formatCurrency(record.tax_deductions || 0)}\nNet Salary will be: ${formatCurrency((record.gross_salary || 0) - (record.total_deductions || 0) - (parseFloat(record.tax_deductions) || 0))}`}
                                                                 style={{
                                                                     fontSize: '13px',
@@ -2500,7 +2523,7 @@ const PayrollRunManagementPage = () => {
                                                                     size="sm"
                                                                     value={record.days_worked || 0}
                                                                     onChange={(e) => handleExcelDataUpdate(record.id, 'days_worked', e.target.value)}
-                                                                    disabled={uiPermissions.isReadOnly || isPaid}
+                                                                    disabled={uiPermissions.isReadOnly || isPaid || isApproved}
                                                                     title={validationErrors[`${record.id}_days_worked`] || ''}
                                                                     style={{
                                                                         fontSize: '13px',
@@ -2540,7 +2563,7 @@ const PayrollRunManagementPage = () => {
                                                                 size="sm"
                                                                 value={record.days_absent || 0}
                                                                 onChange={(e) => handleExcelDataUpdate(record.id, 'days_absent', e.target.value)}
-                                                                disabled={uiPermissions.isReadOnly || isPaid}
+                                                                disabled={uiPermissions.isReadOnly || isPaid || isApproved}
                                                                 title={validationErrors[`${record.id}_days_absent`] || ''}
                                                                 style={{
                                                                     fontSize: '13px',
@@ -2575,7 +2598,7 @@ const PayrollRunManagementPage = () => {
                                                                 size="sm"
                                                                 value={record.days_on_leave || 0}
                                                                 onChange={(e) => handleExcelDataUpdate(record.id, 'days_on_leave', e.target.value)}
-                                                                disabled={uiPermissions.isReadOnly || isPaid}
+                                                                disabled={uiPermissions.isReadOnly || isPaid || isApproved}
                                                                 title={validationErrors[`${record.id}_days_on_leave`] || ''}
                                                                 style={{
                                                                     fontSize: '13px',
@@ -3296,7 +3319,7 @@ const PayrollRunManagementPage = () => {
                             setSelectedRecordLineItems(null);
                             setSelectedEmployeeName('');
                         }}
-                        size="lg"
+                        size="xl"
                         centered
                     >
                         <Modal.Header closeButton>
@@ -3311,9 +3334,10 @@ const PayrollRunManagementPage = () => {
                                     <table className="table table-sm table-hover">
                                         <thead className="table-light">
                                             <tr>
-                                                <th style={{ width: '200px' }}>Type</th>
+                                                <th style={{ width: '150px' }}>Type</th>
                                                 <th>Description</th>
                                                 <th style={{ width: '120px', textAlign: 'right' }}>Amount</th>
+                                                <th style={{ width: '200px' }}>Details</th>
                                             </tr>
                                         </thead>
                                         <tbody>
@@ -3337,15 +3361,68 @@ const PayrollRunManagementPage = () => {
                                                     </td>
                                                     <td>
                                                         <div style={{ fontSize: '13px', lineHeight: '1.4' }}>
-                                                            {item.description}
+                                                            {item.line_item_type === 'PROGRESSIVE TAX' && item.description.includes('Total breakdown') ? (
+                                                                <div>
+                                                                    <div className="mb-2">
+                                                                        <strong>Progressive Tax Calculation</strong>
+                                                                    </div>
+                                                                    {(() => {
+                                                                        const breakdown = parseProgressiveTaxBreakdown(item.description);
+                                                                        if (breakdown && Array.isArray(breakdown)) {
+                                                                            return (
+                                                                                <div className="table-responsive">
+                                                                                    <table className="table table-sm table-bordered">
+                                                                                        <thead className="table-light">
+                                                                                            <tr style={{ fontSize: '11px' }}>
+                                                                                                <th>Tax Bracket</th>
+                                                                                                <th>Rate</th>
+                                                                                                <th>Taxable Amount</th>
+                                                                                                <th>Tax Amount</th>
+                                                                                            </tr>
+                                                                                        </thead>
+                                                                                        <tbody>
+                                                                                            {breakdown.map((bracket, idx) => (
+                                                                                                <tr key={idx} style={{ fontSize: '11px' }}>
+                                                                                                    <td>
+                                                                                                        <div>{bracket.bracket_name}</div>
+                                                                                                        <small className="text-muted">
+                                                                                                            {formatCurrency(bracket.min_amount)} - {formatCurrency(bracket.max_amount)}
+                                                                                                        </small>
+                                                                                                    </td>
+                                                                                                    <td className="text-center">
+                                                                                                        {(parseFloat(bracket.tax_rate)).toFixed(1)}%
+                                                                                                    </td>
+                                                                                                    <td className="text-end">
+                                                                                                        {formatCurrency(bracket.taxable_amount)}
+                                                                                                    </td>
+                                                                                                    <td className="text-end">
+                                                                                                        <span className={parseFloat(bracket.tax_amount) > 0 ? 'text-danger fw-medium' : 'text-muted'}>
+                                                                                                            {formatCurrency(bracket.tax_amount)}
+                                                                                                        </span>
+                                                                                                    </td>
+                                                                                                </tr>
+                                                                                            ))}
+                                                                                        </tbody>
+                                                                                        <tfoot className="table-light">
+                                                                                            <tr style={{ fontSize: '11px' }}>
+                                                                                                <td colSpan="3" className="fw-bold">Total Tax:</td>
+                                                                                                <td className="text-end fw-bold text-danger">
+                                                                                                    {formatCurrency(breakdown.reduce((sum, b) => sum + parseFloat(b.tax_amount || 0), 0))}
+                                                                                                </td>
+                                                                                            </tr>
+                                                                                        </tfoot>
+                                                                                    </table>
+                                                                                </div>
+                                                                            );
+                                                                        } else {
+                                                                            return <div>{item.description}</div>;
+                                                                        }
+                                                                    })()}
+                                                                </div>
+                                                            ) : (
+                                                                <div>{item.description}</div>
+                                                            )}
                                                         </div>
-                                                        {/* {item.line_item_type === 'PROGRESSIVE TAX' && item.description.includes('Total breakdown') && (
-                                                            <div className="mt-1">
-                                                                <small className="text-muted">
-                                                                    Click to view tax bracket details
-                                                                </small>
-                                                            </div>
-                                                        )} */}
                                                     </td>
                                                     <td style={{ textAlign: 'right' }}>
                                                         <div className={`fw-medium ${parseFloat(item.amount) > 0 ?
@@ -3355,13 +3432,47 @@ const PayrollRunManagementPage = () => {
                                                             {formatCurrency(item.amount)}
                                                         </div>
                                                     </td>
+                                                    <td>
+                                                        <div style={{ fontSize: '12px', lineHeight: '1.3' }}>
+                                                            {/* Show Explanation if not null */}
+                                                            {item.explanation && (
+                                                                <div className="mb-2">
+                                                                    <div className="text-muted small fw-medium mb-1">
+                                                                        <IconifyIcon icon="solar:info-circle-broken" className="me-1" />
+                                                                        Explanation:
+                                                                    </div>
+                                                                    <div className="bg-info bg-opacity-10 p-2 rounded small text-dark">
+                                                                        {item.explanation}
+                                                                    </div>
+                                                                </div>
+                                                            )}
+
+                                                            {/* Show Formula if not null */}
+                                                            {item.formula && (
+                                                                <div className="mb-1">
+                                                                    <div className="text-muted small fw-medium mb-1">
+                                                                        <IconifyIcon icon="solar:calculator-broken" className="me-1" />
+                                                                        Formula:
+                                                                    </div>
+                                                                    <div className="bg-warning bg-opacity-10 p-2 rounded small text-dark font-monospace">
+                                                                        {item.formula}
+                                                                    </div>
+                                                                </div>
+                                                            )}
+
+                                                            {/* Show dash if both explanation and formula are null */}
+                                                            {!item.explanation && !item.formula && (
+                                                                <div className="text-muted small">-</div>
+                                                            )}
+                                                        </div>
+                                                    </td>
                                                 </tr>
                                             ))}
                                         </tbody>
                                         <tfoot className="table-light">
                                             <tr>
-                                                <td colSpan="2" className="fw-bold">Total Line Items:</td>
-                                                <td style={{ textAlign: 'right' }} className="fw-bold">
+                                                <td colSpan="3" className="fw-bold">Total Line Items:</td>
+                                                <td className="fw-bold">
                                                     {selectedRecordLineItems.length} items
                                                 </td>
                                             </tr>
@@ -3639,6 +3750,11 @@ const PayrollRunManagementPage = () => {
                                                                 <Badge bg={getStatusColor(run.status)}>
                                                                     {run.status}
                                                                 </Badge>
+                                                                {run.status === 'FINALIZED' && (
+                                                                    <div className="text-muted small">
+                                                                        Waiting for approval
+                                                                    </div>
+                                                                )}
                                                             </td>
                                                             <td>{run.total_employees}</td>
                                                             <td>{formatCurrency(run.total_net_pay)}</td>
@@ -3660,7 +3776,7 @@ const PayrollRunManagementPage = () => {
                                                                     </Button>
 
                                                                     {/* Calculate Button - Only for DRAFT/PROCESSING */}
-                                                                    {(run.status === 'DRAFT' || run.status === 'PROCESSING') && uiPermissions.canGenerate && (
+                                                                    {(run.status === 'DRAFT' || run.status === 'PROCESSING') && uiPermissions.canCalculate && (
                                                                         <Button
                                                                             variant="soft-info"
                                                                             onClick={() => {
@@ -3674,7 +3790,7 @@ const PayrollRunManagementPage = () => {
                                                                     )}
 
                                                                     {/* Approve Button - Only for CALCULATED */}
-                                                                    {run.status === 'CALCULATED' && uiPermissions.canApprove && (
+                                                                    {/* {run.status === 'CALCULATED' && uiPermissions.canApprove && (
                                                                         <Button
                                                                             variant="soft-success"
                                                                             onClick={() => handleConfirmAction({ type: 'approve', title: 'Approve Payroll', message: 'Are you sure you want to approve this payroll? This action cannot be undone.' }, run)}
@@ -3683,10 +3799,10 @@ const PayrollRunManagementPage = () => {
                                                                         >
                                                                             <IconifyIcon icon="solar:check-circle-broken" />
                                                                         </Button>
-                                                                    )}
+                                                                    )} */}
 
                                                                     {/* Finalize Button - Only for APPROVED */}
-                                                                    {run.status === 'APPROVED' && uiPermissions.canUpdate && (
+                                                                    {run.status === 'CALCULATED' && uiPermissions.canFinalize && (
                                                                         <Button
                                                                             variant="soft-warning"
                                                                             onClick={() => handleConfirmAction({ type: 'finalize', title: 'Finalize Payroll', message: 'Are you sure you want to finalize this payroll? This will lock all changes and prepare for payment.' }, run)}
@@ -3698,7 +3814,7 @@ const PayrollRunManagementPage = () => {
                                                                     )}
 
                                                                     {/* Mark as Paid Button - Only for FINALIZED */}
-                                                                    {run.status === 'FINALIZED' && uiPermissions.canUpdate && (
+                                                                    {run.status === 'APPROVED' && uiPermissions.canMarkAsPay && (
                                                                         <Button
                                                                             variant="soft-primary"
                                                                             onClick={() => handleConfirmAction({ type: 'markPaid', title: 'Mark as Paid', message: 'Are you sure you want to mark this payroll as paid? This indicates that all payments have been processed.' }, run)}
