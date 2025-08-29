@@ -568,7 +568,7 @@ const PayrollApprovalPage = () => {
                                                         <li>Bypass the sequential approval workflow</li>
                                                     </ul>
                                                     <small className="text-muted">
-                                                        Look for the "Highest Layer" badge and additional action buttons on relevant requests.
+                                                        Look for the &quot;Highest Layer&quot; badge and additional action buttons on relevant requests.
                                                     </small>
                                                 </div>
                                             </div>
@@ -581,7 +581,7 @@ const PayrollApprovalPage = () => {
                                     <div className="mt-3">
                                         <small className="text-muted">
                                             Showing {filteredApprovals.length} of {allApprovals.length} approvals
-                                            {searchTerm && <span className="ms-1">• Search: "{searchTerm}"</span>}
+                                            {searchTerm && <span className="ms-1">• Search: &quot;{searchTerm}&quot;</span>}
                                             {selectedStatus && <span className="ms-1">• Status: {statusOptions.find(s => s.value === selectedStatus)?.label}</span>}
                                         </small>
                                     </div>
