@@ -180,7 +180,7 @@ const PayrollRunManagementPage = () => {
         hasAnyPermission,
         isSuperUser
     } = usePagePermissions('payroll-run-management', [
-        'view', 'create', 'update', 'delete', 'approve', 'generate', 'export'
+        'view', 'create', 'update', 'delete', 'approve', 'generate', 'export', 'finalize', 'mark-as-pay', 'calculate'
     ]);
 
     const uiPermissions = useMemo(() => ({
@@ -191,6 +191,9 @@ const PayrollRunManagementPage = () => {
         canApprove: hasPermission('approve'),
         canGenerate: hasPermission('generate'),
         canExport: hasPermission('export'),
+        canCalculate: hasPermission('calculate'),
+        canFinalize: hasPermission('finalize'),
+        canMarkAsPay: hasPermission('mark-as-pay'),
         canManage: hasAnyPermission(['create', 'update', 'delete']),
         isReadOnly: hasPermission('view') && !hasAnyPermission(['create', 'update', 'delete', 'approve']),
         isSuperUser: isSuperUser
@@ -3773,7 +3776,7 @@ const PayrollRunManagementPage = () => {
                                                                     </Button>
 
                                                                     {/* Calculate Button - Only for DRAFT/PROCESSING */}
-                                                                    {(run.status === 'DRAFT' || run.status === 'PROCESSING') && uiPermissions.canGenerate && (
+                                                                    {(run.status === 'DRAFT' || run.status === 'PROCESSING') && uiPermissions.canCalculate && (
                                                                         <Button
                                                                             variant="soft-info"
                                                                             onClick={() => {
@@ -3799,7 +3802,7 @@ const PayrollRunManagementPage = () => {
                                                                     )} */}
 
                                                                     {/* Finalize Button - Only for APPROVED */}
-                                                                    {run.status === 'CALCULATED' && uiPermissions.canUpdate && (
+                                                                    {run.status === 'CALCULATED' && uiPermissions.canFinalize && (
                                                                         <Button
                                                                             variant="soft-warning"
                                                                             onClick={() => handleConfirmAction({ type: 'finalize', title: 'Finalize Payroll', message: 'Are you sure you want to finalize this payroll? This will lock all changes and prepare for payment.' }, run)}
@@ -3811,7 +3814,7 @@ const PayrollRunManagementPage = () => {
                                                                     )}
 
                                                                     {/* Mark as Paid Button - Only for FINALIZED */}
-                                                                    {run.status === 'APPROVED' && uiPermissions.canUpdate && (
+                                                                    {run.status === 'APPROVED' && uiPermissions.canMarkAsPay && (
                                                                         <Button
                                                                             variant="soft-primary"
                                                                             onClick={() => handleConfirmAction({ type: 'markPaid', title: 'Mark as Paid', message: 'Are you sure you want to mark this payroll as paid? This indicates that all payments have been processed.' }, run)}
