@@ -490,7 +490,7 @@ const TaxBracketPage = () => {
     const getGenderBadge = (gender) => {
         const genderConfig = {
             male: { bg: 'info', text: 'Male', icon: 'solar:user-broken' },
-            female: { bg: 'pink', text: 'Female', icon: 'solar:user-broken' }
+            female: { className: 'badge bg-pink fs-12', text: 'Female', icon: 'solar:user-broken' }
         };
 
         const config = genderConfig[gender] || { bg: 'secondary', text: gender, icon: 'solar:user-broken' };

@@ -367,6 +367,38 @@ const PayrollApprovalPage = () => {
         setCurrentPage(1);
     };
 
+    const formatComments = useCallback((comments) => {
+        if (!comments || typeof comments !== 'object' || Object.keys(comments).length === 0) {
+            return '-';
+        }
+        
+        // Get the latest comment (most recent timestamp)
+        const timestamps = Object.keys(comments).sort().reverse();
+        const latestTimestamp = timestamps[0];
+        const latestComment = comments[latestTimestamp];
+        
+        if (timestamps.length === 1) {
+            return `${latestComment} (${latestTimestamp})`;
+        } else {
+            return `${latestComment} (${latestTimestamp}) +${timestamps.length - 1} more`;
+        }
+    }, []);
+
+    const getAllCommentsFormatted = useCallback((comments) => {
+        if (!comments || typeof comments !== 'object' || Object.keys(comments).length === 0) {
+            return [];
+        }
+        
+        // Sort by timestamp descending (newest first)
+        return Object.keys(comments)
+            .sort()
+            .reverse()
+            .map(timestamp => ({
+                timestamp,
+                comment: comments[timestamp]
+            }));
+    }, []);
+
     const getStatusBadge = (status) => {
         const statusMap = {
             'pending': 'warning',
@@ -700,7 +732,7 @@ const PayrollApprovalPage = () => {
                                                                 </Button> */}
 
                                                                 {/* Approve Button */}
-                                                                {uiPermissions.canApprove && (
+                                                                {uiPermissions.canApprove &&  (
                                                                     (approval.status === 'Pending' ||
                                                                         (approval.can_override && approval.status === 'Rejected')) && (
                                                                         <Button
@@ -718,7 +750,7 @@ const PayrollApprovalPage = () => {
                                                                 )}
 
                                                                 {/* Reject Button */}
-                                                                {uiPermissions.canReject && (
+                                                                {uiPermissions.canReject &&  (
                                                                     (approval.status === 'Pending' ||
                                                                         (approval.can_override && approval.status === 'Approved')) && (
                                                                         <Button
@@ -885,7 +917,9 @@ const PayrollApprovalPage = () => {
                                                     </tr>
                                                 </thead>
                                                 <tbody>
-                                                    {selectedApprovalData.map((approvalItem, idx) => (
+                                                    {selectedApprovalData
+                                                        .sort((a, b) => (b.signatory_layer_number || 0) - (a.signatory_layer_number || 0))
+                                                        .map((approvalItem, idx) => (
                                                         <tr key={idx}>
                                                             <td>Layer {approvalItem.signatory_layer_number}</td>
                                                             <td>
@@ -904,7 +938,7 @@ const PayrollApprovalPage = () => {
                                                                 </Badge>
                                                             </td>
                                                             <td>
-                                                                <small>{approvalItem.comments || '-'}</small>
+                                                                <small>{formatComments(approvalItem.comments)}</small>
                                                             </td>
                                                             <td>
                                                                 <small>
@@ -1069,10 +1103,17 @@ const PayrollApprovalPage = () => {
                                     </div>
                                 </div>
 
-                                {selectedApproval.comments && (
+                                {selectedApproval.comments && Object.keys(selectedApproval.comments || {}).length > 0 && (
                                     <div className="mb-3">
                                         <h6>Comments</h6>
-                                        <p className="bg-light p-3 rounded">{selectedApproval.comments}</p>
+                                        <div className="bg-light p-3 rounded">
+                                            {getAllCommentsFormatted(selectedApproval.comments).map(({ timestamp, comment }, idx) => (
+                                                <div key={idx} className="mb-2 pb-2 border-bottom">
+                                                    <div className="small text-muted mb-1">{timestamp}</div>
+                                                    <div>{comment}</div>
+                                                </div>
+                                            ))}
+                                        </div>
                                     </div>
                                 )}
 
@@ -1084,7 +1125,7 @@ const PayrollApprovalPage = () => {
                                                 <thead>
                                                     <tr>
                                                         <th>Layer</th>
-                                                        <th>Potential Approvers</th>
+                                                        <th>Approvers</th>
                                                         <th>Approved By</th>
                                                         <th>Status</th>
                                                         <th>Comments</th>
@@ -1092,7 +1133,9 @@ const PayrollApprovalPage = () => {
                                                     </tr>
                                                 </thead>
                                                 <tbody>
-                                                    {selectedApprovalData.map((approvalItem, idx) => (
+                                                    {selectedApprovalData
+                                                        .sort((a, b) => (b.signatory_layer_number || 0) - (a.signatory_layer_number || 0))
+                                                        .map((approvalItem, idx) => (
                                                         <tr key={idx}>
                                                             <td>Layer {approvalItem.signatory_layer_number}</td>
                                                             <td>
@@ -1111,7 +1154,7 @@ const PayrollApprovalPage = () => {
                                                                 </Badge>
                                                             </td>
                                                             <td>
-                                                                <small>{approvalItem.comments || '-'}</small>
+                                                                <small>{formatComments(approvalItem.comments)}</small>
                                                             </td>
                                                             <td>
                                                                 <small>
@@ -1213,7 +1256,9 @@ const PayrollApprovalPage = () => {
                                                         </tr>
                                                     </thead>
                                                     <tbody>
-                                                        {selectedApprovalData.map((approvalItem, idx) => (
+                                                        {selectedApprovalData
+                                                            .sort((a, b) => (b.signatory_layer_number || 0) - (a.signatory_layer_number || 0))
+                                                            .map((approvalItem, idx) => (
                                                             <tr key={idx}>
                                                                 <td>Layer {approvalItem.signatory_layer_number}</td>
                                                                 <td>
@@ -1232,7 +1277,7 @@ const PayrollApprovalPage = () => {
                                                                     </Badge>
                                                                 </td>
                                                                 <td>
-                                                                    <small>{approvalItem.comments || '-'}</small>
+                                                                    <small>{formatComments(approvalItem.comments)}</small>
                                                                 </td>
                                                                 <td>
                                                                     <small>

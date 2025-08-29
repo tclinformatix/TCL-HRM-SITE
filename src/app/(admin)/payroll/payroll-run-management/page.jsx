@@ -295,6 +295,9 @@ const PayrollRunManagementPage = () => {
     const [bulkUpdateFile, setBulkUpdateFile] = useState(null);
     const [bulkUpdating, setBulkUpdating] = useState(false);
     const [bulkUpdateResults, setBulkUpdateResults] = useState(null);
+    const [showApprovalStatusModal, setShowApprovalStatusModal] = useState(false);
+    const [approvalStatusData, setApprovalStatusData] = useState(null);
+    const [loadingApprovalStatus, setLoadingApprovalStatus] = useState(false);
 
     // Alert state
     const [alert, setAlert] = useState({ show: false, message: '', type: '' });
@@ -340,8 +343,94 @@ const PayrollRunManagementPage = () => {
         }
     };
 
+    const getStatusBadge = (status) => {
+        const statusColors = {
+            // Payroll Run Statuses
+            'DRAFT': 'secondary',
+            'PROCESSING': 'warning',
+            'CALCULATED': 'info',
+            'APPROVED': 'primary',
+            'FINALIZED': 'success',
+            'PAID': 'success',
+            'CANCELLED': 'danger',
+            
+            // Approval Statuses (case-insensitive)
+            'pending': 'warning',
+            'approved': 'success', 
+            'rejected': 'danger'
+        };
+        
+        // Check both original case and lowercase
+        return statusColors[status] || statusColors[status?.toLowerCase()] || 'secondary';
+    };
+
+    const handleCloseApprovalStatusModal = () => {
+        setShowApprovalStatusModal(false);
+        setApprovalStatusData(null);
+    };
+
+    const formatComments = useCallback((comments) => {
+        if (!comments || typeof comments !== 'object' || Object.keys(comments).length === 0) {
+            return '-';
+        }
+        
+        // Get the latest comment (most recent timestamp)
+        const timestamps = Object.keys(comments).sort().reverse();
+        const latestTimestamp = timestamps[0];
+        const latestComment = comments[latestTimestamp];
+        
+        if (timestamps.length === 1) {
+            return `${latestComment} (${latestTimestamp})`;
+        } else {
+            return `${latestComment} (${latestTimestamp}) +${timestamps.length - 1} more`;
+        }
+    }, []);
+
+    const getAllCommentsFormatted = useCallback((comments) => {
+        if (!comments || typeof comments !== 'object' || Object.keys(comments).length === 0) {
+            return [];
+        }
+        
+        // Sort by timestamp descending (newest first)
+        return Object.keys(comments)
+            .sort()
+            .reverse()
+            .map(timestamp => ({
+                timestamp,
+                comment: comments[timestamp]
+            }));
+    }, []);
+
     // ==================== API FUNCTIONS ====================
 
+    const fetchApprovalStatusForPayrollRun = async (payrollRunId) => {
+        if (!payrollRunId) return null;
+
+        setLoadingApprovalStatus(true);
+        try {
+            const response = await fetch(`${API_BASE_URL}/api/service_payroll/payroll-approval/fetch-all-approval-status/?payroll_run_id=${payrollRunId}`, {
+                headers: {
+                    'Authorization': `Bearer ${API_TOKEN}`,
+                    'Content-Type': 'application/json',
+                },
+            });
+
+            if (response.ok) {
+                const data = await response.json();
+                setApprovalStatusData(data);
+                setShowApprovalStatusModal(true);
+                return data;
+            } else {
+                throw new Error('Failed to fetch approval status');
+            }
+        } catch (error) {
+            console.error('Error fetching approval status:', error);
+            showAlert('Failed to load approval status information', 'warning');
+            return null;
+        } finally {
+            setLoadingApprovalStatus(false);
+        }
+    };
 
     // Add this bulk update function
     const handleBulkUpdateFromExcel = async () => {
@@ -3761,6 +3850,16 @@ const PayrollRunManagementPage = () => {
                                                             <td>{new Date(run.created_at).toLocaleDateString()}</td>
                                                             <td>
                                                                 <div className="d-flex flex-wrap gap-1">
+                                                                    {(run.status === 'FINALIZED' || run.status == 'CALCULATED') && uiPermissions.canFinalize && (
+                                                                        <Button
+                                                                            variant="soft-info"
+                                                                            onClick={() => fetchApprovalStatusForPayrollRun(run.id)}
+                                                                            disabled={loadingApprovalStatus}
+                                                                            title="View Approval Status"
+                                                                        >
+                                                                            <IconifyIcon icon="solar:shield-user-broken" />
+                                                                        </Button>
+                                                                    )}
                                                                     {/* View Details Button - Always visible */}
                                                                     <Button
                                                                         variant="soft-primary"
@@ -4324,6 +4423,89 @@ const PayrollRunManagementPage = () => {
                                     {confirmAction?.title || 'Confirm'}
                                 </>
                             )}
+                        </Button>
+                    </Modal.Footer>
+                </Modal>
+
+                {/* Approval Status Modal */}
+                <Modal show={showApprovalStatusModal} onHide={handleCloseApprovalStatusModal} size="xl" centered>
+                    <Modal.Header closeButton>
+                        <Modal.Title>
+                            <IconifyIcon icon="solar:shield-user-broken" className="me-2" />
+                            Approval Status
+                        </Modal.Title>
+                    </Modal.Header>
+                    <Modal.Body>
+                        {loadingApprovalStatus && (
+                            <div className="text-center py-3 mb-3">
+                                <Spinner animation="border" size="sm" variant="primary" />
+                                <span className="ms-2 small text-muted">Loading approval status...</span>
+                            </div>
+                        )}
+                        
+                        {approvalStatusData && approvalStatusData.length > 0 ? (
+                            <div className="table-responsive">
+                                <Table size="sm" className="mb-0">
+                                    <thead className="bg-light">
+                                        <tr>
+                                            <th>Layer</th>
+                                            <th>Potential Approvers</th>
+                                            <th>Action By</th>
+                                            <th>Status</th>
+                                            <th>Comments</th>
+                                            <th>Date</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {approvalStatusData
+                                            .sort((a, b) => (b.signatory_layer_number || 0) - (a.signatory_layer_number || 0))
+                                            .map((approvalItem, idx) => (
+                                            <tr key={idx}>
+                                                <td>Layer {approvalItem.signatory_layer_number}</td>
+                                                <td>
+                                                    <div>
+                                                        {approvalItem.signatory_details?.map(emp => emp.name).join(', ') || 'Not Assigned'}
+                                                    </div>
+                                                </td>
+                                                <td>
+                                                    <div>
+                                                        {approvalItem.action_by || '-'}
+                                                    </div>
+                                                </td>
+                                                <td>
+                                                    <Badge bg={getStatusBadge(approvalItem.status)}>
+                                                        {approvalItem.status}
+                                                    </Badge>
+                                                </td>
+                                                <td>
+                                                    <small>{formatComments(approvalItem.comments)}</small>
+                                                </td>
+                                                <td>
+                                                    <small>
+                                                        {approvalItem.updated_at ?
+                                                            new Date(approvalItem.updated_at).toLocaleDateString() :
+                                                            '-'
+                                                        }
+                                                    </small>
+                                                </td>
+                                            </tr>
+                                        ))}
+                                    </tbody>
+                                </Table>
+                            </div>
+                        ) : (
+                            !loadingApprovalStatus && (
+                                <div className="text-center py-4">
+                                    <IconifyIcon icon="solar:shield-broken" className="fs-48 text-muted mb-3" />
+                                    <h6 className="text-muted">No Approval Data Found</h6>
+                                    <p className="text-muted mb-0">This payroll run has no approval information yet.</p>
+                                </div>
+                            )
+                        )}
+                    </Modal.Body>
+                    <Modal.Footer>
+                        <Button variant="secondary" onClick={handleCloseApprovalStatusModal}>
+                            Close
                         </Button>
                     </Modal.Footer>
                 </Modal>
