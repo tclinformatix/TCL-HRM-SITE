@@ -206,7 +206,7 @@ const ManualAttendancePage = () => {
         } catch (error) {
             console.error('Error fetching leave types:', error);
         }
-    }, [API_BASE_URL, API_TOKEN, selectedCompany]);
+    }, [API_BASE_URL, API_TOKEN]);
 
     const fetchCompanies = useCallback(async () => {
         try {
