@@ -114,6 +114,10 @@ const ManualAttendancePage = () => {
     const [locations, setLocations] = useState([]);
     const [allEmployees, setAllEmployees] = useState([]);
 
+    // Error Modal States
+    const [showErrorModal, setShowErrorModal] = useState(false);
+    const [errorDetails, setErrorDetails] = useState([]);
+
     // Add these new states after existing state declarations
     const [leaveTypes, setLeaveTypes] = useState([]);
     const [leaveTypeSelection, setLeaveTypeSelection] = useState({}); // Track selected leave type per employee
@@ -342,6 +346,7 @@ const ManualAttendancePage = () => {
                     let workhours = 0;
                     let overtimeHours = 0;
                     let recordId = null;
+                    let originalLeaveId = null; // Add this to capture original leave ID
 
                     if (hasExistingRecord) {
                         status = attendanceRecord.status || 'absent';
@@ -355,6 +360,9 @@ const ManualAttendancePage = () => {
                         workhours = parseFloat(attendanceRecord.workhours || 0);
                         overtimeHours = parseFloat(attendanceRecord.overtime_hours || 0);
                         recordId = attendanceRecord.id;
+                        if (status === 'on leave') {
+                            originalLeaveId = attendanceRecord.leave_id || null;
+                        }
                     }
 
                     return {
@@ -375,18 +383,28 @@ const ManualAttendancePage = () => {
                         check_out_location: checkOutLocation,
                         workhours: workhours,
                         overtime_hours: overtimeHours,
-                        existing_record: hasExistingRecord
+                        existing_record: hasExistingRecord,
+                        original_leave_id: originalLeaveId // Add this new field
                     };
                 });
 
                 setAttendanceData(attendanceData);
-                setOriginalData(JSON.parse(JSON.stringify(attendanceData))); // Deep copy for original data
-                setHasChanges(false); // Reset changes flag
+                setOriginalData(JSON.parse(JSON.stringify(attendanceData)));
+                setHasChanges(false);
+
+                // Set initial leave type selections for existing 'on leave' records
+                const initialLeaveSelections = {};
+                attendanceData.forEach(emp => {
+                    if (emp.status === 'on leave' && emp.original_leave_id) {
+                        initialLeaveSelections[emp.employee_id] = emp.original_leave_id;
+                    }
+                });
+                setLeaveTypeSelection(initialLeaveSelections);
+
             } else {
                 throw new Error('Failed to fetch employees and attendance data');
             }
         } catch (error) {
-            // console.error('Error fetching employees with attendance:', error);
             showAlert('Failed to fetch employees and attendance data', 'danger');
         } finally {
             setEmployeesLoading(false);
@@ -394,8 +412,7 @@ const ManualAttendancePage = () => {
     }, [selectedCompany, selectedLocation, selectedDate, selectedDepartment, departments, API_BASE_URL, API_TOKEN, showAlert]);
 
     const createManualAttendance = async () => {
-        // ✅ PERMISSIONS: Check permissions based on operation mode
-
+        // PERMISSIONS: Check permissions based on operation mode
         const requiredPermission = operationMode === 'create' ? 'create' : 'update';
         const hasRequiredPermission = operationMode === 'create' ? uiPermissions.canCreate : uiPermissions.canUpdate;
 
@@ -412,6 +429,23 @@ const ManualAttendancePage = () => {
         const recordsToUpdate = allFilteredRecords;
         if (recordsToUpdate.length === 0) {
             showAlert('No records to process', 'warning');
+            return;
+        }
+
+        // Validate leave type selection for employees with "on leave" status
+        const onLeaveEmployees = recordsToUpdate.filter(emp => emp.status === 'on leave');
+        const missingLeaveType = onLeaveEmployees.filter(emp => {
+            // For existing records, check if they have either original leave ID or new selection
+            if (emp.existing_record) {
+                return !leaveTypeSelection[emp.employee_id] && !emp.original_leave_id;
+            }
+            // For new records, require selection
+            return !leaveTypeSelection[emp.employee_id];
+        });
+
+        if (missingLeaveType.length > 0) {
+            const employeeNames = missingLeaveType.map(emp => emp.employee_name).join(', ');
+            showAlert(`Please select leave type for employees on leave: ${employeeNames}`, 'warning');
             return;
         }
 
@@ -441,7 +475,9 @@ const ManualAttendancePage = () => {
                             check_out_time: formatTimeForAPI(emp.check_out_time),
                             notes: emp.notes,
                             check_in_location: emp.check_in_location,
-                            check_out_location: emp.check_out_location
+                            check_out_location: emp.check_out_location,
+                            // Add leave_id for on leave status
+                            ...(emp.status === 'on leave' && { leave_id: leaveTypeSelection[emp.employee_id] })
                         }))
                     };
 
@@ -470,7 +506,6 @@ const ManualAttendancePage = () => {
                         errorCount += newRecords.length;
                     }
                 } catch (error) {
-                    // console.error('Error creating new records:', error);
                     allErrors.push({ error: `Bulk create failed: ${error.message}` });
                     errorCount += newRecords.length;
                 }
@@ -491,6 +526,16 @@ const ManualAttendancePage = () => {
                             check_out_location: emp.check_out_location
                         };
 
+                        // Handle leave ID logic for existing records
+                        if (emp.status === 'on leave') {
+                            // Current status is 'on leave' - pass both old and new leave IDs
+                            updateRequestData.old_leave_id = emp.original_leave_id || null; // From fetch response
+                            updateRequestData.new_leave_id = leaveTypeSelection[emp.employee_id] || null; // From input field
+                        } else if (emp.original_leave_id) {
+                            // Status changed from 'on leave' to something else - pass old leave ID
+                            updateRequestData.old_leave_id = emp.original_leave_id;
+                        }
+
                         const updateResponse = await fetch(
                             `${API_BASE_URL}/api/service_attendance/attendance-records/edit-manual-attendance/`,
                             {
@@ -509,12 +554,11 @@ const ManualAttendancePage = () => {
                             const error = await updateResponse.json();
                             allErrors.push({
                                 employee_id: emp.employee_id,
-                                error: error.detail || 'Update failed'
+                                error: error.detail || error.error || 'Update failed'
                             });
                             errorCount++;
                         }
                     } catch (error) {
-                        // console.error(`Error updating record for employee ${emp.employee_id}:`, error);
                         allErrors.push({
                             employee_id: emp.employee_id,
                             error: error.message
@@ -541,18 +585,20 @@ const ManualAttendancePage = () => {
                 setHasChanges(false);
                 fetchEmployeesWithAttendance();
 
+                // Show error modal if there are errors
                 if (allErrors.length > 0) {
-                    // console.warn('Some records had errors:', allErrors);
+                    setErrorDetails(allErrors);
+                    setShowErrorModal(true);
                 }
             } else {
                 showAlert('No records were processed successfully. Check for errors.', 'danger');
                 if (allErrors.length > 0) {
-                    // console.error('All operations failed:', allErrors);
+                    setErrorDetails(allErrors);
+                    setShowErrorModal(true);
                 }
             }
 
         } catch (error) {
-            // console.error('Error processing attendance:', error);
             showAlert(`Failed to process attendance records: ${error.message}`, 'danger');
         } finally {
             setSubmitting(false);
@@ -578,14 +624,23 @@ const ManualAttendancePage = () => {
                     const currentIndex = STATUS_CYCLE.indexOf(emp.status);
                     const nextIndex = (currentIndex + 1) % STATUS_CYCLE.length;
                     const newStatus = STATUS_CYCLE[nextIndex];
+                    const oldStatus = emp.status;
 
-                    // Clear leave type selection if status is not "on leave"
-                    if (newStatus !== 'on leave') {
+                    // Handle leave type selection changes
+                    if (oldStatus === 'on leave' && newStatus !== 'on leave') {
+                        // Changing from 'on leave' to something else
+                        // Keep the original leave ID for backend processing, clear current selection
                         setLeaveTypeSelection(prevSelection => {
                             const newSelection = { ...prevSelection };
                             delete newSelection[employeeId];
                             return newSelection;
                         });
+                    } else if (oldStatus !== 'on leave' && newStatus === 'on leave') {
+                        // Changing to 'on leave' - set to original if it exists, otherwise clear
+                        setLeaveTypeSelection(prevSelection => ({
+                            ...prevSelection,
+                            [employeeId]: emp.original_leave_id || ''
+                        }));
                     }
 
                     return { ...emp, status: newStatus };
@@ -593,7 +648,6 @@ const ManualAttendancePage = () => {
                 return emp;
             });
 
-            // Track changes
             setHasChanges(true);
             return updated;
         });
@@ -1225,23 +1279,41 @@ const ManualAttendancePage = () => {
                                                         </td>
 
                                                         {/* NEW: Leave Type Selection Column - conditionally render */}
-                                                        {employee.status === 'on leave' && (
-                                                            <td>
-                                                                <Form.Select
-                                                                    size="sm"
-                                                                    value={leaveTypeSelection[employee.employee_id] || ''}
-                                                                    onChange={(e) => handleLeaveTypeSelection(employee.employee_id, e.target.value)}
-                                                                    disabled={submitting || uiPermissions.isReadOnly}
-                                                                    style={{ minWidth: '150px' }}
-                                                                >
-                                                                    <option value="">Select Leave Type</option>
-                                                                    {leaveTypes.map(leaveType => (
-                                                                        <option key={leaveType.id} value={leaveType.id}>
-                                                                            {leaveType.leave_type}
-                                                                        </option>
-                                                                    ))}
-                                                                </Form.Select>
-                                                            </td>
+                                                        {allFilteredRecords.some(emp => emp.status === 'on leave') && (
+                                                            employee.status === 'on leave' ? (
+                                                                <td>
+                                                                    <Form.Select
+                                                                        size="sm"
+                                                                        value={leaveTypeSelection[employee.employee_id] || employee.original_leave_id || ''}
+                                                                        onChange={(e) => handleLeaveTypeSelection(employee.employee_id, e.target.value)}
+                                                                        disabled={submitting || uiPermissions.isReadOnly}
+                                                                        style={{ minWidth: '150px' }}
+                                                                        className={(!leaveTypeSelection[employee.employee_id] && !employee.original_leave_id) ? 'border-warning' : ''}
+                                                                    >
+                                                                        <option value="">Select Leave Type</option>
+                                                                        {leaveTypes.map(leaveType => (
+                                                                            <option key={leaveType.id} value={leaveType.id}>
+                                                                                {leaveType.leave_type}
+                                                                            </option>
+                                                                        ))}
+                                                                    </Form.Select>
+                                                                    {(!leaveTypeSelection[employee.employee_id] && !employee.original_leave_id) && (
+                                                                        <small className="text-warning">
+                                                                            <IconifyIcon icon="solar:danger-triangle-broken" className="me-1" />
+                                                                            Required
+                                                                        </small>
+                                                                    )}
+                                                                    {employee.existing_record && employee.original_leave_id && (
+                                                                        <small className="text-muted d-block mt-1">
+                                                                            Original: {leaveTypes.find(lt => lt.id.toString() === employee.original_leave_id.toString())?.leave_type || 'Unknown'}
+                                                                        </small>
+                                                                    )}
+                                                                </td>
+                                                            ) : (
+                                                                <td>
+                                                                    <small className="text-muted">N/A</small>
+                                                                </td>
+                                                            )
                                                         )}
 
                                                         {/* Existing time and location columns remain the same */}
@@ -1497,6 +1569,44 @@ const ManualAttendancePage = () => {
                                     Save Notes
                                 </>
                             )}
+                        </Button>
+                    </Modal.Footer>
+                </Modal>
+                {/* Error Response Modal */}
+                <Modal show={showErrorModal} onHide={() => setShowErrorModal(false)} centered size="lg">
+                    <Modal.Header closeButton>
+                        <Modal.Title>
+                            <IconifyIcon icon="solar:danger-triangle-broken" className="me-2 text-danger" />
+                            Operation Errors
+                        </Modal.Title>
+                    </Modal.Header>
+                    <Modal.Body>
+                        <div className="p-3">
+                            {errorDetails.length > 0 && (
+                                <div>
+                                    <h6>The following errors occurred:</h6>
+                                    <div className="mt-3">
+                                        {errorDetails.map((error, index) => (
+                                            <Alert key={index} variant="danger" className="mb-2">
+                                                <div className="d-flex align-items-start">
+                                                    <IconifyIcon icon="solar:close-circle-broken" className="me-2 mt-1 text-danger" />
+                                                    <div>
+                                                        {error.employee_id && (
+                                                            <div className="fw-medium">Employee ID: {error.employee_id}</div>
+                                                        )}
+                                                        <div>{error.error}</div>
+                                                    </div>
+                                                </div>
+                                            </Alert>
+                                        ))}
+                                    </div>
+                                </div>
+                            )}
+                        </div>
+                    </Modal.Body>
+                    <Modal.Footer>
+                        <Button variant="secondary" onClick={() => setShowErrorModal(false)}>
+                            Close
                         </Button>
                     </Modal.Footer>
                 </Modal>
