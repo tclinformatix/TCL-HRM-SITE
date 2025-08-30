@@ -23,7 +23,7 @@ const tableStyles = `
 
 .manual-attendance-table {
   margin-bottom: 0;
-  min-width: 1400px; /* Ensure minimum width for all columns */
+  min-width: 1550px; /* Increased to accommodate leave type column */
 }
 
 .manual-attendance-table thead th {
@@ -69,7 +69,7 @@ const tableStyles = `
 /* Better mobile/tablet handling */
 @media (max-width: 1200px) {
   .manual-attendance-table {
-    min-width: 1600px; /* Even wider for smaller screens */
+    min-width: 1750px; /* Increased for mobile */
   }
   
   .manual-attendance-table-container {
@@ -113,6 +113,10 @@ const ManualAttendancePage = () => {
     const [departments, setDepartments] = useState([]);
     const [locations, setLocations] = useState([]);
     const [allEmployees, setAllEmployees] = useState([]);
+
+    // Add these new states after existing state declarations
+    const [leaveTypes, setLeaveTypes] = useState([]);
+    const [leaveTypeSelection, setLeaveTypeSelection] = useState({}); // Track selected leave type per employee
 
     const [showScrollIndicators, setShowScrollIndicators] = useState(false);
     const [canScrollLeft, setCanScrollLeft] = useState(false);
@@ -182,6 +186,24 @@ const ManualAttendancePage = () => {
         return value.toString() === compareWith.toString();
     };
 
+    // Add this function after existing helper functions
+    const fetchLeaveTypes = useCallback(async (selectedCompany) => {
+        try {
+            const response = await fetch(`${API_BASE_URL}/api/service_leave_management/policies/fetch-all/?company_id=${selectedCompany}`, {
+                headers: {
+                    'Authorization': `Bearer ${API_TOKEN}`,
+                    'Content-Type': 'application/json',
+                },
+            });
+            if (response.ok) {
+                const data = await response.json();
+                setLeaveTypes(data);
+            }
+        } catch (error) {
+            console.error('Error fetching leave types:', error);
+        }
+    }, [API_BASE_URL, API_TOKEN, selectedCompany]);
+
     const fetchCompanies = useCallback(async () => {
         try {
             const response = await fetch(`${API_BASE_URL}/api/business_company/company/fetch-all/`, {
@@ -240,13 +262,12 @@ const ManualAttendancePage = () => {
 
     // API Functions
     const fetchInitialData = useCallback(async () => {
-
         try {
             setLoading(true);
             await fetchCompanies();
             await Promise.all([
                 fetchAllLocations(),
-                fetchAllDepartments()
+                fetchAllDepartments(),
             ]);
         } catch (error) {
             showAlert('Failed to load initial data', 'danger');
@@ -558,6 +579,15 @@ const ManualAttendancePage = () => {
                     const nextIndex = (currentIndex + 1) % STATUS_CYCLE.length;
                     const newStatus = STATUS_CYCLE[nextIndex];
 
+                    // Clear leave type selection if status is not "on leave"
+                    if (newStatus !== 'on leave') {
+                        setLeaveTypeSelection(prevSelection => {
+                            const newSelection = { ...prevSelection };
+                            delete newSelection[employeeId];
+                            return newSelection;
+                        });
+                    }
+
                     return { ...emp, status: newStatus };
                 }
                 return emp;
@@ -605,6 +635,20 @@ const ManualAttendancePage = () => {
             setHasChanges(true);
             return updated;
         });
+    }, [uiPermissions.canManage, showAlert]);
+
+    // Add this function after handleAttendanceUpdate
+    const handleLeaveTypeSelection = useCallback((employeeId, leaveTypeId) => {
+        if (!uiPermissions.canManage) {
+            showAlert('You do not have permission to modify attendance records', 'warning');
+            return;
+        }
+
+        setLeaveTypeSelection(prev => ({
+            ...prev,
+            [employeeId]: leaveTypeId
+        }));
+        setHasChanges(true);
     }, [uiPermissions.canManage, showAlert]);
 
     // Handle notes view modal
@@ -662,6 +706,7 @@ const ManualAttendancePage = () => {
             setAttendanceData([]);
             setOriginalData([]);
             setHasChanges(false);
+            setLeaveTypeSelection({}); // Clear leave type selections
 
             // Auto-select first location when company changes - FIXED
             const companyLocations = locations.filter(location =>
@@ -672,6 +717,9 @@ const ManualAttendancePage = () => {
             } else {
                 setSelectedLocation('');
             }
+
+            // Fetch leave types for the new company
+            fetchLeaveTypes(selectedCompany);
         } else {
             // Clear everything when no company is selected
             setSelectedLocation('');
@@ -679,8 +727,10 @@ const ManualAttendancePage = () => {
             setAttendanceData([]);
             setOriginalData([]);
             setHasChanges(false);
+            setLeaveTypes([]);
+            setLeaveTypeSelection({});
         }
-    }, [selectedCompany, locations]);
+    }, [selectedCompany, locations, fetchLeaveTypes]);
 
     // Location change handler
     useEffect(() => {
@@ -1120,6 +1170,12 @@ const ManualAttendancePage = () => {
                                                     <th style={{ width: '200px', minWidth: '200px' }}>Employee</th>
                                                     <th style={{ width: '180px', minWidth: '180px' }}>Department & Location</th>
                                                     <th style={{ width: '120px', minWidth: '120px' }}>Status</th>
+
+                                                    {/* Conditionally show Leave Type column if any employee has "on leave" status */}
+                                                    {allFilteredRecords.some(emp => emp.status === 'on leave') && (
+                                                        <th style={{ width: '150px', minWidth: '150px' }}>Leave Type</th>
+                                                    )}
+
                                                     <th style={{ width: '110px', minWidth: '110px' }}>Check In</th>
                                                     <th style={{ width: '110px', minWidth: '110px' }}>Check Out</th>
                                                     <th style={{ width: '140px', minWidth: '140px' }}>Check In Location</th>
@@ -1133,7 +1189,7 @@ const ManualAttendancePage = () => {
                                                 {/* Your existing tbody content remains the same */}
                                                 {allFilteredRecords.map((employee, idx) => (
                                                     <tr key={employee.employee_id}>
-                                                        {/* All your existing table row content remains exactly the same */}
+                                                        {/* Existing columns remain the same */}
                                                         <td>{idx + 1}</td>
                                                         <td>
                                                             <div className="d-flex align-items-center">
@@ -1156,7 +1212,6 @@ const ManualAttendancePage = () => {
                                                             </div>
                                                         </td>
                                                         <td>
-                                                            {/* ✅ PERMISSIONS: Click-to-cycle Status Button */}
                                                             <Button
                                                                 variant={`outline-${getStatusColor(employee.status)}`}
                                                                 size="sm"
@@ -1168,8 +1223,29 @@ const ManualAttendancePage = () => {
                                                                 {employee.status}
                                                             </Button>
                                                         </td>
+
+                                                        {/* NEW: Leave Type Selection Column - conditionally render */}
+                                                        {employee.status === 'on leave' && (
+                                                            <td>
+                                                                <Form.Select
+                                                                    size="sm"
+                                                                    value={leaveTypeSelection[employee.employee_id] || ''}
+                                                                    onChange={(e) => handleLeaveTypeSelection(employee.employee_id, e.target.value)}
+                                                                    disabled={submitting || uiPermissions.isReadOnly}
+                                                                    style={{ minWidth: '150px' }}
+                                                                >
+                                                                    <option value="">Select Leave Type</option>
+                                                                    {leaveTypes.map(leaveType => (
+                                                                        <option key={leaveType.id} value={leaveType.id}>
+                                                                            {leaveType.leave_type}
+                                                                        </option>
+                                                                    ))}
+                                                                </Form.Select>
+                                                            </td>
+                                                        )}
+
+                                                        {/* Existing time and location columns remain the same */}
                                                         <td>
-                                                            {/* ✅ PERMISSIONS: Check-in time input */}
                                                             <Form.Control
                                                                 type="time"
                                                                 size="sm"
@@ -1179,7 +1255,6 @@ const ManualAttendancePage = () => {
                                                             />
                                                         </td>
                                                         <td>
-                                                            {/* ✅ PERMISSIONS: Check-out time input */}
                                                             <Form.Control
                                                                 type="time"
                                                                 size="sm"
@@ -1189,7 +1264,6 @@ const ManualAttendancePage = () => {
                                                             />
                                                         </td>
                                                         <td>
-                                                            {/* ✅ PERMISSIONS: Check-in location input */}
                                                             <Form.Control
                                                                 type="text"
                                                                 size="sm"
@@ -1200,7 +1274,6 @@ const ManualAttendancePage = () => {
                                                             />
                                                         </td>
                                                         <td>
-                                                            {/* ✅ PERMISSIONS: Check-out location input */}
                                                             <Form.Control
                                                                 type="text"
                                                                 size="sm"
@@ -1220,8 +1293,9 @@ const ManualAttendancePage = () => {
                                                                 {employee.overtime_hours ? `${employee.overtime_hours.toFixed(1)}h` : '0h'}
                                                             </Badge>
                                                         </td>
+
+                                                        {/* Existing notes column remains the same */}
                                                         <td>
-                                                            {/* ✅ PERMISSIONS: Notes column with permission-based controls */}
                                                             <div>
                                                                 {employee.notes ? (
                                                                     <div>
