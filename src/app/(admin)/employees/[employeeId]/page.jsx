@@ -1,7 +1,12 @@
 'use client';
 
 import PageTitle from '@/components/PageTitle';
-import { getEmployeeDetailById, getEmployeeWorkSchedule } from '@/helpers/employeeData';
+import {
+    getEmployeeDetailById,
+    getEmployeeWorkSchedule,
+    getEmployeeCurrentSalaryStructure,
+    deleteEmployeeSalaryStructureAssignment
+} from '@/helpers/employeeData';
 import EmployeeProfileCard from './components/EmployeeProfileCard';
 import EmployeeStatsCards from './components/EmployeeStatsCards';
 import EmployeeInformationTabs from './components/EmployeeInformationTabs';
@@ -49,6 +54,11 @@ const EmployeeDetailsPage = () => {
     const [deleteLoading, setDeleteLoading] = useState(false);
     const [payrollExportFormat, setPayrollExportFormat] = useState('pdf'); // Add this line
 
+    const [salaryStructureData, setSalaryStructureData] = useState(null);
+    const [salaryStructureLoading, setSalaryStructureLoading] = useState(false);
+    const [showSalaryDeleteModal, setShowSalaryDeleteModal] = useState(false);
+    const [salaryToDelete, setSalaryToDelete] = useState(null);
+
     const [showPayrollExportModal, setShowPayrollExportModal] = useState(false);
     const [payrollExportLoading, setPayrollExportLoading] = useState(false);
     const [payrollExportConfig, setPayrollExportConfig] = useState({
@@ -77,7 +87,8 @@ const EmployeeDetailsPage = () => {
         medical: false,
         police_case: false,
         bank: false,
-        work_schedule: false
+        work_schedule: false,
+        salary_structure: false
     });
 
     // API Configuration
@@ -109,46 +120,30 @@ const EmployeeDetailsPage = () => {
                 fetch(`${API_BASE_URL}/api/business_company/company-location/fetch-all/`, { headers })
             ]);
 
-            // console.log('Fetched employee data:', employeeResponse);
             setEmployeeData(employeeResponse);
 
-            // Process companies
+            // Process companies, departments, designations, locations (existing code remains same)
             if (companiesRes.ok) {
                 const companiesData = await companiesRes.json();
-                // console.log('Fetched companies:', companiesData);
                 setCompanies(Array.isArray(companiesData) ? companiesData : []);
-            } else {
-                // console.error('Failed to fetch companies:', companiesRes.status, companiesRes.statusText);
             }
 
-            // Process departments
             if (departmentsRes.ok) {
                 const departmentsData = await departmentsRes.json();
-                // console.log('Fetched departments:', departmentsData);
                 setDepartments(Array.isArray(departmentsData) ? departmentsData : []);
-            } else {
-                // console.error('Failed to fetch departments:', departmentsRes.status, departmentsRes.statusText);
             }
 
-            // Process designations
             if (designationsRes.ok) {
                 const designationsData = await designationsRes.json();
-                // console.log('Fetched designations:', designationsData);
                 setDesignations(Array.isArray(designationsData) ? designationsData : []);
-            } else {
-                // console.error('Failed to fetch designations:', designationsRes.status, designationsRes.statusText);
             }
 
-            // Process locations
             if (locationsRes.ok) {
                 const locationsData = await locationsRes.json();
-                // console.log('Fetched locations:', locationsData);
                 setLocations(Array.isArray(locationsData) ? locationsData : []);
-            } else {
-                // console.error('Failed to fetch locations:', locationsRes.status, locationsRes.statusText);
             }
 
-            // Check data availability
+            // Check data availability (existing code)
             const availability = {
                 basic: !!employeeResponse,
                 personal: !!employeeResponse.personal_information,
@@ -159,23 +154,36 @@ const EmployeeDetailsPage = () => {
                 medical: !!employeeResponse.medical_history,
                 police_case: !!employeeResponse.police_case_information,
                 bank: !!employeeResponse.bank_information,
-                work_schedule: false // Will be updated separately
+                work_schedule: false,
+                salary_structure: false // Will be updated separately
             };
 
-            // Fetch work schedule separately
+            // Fetch work schedule separately (existing code)
             try {
                 const scheduleResponse = await getEmployeeWorkSchedule(employeeId);
                 setWorkScheduleData(scheduleResponse);
                 availability.work_schedule = !!scheduleResponse;
             } catch (scheduleError) {
-                // console.log('No work schedule found for employee:', scheduleError.message);
                 setWorkScheduleData(null);
+            }
+
+            // Fetch salary structure separately
+            try {
+                setSalaryStructureLoading(true);
+                const salaryResponse = await getEmployeeCurrentSalaryStructure(employeeId);
+                setSalaryStructureData(salaryResponse);
+                availability.salary_structure = !!salaryResponse;
+            } catch (salaryError) {
+                console.log('No salary structure found for employee:', salaryError.message);
+                setSalaryStructureData(null);
+            } finally {
+                setSalaryStructureLoading(false);
             }
 
             setDataAvailability(availability);
 
         } catch (error) {
-            // console.error('Error fetching employee details:', error);
+            console.error('Error fetching employee details:', error);
             setError(error.message);
         } finally {
             setLoading(false);
@@ -385,8 +393,8 @@ const EmployeeDetailsPage = () => {
 
     // Calculate completion statistics
     const calculateCompletionStats = () => {
-        const totalSections = 9; // basic, personal, contact, educational, work_experience, nationality, medical, police_case, bank
-        const completedSections = Object.values(dataAvailability).filter(Boolean).length - 1; // Exclude work_schedule from count
+        const totalSections = 11; // ✅ Updated to include salary_structure
+        const completedSections = Object.values(dataAvailability).filter(Boolean).length;
         const completionPercentage = Math.round((completedSections / totalSections) * 100);
 
         return {
@@ -394,7 +402,7 @@ const EmployeeDetailsPage = () => {
             completedSections,
             completionPercentage,
             missingSections: Object.entries(dataAvailability)
-                .filter(([key, value]) => !value && key !== 'work_schedule')
+                .filter(([key, value]) => !value && key !== 'work_schedule') // work_schedule is optional
                 .map(([key]) => key.replace('_', ' ').replace(/\b\w/g, l => l.toUpperCase()))
         };
     };
@@ -577,6 +585,113 @@ const EmployeeDetailsPage = () => {
                             completionStats={completionStats}
                         />
 
+                        {/* Salary Structure Information Card */}
+                        <Card className="mb-3">
+                            <CardBody>
+                                <div className="d-flex justify-content-between align-items-center mb-3">
+                                    <h5 className="mb-0">
+                                        <IconifyIcon icon="solar:dollar-broken" className="me-2" />
+                                        Salary Structure Assignment
+                                    </h5>
+                                </div>
+
+                                {salaryStructureLoading ? (
+                                    <div className="text-center py-3">
+                                        <div className="spinner-border spinner-border-sm me-2" />
+                                        Loading salary structure...
+                                    </div>
+                                ) : salaryStructureData ? (
+                                    <div>
+                                        <Row>
+                                            <Col lg={6}>
+                                                <p className="text-dark fw-semibold fs-16 mb-1">Structure Name:</p>
+                                                <p className="mb-2">{salaryStructureData.structure_name || 'N/A'}</p>
+                                            </Col>
+                                            <Col lg={6}>
+                                                <p className="text-dark fw-semibold fs-16 mb-1">Company:</p>
+                                                <p className="mb-2">{salaryStructureData.company_name || 'N/A'}</p>
+                                            </Col>
+                                            <Col lg={6}>
+                                                <p className="text-dark fw-semibold fs-16 mb-1">Base Salary:</p>
+                                                <p className="mb-2">
+                                                    {salaryStructureData.base_salary ?
+                                                        `৳${parseFloat(salaryStructureData.base_salary).toLocaleString()}` : 'N/A'}
+                                                </p>
+                                            </Col>
+                                            <Col lg={6}>
+                                                <p className="text-dark fw-semibold fs-16 mb-1">Salary Type:</p>
+                                                <p className="mb-2">
+                                                    <span className="badge bg-info text-white fs-12 px-2 py-1">
+                                                        {salaryStructureData.salary_type || 'N/A'}
+                                                    </span>
+                                                </p>
+                                            </Col>
+                                            <Col lg={6}>
+                                                <p className="text-dark fw-semibold fs-16 mb-1">Effective From:</p>
+                                                <p className="mb-2">
+                                                    {salaryStructureData.effective_from
+                                                        ? new Date(salaryStructureData.effective_from).toLocaleDateString()
+                                                        : 'N/A'
+                                                    }
+                                                </p>
+                                            </Col>
+                                            <Col lg={6}>
+                                                <p className="text-dark fw-semibold fs-16 mb-1">Effective To:</p>
+                                                <p className="mb-2">
+                                                    {salaryStructureData.effective_to
+                                                        ? new Date(salaryStructureData.effective_to).toLocaleDateString()
+                                                        : 'Active'
+                                                    }
+                                                </p>
+                                            </Col>
+                                            {salaryStructureData.custom_base_salary && (
+                                                <Col lg={6}>
+                                                    <p className="text-dark fw-semibold fs-16 mb-1">Custom Base Salary:</p>
+                                                    <p className="mb-2">
+                                                        <span className="badge bg-warning text-dark fs-12 px-2 py-1">
+                                                            ৳{parseFloat(salaryStructureData.custom_base_salary).toLocaleString()}
+                                                        </span>
+                                                    </p>
+                                                </Col>
+                                            )}
+                                            {salaryStructureData.custom_hourly_rate && (
+                                                <Col lg={6}>
+                                                    <p className="text-dark fw-semibold fs-16 mb-1">Custom Hourly Rate:</p>
+                                                    <p className="mb-2">
+                                                        <span className="badge bg-primary text-white fs-12 px-2 py-1">
+                                                            ৳{parseFloat(salaryStructureData.custom_hourly_rate).toLocaleString()}/hr
+                                                        </span>
+                                                    </p>
+                                                </Col>
+                                            )}
+                                            <Col lg={6}>
+                                                <p className="text-dark fw-semibold fs-16 mb-1">Status:</p>
+                                                <p className="mb-2">
+                                                    <span className={`badge fs-12 px-2 py-1 ${salaryStructureData.is_active
+                                                        ? 'bg-success text-white'
+                                                        : 'bg-secondary text-white'
+                                                        }`}>
+                                                        {salaryStructureData.is_active ? 'Active' : 'Inactive'}
+                                                    </span>
+                                                </p>
+                                            </Col>
+                                            {salaryStructureData.remarks && (
+                                                <Col lg={12}>
+                                                    <p className="text-dark fw-semibold fs-16 mb-1">Remarks:</p>
+                                                    <p className="mb-2">{salaryStructureData.remarks}</p>
+                                                </Col>
+                                            )}
+                                        </Row>
+                                    </div>
+                                ) : (
+                                    <Alert variant="info">
+                                        <IconifyIcon icon="solar:info-circle-broken" className="me-2" />
+                                        No salary structure has been assigned to this employee.
+                                    </Alert>
+                                )}
+                            </CardBody>
+                        </Card>
+
                         {/* Detailed Information Tabs */}
                         <EmployeeInformationTabs employee={employeeData} />
                     </Col>
@@ -605,10 +720,10 @@ const EmployeeDetailsPage = () => {
                                     <span className="badge bg-primary">{completionStats.completionPercentage}%</span>
                                 </div>
 
-                                <div className="d-flex justify-content-between align-items-center mb-3">
+                                {/* <div className="d-flex justify-content-between align-items-center mb-3">
                                     <span>Completed Sections</span>
                                     <span>{completionStats.completedSections}/{completionStats.totalSections}</span>
-                                </div>
+                                </div> */}
 
                                 <h6 className="mt-4 mb-2">Available Information:</h6>
                                 <div className="d-flex flex-wrap gap-2">
@@ -625,7 +740,7 @@ const EmployeeDetailsPage = () => {
                                     })}
                                 </div>
 
-                                {/* ✅ PERMISSIONS: Action buttons with permission checks */}
+                                {/* Action buttons remain the same */}
                                 <div className="mt-4 d-grid gap-2">
                                     {uiPermissions.canUpdate && (
                                         <Button variant="outline-primary" onClick={handleEditEmployee}>
@@ -645,7 +760,7 @@ const EmployeeDetailsPage = () => {
                                         </Button>
                                     )}
 
-                                    {uiPermissions.canExport && ( // Change from canView to canExport
+                                    {uiPermissions.canExport && (
                                         <Button
                                             variant="outline-info"
                                             onClick={handlePayrollExportModalOpen}

@@ -112,6 +112,8 @@ const EmployeeAddCard = ({
         return !!(formData.police_case_history || formData.police_case_description);
       case 'bank':
         return !!(formData.bank_name || formData.account_number);
+      case 'salary_structure':
+        return !!(formData.salary_structure || formData.salary_effective_from);
       default:
         return false;
     }
@@ -258,6 +260,12 @@ const EmployeeAddCard = ({
                 <span className="text-muted fs-14">Bank Information</span>
                 <span className={`badge fs-11 ${getTabStatus('bank').class}`}>
                   {getTabStatus('bank').label}
+                </span>
+              </div>
+              <div className="d-flex justify-content-between align-items-center mb-2">
+                <span className="text-muted fs-14">Salary Structure</span>
+                <span className={`badge fs-11 ${getTabStatus('salary_structure').class}`}>
+                  {getTabStatus('salary_structure').label}
                 </span>
               </div>
             </div>

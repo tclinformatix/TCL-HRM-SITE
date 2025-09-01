@@ -30,6 +30,7 @@ const AddEmployee = ({
   departments = [],
   designations = [],
   locations = [],
+  allSalaryStructures = [], // Accept the full list
   // ✅ PERMISSIONS: Accept permissions prop
   uiPermissions = { canView: false, canCreate: false, isReadOnly: true }
 }) => {
@@ -43,6 +44,9 @@ const AddEmployee = ({
   const [generatedId, setGeneratedId] = useState('');
   const [idGenerationError, setIdGenerationError] = useState('');
   const [isIdManuallyChanged, setIsIdManuallyChanged] = useState(false);
+
+  const [salaryStructures, setSalaryStructures] = useState([]);
+  const [filteredSalaryStructures, setFilteredSalaryStructures] = useState([]);
 
   // Photo and file states
   const [localPhotoPreview, setLocalPhotoPreview] = useState('');
@@ -157,6 +161,20 @@ const AddEmployee = ({
     // Police Case Information
     police_case_history: yup.boolean(),
     police_case_description: yup.string(),
+
+    // Salary Structure Information
+    salary_structure: yup.string().required('Salary structure is required'),
+    salary_effective_from: yup.date().required('Effective from date is required'),
+    salary_effective_to: yup.date().nullable().transform((value, originalValue) => {
+      return originalValue === '' ? null : value;
+    }),
+    custom_base_salary: yup.number().nullable().positive('Custom base salary must be positive').transform((value, originalValue) => {
+      return originalValue === '' ? null : value;
+    }),
+    custom_hourly_rate: yup.number().nullable().positive('Custom hourly rate must be positive').transform((value, originalValue) => {
+      return originalValue === '' ? null : value;
+    }),
+    salary_remarks: yup.string(),
   });
 
   const {
@@ -356,6 +374,28 @@ const AddEmployee = ({
     // ✅ UPDATED: Bank Info is completely optional - always mark as completed
     completed.bank = true;
 
+    // Salary Structure validation
+    const salaryStructureRequired = ['salary_structure', 'salary_effective_from'];
+    const salaryStructureErrors = salaryStructureRequired.filter(field => !formData[field] || formData[field] === '');
+    if (salaryStructureErrors.length > 0) {
+      errors.salary_structure = `Missing: ${salaryStructureErrors.join(', ')}`;
+      completed.salary_structure = false;
+    } else {
+      // Additional validation for custom salary fields
+      if (formData.custom_base_salary && formData.custom_hourly_rate) {
+        errors.salary_structure = 'Cannot provide both custom base salary and hourly rate';
+        completed.salary_structure = false;
+      } else if (formData.custom_base_salary && parseFloat(formData.custom_base_salary) <= 0) {
+        errors.salary_structure = 'Custom base salary must be positive';
+        completed.salary_structure = false;
+      } else if (formData.custom_hourly_rate && parseFloat(formData.custom_hourly_rate) <= 0) {
+        errors.salary_structure = 'Custom hourly rate must be positive';
+        completed.salary_structure = false;
+      } else {
+        completed.salary_structure = true;
+      }
+    }
+
     return { errors, completed };
   };
 
@@ -391,6 +431,23 @@ const AddEmployee = ({
       // console.log('No company selected or no locations available');
     }
 
+    // Filter salary structures based on selected company
+    if (selectedCompany && allSalaryStructures.length > 0) {
+      const filteredStructures = allSalaryStructures.filter(structure =>
+        structure.company && structure.company.toString() === selectedCompany.toString()
+      );
+      setFilteredSalaryStructures(filteredStructures);
+    } else {
+      // Reset to all structures if no company selected
+      setFilteredSalaryStructures(allSalaryStructures);
+    }
+
+    // Reset salary structure when company changes
+    if (selectedCompany && !uiPermissions.isReadOnly) {
+      setValue('salary_structure', '');
+    }
+
+
     // Reset dependent fields when company changes (but not on initial load)
     if (selectedCompany && !uiPermissions.isReadOnly) {
       // console.log('Resetting dependent fields for company change');
@@ -408,7 +465,8 @@ const AddEmployee = ({
     // Reset filtered departments and designations when company changes
     setFilteredDepartments([]);
     setFilteredDesignations([]);
-  }, [selectedCompany, locations, setValue, uiPermissions.isReadOnly]);
+  }, [selectedCompany, locations, allSalaryStructures, setValue, uiPermissions.isReadOnly]);
+
 
   // Department selection handler - filters designations based on working location, not company
   useEffect(() => {
@@ -700,6 +758,37 @@ const AddEmployee = ({
       };
 
       await createEmployeePoliceCaseInfo(policeCaseData);
+
+      // Step 10: Create salary structure assignment
+      if (data.salary_structure && data.salary_effective_from) {
+        const salaryStructureData = {
+          employee: employeeId, // ✅ FIXED: Use 'employee' not 'employee_id'
+          salary_structure: data.salary_structure,
+          effective_from: formatDate(data.salary_effective_from),
+          effective_to: formatDate(data.salary_effective_to),
+          custom_base_salary: data.custom_base_salary || null,
+          custom_hourly_rate: data.custom_hourly_rate || null,
+          is_active: true,
+          remarks: data.salary_remarks || '',
+        };
+
+        const salaryAssignmentResponse = await fetch(`${API_BASE_URL}/api/service_payroll/employee-salary-structures/create/`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${API_TOKEN}`,
+          },
+          body: JSON.stringify(salaryStructureData),
+        });
+
+        if (!salaryAssignmentResponse.ok) {
+          const errorData = await salaryAssignmentResponse.json();
+          // ✅ IMPROVED: Better error handling for salary structure
+          console.warn('Salary structure assignment failed:', errorData);
+          // Don't fail the entire employee creation if salary structure fails
+          // throw new Error(errorData.error || 'Failed to assign salary structure');
+        }
+      }
 
       setSuccess('Employee created successfully!');
 
@@ -1918,6 +2007,127 @@ const AddEmployee = ({
     </Row>
   );
 
+  const renderSalaryStructure = () => (
+    <Row>
+      <Col lg={12}>
+        <div className="mb-3">
+          <label htmlFor="salary_structure" className="form-label">Salary Structure *</label>
+          <Controller
+            name="salary_structure"
+            control={control}
+            render={({ field }) => (
+              <Form.Select
+                {...field}
+                className="form-control"
+                id="salary_structure"
+                disabled={uiPermissions.isReadOnly}
+              >
+                <option value="">Select Salary Structure</option>
+                {filteredSalaryStructures.map(structure => (
+                  <option key={structure.id} value={structure.id}>
+                    {structure.structure_name} - {structure.company_name}
+                    {structure.base_salary ? ` (Base: ${structure.base_salary})` : ''}
+                  </option>
+                ))}
+              </Form.Select>
+            )}
+          />
+          {errors.salary_structure && (
+            <div className="invalid-feedback d-block">{errors.salary_structure.message}</div>
+          )}
+          {!selectedCompany && (
+            <Form.Text className="text-muted">Please select a company first</Form.Text>
+          )}
+          {selectedCompany && filteredSalaryStructures.length === 0 && (
+            <Form.Text className="text-warning">No salary structures available for this company</Form.Text>
+          )}
+        </div>
+      </Col>
+
+      <Col lg={6}>
+        <div className="mb-3">
+          <TextFormInput
+            control={control}
+            name="salary_effective_from"
+            type="date"
+            label="Effective From *"
+            error={errors.salary_effective_from?.message}
+            disabled={uiPermissions.isReadOnly}
+          />
+        </div>
+      </Col>
+
+      <Col lg={6}>
+        <div className="mb-3">
+          <TextFormInput
+            control={control}
+            name="salary_effective_to"
+            type="date"
+            label="Effective To (Optional)"
+            disabled={uiPermissions.isReadOnly}
+          />
+          <Form.Text className="text-muted">Leave blank if currently active</Form.Text>
+        </div>
+      </Col>
+
+      <Col lg={12}>
+        <div className="mb-3">
+          <Alert variant="warning" className="py-2">
+            <small>
+              <IconifyIcon icon="solar:info-circle-broken" className="me-1" />
+              <strong>Custom Salary Override:</strong> You can override the salary structure&apos;s default amounts below. Only fill if different from structure defaults.
+            </small>
+          </Alert>
+        </div>
+      </Col>
+
+      <Col lg={6}>
+        <div className="mb-3">
+          <TextFormInput
+            control={control}
+            name="custom_base_salary"
+            type="number"
+            step="0.01"
+            placeholder="0.00"
+            label="Custom Base Salary (Optional)"
+            error={errors.custom_base_salary?.message}
+            disabled={uiPermissions.isReadOnly}
+          />
+          <Form.Text className="text-muted">Override base salary if different from structure</Form.Text>
+        </div>
+      </Col>
+
+      <Col lg={6}>
+        <div className="mb-3">
+          <TextFormInput
+            control={control}
+            name="custom_hourly_rate"
+            type="number"
+            step="0.01"
+            placeholder="0.00"
+            label="Custom Hourly Rate (Optional)"
+            error={errors.custom_hourly_rate?.message}
+            disabled={uiPermissions.isReadOnly}
+          />
+          <Form.Text className="text-muted">Override hourly rate if different from structure</Form.Text>
+        </div>
+      </Col>
+
+      <Col lg={12}>
+        <div className="mb-3">
+          <TextAreaFormInput
+            control={control}
+            name="salary_remarks"
+            label="Salary Assignment Remarks"
+            rows={3}
+            placeholder="Any additional notes about this salary assignment"
+            disabled={uiPermissions.isReadOnly}
+          />
+        </div>
+      </Col>
+    </Row>
+  );
+
   const tabs = [
     { key: 'basic', label: 'Basic Info', icon: 'solar:user-broken', content: renderBasicInformation },
     { key: 'personal', label: 'Personal', icon: 'solar:heart-broken', content: renderPersonalInformation },
@@ -1927,7 +2137,8 @@ const AddEmployee = ({
     { key: 'nationality', label: 'Nationality', icon: 'solar:flag-broken', content: renderNationalityInformation },
     { key: 'medical', label: 'Medical History', icon: 'solar:medical-kit-broken', content: renderMedicalHistory },
     { key: 'police_case', label: 'Police Case', icon: 'solar:shield-broken', content: renderPoliceCaseInformation },
-    { key: 'bank', label: 'Bank Info', icon: 'solar:card-broken', content: renderBankInformation }
+    { key: 'bank', label: 'Bank Info', icon: 'solar:card-broken', content: renderBankInformation },
+    { key: 'salary_structure', label: 'Salary Structure', icon: 'solar:dollar-broken', content: renderSalaryStructure }
   ];
 
   return (

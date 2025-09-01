@@ -14,7 +14,7 @@ const EmployeeEditCard = ({
     departments = [],
     designations = [],
     locations = [],
-    // ✅ PERMISSIONS: Accept permissions prop
+    currentSalaryAssignment = null, // ✅ Changed from salaryStructureData
     uiPermissions = { canView: false, canUpdate: false, canDelete: false, isReadOnly: true }
 }) => {
     // Build full name from form data or fallback to original employee data
@@ -79,9 +79,8 @@ const EmployeeEditCard = ({
 
     // ✅ FIXED: Calculate completion percentage using same logic as details page (sections-based)
     const getCompletionPercentage = () => {
-        const totalSections = 9; // basic, personal, contact, educational, work_experience, nationality, medical, police_case, bank
+        const totalSections = 10; // Updated to include salary structure
 
-        // Check data availability based on original employee data (sections-based)
         const dataAvailability = {
             basic: !!originalEmployee,
             personal: !!originalEmployee?.personal_information,
@@ -91,7 +90,8 @@ const EmployeeEditCard = ({
             nationality: !!originalEmployee?.nationality_information,
             medical: !!originalEmployee?.medical_history,
             police_case: !!originalEmployee?.police_case_information,
-            bank: !!originalEmployee?.bank_information
+            bank: !!originalEmployee?.bank_information,
+            salary_structure: !!originalEmployee?.salary_assignment // Add this
         };
 
         const completedSections = Object.values(dataAvailability).filter(Boolean).length;
@@ -145,6 +145,11 @@ const EmployeeEditCard = ({
             case 'bank':
                 return !!(combinedData.bank_name || combinedData.account_number ||
                     combinedData.bank_information?.bank_name);
+            case 'salary_structure':
+                return !!(combinedData.salary_structure ||
+                    currentSalaryAssignment?.salary_structure?.id || // ✅ Use currentSalaryAssignment
+                    combinedData.salary_effective_from ||
+                    currentSalaryAssignment?.effective_from); // ✅ Use currentSalaryAssignment
             default:
                 return false;
         }
@@ -348,6 +353,12 @@ const EmployeeEditCard = ({
                                 <span className="text-muted fs-14">Bank Information</span>
                                 <span className={`badge fs-11 ${getTabStatus('bank').class}`}>
                                     {getTabStatus('bank').label}
+                                </span>
+                            </div>
+                            <div className="d-flex justify-content-between align-items-center mb-2">
+                                <span className="text-muted fs-14">Salary Structure</span>
+                                <span className={`badge fs-11 ${getTabStatus('salary_structure').class}`}>
+                                    {getTabStatus('salary_structure').label}
                                 </span>
                             </div>
                         </div>

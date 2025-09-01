@@ -25,7 +25,7 @@ import {
     updateEmployeePoliceCaseInfo
 } from '@/helpers/employeeData';
 import { yupResolver } from '@hookform/resolvers/yup';
-import { Button, Card, CardBody, CardHeader, CardTitle, Col, Row, Nav, Tab, Alert, Form } from 'react-bootstrap';
+import { Button, Card, CardBody, CardHeader, CardTitle, Col, Row, Nav, Tab, Alert, Form, Badge } from 'react-bootstrap';
 import Image from 'next/image';
 import * as yup from 'yup';
 import BaseURL from '@/components/BaseURL';
@@ -111,7 +111,10 @@ const EditEmployee = ({
     companies = [],
     departments = [],
     designations = [],
-    locations = []
+    locations = [],
+    allSalaryStructures = [],
+    currentSalaryAssignment = null,
+    uiPermissions = { canView: false, canUpdate: false, canDelete: false, isReadOnly: true }
 }) => {
     const [activeTab, setActiveTab] = useState('basic');
     const [loading, setLoading] = useState(false);
@@ -145,6 +148,7 @@ const EditEmployee = ({
     const [filteredLocations, setFilteredLocations] = useState([]);
     const [filteredDepartments, setFilteredDepartments] = useState([]);
     const [filteredDesignations, setFilteredDesignations] = useState([]);
+    const [filteredSalaryStructures, setFilteredSalaryStructures] = useState([]);
 
     // API Configuration
     const API_BASE_URL = BaseURL;
@@ -230,6 +234,20 @@ const EditEmployee = ({
         // Police Case Information
         police_case_history: yup.boolean(),
         police_case_description: yup.string(),
+
+        // Salary Structure Information
+        salary_structure: yup.string().required('Salary structure is required'),
+        salary_effective_from: yup.date().required('Effective from date is required'),
+        salary_effective_to: yup.date().nullable().transform((value, originalValue) => {
+            return originalValue === '' ? null : value;
+        }),
+        custom_base_salary: yup.number().nullable().positive('Custom base salary must be positive').transform((value, originalValue) => {
+            return originalValue === '' ? null : value;
+        }),
+        custom_hourly_rate: yup.number().nullable().positive('Custom hourly rate must be positive').transform((value, originalValue) => {
+            return originalValue === '' ? null : value;
+        }),
+        salary_remarks: yup.string(),
     });
 
     const {
@@ -327,6 +345,22 @@ const EditEmployee = ({
         // Bank Info validation
         completed.bank = true;
 
+        // Salary Structure validation - now required like in add employee
+        const salaryStructureRequired = ['salary_structure', 'salary_effective_from'];
+        const salaryStructureErrors = salaryStructureRequired.filter(field => !formData[field] || formData[field] === '');
+        if (salaryStructureErrors.length > 0) {
+            errors.salary_structure = `Missing: ${salaryStructureErrors.join(', ')}`;
+            completed.salary_structure = false;
+        } else {
+            // Additional validation for custom salary fields
+            if (formData.custom_base_salary && formData.custom_hourly_rate) {
+                errors.salary_structure = 'Cannot provide both custom base salary and hourly rate';
+                completed.salary_structure = false;
+            } else {
+                completed.salary_structure = true;
+            }
+        }
+
         return { errors, completed };
     }, []);
 
@@ -416,6 +450,15 @@ const EditEmployee = ({
                 // Police Case Information
                 police_case_history: originalEmployee.police_case_information?.police_case_history || false,
                 police_case_description: originalEmployee.police_case_information?.police_case_description || '',
+
+                // Salary Structure Information
+                salary_structure: currentSalaryAssignment?.salary_structure?.id ?
+                    currentSalaryAssignment.salary_structure.id.toString() : '',
+                salary_effective_from: currentSalaryAssignment?.effective_from || '',
+                salary_effective_to: currentSalaryAssignment?.effective_to || '',
+                custom_base_salary: currentSalaryAssignment?.custom_base_salary || '',
+                custom_hourly_rate: currentSalaryAssignment?.custom_hourly_rate || '',
+                salary_remarks: currentSalaryAssignment?.remarks || '',
             };
 
             reset(formData);
@@ -453,7 +496,7 @@ const EditEmployee = ({
                 }
             }, 100);
         }
-    }, [originalEmployee, reset, locations, departments, designations]);
+    }, [originalEmployee, currentSalaryAssignment, reset, locations, departments, designations]);
 
     // Company selection handler - filters locations only
     useEffect(() => {
@@ -470,6 +513,16 @@ const EditEmployee = ({
             setFilteredLocations([]);
         }
 
+        // Filter salary structures based on selected company
+        if (selectedCompany && allSalaryStructures.length > 0) {
+            const filteredStructures = allSalaryStructures.filter(structure =>
+                structure.company && structure.company.toString() === selectedCompany.toString()
+            );
+            setFilteredSalaryStructures(filteredStructures);
+        } else {
+            setFilteredSalaryStructures(allSalaryStructures);
+        }
+
         // Only reset dependent fields if company actually changed from original
         const originalCompany = originalEmployee.employee_company ? originalEmployee.employee_company.toString() : '';
         if (selectedCompany !== originalCompany && originalEmployee.employee_company) {
@@ -482,7 +535,7 @@ const EditEmployee = ({
         // Reset filtered departments and designations when company changes
         setFilteredDepartments([]);
         setFilteredDesignations([]);
-    }, [selectedCompany, locations, setValue, originalEmployee]);
+    }, [selectedCompany, locations, allSalaryStructures, setValue, originalEmployee]);
 
     // Working location selection handler - filters departments
     useEffect(() => {
@@ -817,6 +870,60 @@ const EditEmployee = ({
             } else {
                 // console.log('Creating new police case information');
                 await createEmployeePoliceCaseInfo(policeCaseData);
+            }
+
+            // Step 10: Create or update salary structure assignment
+            if (data.salary_structure && data.salary_effective_from) {
+                const salaryStructureData = {
+                    employee: employeeId,
+                    salary_structure: data.salary_structure,
+                    effective_from: formatDate(data.salary_effective_from),
+                    effective_to: formatDate(data.salary_effective_to),
+                    custom_base_salary: data.custom_base_salary || null,
+                    custom_hourly_rate: data.custom_hourly_rate || null,
+                    is_active: true,
+                    remarks: data.salary_remarks || '',
+                };
+
+                try {
+                    if (currentSalaryAssignment?.id) { // ✅ Use currentSalaryAssignment instead of originalEmployee.salary_assignment
+                        // Update existing salary structure assignment
+                        const updateResponse = await fetch(`${API_BASE_URL}/api/service_payroll/employee-salary-structures/${currentSalaryAssignment.id}/update/`, {
+                            method: 'PUT',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'Authorization': `Bearer ${API_TOKEN}`,
+                            },
+                            body: JSON.stringify(salaryStructureData),
+                        });
+
+                        if (!updateResponse.ok) {
+                            const errorData = await updateResponse.json();
+                            throw new Error(errorData.error || 'Failed to update salary structure');
+                        }
+                    } else {
+                        // Create new salary structure assignment
+                        const createResponse = await fetch(`${API_BASE_URL}/api/service_payroll/employee-salary-structures/create/`, {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'Authorization': `Bearer ${API_TOKEN}`,
+                            },
+                            body: JSON.stringify(salaryStructureData),
+                        });
+
+                        if (!createResponse.ok) {
+                            const errorData = await createResponse.json();
+                            throw new Error(errorData.error || 'Failed to create salary structure assignment');
+                        }
+                    }
+                } catch (salaryError) {
+                    console.warn('Salary structure assignment failed:', salaryError.message);
+                    // Don't fail the entire update if salary structure fails
+                }
+            } else {
+                // Since it's now required, this should not happen due to validation
+                throw new Error('Salary structure and effective date are required');
             }
 
             setSuccess('Employee updated successfully!');
@@ -2058,6 +2165,172 @@ const EditEmployee = ({
         </Row>
     );
 
+    const renderSalaryStructure = () => (
+        <Row>
+            {currentSalaryAssignment && (
+                <Col lg={12}>
+                    <div className="mb-3">
+                        <Alert variant="info" className="py-3">
+                            <div className="d-flex justify-content-between align-items-start">
+                                <div>
+                                    <h6 className="mb-2">
+                                        <IconifyIcon icon="solar:check-circle-broken" className="me-1" />
+                                        Current Salary Assignment
+                                    </h6>
+                                    <p className="mb-1">
+                                        <strong>Structure:</strong> {currentSalaryAssignment.structure_name}
+                                    </p>
+                                    <p className="mb-1">
+                                        <strong>Company:</strong> {currentSalaryAssignment.company_name}
+                                    </p>
+                                    <p className="mb-1">
+                                        <strong>Base Salary:</strong> {currentSalaryAssignment.base_salary ?
+                                            new Intl.NumberFormat('en-US', {
+                                                style: 'currency',
+                                                currency: 'BDT'
+                                            }).format(currentSalaryAssignment.base_salary) : 'N/A'}
+                                    </p>
+                                    <p className="mb-1">
+                                        <strong>Effective From:</strong> {currentSalaryAssignment.effective_from ?
+                                            new Date(currentSalaryAssignment.effective_from).toLocaleDateString() : 'N/A'}
+                                    </p>
+                                    {currentSalaryAssignment.effective_to && (
+                                        <p className="mb-1">
+                                            <strong>Effective To:</strong> {new Date(currentSalaryAssignment.effective_to).toLocaleDateString()}
+                                        </p>
+                                    )}
+                                </div>
+                                <Badge bg={currentSalaryAssignment.is_active ? "success" : "secondary"}>
+                                    {currentSalaryAssignment.is_active ? "Active" : "Inactive"}
+                                </Badge>
+                            </div>
+                        </Alert>
+                    </div>
+                </Col>
+            )}
+
+            <Col lg={12}>
+                <div className="mb-3">
+                    <label htmlFor="salary_structure" className="form-label">Salary Structure *</label>
+                    <Controller
+                        name="salary_structure"
+                        control={control}
+                        render={({ field }) => (
+                            <Form.Select
+                                {...field}
+                                className="form-control"
+                                id="salary_structure"
+                                disabled={uiPermissions.isReadOnly}
+                            >
+                                <option value="">Select Salary Structure</option>
+                                {filteredSalaryStructures.map(structure => (
+                                    <option key={structure.id} value={structure.id}>
+                                        {structure.structure_name} - {structure.company_name}
+                                        {structure.base_salary ? ` (Base: ${new Intl.NumberFormat('en-US', {
+                                            style: 'currency',
+                                            currency: 'BDT'
+                                        }).format(structure.base_salary)})` : ''}
+                                    </option>
+                                ))}
+                            </Form.Select>
+                        )}
+                    />
+                    {errors.salary_structure && (
+                        <div className="invalid-feedback d-block">{errors.salary_structure.message}</div>
+                    )}
+                    {!selectedCompany && (
+                        <Form.Text className="text-muted">Please select a company first</Form.Text>
+                    )}
+                    {selectedCompany && filteredSalaryStructures.length === 0 && (
+                        <Form.Text className="text-warning">No salary structures available for this company</Form.Text>
+                    )}
+                </div>
+            </Col>
+
+            <Col lg={6}>
+                <div className="mb-3">
+                    <TextFormInput
+                        control={control}
+                        name="salary_effective_from"
+                        type="date"
+                        label="Effective From *"
+                        error={errors.salary_effective_from?.message}
+                        disabled={uiPermissions.isReadOnly}
+                    />
+                </div>
+            </Col>
+
+            <Col lg={6}>
+                <div className="mb-3">
+                    <TextFormInput
+                        control={control}
+                        name="salary_effective_to"
+                        type="date"
+                        label="Effective To (Optional)"
+                        disabled={uiPermissions.isReadOnly}
+                    />
+                    <Form.Text className="text-muted">Leave blank if currently active</Form.Text>
+                </div>
+            </Col>
+
+            <Col lg={12}>
+                <div className="mb-3">
+                    <Alert variant="warning" className="py-2">
+                        <small>
+                            <IconifyIcon icon="solar:info-circle-broken" className="me-1" />
+                            <strong>Custom Salary Override:</strong> You can override the salary structure&apos;s default amounts below. Only fill if different from structure defaults.
+                        </small>
+                    </Alert>
+                </div>
+            </Col>
+
+            <Col lg={6}>
+                <div className="mb-3">
+                    <TextFormInput
+                        control={control}
+                        name="custom_base_salary"
+                        type="number"
+                        step="0.01"
+                        placeholder="0.00"
+                        label="Custom Base Salary (Optional)"
+                        error={errors.custom_base_salary?.message}
+                        disabled={uiPermissions.isReadOnly}
+                    />
+                    <Form.Text className="text-muted">Override base salary if different from structure</Form.Text>
+                </div>
+            </Col>
+
+            <Col lg={6}>
+                <div className="mb-3">
+                    <TextFormInput
+                        control={control}
+                        name="custom_hourly_rate"
+                        type="number"
+                        step="0.01"
+                        placeholder="0.00"
+                        label="Custom Hourly Rate (Optional)"
+                        error={errors.custom_hourly_rate?.message}
+                        disabled={uiPermissions.isReadOnly}
+                    />
+                    <Form.Text className="text-muted">Override hourly rate if different from structure</Form.Text>
+                </div>
+            </Col>
+
+            <Col lg={12}>
+                <div className="mb-3">
+                    <TextAreaFormInput
+                        control={control}
+                        name="salary_remarks"
+                        label="Salary Assignment Remarks"
+                        rows={3}
+                        placeholder="Any additional notes about this salary assignment"
+                        disabled={uiPermissions.isReadOnly}
+                    />
+                </div>
+            </Col>
+        </Row>
+    );
+
     const tabs = [
         { key: 'basic', label: 'Basic Info', icon: 'solar:user-broken', content: renderBasicInformation },
         { key: 'personal', label: 'Personal', icon: 'solar:heart-broken', content: renderPersonalInformation },
@@ -2067,7 +2340,8 @@ const EditEmployee = ({
         { key: 'nationality', label: 'Nationality', icon: 'solar:flag-broken', content: renderNationalityInformation },
         { key: 'medical', label: 'Medical History', icon: 'solar:medical-kit-broken', content: renderMedicalHistory },
         { key: 'police_case', label: 'Police Case', icon: 'solar:shield-broken', content: renderPoliceCaseInformation },
-        { key: 'bank', label: 'Bank Info', icon: 'solar:card-broken', content: renderBankInformation }
+        { key: 'bank', label: 'Bank Info', icon: 'solar:card-broken', content: renderBankInformation },
+        { key: 'salary_structure', label: 'Salary Structure', icon: 'solar:dollar-broken', content: renderSalaryStructure }
     ];
 
     return (

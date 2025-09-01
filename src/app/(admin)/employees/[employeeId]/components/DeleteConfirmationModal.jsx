@@ -60,6 +60,8 @@ const DeleteConfirmationModal = ({
                         <li>Uploaded documents and certificates</li>
                         <li>Medical and legal history</li>
                         <li>Bank information</li>
+                        <li>Work schedule and assignments</li>
+                        <li>Salary structure and payment records</li>
                         <li>All related employee data</li>
                     </ul>
                 </div>

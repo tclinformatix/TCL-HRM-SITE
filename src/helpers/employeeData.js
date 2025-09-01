@@ -667,3 +667,180 @@ export const updateEmployeePoliceCaseInfo = async (employeeId, policeCaseData) =
         throw error;
     }
 };
+
+// ============== SALARY STRUCTURE MANAGEMENT ==============
+
+/**
+ * Fetch current salary structure assignment for an employee
+ * @param {string} employeeId - Employee ID
+ * @returns {Promise<Object|null>} Current salary structure assignment or null if not found
+ */
+export const getEmployeeCurrentSalaryStructure = async (employeeId) => {
+    try {
+        const response = await fetch(`${API_BASE_URL}/api/service_payroll/employee-salary-structures/fetch-current-assignment/?employee_id=${employeeId}`, {
+            method: 'GET',
+            headers: getAuthHeaders(),
+        });
+
+        if (!response.ok) {
+            if (response.status === 404) {
+                return null; // No salary structure assigned
+            }
+            throw new Error(`HTTP error! status: ${response.status}`);
+        }
+
+        return await response.json();
+    } catch (error) {
+        console.error('Error fetching employee salary structure:', error);
+        return null;
+    }
+};
+
+/**
+ * Fetch all salary structure assignments for an employee (history)
+ * @param {string} employeeId - Employee ID
+ * @returns {Promise<Array>} Array of salary structure assignments
+ */
+export const getEmployeeSalaryStructureHistory = async (employeeId) => {
+    try {
+        const response = await fetch(`${API_BASE_URL}/api/service_payroll/employee-salary-structures/assignment-history/?employee_id=${employeeId}`, {
+            method: 'GET',
+            headers: getAuthHeaders(),
+        });
+
+        if (!response.ok) {
+            throw new Error(`HTTP error! status: ${response.status}`);
+        }
+
+        const data = await response.json();
+        return data.assignments || [];
+    } catch (error) {
+        console.error('Error fetching salary structure history:', error);
+        return [];
+    }
+};
+
+/**
+ * Create new salary structure assignment for an employee
+ * @param {Object} assignmentData - Salary structure assignment data
+ * @returns {Promise<Object>} Created assignment data
+ */
+export const createEmployeeSalaryStructureAssignment = async (assignmentData) => {
+    try {
+        const response = await fetch(`${API_BASE_URL}/api/service_payroll/employee-salary-structures/create/`, {
+            method: 'POST',
+            headers: getAuthHeaders(),
+            body: JSON.stringify(assignmentData),
+        });
+
+        if (!response.ok) {
+            const errorData = await response.json();
+            throw new Error(errorData.error || 'Failed to create salary structure assignment');
+        }
+
+        return await response.json();
+    } catch (error) {
+        console.error('Error creating salary structure assignment:', error);
+        throw error;
+    }
+};
+
+/**
+ * Update existing salary structure assignment
+ * @param {number} assignmentId - Assignment ID
+ * @param {Object} assignmentData - Updated assignment data
+ * @returns {Promise<Object>} Updated assignment data
+ */
+export const updateEmployeeSalaryStructureAssignment = async (assignmentId, assignmentData) => {
+    try {
+        const response = await fetch(`${API_BASE_URL}/api/service_payroll/employee-salary-structures/${assignmentId}/update/`, {
+            method: 'PUT',
+            headers: getAuthHeaders(),
+            body: JSON.stringify(assignmentData),
+        });
+
+        if (!response.ok) {
+            const errorData = await response.json();
+            throw new Error(errorData.error || 'Failed to update salary structure assignment');
+        }
+
+        return await response.json();
+    } catch (error) {
+        console.error('Error updating salary structure assignment:', error);
+        throw error;
+    }
+};
+
+/**
+ * Delete salary structure assignment
+ * @param {number} assignmentId - Assignment ID to delete
+ * @returns {Promise<boolean>} Success status
+ */
+export const deleteEmployeeSalaryStructureAssignment = async (assignmentId) => {
+    try {
+        const response = await fetch(`${API_BASE_URL}/api/service_payroll/employee-salary-structures/${assignmentId}/delete/`, {
+            method: 'DELETE',
+            headers: getAuthHeaders(),
+        });
+
+        if (!response.ok) {
+            const errorData = await response.json().catch(() => ({}));
+            throw new Error(errorData.error || `Failed to delete salary structure assignment. Status: ${response.status}`);
+        }
+
+        return true;
+    } catch (error) {
+        console.error('Error deleting salary structure assignment:', error);
+        throw error;
+    }
+};
+
+/**
+ * Deactivate salary structure assignment
+ * @param {number} assignmentId - Assignment ID to deactivate
+ * @param {string} effectiveTo - End date for the assignment (YYYY-MM-DD)
+ * @returns {Promise<Object>} Updated assignment data
+ */
+export const deactivateEmployeeSalaryStructureAssignment = async (assignmentId, effectiveTo) => {
+    try {
+        const response = await fetch(`${API_BASE_URL}/api/service_payroll/employee-salary-structures/${assignmentId}/deactivate/`, {
+            method: 'POST',
+            headers: getAuthHeaders(),
+            body: JSON.stringify({ effective_to: effectiveTo }),
+        });
+
+        if (!response.ok) {
+            const errorData = await response.json();
+            throw new Error(errorData.error || 'Failed to deactivate salary structure assignment');
+        }
+
+        return await response.json();
+    } catch (error) {
+        console.error('Error deactivating salary structure assignment:', error);
+        throw error;
+    }
+};
+
+/**
+ * Get related data for salary structure assignment (employees and structures)
+ * @param {string} companyId - Optional company ID to filter data
+ * @returns {Promise<Object>} Object containing employees and salary structures
+ */
+export const getSalaryStructureRelatedData = async (companyId = null) => {
+    try {
+        const queryParams = companyId ? `?company_id=${companyId}` : '';
+        const response = await fetch(`${API_BASE_URL}/api/service_payroll/employee-salary-structures/related-data/${queryParams}`, {
+            method: 'GET',
+            headers: getAuthHeaders(),
+        });
+
+        if (!response.ok) {
+            throw new Error(`HTTP error! status: ${response.status}`);
+        }
+
+        return await response.json();
+    } catch (error) {
+        console.error('Error fetching salary structure related data:', error);
+        return { employees: [], salary_structures: [] };
+    }
+};

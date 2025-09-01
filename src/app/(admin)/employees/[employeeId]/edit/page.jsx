@@ -6,7 +6,11 @@ import EditEmployee from './components/EditEmployee';
 import { Col, Row, Alert } from 'react-bootstrap';
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import { useParams } from 'next/navigation';
-import { getEmployeeDetailById } from '@/helpers/employeeData';
+import {
+    getEmployeeDetailById,
+    getEmployeeCurrentSalaryStructure,  // ✅ Fixed import
+    getSalaryStructureRelatedData       // ✅ Fixed import
+} from '@/helpers/employeeData';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { usePagePermissions } from '@/hooks/usePermissions';
 import PageAccessGuard from '@/components/PageAccessGuard';
@@ -49,6 +53,11 @@ const EmployeeEditPage = () => {
     const [departments, setDepartments] = useState([]);
     const [designations, setDesignations] = useState([]);
     const [locations, setLocations] = useState([]);
+    const [allSalaryStructures, setAllSalaryStructures] = useState([]);
+
+    // ✅ Fixed salary structure state management
+    const [currentSalaryAssignment, setCurrentSalaryAssignment] = useState(null);
+    const [salaryStructureLoading, setSalaryStructureLoading] = useState(false);
 
     // API Configuration
     const API_BASE_URL = BaseURL;
@@ -65,60 +74,85 @@ const EmployeeEditPage = () => {
             };
 
             // Fetch employee data and dropdown data concurrently
-            const [employeeRes, companiesRes, departmentsRes, designationsRes, locationsRes] = await Promise.all([
+            const [employeeRes, companiesRes, departmentsRes, designationsRes, locationsRes, salaryStructuresRes] = await Promise.all([
                 getEmployeeDetailById(employeeId),
                 fetch(`${API_BASE_URL}/api/business_company/company/fetch-all/`, { headers }),
                 fetch(`${API_BASE_URL}/api/business_company/company-department/fetch-all/`, { headers }),
                 fetch(`${API_BASE_URL}/api/business_company/company-designation/fetch-all/`, { headers }),
-                fetch(`${API_BASE_URL}/api/business_company/company-location/fetch-all/`, { headers })
+                fetch(`${API_BASE_URL}/api/business_company/company-location/fetch-all/`, { headers }),
+                getSalaryStructureRelatedData() // ✅ Use the correct function
             ]);
 
             // Set employee data
-            // console.log('Fetched employee data:', employeeRes);
             setOriginalEmployee(employeeRes);
 
-            // Process companies
+            // Process companies, departments, designations, locations (existing code remains same)
             if (companiesRes.ok) {
                 const companiesData = await companiesRes.json();
-                // console.log('Fetched companies:', companiesData);
                 setCompanies(Array.isArray(companiesData) ? companiesData : []);
             } else {
-                // console.error('Failed to fetch companies:', companiesRes.status, companiesRes.statusText);
                 throw new Error(`Failed to fetch companies: ${companiesRes.status}`);
             }
 
-            // Process departments
             if (departmentsRes.ok) {
                 const departmentsData = await departmentsRes.json();
-                // console.log('Fetched departments:', departmentsData);
                 setDepartments(Array.isArray(departmentsData) ? departmentsData : []);
             } else {
-                // console.error('Failed to fetch departments:', departmentsRes.status, departmentsRes.statusText);
                 throw new Error(`Failed to fetch departments: ${departmentsRes.status}`);
             }
 
-            // Process designations
             if (designationsRes.ok) {
                 const designationsData = await designationsRes.json();
-                // console.log('Fetched designations:', designationsData);
                 setDesignations(Array.isArray(designationsData) ? designationsData : []);
             } else {
-                // console.error('Failed to fetch designations:', designationsRes.status, designationsRes.statusText);
                 throw new Error(`Failed to fetch designations: ${designationsRes.status}`);
             }
 
-            // Process locations
             if (locationsRes.ok) {
                 const locationsData = await locationsRes.json();
-                // console.log('Fetched locations:', locationsData);
                 setLocations(Array.isArray(locationsData) ? locationsData : []);
             } else {
-                // console.error('Failed to fetch locations:', locationsRes.status, locationsRes.statusText);
                 throw new Error(`Failed to fetch locations: ${locationsRes.status}`);
             }
 
+            // ✅ Fixed salary structures processing
+            if (salaryStructuresRes && salaryStructuresRes.salary_structures) {
+                setAllSalaryStructures(salaryStructuresRes.salary_structures);
+            } else {
+                setAllSalaryStructures([]);
+            }
+
+            // ✅ Fetch current salary structure assignment separately
+            try {
+                setSalaryStructureLoading(true);
+                const currentAssignment = await getEmployeeCurrentSalaryStructure(employeeId);
+                setCurrentSalaryAssignment(currentAssignment);
+
+                // ✅ Merge salary assignment into employee data for form population
+                if (currentAssignment && employeeRes) {
+                    employeeRes.salary_assignment = {
+                        id: currentAssignment.id,
+                        salary_structure: currentAssignment.salary_structure.id,
+                        salary_structure_name: currentAssignment.structure_name,
+                        effective_from: currentAssignment.effective_from,
+                        effective_to: currentAssignment.effective_to,
+                        custom_base_salary: currentAssignment.custom_base_salary,
+                        custom_hourly_rate: currentAssignment.custom_hourly_rate,
+                        remarks: currentAssignment.remarks,
+                        base_salary: currentAssignment.base_salary,
+                        hourly_rate: currentAssignment.hourly_rate
+                    };
+                    setOriginalEmployee({ ...employeeRes });
+                }
+            } catch (salaryError) {
+                console.log('No salary structure found for employee:', salaryError.message);
+                setCurrentSalaryAssignment(null);
+            } finally {
+                setSalaryStructureLoading(false);
+            }
+
         } catch (error) {
-            // console.error('Error fetching data:', error);
+            console.error('Error fetching data:', error);
             setError(`Failed to load employee data: ${error.message}. Please check your connection and try refreshing the page.`);
         } finally {
             setLoading(false);
@@ -244,7 +278,7 @@ const EmployeeEditPage = () => {
                         departments={departments}
                         designations={designations}
                         locations={locations}
-                        // ✅ PERMISSIONS: Pass permissions to child component
+                        currentSalaryAssignment={currentSalaryAssignment} // ✅ Pass current salary assignment
                         uiPermissions={uiPermissions}
                     />
                     <Col xl={9} lg={12}>
@@ -257,7 +291,8 @@ const EmployeeEditPage = () => {
                             departments={departments}
                             designations={designations}
                             locations={locations}
-                            // ✅ PERMISSIONS: Pass permissions to child component
+                            currentSalaryAssignment={currentSalaryAssignment} // ✅ Pass current salary assignment
+                            allSalaryStructures={allSalaryStructures}
                             uiPermissions={uiPermissions}
                         />
                     </Col>

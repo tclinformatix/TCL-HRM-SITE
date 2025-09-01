@@ -1,7 +1,6 @@
 'use client';
 
 import PageTitle from '@/components/PageTitle';
-import EmployeeAddCard from './components/EmployeeAddCard';
 import AddEmployee from './components/AddEmployee';
 import { Col, Row, Alert } from 'react-bootstrap';
 import { useState, useEffect, useMemo, useCallback } from 'react';
@@ -38,6 +37,8 @@ const EmployeeAddPage = () => {
   const [departments, setDepartments] = useState([]);
   const [designations, setDesignations] = useState([]);
   const [locations, setLocations] = useState([]);
+  const [allSalaryStructures, setAllSalaryStructures] = useState([]);
+
 
   // API Configuration
   const API_BASE_URL = BaseURL;
@@ -54,11 +55,12 @@ const EmployeeAddPage = () => {
       };
 
       // Fetch all dropdown data concurrently
-      const [companiesRes, departmentsRes, designationsRes, locationsRes] = await Promise.all([
+      const [companiesRes, departmentsRes, designationsRes, locationsRes, salaryStructuresRes] = await Promise.all([
         fetch(`${API_BASE_URL}/api/business_company/company/fetch-all/`, { headers }),
         fetch(`${API_BASE_URL}/api/business_company/company-department/fetch-all/`, { headers }),
         fetch(`${API_BASE_URL}/api/business_company/company-designation/fetch-all/`, { headers }),
-        fetch(`${API_BASE_URL}/api/business_company/company-location/fetch-all/`, { headers })
+        fetch(`${API_BASE_URL}/api/business_company/company-location/fetch-all/`, { headers }),
+        fetch(`${API_BASE_URL}/api/service_payroll/employee-salary-structures/related-data/`, { headers })
       ]);
 
       // Process companies
@@ -99,6 +101,22 @@ const EmployeeAddPage = () => {
       } else {
         // console.error('Failed to fetch locations:', locationsRes.status, locationsRes.statusText);
         throw new Error(`Failed to fetch locations: ${locationsRes.status}`);
+      }
+
+      // Process salary structures
+      if (salaryStructuresRes.ok) {
+        const salaryStructuresData = await salaryStructuresRes.json();
+        // ✅ SAFER: Handle both array and object responses
+        let structures = [];
+        if (salaryStructuresData && Array.isArray(salaryStructuresData.salary_structures)) {
+          structures = salaryStructuresData.salary_structures;
+        } else if (salaryStructuresData && Array.isArray(salaryStructuresData)) {
+          structures = salaryStructuresData;
+        }
+        setAllSalaryStructures(structures);
+      } else {
+        console.warn('Failed to fetch salary structures, continuing without them');
+        setAllSalaryStructures([]); // ✅ Set empty array instead of throwing error
       }
 
     } catch (error) {
@@ -194,15 +212,6 @@ const EmployeeAddPage = () => {
         {/* Main Content - Only show when not loading and no error */}
         {!isLoading && !error && (
           <Row>
-            {/* <EmployeeAddCard
-              formData={formData}
-              photoPreview={photoPreview}
-              completedTabs={completedTabs}
-              companies={companies}
-              departments={departments}
-              designations={designations}
-              locations={locations}
-            /> */}
             <Col xl={12} lg={12}>
               <AddEmployee
                 setFormData={setFormData}
@@ -212,6 +221,7 @@ const EmployeeAddPage = () => {
                 departments={departments}
                 designations={designations}
                 locations={locations}
+                allSalaryStructures={allSalaryStructures} // Pass the full list
                 // ✅ PERMISSIONS: Pass permissions to child component
                 uiPermissions={uiPermissions}
               />
