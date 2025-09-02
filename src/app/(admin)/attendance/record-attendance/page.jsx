@@ -29,6 +29,72 @@ import {
     PointElement,
 } from 'chart.js';
 
+const attendanceTableStyles = `
+.attendance-table-container {
+  position: relative;
+  max-height: calc(100vh - 400px);
+  overflow: auto;
+  border: 1px solid #dee2e6;
+  border-radius: 0.375rem;
+}
+
+.attendance-table {
+  margin-bottom: 0;
+  min-width: 1400px;
+}
+
+.attendance-table thead th {
+  position: sticky;
+  top: 0;
+  background-color: #f8f9fa !important;
+  z-index: 10;
+  border-bottom: 2px solid #dee2e6;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+}
+
+.attendance-table tbody tr:hover {
+  background-color: #f8f9fa;
+}
+
+/* Scroll indicators */
+.scroll-indicator {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  background: rgba(0,0,0,0.7);
+  color: white;
+  padding: 8px 12px;
+  border-radius: 20px;
+  z-index: 20;
+  animation: pulse 2s infinite;
+}
+
+.scroll-indicator-right {
+  right: 10px;
+}
+
+.scroll-indicator-left {
+  left: 10px;
+}
+
+@keyframes pulse {
+  0% { opacity: 0.6; }
+  50% { opacity: 1; }
+  100% { opacity: 0.6; }
+}
+
+@media (max-width: 1200px) {
+  .attendance-table {
+    min-width: 1600px;
+  }
+  
+  .attendance-table-container {
+    border-radius: 0;
+    margin: 0 -15px;
+  }
+}
+`;
+
 // Register Chart.js components
 ChartJS.register(
     CategoryScale,
@@ -138,6 +204,60 @@ const AttendanceRecordPage = () => {
     const [reportData, setReportData] = useState(null);
     const [companyReportData, setCompanyReportData] = useState(null);
     const [selectedNotes, setSelectedNotes] = useState('');
+
+    const [showScrollIndicators, setShowScrollIndicators] = useState(false);
+    const [canScrollLeft, setCanScrollLeft] = useState(false);
+    const [canScrollRight, setCanScrollRight] = useState(false);
+    const tableContainerRef = useRef(null);
+
+    // Handle scroll detection
+    const handleScroll = useCallback((e) => {
+        const container = e.target;
+        const scrollLeft = container.scrollLeft;
+        const scrollWidth = container.scrollWidth;
+        const clientWidth = container.clientWidth;
+
+        setCanScrollLeft(scrollLeft > 0);
+        setCanScrollRight(scrollLeft < scrollWidth - clientWidth - 10);
+    }, []);
+
+    // Add touch support for better mobile experience
+    const addTouchSupport = useCallback(() => {
+        const container = tableContainerRef.current;
+        if (!container) return;
+
+        let isScrolling = false;
+        let startX = 0;
+        let scrollLeft = 0;
+
+        const handleTouchStart = (e) => {
+            isScrolling = true;
+            startX = e.touches[0].pageX - container.offsetLeft;
+            scrollLeft = container.scrollLeft;
+        };
+
+        const handleTouchMove = (e) => {
+            if (!isScrolling) return;
+            e.preventDefault();
+            const x = e.touches[0].pageX - container.offsetLeft;
+            const walk = (x - startX) * 2;
+            container.scrollLeft = scrollLeft - walk;
+        };
+
+        const handleTouchEnd = () => {
+            isScrolling = false;
+        };
+
+        container.addEventListener('touchstart', handleTouchStart);
+        container.addEventListener('touchmove', handleTouchMove);
+        container.addEventListener('touchend', handleTouchEnd);
+
+        return () => {
+            container.removeEventListener('touchstart', handleTouchStart);
+            container.removeEventListener('touchmove', handleTouchMove);
+            container.removeEventListener('touchend', handleTouchEnd);
+        };
+    }, []);
 
     // Alert State
     const [alert, setAlert] = useState({ show: false, message: '', type: '' });
@@ -614,6 +734,27 @@ const AttendanceRecordPage = () => {
         departments,
         locations
     ]);
+
+
+    // Add scroll indicator check effect
+    useEffect(() => {
+        const container = tableContainerRef.current;
+        if (container) {
+            const hasHorizontalScroll = container.scrollWidth > container.clientWidth;
+            setShowScrollIndicators(hasHorizontalScroll);
+
+            if (hasHorizontalScroll) {
+                setCanScrollRight(true);
+                setCanScrollLeft(false);
+            }
+        }
+    }, [filteredAndSearchedRecords]);
+
+    // Add effect to initialize touch support
+    useEffect(() => {
+        const cleanup = addTouchSupport();
+        return cleanup;
+    }, [addTouchSupport]);
 
     // Optimized attendance statistics
     const attendanceStats = useMemo(() => {
@@ -2158,133 +2299,154 @@ const AttendanceRecordPage = () => {
                                         )}
                                     </div>
                                 ) : (
-                                    <div className="table-responsive">
-                                        <Table className="align-middle text-nowrap table-hover mb-0">
-                                            <thead className="bg-light-subtle">
-                                                <tr>
-                                                    <th style={{ width: '50px' }}>#</th>
-                                                    <th>Employee</th>
-                                                    <th>Department & Location</th>
-                                                    <th>Check In</th>
-                                                    <th>Check Out</th>
-                                                    <th>Work Hours</th>
-                                                    <th>Overtime Hours</th>
-                                                    <th>Status</th>
-                                                    <th>Notes</th>
-                                                    <th>Actions</th>
-                                                </tr>
-                                            </thead>
-                                            <tbody>
-                                                {/* UPDATED: Show all filtered records without pagination */}
-                                                {filteredAndSearchedRecords.map((record, idx) => (
-                                                    <tr key={record.id || idx}>
-                                                        <td>{idx + 1}</td>
-                                                        <td>
-                                                            <div className="d-flex align-items-center">
-                                                                <div className="avatar-sm bg-light rounded-circle d-flex align-items-center justify-content-center me-2">
-                                                                    <IconifyIcon icon="solar:user-broken" className="text-muted" />
-                                                                </div>
-                                                                <div>
-                                                                    <span className="fw-medium">{record.employee_name}</span>
-                                                                    <br />
-                                                                    <small className="text-muted">ID: {record.employee}</small>
-                                                                </div>
-                                                            </div>
-                                                        </td>
-                                                        <td>
-                                                            <div>
-                                                                <div className="fw-medium text-primary">
-                                                                    {record.employee_department}
-                                                                </div>
-                                                                <small className="text-muted">
-                                                                    {record.employee_location}
-                                                                </small>
-                                                            </div>
-                                                        </td>
-                                                        <td>
-                                                            <div className='d-flex flex-column'>
-                                                                <span className="fw-medium">{formatTime(record.check_in_time)}</span>
-                                                                <span className="fw-small">Location: {record.check_in_location}</span>
-                                                                <span className="fw-small">Method: {record.check_in_method}</span>
-                                                            </div>
-                                                        </td>
-                                                        <td>
-                                                            <div className='d-flex flex-column'>
-                                                                <span className="fw-medium">{formatTime(record.check_out_time)}</span>
-                                                                <span className="fw-small">Location: {record.check_out_location}</span>
-                                                                <span className="fw-small">Method: {record.check_out_method}</span>
-                                                            </div>
-                                                        </td>
-                                                        <td>
-                                                            <Badge bg="info" className="fs-12">
-                                                                {record.workhours ? `${parseFloat(record.workhours).toFixed(1)}h` : '--'}
-                                                            </Badge>
-                                                        </td>
-                                                        <td>
-                                                            <Badge bg="warning" className="fs-12">
-                                                                {record.overtime_hours ? `${parseFloat(record.overtime_hours).toFixed(1)}h` : '--'}
-                                                            </Badge>
-                                                        </td>
-                                                        <td>
-                                                            <Badge bg={getStatusColor(record.status)} className="fs-12">
-                                                                {record.status || 'No Status'}
-                                                            </Badge>
-                                                            {record.is_locked && (
-                                                                <IconifyIcon
-                                                                    icon="solar:lock-broken"
-                                                                    className="text-warning ms-1"
-                                                                    title="Record is locked"
-                                                                />
-                                                            )}
-                                                        </td>
-                                                        <td>
-                                                            <div>
-                                                                {record.notes ? (
-                                                                    <div>
-                                                                        <small className="text-muted">
-                                                                            {record.notes.length > 10
-                                                                                ? `${record.notes.substring(0, 10)}...`
-                                                                                : record.notes
-                                                                            }
-                                                                        </small>
-                                                                        {record.notes.length > 10 && (
-                                                                            <Button
-                                                                                variant="link"
-                                                                                size="sm"
-                                                                                className="p-0 ms-1 text-decoration-none"
-                                                                                onClick={() => handleNotesView(record.notes)}
-                                                                            >
-                                                                                <small>View More</small>
-                                                                            </Button>
-                                                                        )}
-                                                                    </div>
-                                                                ) : (
-                                                                    <small className="text-muted">No notes</small>
-                                                                )}
-                                                            </div>
-                                                        </td>
-                                                        <td>
-                                                            {/* ✅ PERMISSIONS: Protected Employee Report Button */}
-                                                            {uiPermissions.canReport && (
-                                                                <OverlayTrigger
-                                                                    placement="top"
-                                                                    overlay={<Tooltip>Employee Reports</Tooltip>}
-                                                                >
-                                                                    <Button
-                                                                        variant="soft-info"
-                                                                        size="sm"
-                                                                        onClick={() => handleEmployeeAction(record.employee)}
-                                                                        disabled={loadingStates.report}
-                                                                    >
-                                                                        <IconifyIcon icon="solar:document-text-broken" className="fs-16" />
-                                                                    </Button>
-                                                                </OverlayTrigger>
-                                                            )}
-                                                        </td>
+                                    <div>
+                                        <style dangerouslySetInnerHTML={{ __html: attendanceTableStyles }} />
+                                        <div
+                                            ref={tableContainerRef}
+                                            className="attendance-table-container position-relative"
+                                            onScroll={handleScroll}
+                                        >
+                                            {/* Scroll Indicators */}
+                                            {showScrollIndicators && canScrollRight && (
+                                                <div className="scroll-indicator scroll-indicator-right">
+                                                    <IconifyIcon icon="solar:arrow-right-broken" />
+                                                    <small className="ms-1">Scroll</small>
+                                                </div>
+                                            )}
+                                            {showScrollIndicators && canScrollLeft && (
+                                                <div className="scroll-indicator scroll-indicator-left">
+                                                    <IconifyIcon icon="solar:arrow-left-broken" />
+                                                    <small className="ms-1">Scroll</small>
+                                                </div>
+                                            )}
+
+                                            <Table className="attendance-table align-middle text-nowrap table-hover">
+                                                <thead>
+                                                    <tr>
+                                                        <th style={{ width: '60px', minWidth: '60px' }}>#</th>
+                                                        <th style={{ width: '220px', minWidth: '220px' }}>Employee</th>
+                                                        <th style={{ width: '180px', minWidth: '180px' }}>Department & Location</th>
+                                                        <th style={{ width: '140px', minWidth: '140px' }}>Check In</th>
+                                                        <th style={{ width: '140px', minWidth: '140px' }}>Check Out</th>
+                                                        <th style={{ width: '100px', minWidth: '100px' }}>Work Hours</th>
+                                                        <th style={{ width: '120px', minWidth: '120px' }}>Overtime Hours</th>
+                                                        <th style={{ width: '100px', minWidth: '100px' }}>Status</th>
+                                                        <th style={{ width: '180px', minWidth: '180px' }}>Notes</th>
+                                                        <th style={{ width: '80px', minWidth: '80px' }}>Actions</th>
                                                     </tr>
-                                                ))}
-                                            </tbody>
-                                        </Table>
+                                                </thead>
+                                                <tbody>
+                                                    {/* UPDATED: Show all filtered records without pagination */}
+                                                    {filteredAndSearchedRecords.map((record, idx) => (
+                                                        <tr key={record.id || idx}>
+                                                            <td>{idx + 1}</td>
+                                                            <td>
+                                                                <div className="d-flex align-items-center">
+                                                                    <div className="avatar-sm bg-light rounded-circle d-flex align-items-center justify-content-center me-2">
+                                                                        <IconifyIcon icon="solar:user-broken" className="text-muted" />
+                                                                    </div>
+                                                                    <div>
+                                                                        <span className="fw-medium">{record.employee_name}</span>
+                                                                        <br />
+                                                                        <small className="text-muted">ID: {record.employee}</small>
+                                                                    </div>
+                                                                </div>
+                                                            </td>
+                                                            <td>
+                                                                <div>
+                                                                    <div className="fw-medium text-primary">
+                                                                        {record.employee_department}
+                                                                    </div>
+                                                                    <small className="text-muted">
+                                                                        {record.employee_location}
+                                                                    </small>
+                                                                </div>
+                                                            </td>
+                                                            <td>
+                                                                <div className='d-flex flex-column'>
+                                                                    <span className="fw-medium">{formatTime(record.check_in_time)}</span>
+                                                                    <span className="fw-small">Location: {record.check_in_location}</span>
+                                                                    <span className="fw-small">Method: {record.check_in_method}</span>
+                                                                </div>
+                                                            </td>
+                                                            <td>
+                                                                <div className='d-flex flex-column'>
+                                                                    <span className="fw-medium">{formatTime(record.check_out_time)}</span>
+                                                                    <span className="fw-small">Location: {record.check_out_location}</span>
+                                                                    <span className="fw-small">Method: {record.check_out_method}</span>
+                                                                </div>
+                                                            </td>
+                                                            <td>
+                                                                <Badge bg="info" className="fs-12">
+                                                                    {record.workhours ? `${parseFloat(record.workhours).toFixed(1)}h` : '--'}
+                                                                </Badge>
+                                                            </td>
+                                                            <td>
+                                                                <Badge bg="warning" className="fs-12">
+                                                                    {record.overtime_hours ? `${parseFloat(record.overtime_hours).toFixed(1)}h` : '--'}
+                                                                </Badge>
+                                                            </td>
+                                                            <td>
+                                                                <Badge bg={getStatusColor(record.status)} className="fs-12">
+                                                                    {record.status || 'No Status'}
+                                                                </Badge>
+                                                                {record.is_locked && (
+                                                                    <IconifyIcon
+                                                                        icon="solar:lock-broken"
+                                                                        className="text-warning ms-1"
+                                                                        title="Record is locked"
+                                                                    />
+                                                                )}
+                                                            </td>
+                                                            <td>
+                                                                <div>
+                                                                    {record.notes ? (
+                                                                        <div>
+                                                                            <small className="text-muted">
+                                                                                {record.notes.length > 10
+                                                                                    ? `${record.notes.substring(0, 10)}...`
+                                                                                    : record.notes
+                                                                                }
+                                                                            </small>
+                                                                            {record.notes.length > 10 && (
+                                                                                <Button
+                                                                                    variant="link"
+                                                                                    size="sm"
+                                                                                    className="p-0 ms-1 text-decoration-none"
+                                                                                    onClick={() => handleNotesView(record.notes)}
+                                                                                >
+                                                                                    <small>View More</small>
+                                                                                </Button>
+                                                                            )}
+                                                                        </div>
+                                                                    ) : (
+                                                                        <small className="text-muted">No notes</small>
+                                                                    )}
+                                                                </div>
+                                                            </td>
+                                                            <td>
+                                                                {/* ✅ PERMISSIONS: Protected Employee Report Button */}
+                                                                {uiPermissions.canReport && (
+                                                                    <OverlayTrigger
+                                                                        placement="top"
+                                                                        overlay={<Tooltip>Employee Reports</Tooltip>}
+                                                                    >
+                                                                        <Button
+                                                                            variant="soft-info"
+                                                                            size="sm"
+                                                                            onClick={() => handleEmployeeAction(record.employee)}
+                                                                            disabled={loadingStates.report}
+                                                                        >
+                                                                            <IconifyIcon icon="solar:document-text-broken" className="fs-16" />
+                                                                        </Button>
+                                                                    </OverlayTrigger>
+                                                                )}
+                                                            </td>
+                                                        </tr>
+                                                    ))}
+                                                </tbody>
+                                            </Table>
+                                        </div>
                                     </div>
                                 )}
                             </CardBody>
