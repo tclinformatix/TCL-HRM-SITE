@@ -38,6 +38,7 @@ const EmployeeAddPage = () => {
   const [designations, setDesignations] = useState([]);
   const [locations, setLocations] = useState([]);
   const [allSalaryStructures, setAllSalaryStructures] = useState([]);
+  const [workShifts, setWorkShifts] = useState([]);
 
 
   // API Configuration
@@ -55,12 +56,13 @@ const EmployeeAddPage = () => {
       };
 
       // Fetch all dropdown data concurrently
-      const [companiesRes, departmentsRes, designationsRes, locationsRes, salaryStructuresRes] = await Promise.all([
+      const [companiesRes, departmentsRes, designationsRes, locationsRes, salaryStructuresRes, workShiftsRes] = await Promise.all([
         fetch(`${API_BASE_URL}/api/business_company/company/fetch-all/`, { headers }),
         fetch(`${API_BASE_URL}/api/business_company/company-department/fetch-all/`, { headers }),
         fetch(`${API_BASE_URL}/api/business_company/company-designation/fetch-all/`, { headers }),
         fetch(`${API_BASE_URL}/api/business_company/company-location/fetch-all/`, { headers }),
-        fetch(`${API_BASE_URL}/api/service_payroll/employee-salary-structures/related-data/`, { headers })
+        fetch(`${API_BASE_URL}/api/service_payroll/employee-salary-structures/related-data/`, { headers }),
+        fetch(`${API_BASE_URL}/api/service_attendance/workshifts/get-workshifts/`, { headers })
       ]);
 
       // Process companies
@@ -117,6 +119,15 @@ const EmployeeAddPage = () => {
       } else {
         console.warn('Failed to fetch salary structures, continuing without them');
         setAllSalaryStructures([]); // ✅ Set empty array instead of throwing error
+      }
+
+      // Process work shifts
+      if (workShiftsRes.ok) {
+        const workShiftsData = await workShiftsRes.json();
+        setWorkShifts(Array.isArray(workShiftsData) ? workShiftsData : []);
+      } else {
+        console.warn('Failed to fetch work shifts, continuing without them');
+        setWorkShifts([]);
       }
 
     } catch (error) {
@@ -222,7 +233,7 @@ const EmployeeAddPage = () => {
                 designations={designations}
                 locations={locations}
                 allSalaryStructures={allSalaryStructures} // Pass the full list
-                // ✅ PERMISSIONS: Pass permissions to child component
+                workShifts={workShifts} // Add this line
                 uiPermissions={uiPermissions}
               />
             </Col>

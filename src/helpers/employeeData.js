@@ -844,3 +844,129 @@ export const getSalaryStructureRelatedData = async (companyId = null) => {
         return { employees: [], salary_structures: [] };
     }
 };
+
+
+/**
+ * Create employee work schedule
+ * @param {string} employeeId - Employee ID
+ * @param {Object} scheduleData - Work schedule data
+ * @returns {Promise<Object>} Created schedule data
+ */
+export const createEmployeeWorkSchedule = async (employeeId, scheduleData) => {
+    try {
+        const response = await fetch(`${API_BASE_URL}/api/employee/employee-work-schedule/${employeeId}/create/`, {
+            method: 'POST',
+            headers: getAuthHeaders(),
+            body: JSON.stringify(scheduleData),
+        });
+
+        if (!response.ok) {
+            const errorData = await response.json();
+            throw new Error(errorData.detail || 'Failed to create work schedule');
+        }
+
+        return await response.json();
+    } catch (error) {
+        console.error('Error creating work schedule:', error);
+        throw error;
+    }
+};
+
+/**
+ * Update employee work schedule
+ * @param {string} employeeId - Employee ID
+ * @param {Object} scheduleData - Updated schedule data
+ * @returns {Promise<Object>} Updated schedule data
+ */
+export const updateEmployeeWorkSchedule = async (employeeId, scheduleData) => {
+    try {
+        const response = await fetch(`${API_BASE_URL}/api/employee/employee-work-schedule/${employeeId}/update/`, {
+            method: 'PATCH',
+            headers: getAuthHeaders(),
+            body: JSON.stringify(scheduleData),
+        });
+
+        if (!response.ok) {
+            const errorData = await response.json();
+            throw new Error(errorData.detail || 'Failed to update work schedule');
+        }
+
+        return await response.json();
+    } catch (error) {
+        console.error('Error updating work schedule:', error);
+        throw error;
+    }
+};
+
+/**
+ * Get employee current work schedule
+ * @param {string} employeeId - Employee ID
+ * @returns {Promise<Object|null>} Current schedule data or null if not found
+ */
+export const getEmployeeCurrentWorkSchedule = async (employeeId) => {
+    try {
+        const response = await fetch(`${API_BASE_URL}/api/employee/employee-work-schedule/${employeeId}/current/`, {
+            method: 'GET',
+            headers: getAuthHeaders(),
+        });
+
+        if (!response.ok) {
+            if (response.status === 404) {
+                return null; // No schedule found
+            }
+            throw new Error(`Failed to fetch current work schedule: ${response.status}`);
+        }
+
+        return await response.json();
+    } catch (error) {
+        console.error('Error fetching current work schedule:', error);
+        return null;
+    }
+};
+
+/**
+ * Delete employee work schedule
+ * @param {string} employeeId - Employee ID
+ * @returns {Promise<boolean>} Success status
+ */
+export const deleteEmployeeWorkSchedule = async (employeeId) => {
+    try {
+        const response = await fetch(`${API_BASE_URL}/api/employee/employee-work-schedule/${employeeId}/delete/`, {
+            method: 'DELETE',
+            headers: getAuthHeaders(),
+        });
+
+        if (!response.ok) {
+            const errorData = await response.json().catch(() => ({}));
+            throw new Error(errorData.detail || `Failed to delete work schedule. Status: ${response.status}`);
+        }
+
+        return true;
+    } catch (error) {
+        console.error('Error deleting work schedule:', error);
+        throw error;
+    }
+};
+
+/**
+ * Fetch all work shifts for dropdown
+ * @returns {Promise<Array>} Array of work shift data
+ */
+export const getAllWorkShifts = async () => {
+    try {
+        const response = await fetch(`${API_BASE_URL}/api/service_attendance/workshifts/get-workshifts/`, {
+            method: 'GET',
+            headers: getAuthHeaders(),
+        });
+
+        if (!response.ok) {
+            throw new Error(`HTTP error! status: ${response.status}`);
+        }
+
+        const data = await response.json();
+        return Array.isArray(data) ? data : [];
+    } catch (error) {
+        console.error('Error fetching work shifts:', error);
+        return [];
+    }
+};

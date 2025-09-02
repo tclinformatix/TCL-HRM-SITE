@@ -54,7 +54,7 @@ const EmployeeWorkSchedule = ({ employeeId, scheduleData, hasSchedule }) => {
                         </div>
 
                         {/* Schedule Details */}
-                        {scheduleData.workshift_details && (
+                        {(scheduleData.workshift_details || scheduleData.workshift) && (
                             <div className="border rounded p-3 mb-3">
                                 <div className="row g-3">
                                     <div className="col-6">
@@ -63,7 +63,11 @@ const EmployeeWorkSchedule = ({ employeeId, scheduleData, hasSchedule }) => {
                                             <div>
                                                 <p className="text-muted mb-0 fs-12">Start Time</p>
                                                 <p className="mb-0 fw-semibold">
-                                                    {formatTime(scheduleData.workshift_details.start_time)}
+                                                    {formatTime(
+                                                        scheduleData.workshift_details?.start_time ||
+                                                        scheduleData.workshift?.start_time ||
+                                                        'Not Set'
+                                                    )}
                                                 </p>
                                             </div>
                                         </div>
@@ -74,29 +78,39 @@ const EmployeeWorkSchedule = ({ employeeId, scheduleData, hasSchedule }) => {
                                             <div>
                                                 <p className="text-muted mb-0 fs-12">End Time</p>
                                                 <p className="mb-0 fw-semibold">
-                                                    {formatTime(scheduleData.workshift_details.end_time)}
+                                                    {formatTime(
+                                                        scheduleData.workshift_details?.end_time ||
+                                                        scheduleData.workshift?.end_time ||
+                                                        'Not Set'
+                                                    )}
                                                 </p>
                                             </div>
                                         </div>
                                     </div>
-                                    {scheduleData.workshift_details.break_duration && (
+                                    {(scheduleData.workshift_details?.break_duration || scheduleData.workshift?.break_duration) && (
                                         <div className="col-6">
                                             <div className="d-flex align-items-center gap-2">
                                                 <IconifyIcon icon="solar:cup-broken" className="text-info" />
                                                 <div>
                                                     <p className="text-muted mb-0 fs-12">Break</p>
-                                                    <p className="mb-0 fw-semibold">{scheduleData.workshift_details.break_duration}</p>
+                                                    <p className="mb-0 fw-semibold">
+                                                        {scheduleData.workshift_details?.break_duration ||
+                                                            scheduleData.workshift?.break_duration}
+                                                    </p>
                                                 </div>
                                             </div>
                                         </div>
                                     )}
-                                    {scheduleData.workshift_details.weekly_hours && (
+                                    {(scheduleData.workshift_details?.weekly_hours || scheduleData.workshift?.weekly_hours) && (
                                         <div className="col-6">
                                             <div className="d-flex align-items-center gap-2">
                                                 <IconifyIcon icon="solar:calendar-date-broken" className="text-primary" />
                                                 <div>
-                                                    <p className="text-muted mb-0 fs-12">Weekly</p>
-                                                    <p className="mb-0 fw-semibold">{scheduleData.workshift_details.weekly_hours}</p>
+                                                    <p className="text-muted mb-0 fs-12">Weekly Hours</p>
+                                                    <p className="mb-0 fw-semibold">
+                                                        {scheduleData.workshift_details?.weekly_hours ||
+                                                            scheduleData.workshift?.weekly_hours}
+                                                    </p>
                                                 </div>
                                             </div>
                                         </div>

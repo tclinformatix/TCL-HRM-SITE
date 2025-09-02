@@ -79,7 +79,7 @@ const EmployeeEditCard = ({
 
     // ✅ FIXED: Calculate completion percentage using same logic as details page (sections-based)
     const getCompletionPercentage = () => {
-        const totalSections = 10; // Updated to include salary structure
+        const totalSections = 11; // Updated to include work schedule
 
         const dataAvailability = {
             basic: !!originalEmployee,
@@ -91,7 +91,8 @@ const EmployeeEditCard = ({
             medical: !!originalEmployee?.medical_history,
             police_case: !!originalEmployee?.police_case_information,
             bank: !!originalEmployee?.bank_information,
-            salary_structure: !!originalEmployee?.salary_assignment // Add this
+            salary_structure: !!originalEmployee?.salary_assignment,
+            work_schedule: !!originalEmployee?.work_schedule // Add this line
         };
 
         const completedSections = Object.values(dataAvailability).filter(Boolean).length;
@@ -150,6 +151,11 @@ const EmployeeEditCard = ({
                     currentSalaryAssignment?.salary_structure?.id || // ✅ Use currentSalaryAssignment
                     combinedData.salary_effective_from ||
                     currentSalaryAssignment?.effective_from); // ✅ Use currentSalaryAssignment
+            case 'work_schedule':
+                return !!(combinedData.employee_workshift ||
+                    originalEmployee?.work_schedule?.workshift?.id ||
+                    combinedData.schedule_effective_from ||
+                    originalEmployee?.work_schedule?.effective_from);
             default:
                 return false;
         }
@@ -359,6 +365,12 @@ const EmployeeEditCard = ({
                                 <span className="text-muted fs-14">Salary Structure</span>
                                 <span className={`badge fs-11 ${getTabStatus('salary_structure').class}`}>
                                     {getTabStatus('salary_structure').label}
+                                </span>
+                            </div>
+                            <div className="d-flex justify-content-between align-items-center mb-2">
+                                <span className="text-muted fs-14">Work Schedule</span>
+                                <span className={`badge fs-11 ${getTabStatus('work_schedule').class}`}>
+                                    {getTabStatus('work_schedule').label}
                                 </span>
                             </div>
                         </div>

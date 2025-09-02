@@ -154,7 +154,7 @@ const EmployeeDetailsPage = () => {
                 medical: !!employeeResponse.medical_history,
                 police_case: !!employeeResponse.police_case_information,
                 bank: !!employeeResponse.bank_information,
-                work_schedule: false,
+                work_schedule: false, // Will be updated separately
                 salary_structure: false // Will be updated separately
             };
 
@@ -393,7 +393,7 @@ const EmployeeDetailsPage = () => {
 
     // Calculate completion statistics
     const calculateCompletionStats = () => {
-        const totalSections = 11; // ✅ Updated to include salary_structure
+        const totalSections = 11; // Updated to include salary_structure
         const completedSections = Object.values(dataAvailability).filter(Boolean).length;
         const completionPercentage = Math.round((completedSections / totalSections) * 100);
 
@@ -732,9 +732,10 @@ const EmployeeDetailsPage = () => {
                                         return (
                                             <span
                                                 key={key}
-                                                className={`badge fs-11 ${available ? 'bg-success' : 'bg-secondary'}`}
+                                                className={`badge fs-11 ${available ? 'bg-success' : 'bg-secondary'} ${key === 'work_schedule' ? 'opacity-75' : ''
+                                                    }`}
                                             >
-                                                {label}
+                                                {label} {key === 'work_schedule' && !available ? '(Optional)' : ''}
                                             </span>
                                         );
                                     })}

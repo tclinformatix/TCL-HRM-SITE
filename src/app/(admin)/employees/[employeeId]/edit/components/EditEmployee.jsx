@@ -113,6 +113,8 @@ const EditEmployee = ({
     designations = [],
     locations = [],
     allSalaryStructures = [],
+    workShifts = [],
+    currentWorkSchedule = null,
     currentSalaryAssignment = null,
     uiPermissions = { canView: false, canUpdate: false, canDelete: false, isReadOnly: true }
 }) => {
@@ -149,6 +151,7 @@ const EditEmployee = ({
     const [filteredDepartments, setFilteredDepartments] = useState([]);
     const [filteredDesignations, setFilteredDesignations] = useState([]);
     const [filteredSalaryStructures, setFilteredSalaryStructures] = useState([]);
+    const [filteredWorkShifts, setFilteredWorkShifts] = useState([]);
 
     // API Configuration
     const API_BASE_URL = BaseURL;
@@ -248,6 +251,14 @@ const EditEmployee = ({
             return originalValue === '' ? null : value;
         }),
         salary_remarks: yup.string(),
+
+        // Work Schedule Information
+        employee_workshift: yup.string().required('Work shift is required'),
+        schedule_effective_from: yup.date().required('Schedule effective from date is required'),
+        schedule_effective_to: yup.date().nullable().transform((value, originalValue) => {
+            return originalValue === '' ? null : value;
+        }),
+        schedule_is_current: yup.boolean(),
     });
 
     const {
@@ -275,6 +286,7 @@ const EditEmployee = ({
             kidney_disease_history: false,
             blood_pressure_history: false,
             police_case_history: false,
+            schedule_is_current: true,
         }
     });
 
@@ -359,6 +371,16 @@ const EditEmployee = ({
             } else {
                 completed.salary_structure = true;
             }
+        }
+
+        // Work Schedule validation
+        const workScheduleRequired = ['employee_workshift', 'schedule_effective_from'];
+        const workScheduleErrors = workScheduleRequired.filter(field => !formData[field] || formData[field] === '');
+        if (workScheduleErrors.length > 0) {
+            errors.work_schedule = `Missing: ${workScheduleErrors.join(', ')}`;
+            completed.work_schedule = false;
+        } else {
+            completed.work_schedule = true;
         }
 
         return { errors, completed };
@@ -459,6 +481,13 @@ const EditEmployee = ({
                 custom_base_salary: currentSalaryAssignment?.custom_base_salary || '',
                 custom_hourly_rate: currentSalaryAssignment?.custom_hourly_rate || '',
                 salary_remarks: currentSalaryAssignment?.remarks || '',
+
+                // Work Schedule Information
+                employee_workshift: currentWorkSchedule?.workshift?.id ?
+                    currentWorkSchedule.workshift.id.toString() : '',
+                schedule_effective_from: currentWorkSchedule?.effective_from || '',
+                schedule_effective_to: currentWorkSchedule?.effective_to || '',
+                schedule_is_current: currentWorkSchedule?.is_current || true,
             };
 
             reset(formData);
@@ -496,7 +525,7 @@ const EditEmployee = ({
                 }
             }, 100);
         }
-    }, [originalEmployee, currentSalaryAssignment, reset, locations, departments, designations]);
+    }, [originalEmployee, currentSalaryAssignment, currentWorkSchedule, reset, locations, departments, designations]);
 
     // Company selection handler - filters locations only
     useEffect(() => {
@@ -523,6 +552,17 @@ const EditEmployee = ({
             setFilteredSalaryStructures(allSalaryStructures);
         }
 
+        // ✅ ADD: Filter work shifts based on selected company (handle array format)
+        if (selectedCompany && workShifts.length > 0) {
+            const filteredShifts = workShifts.filter(shift =>
+                shift.company && Array.isArray(shift.company) &&
+                shift.company.some(companyId => companyId.toString() === selectedCompany.toString())
+            );
+            setFilteredWorkShifts(filteredShifts);
+        } else {
+            setFilteredWorkShifts(workShifts);
+        }
+
         // Only reset dependent fields if company actually changed from original
         const originalCompany = originalEmployee.employee_company ? originalEmployee.employee_company.toString() : '';
         if (selectedCompany !== originalCompany && originalEmployee.employee_company) {
@@ -535,7 +575,7 @@ const EditEmployee = ({
         // Reset filtered departments and designations when company changes
         setFilteredDepartments([]);
         setFilteredDesignations([]);
-    }, [selectedCompany, locations, allSalaryStructures, setValue, originalEmployee]);
+    }, [selectedCompany, locations, allSalaryStructures, workShifts, setValue, originalEmployee]);
 
     // Working location selection handler - filters departments
     useEffect(() => {
@@ -579,6 +619,21 @@ const EditEmployee = ({
             setValue('employee_designation', '');
         }
     }, [selectedDepartment, designations, setValue, originalEmployee]);
+
+    useEffect(() => {
+        if (workShifts.length > 0) {
+            // If we have a selected company, filter by it
+            if (selectedCompany) {
+                const filtered = workShifts.filter(shift =>
+                    shift.company && Array.isArray(shift.company) &&
+                    shift.company.some(companyId => companyId.toString() === selectedCompany.toString())
+                );
+                setFilteredWorkShifts(filtered);
+            } else {
+                setFilteredWorkShifts(workShifts);
+            }
+        }
+    }, [workShifts, selectedCompany]);
 
     // Update parent components with validation results - use useEffect with proper dependencies
     useEffect(() => {
@@ -924,6 +979,54 @@ const EditEmployee = ({
             } else {
                 // Since it's now required, this should not happen due to validation
                 throw new Error('Salary structure and effective date are required');
+            }
+
+            // Step 11: Create or update work schedule assignment
+            if (data.employee_workshift && data.schedule_effective_from) {
+                const workScheduleData = {
+                    employee: employeeId,
+                    workshift: data.employee_workshift,
+                    effective_from: formatDate(data.schedule_effective_from),
+                    effective_to: formatDate(data.schedule_effective_to),
+                    is_current: data.schedule_is_current || true
+                };
+
+                try {
+                    if (currentWorkSchedule?.id) {
+                        // Update existing work schedule
+                        const updateResponse = await fetch(`${API_BASE_URL}/api/employee/employee-work-schedule/${employeeId}/update/`, {
+                            method: 'PATCH',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'Authorization': `Bearer ${API_TOKEN}`,
+                            },
+                            body: JSON.stringify(workScheduleData),
+                        });
+
+                        if (!updateResponse.ok) {
+                            const errorData = await updateResponse.json();
+                            throw new Error(errorData.detail || 'Failed to update work schedule');
+                        }
+                    } else {
+                        // Create new work schedule
+                        const createResponse = await fetch(`${API_BASE_URL}/api/employee/employee-work-schedule/${employeeId}/create/`, {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'Authorization': `Bearer ${API_TOKEN}`,
+                            },
+                            body: JSON.stringify(workScheduleData),
+                        });
+
+                        if (!createResponse.ok) {
+                            const errorData = await createResponse.json();
+                            throw new Error(errorData.detail || 'Failed to create work schedule');
+                        }
+                    }
+                } catch (scheduleError) {
+                    console.warn('Work schedule assignment failed:', scheduleError.message);
+                    // Don't fail the entire update if work schedule fails
+                }
             }
 
             setSuccess('Employee updated successfully!');
@@ -2331,6 +2434,130 @@ const EditEmployee = ({
         </Row>
     );
 
+    const renderWorkSchedule = () => (
+        <Row>
+            {currentWorkSchedule && (
+                <Col lg={12}>
+                    <div className="mb-3">
+                        <Alert variant="info" className="py-3">
+                            <div className="d-flex justify-content-between align-items-start">
+                                <div>
+                                    <h6 className="mb-2">
+                                        <IconifyIcon icon="solar:check-circle-broken" className="me-1" />
+                                        Current Work Schedule
+                                    </h6>
+                                    <p className="mb-1">
+                                        <strong>Shift:</strong> {currentWorkSchedule.workshift_name}
+                                    </p>
+                                    <p className="mb-1">
+                                        <strong>Hours:</strong> {currentWorkSchedule.workshift?.start_time} - {currentWorkSchedule.workshift?.end_time}
+                                    </p>
+                                    <p className="mb-1">
+                                        <strong>Effective From:</strong> {currentWorkSchedule.effective_from ?
+                                            new Date(currentWorkSchedule.effective_from).toLocaleDateString() : 'N/A'}
+                                    </p>
+                                    {currentWorkSchedule.effective_to && (
+                                        <p className="mb-1">
+                                            <strong>Effective To:</strong> {new Date(currentWorkSchedule.effective_to).toLocaleDateString()}
+                                        </p>
+                                    )}
+                                </div>
+                                <Badge bg={currentWorkSchedule.is_current ? "success" : "secondary"}>
+                                    {currentWorkSchedule.is_current ? "Active" : "Inactive"}
+                                </Badge>
+                            </div>
+                        </Alert>
+                    </div>
+                </Col>
+            )}
+
+            <Col lg={12}>
+                <div className="mb-3">
+                    <label htmlFor="employee_workshift" className="form-label">Work Shift *</label>
+                    <Controller
+                        name="employee_workshift"
+                        control={control}
+                        render={({ field }) => (
+                            <Form.Select
+                                {...field}
+                                className="form-control"
+                                id="employee_workshift"
+                                disabled={uiPermissions.isReadOnly}
+                            >
+                                <option value="">Select Work Shift</option>
+                                {/* ✅ UPDATED: Use filteredWorkShifts instead of workShifts */}
+                                {filteredWorkShifts.map(shift => (
+                                    <option key={shift.id} value={shift.id}>
+                                        {shift.name} ({shift.start_time} - {shift.end_time})
+                                        {shift.flexible_hours && ' - Flexible Hours'}
+                                        {shift.is_night_shift && ' - Night Shift'}
+                                    </option>
+                                ))}
+                            </Form.Select>
+                        )}
+                    />
+                    {errors.employee_workshift && (
+                        <div className="invalid-feedback d-block">{errors.employee_workshift.message}</div>
+                    )}
+                    {!selectedCompany && (
+                        <Form.Text className="text-muted">Please select a company first to see available work shifts</Form.Text>
+                    )}
+                    {selectedCompany && filteredWorkShifts.length === 0 && (
+                        <Form.Text className="text-warning">No work shifts available for this company</Form.Text>
+                    )}
+                </div>
+            </Col>
+
+            <Col lg={6}>
+                <div className="mb-3">
+                    <TextFormInput
+                        control={control}
+                        name="schedule_effective_from"
+                        type="date"
+                        label="Schedule Effective From *"
+                        error={errors.schedule_effective_from?.message}
+                        disabled={uiPermissions.isReadOnly}
+                    />
+                </div>
+            </Col>
+
+            <Col lg={6}>
+                <div className="mb-3">
+                    <TextFormInput
+                        control={control}
+                        name="schedule_effective_to"
+                        type="date"
+                        label="Schedule Effective To (Optional)"
+                        disabled={uiPermissions.isReadOnly}
+                    />
+                    <Form.Text className="text-muted">Leave blank if this is a permanent schedule</Form.Text>
+                </div>
+            </Col>
+
+            <Col lg={12}>
+                <div className="mb-3">
+                    <Controller
+                        name="schedule_is_current"
+                        control={control}
+                        render={({ field }) => (
+                            <Form.Check
+                                type="checkbox"
+                                id="schedule_is_current"
+                                label="Set as Current Active Schedule"
+                                checked={field.value || false}
+                                onChange={(e) => field.onChange(e.target.checked)}
+                                disabled={uiPermissions.isReadOnly}
+                            />
+                        )}
+                    />
+                    <Form.Text className="text-muted">
+                        Check this if this should be the employee's current active schedule
+                    </Form.Text>
+                </div>
+            </Col>
+        </Row>
+    );
+
     const tabs = [
         { key: 'basic', label: 'Basic Info', icon: 'solar:user-broken', content: renderBasicInformation },
         { key: 'personal', label: 'Personal', icon: 'solar:heart-broken', content: renderPersonalInformation },
@@ -2341,7 +2568,8 @@ const EditEmployee = ({
         { key: 'medical', label: 'Medical History', icon: 'solar:medical-kit-broken', content: renderMedicalHistory },
         { key: 'police_case', label: 'Police Case', icon: 'solar:shield-broken', content: renderPoliceCaseInformation },
         { key: 'bank', label: 'Bank Info', icon: 'solar:card-broken', content: renderBankInformation },
-        { key: 'salary_structure', label: 'Salary Structure', icon: 'solar:dollar-broken', content: renderSalaryStructure }
+        { key: 'salary_structure', label: 'Salary Structure', icon: 'solar:dollar-broken', content: renderSalaryStructure },
+        { key: 'work_schedule', label: 'Work Schedule', icon: 'solar:clock-circle-broken', content: renderWorkSchedule }
     ];
 
     return (

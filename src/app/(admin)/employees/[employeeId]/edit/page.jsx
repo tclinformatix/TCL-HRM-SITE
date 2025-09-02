@@ -54,6 +54,8 @@ const EmployeeEditPage = () => {
     const [designations, setDesignations] = useState([]);
     const [locations, setLocations] = useState([]);
     const [allSalaryStructures, setAllSalaryStructures] = useState([]);
+    const [workShifts, setWorkShifts] = useState([]);
+    const [currentWorkSchedule, setCurrentWorkSchedule] = useState(null);
 
     // ✅ Fixed salary structure state management
     const [currentSalaryAssignment, setCurrentSalaryAssignment] = useState(null);
@@ -74,13 +76,14 @@ const EmployeeEditPage = () => {
             };
 
             // Fetch employee data and dropdown data concurrently
-            const [employeeRes, companiesRes, departmentsRes, designationsRes, locationsRes, salaryStructuresRes] = await Promise.all([
+            const [employeeRes, companiesRes, departmentsRes, designationsRes, locationsRes, salaryStructuresRes, workShiftsRes] = await Promise.all([
                 getEmployeeDetailById(employeeId),
                 fetch(`${API_BASE_URL}/api/business_company/company/fetch-all/`, { headers }),
                 fetch(`${API_BASE_URL}/api/business_company/company-department/fetch-all/`, { headers }),
                 fetch(`${API_BASE_URL}/api/business_company/company-designation/fetch-all/`, { headers }),
                 fetch(`${API_BASE_URL}/api/business_company/company-location/fetch-all/`, { headers }),
-                getSalaryStructureRelatedData() // ✅ Use the correct function
+                getSalaryStructureRelatedData(),
+                fetch(`${API_BASE_URL}/api/service_attendance/workshifts/get-workshifts/`, { headers })
             ]);
 
             // Set employee data
@@ -115,20 +118,20 @@ const EmployeeEditPage = () => {
                 throw new Error(`Failed to fetch locations: ${locationsRes.status}`);
             }
 
-            // ✅ Fixed salary structures processing
+            // Fixed salary structures processing
             if (salaryStructuresRes && salaryStructuresRes.salary_structures) {
                 setAllSalaryStructures(salaryStructuresRes.salary_structures);
             } else {
                 setAllSalaryStructures([]);
             }
 
-            // ✅ Fetch current salary structure assignment separately
+            // Fetch current salary structure assignment separately
             try {
                 setSalaryStructureLoading(true);
                 const currentAssignment = await getEmployeeCurrentSalaryStructure(employeeId);
                 setCurrentSalaryAssignment(currentAssignment);
 
-                // ✅ Merge salary assignment into employee data for form population
+                // Merge salary assignment into employee data for form population
                 if (currentAssignment && employeeRes) {
                     employeeRes.salary_assignment = {
                         id: currentAssignment.id,
@@ -149,6 +152,42 @@ const EmployeeEditPage = () => {
                 setCurrentSalaryAssignment(null);
             } finally {
                 setSalaryStructureLoading(false);
+            }
+
+            // ✅ UPDATED: Process work shifts with proper array handling
+            if (workShiftsRes.ok) {
+                const workShiftsData = await workShiftsRes.json();
+                // Ensure we have an array and log the structure for debugging
+                const shiftsArray = Array.isArray(workShiftsData) ? workShiftsData : [];
+                console.log('Work shifts loaded:', shiftsArray.length, 'shifts');
+                setWorkShifts(shiftsArray);
+            } else {
+                console.warn('Failed to fetch work shifts, continuing without them');
+                setWorkShifts([]);
+            }
+
+            // Fetch current work schedule assignment separately
+            try {
+                const currentSchedule = await fetch(`${API_BASE_URL}/api/employee/employee-work-schedule/${employeeId}/current/`, {
+                    method: 'GET',
+                    headers
+                });
+
+                if (currentSchedule.ok) {
+                    const scheduleData = await currentSchedule.json();
+                    setCurrentWorkSchedule(scheduleData);
+
+                    // Merge work schedule into employee data for form population
+                    if (scheduleData && employeeRes) {
+                        employeeRes.work_schedule = scheduleData;
+                        setOriginalEmployee({ ...employeeRes });
+                    }
+                } else if (currentSchedule.status !== 404) {
+                    console.log('No current work schedule found for employee');
+                }
+            } catch (scheduleError) {
+                console.log('No work schedule found for employee:', scheduleError.message);
+                setCurrentWorkSchedule(null);
             }
 
         } catch (error) {
@@ -278,7 +317,7 @@ const EmployeeEditPage = () => {
                         departments={departments}
                         designations={designations}
                         locations={locations}
-                        currentSalaryAssignment={currentSalaryAssignment} // ✅ Pass current salary assignment
+                        currentSalaryAssignment={currentSalaryAssignment}
                         uiPermissions={uiPermissions}
                     />
                     <Col xl={9} lg={12}>
@@ -291,8 +330,10 @@ const EmployeeEditPage = () => {
                             departments={departments}
                             designations={designations}
                             locations={locations}
-                            currentSalaryAssignment={currentSalaryAssignment} // ✅ Pass current salary assignment
+                            currentSalaryAssignment={currentSalaryAssignment}
                             allSalaryStructures={allSalaryStructures}
+                            workShifts={workShifts} // Add this line
+                            currentWorkSchedule={currentWorkSchedule} // Add this line
                             uiPermissions={uiPermissions}
                         />
                     </Col>

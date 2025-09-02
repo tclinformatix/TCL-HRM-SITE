@@ -31,7 +31,7 @@ const AddEmployee = ({
   designations = [],
   locations = [],
   allSalaryStructures = [], // Accept the full list
-  // ✅ PERMISSIONS: Accept permissions prop
+  workShifts = [], // Add this prop
   uiPermissions = { canView: false, canCreate: false, isReadOnly: true }
 }) => {
   const [activeTab, setActiveTab] = useState('basic');
@@ -47,6 +47,8 @@ const AddEmployee = ({
 
   const [salaryStructures, setSalaryStructures] = useState([]);
   const [filteredSalaryStructures, setFilteredSalaryStructures] = useState([]);
+  const [filteredWorkShifts, setFilteredWorkShifts] = useState([]);
+
 
   // Photo and file states
   const [localPhotoPreview, setLocalPhotoPreview] = useState('');
@@ -175,6 +177,14 @@ const AddEmployee = ({
       return originalValue === '' ? null : value;
     }),
     salary_remarks: yup.string(),
+
+    // Work Schedule Information
+    employee_workshift: yup.string().required('Work shift is required'),
+    schedule_effective_from: yup.date().required('Schedule effective from date is required'),
+    schedule_effective_to: yup.date().nullable().transform((value, originalValue) => {
+      return originalValue === '' ? null : value;
+    }),
+    schedule_is_current: yup.boolean(),
   });
 
   const {
@@ -201,6 +211,7 @@ const AddEmployee = ({
       kidney_disease_history: false,
       blood_pressure_history: false,
       police_case_history: false,
+      schedule_is_current: true,
     }
   });
 
@@ -307,6 +318,66 @@ const AddEmployee = ({
     }
   };
 
+  // ✅ ADD: Helper function to check if a work shift belongs to a company
+  const isWorkShiftForCompany = (workshift, companyId) => {
+    if (!workshift || !workshift.company || !companyId) return false;
+
+    // Handle both array and single value cases for backward compatibility
+    if (Array.isArray(workshift.company)) {
+      return workshift.company.some(id => id.toString() === companyId.toString());
+    } else {
+      return workshift.company.toString() === companyId.toString();
+    }
+  };
+
+  // ✅ ADD: Helper function to check if a work shift belongs to a location
+  const isWorkShiftForLocation = (workshift, locationId) => {
+    if (!workshift || !workshift.location || !locationId) return false;
+
+    // Handle both array and single value cases
+    if (Array.isArray(workshift.location)) {
+      return workshift.location.some(id => id.toString() === locationId.toString());
+    } else {
+      return workshift.location.toString() === locationId.toString();
+    }
+  };
+
+  // ✅ ADD: Helper function to check if a work shift belongs to a department
+  const isWorkShiftForDepartment = (workshift, departmentId) => {
+    if (!workshift || !workshift.department || !departmentId) return false;
+
+    // Handle both array and single value cases
+    if (Array.isArray(workshift.department)) {
+      return workshift.department.some(id => id.toString() === departmentId.toString());
+    } else {
+      return workshift.department.toString() === departmentId.toString();
+    }
+  };
+
+  // ✅ ALTERNATIVE: More comprehensive filtering function (can be used in both AddEmployee and EditEmployee)
+  const filterWorkShiftsByContext = (workShifts, filters = {}) => {
+    const { companyId, locationId, departmentId } = filters;
+
+    return workShifts.filter(shift => {
+      // Company filter (required)
+      if (companyId && !isWorkShiftForCompany(shift, companyId)) {
+        return false;
+      }
+
+      // Location filter (optional)
+      if (locationId && !isWorkShiftForLocation(shift, locationId)) {
+        return false;
+      }
+
+      // Department filter (optional)
+      if (departmentId && !isWorkShiftForDepartment(shift, departmentId)) {
+        return false;
+      }
+
+      return true;
+    });
+  };
+
   // Form validation and completion tracking
   const validateTabCompletion = (formData) => {
     const errors = {};
@@ -396,6 +467,16 @@ const AddEmployee = ({
       }
     }
 
+    // Work Schedule validation
+    const workScheduleRequired = ['employee_workshift', 'schedule_effective_from'];
+    const workScheduleErrors = workScheduleRequired.filter(field => !formData[field] || formData[field] === '');
+    if (workScheduleErrors.length > 0) {
+      errors.work_schedule = `Missing: ${workScheduleErrors.join(', ')}`;
+      completed.work_schedule = false;
+    } else {
+      completed.work_schedule = true;
+    }
+
     return { errors, completed };
   };
 
@@ -417,18 +498,26 @@ const AddEmployee = ({
 
   // Company selection handler - filters locations only
   useEffect(() => {
-    // console.log('Company selection changed:', selectedCompany);
-
     // Filter locations based on selected company
     if (selectedCompany && locations.length > 0) {
       const filtered = locations.filter(location =>
         location.company && location.company.toString() === selectedCompany.toString()
       );
       setFilteredLocations(filtered);
-      // console.log('Filtered locations:', filtered.length, filtered);
     } else {
       setFilteredLocations([]);
-      // console.log('No company selected or no locations available');
+    }
+
+    // ✅ UPDATED: Filter work shifts based on selected company (handle array format)
+    if (selectedCompany && workShifts.length > 0) {
+      const filtered = filterWorkShiftsByContext(workShifts, {
+        companyId: selectedCompany,
+        locationId: selectedWorkingLocation, // Optional
+        departmentId: selectedDepartment      // Optional
+      });
+      setFilteredWorkShifts(filtered);
+    } else {
+      setFilteredWorkShifts(workShifts); // Show all if no company selected
     }
 
     // Filter salary structures based on selected company
@@ -438,7 +527,6 @@ const AddEmployee = ({
       );
       setFilteredSalaryStructures(filteredStructures);
     } else {
-      // Reset to all structures if no company selected
       setFilteredSalaryStructures(allSalaryStructures);
     }
 
@@ -447,10 +535,8 @@ const AddEmployee = ({
       setValue('salary_structure', '');
     }
 
-
     // Reset dependent fields when company changes (but not on initial load)
     if (selectedCompany && !uiPermissions.isReadOnly) {
-      // console.log('Resetting dependent fields for company change');
       setValue('employee_appointment_location', '');
       setValue('employee_working_location', '');
       setValue('employee_department', '');
@@ -465,7 +551,11 @@ const AddEmployee = ({
     // Reset filtered departments and designations when company changes
     setFilteredDepartments([]);
     setFilteredDesignations([]);
-  }, [selectedCompany, locations, allSalaryStructures, setValue, uiPermissions.isReadOnly]);
+  }, [selectedCompany, locations, allSalaryStructures, workShifts, setValue, uiPermissions.isReadOnly]);
+
+  useEffect(() => {
+    setFilteredWorkShifts(workShifts);
+  }, [workShifts]);
 
 
   // Department selection handler - filters designations based on working location, not company
@@ -787,6 +877,32 @@ const AddEmployee = ({
           console.warn('Salary structure assignment failed:', errorData);
           // Don't fail the entire employee creation if salary structure fails
           // throw new Error(errorData.error || 'Failed to assign salary structure');
+        }
+      }
+
+      // Step 11: Create work schedule assignment
+      if (data.employee_workshift && data.schedule_effective_from) {
+        const workScheduleData = {
+          employee: employeeId,
+          workshift: data.employee_workshift,
+          effective_from: formatDate(data.schedule_effective_from),
+          effective_to: formatDate(data.schedule_effective_to),
+          is_current: data.schedule_is_current || true
+        };
+
+        const workScheduleResponse = await fetch(`${API_BASE_URL}/api/employee/employee-work-schedule/${employeeId}/create/`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${API_TOKEN}`,
+          },
+          body: JSON.stringify(workScheduleData),
+        });
+
+        if (!workScheduleResponse.ok) {
+          const errorData = await workScheduleResponse.json();
+          console.warn('Work schedule assignment failed:', errorData);
+          // Don't fail the entire employee creation if work schedule fails
         }
       }
 
@@ -2128,6 +2244,96 @@ const AddEmployee = ({
     </Row>
   );
 
+  // Add renderWorkSchedule function (add this after renderSalaryStructure function)
+  const renderWorkSchedule = () => (
+    <Row>
+      <Col lg={12}>
+        <div className="mb-3">
+          <label htmlFor="employee_workshift" className="form-label">Work Shift *</label>
+          <Controller
+            name="employee_workshift"
+            control={control}
+            render={({ field }) => (
+              <Form.Select
+                {...field}
+                className="form-control"
+                id="employee_workshift"
+                disabled={uiPermissions.isReadOnly}
+              >
+                <option value="">Select Work Shift</option>
+                {/* ✅ UPDATED: Use filteredWorkShifts instead of workShifts */}
+                {filteredWorkShifts.map(shift => (
+                  <option key={shift.id} value={shift.id}>
+                    {shift.name} ({shift.start_time} - {shift.end_time})
+                    {shift.flexible_hours && ' - Flexible Hours'}
+                    {shift.is_night_shift && ' - Night Shift'}
+                  </option>
+                ))}
+              </Form.Select>
+            )}
+          />
+          {errors.employee_workshift && (
+            <div className="invalid-feedback d-block">{errors.employee_workshift.message}</div>
+          )}
+          {!selectedCompany && (
+            <Form.Text className="text-muted">Please select a company first to see available work shifts</Form.Text>
+          )}
+          {selectedCompany && filteredWorkShifts.length === 0 && (
+            <Form.Text className="text-warning">No work shifts available for this company</Form.Text>
+          )}
+        </div>
+      </Col>
+
+      <Col lg={6}>
+        <div className="mb-3">
+          <TextFormInput
+            control={control}
+            name="schedule_effective_from"
+            type="date"
+            label="Schedule Effective From *"
+            error={errors.schedule_effective_from?.message}
+            disabled={uiPermissions.isReadOnly}
+          />
+        </div>
+      </Col>
+
+      <Col lg={6}>
+        <div className="mb-3">
+          <TextFormInput
+            control={control}
+            name="schedule_effective_to"
+            type="date"
+            label="Schedule Effective To (Optional)"
+            disabled={uiPermissions.isReadOnly}
+          />
+          <Form.Text className="text-muted">Leave blank if this is a permanent schedule</Form.Text>
+        </div>
+      </Col>
+
+      <Col lg={12}>
+        <div className="mb-3">
+          <Controller
+            name="schedule_is_current"
+            control={control}
+            render={({ field }) => (
+              <Form.Check
+                type="checkbox"
+                id="schedule_is_current"
+                label="Set as Current Active Schedule"
+                checked={field.value || false}
+                onChange={(e) => field.onChange(e.target.checked)}
+                disabled={uiPermissions.isReadOnly}
+              />
+            )}
+          />
+          <Form.Text className="text-muted">
+            Check this if this should be the employee's current active schedule
+          </Form.Text>
+        </div>
+      </Col>
+    </Row>
+  );
+
   const tabs = [
     { key: 'basic', label: 'Basic Info', icon: 'solar:user-broken', content: renderBasicInformation },
     { key: 'personal', label: 'Personal', icon: 'solar:heart-broken', content: renderPersonalInformation },
@@ -2138,7 +2344,8 @@ const AddEmployee = ({
     { key: 'medical', label: 'Medical History', icon: 'solar:medical-kit-broken', content: renderMedicalHistory },
     { key: 'police_case', label: 'Police Case', icon: 'solar:shield-broken', content: renderPoliceCaseInformation },
     { key: 'bank', label: 'Bank Info', icon: 'solar:card-broken', content: renderBankInformation },
-    { key: 'salary_structure', label: 'Salary Structure', icon: 'solar:dollar-broken', content: renderSalaryStructure }
+    { key: 'salary_structure', label: 'Salary Structure', icon: 'solar:dollar-broken', content: renderSalaryStructure },
+    { key: 'work_schedule', label: 'Work Schedule', icon: 'solar:clock-circle-broken', content: renderWorkSchedule }
   ];
 
   return (
