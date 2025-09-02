@@ -41,7 +41,7 @@ const EmployeeListPage = () => {
     const [statusFilter, setStatusFilter] = useState('');
     const [departmentFilter, setDepartmentFilter] = useState('');
     const [currentPage, setCurrentPage] = useState(1);
-    const [itemsPerPage, setItemsPerPage] = useState(10);
+    const [itemsPerPage, setItemsPerPage] = useState(5);
     const [showDeleteModal, setShowDeleteModal] = useState(false);
     const [employeeToDelete, setEmployeeToDelete] = useState(null);
     const [deleteError, setDeleteError] = useState('');
@@ -2184,6 +2184,7 @@ const EmployeeListPage = () => {
                                             value={itemsPerPage}
                                             onChange={(e) => handleItemsPerPageChange(Number(e.target.value))}
                                         >
+                                            <option value={5}>5</option>
                                             <option value={10}>10</option>
                                             <option value={20}>20</option>
                                             <option value={50}>50</option>
@@ -2419,6 +2420,7 @@ const EmployeeListPage = () => {
                                                     value={itemsPerPage}
                                                     onChange={(e) => handleItemsPerPageChange(Number(e.target.value))}
                                                 >
+                                                    <option value={5}>5</option>
                                                     <option value={10}>10</option>
                                                     <option value={20}>20</option>
                                                     <option value={50}>50</option>
