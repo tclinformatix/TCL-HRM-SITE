@@ -2551,7 +2551,7 @@ const EditEmployee = ({
                         )}
                     />
                     <Form.Text className="text-muted">
-                        Check this if this should be the employee's current active schedule
+                        Check this if this should be the employee&apos;s current active schedule
                     </Form.Text>
                 </div>
             </Col>

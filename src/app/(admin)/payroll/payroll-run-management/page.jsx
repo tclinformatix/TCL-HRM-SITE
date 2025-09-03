@@ -2155,7 +2155,7 @@ const PayrollRunManagementPage = () => {
                 setOriginalExcelData(JSON.parse(JSON.stringify(updatedData)));
             }
         }
-    }, [excelData.length]); // Only run when data length changes (new data loaded)
+    }, [excelData]); // Only run when data length changes (new data loaded)
 
 
 

@@ -355,28 +355,16 @@ const AddEmployee = ({
   };
 
   // ✅ ALTERNATIVE: More comprehensive filtering function (can be used in both AddEmployee and EditEmployee)
-  const filterWorkShiftsByContext = (workShifts, filters = {}) => {
+  const filterWorkShiftsByContext = useCallback((workShifts, filters = {}) => {
     const { companyId, locationId, departmentId } = filters;
 
     return workShifts.filter(shift => {
-      // Company filter (required)
-      if (companyId && !isWorkShiftForCompany(shift, companyId)) {
-        return false;
-      }
-
-      // Location filter (optional)
-      if (locationId && !isWorkShiftForLocation(shift, locationId)) {
-        return false;
-      }
-
-      // Department filter (optional)
-      if (departmentId && !isWorkShiftForDepartment(shift, departmentId)) {
-        return false;
-      }
-
+      if (companyId && !isWorkShiftForCompany(shift, companyId)) return false;
+      if (locationId && !isWorkShiftForLocation(shift, locationId)) return false;
+      if (departmentId && !isWorkShiftForDepartment(shift, departmentId)) return false;
       return true;
     });
-  };
+  }, []);
 
   // Form validation and completion tracking
   const validateTabCompletion = (formData) => {
@@ -551,7 +539,7 @@ const AddEmployee = ({
     // Reset filtered departments and designations when company changes
     setFilteredDepartments([]);
     setFilteredDesignations([]);
-  }, [selectedCompany, locations, allSalaryStructures, workShifts, setValue, uiPermissions.isReadOnly]);
+  }, [selectedCompany, locations, allSalaryStructures, workShifts, setValue, uiPermissions.isReadOnly, filterWorkShiftsByContext, selectedDepartment, selectedWorkingLocation]);
 
   useEffect(() => {
     setFilteredWorkShifts(workShifts);
@@ -2327,7 +2315,7 @@ const AddEmployee = ({
             )}
           />
           <Form.Text className="text-muted">
-            Check this if this should be the employee's current active schedule
+            Check this if this should be the employee&apos;s current active schedule
           </Form.Text>
         </div>
       </Col>
