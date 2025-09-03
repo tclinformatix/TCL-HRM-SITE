@@ -17,7 +17,8 @@ const IndustryManagementPage = () => {
     const [searchTerm, setSearchTerm] = useState('');
     const [typeFilter, setTypeFilter] = useState('');
     const [currentPage, setCurrentPage] = useState(1);
-    const [itemsPerPage] = useState(10);
+    const [itemsPerPage, setItemsPerPage] = useState(5); // Change from const to state
+
 
     // Modal states
     const [showAddModal, setShowAddModal] = useState(false);
@@ -109,6 +110,11 @@ const IndustryManagementPage = () => {
             setLoading(false);
         }
     }, [API_BASE_URL, API_TOKEN, showAlert]);
+
+    const handleItemsPerPageChange = (newItemsPerPage) => {
+        setItemsPerPage(newItemsPerPage);
+        setCurrentPage(1);
+    };
 
     useEffect(() => {
         if (!permissionsLoading && uiPermissions.canView) {
@@ -328,7 +334,7 @@ const IndustryManagementPage = () => {
     // Reset to first page when filters change
     useEffect(() => {
         setCurrentPage(1);
-    }, [searchTerm, typeFilter]);
+    }, [searchTerm, typeFilter, itemsPerPage]);
 
     // Clear all filters
     const clearFilters = () => {
@@ -404,12 +410,14 @@ const IndustryManagementPage = () => {
                             <CardHeader className="border-bottom">
                                 <div className="d-flex justify-content-between align-items-center mb-3">
                                     <CardTitle as={'h4'} className="mb-0">Industry List</CardTitle>
-                                    {uiPermissions.canCreate && (
-                                        <Button variant="primary" size="sm" onClick={handleAddClick}>
-                                            <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
-                                            Add Industry
-                                        </Button>
-                                    )}
+                                    <div className="d-flex gap-2">
+                                        {uiPermissions.canCreate && (
+                                            <Button variant="primary" size="sm" onClick={handleAddClick}>
+                                                <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
+                                                Add Industry
+                                            </Button>
+                                        )}
+                                    </div>
                                 </div>
 
                                 {/* Search and Filters */}
@@ -447,18 +455,37 @@ const IndustryManagementPage = () => {
                                             onClick={clearFilters}
                                             disabled={!searchTerm && !typeFilter}
                                         >
-                                            <IconifyIcon icon="solar:refresh-broken" className="me-1" />
-                                            Clear
+                                            <IconifyIcon icon="solar:refresh-broken" />
                                         </Button>
                                     </Col>
                                 </Row>
+
+                                {/* Sort and Pagination Controls */}
+                                <div className="d-flex justify-content-end align-items-center mt-3">
+                                    <div className="d-flex align-items-center gap-2">
+                                        <span className="text-muted small">Show:</span>
+                                        <Form.Select
+                                            size="sm"
+                                            style={{ width: 'auto' }}
+                                            value={itemsPerPage}
+                                            onChange={(e) => handleItemsPerPageChange(Number(e.target.value))}
+                                        >
+                                            <option value={5}>5</option>
+                                            <option value={10}>10</option>
+                                            <option value={20}>20</option>
+                                            <option value={50}>50</option>
+                                            <option value={100}>100</option>
+                                        </Form.Select>
+                                        <span className="text-muted small">per page</span>
+                                    </div>
+                                </div>
 
                                 {/* Filter Summary */}
                                 {(searchTerm || typeFilter) && (
                                     <div className="mt-3">
                                         <small className="text-muted">
                                             Showing {filteredIndustries.length} of {industries.length} industries
-                                            {searchTerm && <span className="ms-1">• Search: &quot;{searchTerm}&quot;</span>}
+                                            {searchTerm && <span className="ms-1">• Search: "{searchTerm}"</span>}
                                             {typeFilter && <span className="ms-1">• Type: {INDUSTRY_TYPES.find(t => t.value === typeFilter)?.label || typeFilter}</span>}
                                         </small>
                                     </div>
@@ -481,7 +508,7 @@ const IndustryManagementPage = () => {
                                                 <IconifyIcon icon="solar:refresh-broken" className="me-1" />
                                                 Clear Filters
                                             </Button>
-                                        ) : (
+                                        ) : uiPermissions.canCreate && (
                                             <Button variant="primary" onClick={handleAddClick}>
                                                 <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
                                                 Add Industry
@@ -576,59 +603,90 @@ const IndustryManagementPage = () => {
                             {totalPages > 1 && (
                                 <CardFooter>
                                     <div className="d-flex justify-content-between align-items-center">
-                                        <div className="text-muted">
-                                            Showing {startIndex + 1} to {Math.min(endIndex, filteredIndustries.length)} of {filteredIndustries.length} industries
+                                        <div className="d-flex align-items-center gap-3">
+                                            <div className="text-muted">
+                                                Showing {startIndex + 1} to {Math.min(endIndex, filteredIndustries.length)} of {filteredIndustries.length} industrie{filteredIndustries.length !== 1 ? 's' : ''}
+                                                {filteredIndustries.length !== industries.length && (
+                                                    <span className="text-info ms-1">
+                                                        (filtered from {industries.length} total)
+                                                    </span>
+                                                )}
+                                            </div>
                                         </div>
-                                        <nav aria-label="Page navigation">
-                                            <ul className="pagination justify-content-end mb-0">
-                                                <li className={`page-item ${currentPage === 1 ? 'disabled' : ''}`}>
-                                                    <Button
-                                                        className="page-link"
-                                                        variant="link"
-                                                        onClick={() => setCurrentPage(currentPage - 1)}
-                                                        disabled={currentPage === 1}
-                                                    >
-                                                        Previous
-                                                    </Button>
-                                                </li>
 
-                                                {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
-                                                    let pageNum;
-                                                    if (totalPages <= 5) {
-                                                        pageNum = i + 1;
-                                                    } else if (currentPage <= 3) {
-                                                        pageNum = i + 1;
-                                                    } else if (currentPage >= totalPages - 2) {
-                                                        pageNum = totalPages - 4 + i;
-                                                    } else {
-                                                        pageNum = currentPage - 2 + i;
-                                                    }
+                                        <div className="d-flex align-items-center gap-3">
+                                            {/* Items per page selector */}
+                                            <div className="d-flex align-items-center gap-2">
+                                                <span className="text-muted small">Rows per page:</span>
+                                                <Form.Select
+                                                    size="sm"
+                                                    style={{ width: '70px' }}
+                                                    value={itemsPerPage}
+                                                    onChange={(e) => handleItemsPerPageChange(Number(e.target.value))}
+                                                >
+                                                    <option value={5}>5</option>
+                                                    <option value={10}>10</option>
+                                                    <option value={20}>20</option>
+                                                    <option value={50}>50</option>
+                                                    <option value={100}>100</option>
+                                                </Form.Select>
+                                            </div>
 
-                                                    return (
-                                                        <li key={pageNum} className={`page-item ${currentPage === pageNum ? 'active' : ''}`}>
+                                            {/* Pagination navigation */}
+                                            {totalPages > 1 && (
+                                                <nav aria-label="Page navigation">
+                                                    <ul className="pagination justify-content-end mb-0">
+                                                        <li className={`page-item ${currentPage === 1 ? 'disabled' : ''}`}>
                                                             <Button
                                                                 className="page-link"
                                                                 variant="link"
-                                                                onClick={() => setCurrentPage(pageNum)}
+                                                                onClick={() => setCurrentPage(currentPage - 1)}
+                                                                disabled={currentPage === 1}
                                                             >
-                                                                {pageNum}
+                                                                Previous
                                                             </Button>
                                                         </li>
-                                                    );
-                                                })}
 
-                                                <li className={`page-item ${currentPage === totalPages ? 'disabled' : ''}`}>
-                                                    <Button
-                                                        className="page-link"
-                                                        variant="link"
-                                                        onClick={() => setCurrentPage(currentPage + 1)}
-                                                        disabled={currentPage === totalPages}
-                                                    >
-                                                        Next
-                                                    </Button>
-                                                </li>
-                                            </ul>
-                                        </nav>
+                                                        {/* Page numbers */}
+                                                        {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
+                                                            let pageNum;
+                                                            if (totalPages <= 5) {
+                                                                pageNum = i + 1;
+                                                            } else if (currentPage <= 3) {
+                                                                pageNum = i + 1;
+                                                            } else if (currentPage >= totalPages - 2) {
+                                                                pageNum = totalPages - 4 + i;
+                                                            } else {
+                                                                pageNum = currentPage - 2 + i;
+                                                            }
+
+                                                            return (
+                                                                <li key={pageNum} className={`page-item ${currentPage === pageNum ? 'active' : ''}`}>
+                                                                    <Button
+                                                                        className="page-link"
+                                                                        variant="link"
+                                                                        onClick={() => setCurrentPage(pageNum)}
+                                                                    >
+                                                                        {pageNum}
+                                                                    </Button>
+                                                                </li>
+                                                            );
+                                                        })}
+
+                                                        <li className={`page-item ${currentPage === totalPages ? 'disabled' : ''}`}>
+                                                            <Button
+                                                                className="page-link"
+                                                                variant="link"
+                                                                onClick={() => setCurrentPage(currentPage + 1)}
+                                                                disabled={currentPage === totalPages}
+                                                            >
+                                                                Next
+                                                            </Button>
+                                                        </li>
+                                                    </ul>
+                                                </nav>
+                                            )}
+                                        </div>
                                     </div>
                                 </CardFooter>
                             )}

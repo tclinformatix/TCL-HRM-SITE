@@ -19,7 +19,7 @@ const CompanyLocationManagementPage = () => {
     const [companyFilter, setCompanyFilter] = useState('');
     const [typeFilter, setTypeFilter] = useState('');
     const [currentPage, setCurrentPage] = useState(1);
-    const [itemsPerPage] = useState(10);
+    const [itemsPerPage, setItemsPerPage] = useState(5);
 
     // Modal states
     const [showAddModal, setShowAddModal] = useState(false);
@@ -159,6 +159,11 @@ const CompanyLocationManagementPage = () => {
             // console.error('Error formatting date:', error);
             return '';
         }
+    };
+
+    const handleItemsPerPageChange = (newItemsPerPage) => {
+        setItemsPerPage(newItemsPerPage);
+        setCurrentPage(1);
     };
 
     const showAlert = useCallback((message, type) => {
@@ -571,7 +576,7 @@ const CompanyLocationManagementPage = () => {
     // Reset to first page when filters change
     useEffect(() => {
         setCurrentPage(1);
-    }, [searchTerm, companyFilter, typeFilter]);
+    }, [searchTerm, companyFilter, typeFilter, itemsPerPage]);
 
     // Clear all filters
     const clearFilters = () => {
@@ -648,12 +653,14 @@ const CompanyLocationManagementPage = () => {
                             <CardHeader className="border-bottom">
                                 <div className="d-flex justify-content-between align-items-center mb-3">
                                     <CardTitle as={'h4'} className="mb-0">Company Location List</CardTitle>
-                                    {uiPermissions.canCreate && (
-                                        <Button variant="primary" size="sm" onClick={handleAddClick}>
-                                            <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
-                                            Add Location
-                                        </Button>
-                                    )}
+                                    <div className="d-flex gap-2">
+                                        {uiPermissions.canCreate && (
+                                            <Button variant="primary" size="sm" onClick={handleAddClick}>
+                                                <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
+                                                Add Location
+                                            </Button>
+                                        )}
+                                    </div>
                                 </div>
 
                                 {/* Search and Filters */}
