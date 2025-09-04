@@ -282,6 +282,9 @@ const PayrollRunManagementPage = () => {
     const [selectedRecordLineItems, setSelectedRecordLineItems] = useState(null);
     const [selectedEmployeeName, setSelectedEmployeeName] = useState('');
 
+    const [showUpdateErrorModal, setShowUpdateErrorModal] = useState(false);
+    const [updateErrorData, setUpdateErrorData] = useState(null);
+
     // Add these new states (around line 50-100):
     const [showExportModal, setShowExportModal] = useState(false);
     const [exportPayrollRun, setExportPayrollRun] = useState(null);
@@ -1140,7 +1143,7 @@ const PayrollRunManagementPage = () => {
             ? parseFloat(updatedData.total_working_days) || 0
             : parseFloat(record.total_working_days) || 0;
 
-        const daysPresent = updatedData.days_present !== undefined
+        const daysOnTime = updatedData.days_present !== undefined
             ? parseFloat(updatedData.days_present) || 0
             : parseFloat(record.days_present) || 0;
 
@@ -1160,26 +1163,20 @@ const PayrollRunManagementPage = () => {
             ? parseFloat(updatedData.days_late) || 0
             : parseFloat(record.days_late) || 0;
 
-        // Check equation: total_working_days = days_present + days_absent + days_on_leave
-        const calculatedTotal = daysPresent + daysAbsent + daysOnLeave;
+        // Check equation: total_working_days = days_present + days_half_day + days_late + days_absent + days_on_leave
+        const calculatedTotal = daysOnTime + daysHalfDay + daysLate + daysAbsent + daysOnLeave;
         const isValidWorkingDays = Math.abs(totalWorkingDays - calculatedTotal) < 0.01;
 
-        // Check that days_present >= days_half_day and days_present >= days_late
-        const isValidHalfDay = daysPresent >= daysHalfDay;
-        const isValidLate = daysPresent >= daysLate;
-
         return {
-            isValid: isValidWorkingDays && isValidHalfDay && isValidLate,
+            isValid: isValidWorkingDays,
             totalWorkingDays,
             calculatedTotal,
-            daysPresent,
+            daysOnTime,
             daysAbsent,
             daysOnLeave,
             daysHalfDay,
             daysLate,
-            isValidWorkingDays,
-            isValidHalfDay,
-            isValidLate
+            isValidWorkingDays
         };
     };
 
@@ -1199,21 +1196,13 @@ const PayrollRunManagementPage = () => {
                 delete newErrors[`${recordId}_days_half_day`];
                 delete newErrors[`${recordId}_days_late`];
             } else {
-                // Add validation errors
+                // Add validation errors only for working days equation
                 if (!validation.isValidWorkingDays) {
-                    const errorMessage = `Total Working Days (${validation.totalWorkingDays}) ≠ Present + Absent + Leave (${validation.calculatedTotal})`;
+                    const errorMessage = `Total Working Days (${validation.totalWorkingDays}) ≠ On Time + Half Day + Late + Absent + Leave (${validation.calculatedTotal})`;
                     newErrors[`${recordId}_days_present`] = errorMessage;
                     newErrors[`${recordId}_days_absent`] = errorMessage;
                     newErrors[`${recordId}_days_on_leave`] = errorMessage;
-                }
-
-                if (!validation.isValidHalfDay) {
-                    const errorMessage = `Half Day (${validation.daysHalfDay}) cannot exceed Present Days (${validation.daysPresent})`;
                     newErrors[`${recordId}_days_half_day`] = errorMessage;
-                }
-
-                if (!validation.isValidLate) {
-                    const errorMessage = `Late Days (${validation.daysLate}) cannot exceed Present Days (${validation.daysPresent})`;
                     newErrors[`${recordId}_days_late`] = errorMessage;
                 }
             }
@@ -1583,23 +1572,35 @@ const PayrollRunManagementPage = () => {
         setShowOutstandingModal(true);
     };
 
-    // Excel-like data update handler with proper calculations and validation
+    // Add debounce utility function at the top of the file (after imports)
+    const debounce = (func, wait) => {
+        let timeout;
+        return function executedFunction(...args) {
+            const later = () => {
+                clearTimeout(timeout);
+                func(...args);
+            };
+            clearTimeout(timeout);
+            timeout = setTimeout(later, wait);
+        };
+    };
+
+    // Optimized version of handleExcelDataUpdate
     const handleExcelDataUpdate = (recordId, field, value, subcategory = null) => {
         if (!uiPermissions.canUpdate) {
             showAlert('You do not have permission to update payroll records', 'warning');
             return;
         }
 
-        // Validate working days equation for attendance fields
+        // Immediate validation for attendance fields only
         if (['days_present', 'days_absent', 'days_on_leave', 'days_half_day', 'days_late'].includes(field)) {
             const isValid = updateValidationErrors(recordId, field, value);
             if (!isValid) {
+                // Just update the field value without complex calculations for invalid data
                 setExcelData(prev => {
                     return prev.map(record => {
                         if (record.id === recordId) {
-                            const updatedRecord = { ...record };
-                            updatedRecord[field] = parseFloat(value) || 0;
-                            return updatedRecord;
+                            return { ...record, [field]: parseFloat(value) || 0 };
                         }
                         return record;
                     });
@@ -1609,45 +1610,70 @@ const PayrollRunManagementPage = () => {
             }
         }
 
+        // Immediate field update for better responsiveness
         setExcelData(prev => {
-            const updated = prev.map(record => {
+            return prev.map(record => {
                 if (record.id === recordId) {
                     const updatedRecord = { ...record };
 
-                    // Handle subcategory updates (for allowances, deductions, etc.)
+                    // Handle direct field updates first
                     if (subcategory) {
-                        // Ensure the category object exists
                         if (!updatedRecord[field] || typeof updatedRecord[field] !== 'object') {
                             updatedRecord[field] = {};
                         }
-
-                        // Update the specific subcategory
                         updatedRecord[field][subcategory] = parseFloat(value) || 0;
-
-                        // Recalculate totals for allowance categories
-                        if (['allowances', 'overtime', 'bonuses', 'remaining_amount_after_company_tax_policy'].includes(field)) {
-                            const allowancesTotal = Object.values(updatedRecord.allowances || {}).reduce((sum, val) => sum + (parseFloat(val) || 0), 0);
-                            const overtimeTotal = Object.values(updatedRecord.overtime || {}).reduce((sum, val) => sum + (parseFloat(val) || 0), 0);
-                            const bonusesTotal = Object.values(updatedRecord.bonuses || {}).reduce((sum, val) => sum + (parseFloat(val) || 0), 0);
-                            const remainingTaxTotal = Object.values(updatedRecord.remaining_amount_after_company_tax_policy || {}).reduce((sum, val) => sum + (parseFloat(val) || 0), 0);
-
-                            updatedRecord.total_allowances = allowancesTotal + overtimeTotal + bonusesTotal + remainingTaxTotal;
-                        }
-
-                        // Recalculate totals for deduction categories (but don't recalculate attendance deductions here)
-                        if (['regular_deductions', 'tax_deductions', 'loan_deductions', 'advance_deductions', 'outstanding_deductions'].includes(field)) {
-                            const regularTotal = Object.values(updatedRecord.regular_deductions || {}).reduce((sum, val) => sum + (parseFloat(val) || 0), 0);
-                            const taxTotal = Object.values(updatedRecord.tax_deductions || {}).reduce((sum, val) => sum + (parseFloat(val) || 0), 0);
-                            const loanTotal = Object.values(updatedRecord.loan_deductions || {}).reduce((sum, val) => sum + (parseFloat(val) || 0), 0);
-                            const advanceTotal = Object.values(updatedRecord.advance_deductions || {}).reduce((sum, val) => sum + (parseFloat(val) || 0), 0);
-                            const attendanceTotal = Object.values(updatedRecord.attendance_deductions || {}).reduce((sum, val) => sum + (parseFloat(val) || 0), 0);
-                            const outstandingTotal = Object.values(updatedRecord.outstanding_deductions || {}).reduce((sum, val) => sum + (parseFloat(val) || 0), 0);
-
-                            updatedRecord.total_deductions = regularTotal + taxTotal + loanTotal + advanceTotal + attendanceTotal + outstandingTotal;
-                        }
                     } else {
-                        // Handle direct field updates
                         updatedRecord[field] = parseFloat(value) || 0;
+                    }
+
+                    return updatedRecord;
+                }
+                return record;
+            });
+        });
+
+        setHasExcelChanges(true);
+
+        // Debounce the heavy calculations
+        debouncedCalculateRecord(recordId, field, value, subcategory);
+    };
+
+    // Create debounced calculation function
+    const debouncedCalculateRecord = useMemo(() => debounce((recordId, field, value, subcategory) => {
+        setExcelData(prev => {
+            return prev.map(record => {
+                if (record.id === recordId) {
+                    const updatedRecord = { ...record };
+
+                    // Ensure the field is updated with latest value
+                    if (subcategory) {
+                        if (!updatedRecord[field] || typeof updatedRecord[field] !== 'object') {
+                            updatedRecord[field] = {};
+                        }
+                        updatedRecord[field][subcategory] = parseFloat(value) || 0;
+                    } else {
+                        updatedRecord[field] = parseFloat(value) || 0;
+                    }
+
+                    // Recalculate totals for allowance categories
+                    if (['allowances', 'overtime', 'bonuses', 'remaining_amount_after_company_tax_policy'].includes(field)) {
+                        const allowancesTotal = Object.values(updatedRecord.allowances || {}).reduce((sum, val) => sum + (parseFloat(val) || 0), 0);
+                        const overtimeTotal = Object.values(updatedRecord.overtime || {}).reduce((sum, val) => sum + (parseFloat(val) || 0), 0);
+                        const bonusesTotal = Object.values(updatedRecord.bonuses || {}).reduce((sum, val) => sum + (parseFloat(val) || 0), 0);
+                        const remainingTaxTotal = Object.values(updatedRecord.remaining_amount_after_company_tax_policy || {}).reduce((sum, val) => sum + (parseFloat(val) || 0), 0);
+
+                        updatedRecord.total_allowances = allowancesTotal + overtimeTotal + bonusesTotal + remainingTaxTotal;
+                    }
+
+                    // Recalculate totals for deduction categories
+                    if (['regular_deductions', 'tax_deductions', 'loan_deductions', 'advance_deductions', 'outstanding_deductions'].includes(field)) {
+                        const regularTotal = Object.values(updatedRecord.regular_deductions || {}).reduce((sum, val) => sum + (parseFloat(val) || 0), 0);
+                        const taxTotal = Object.values(updatedRecord.tax_deductions || {}).reduce((sum, val) => sum + (parseFloat(val) || 0), 0);
+                        const loanTotal = Object.values(updatedRecord.loan_deductions || {}).reduce((sum, val) => sum + (parseFloat(val) || 0), 0);
+                        const advanceTotal = Object.values(updatedRecord.advance_deductions || {}).reduce((sum, val) => sum + (parseFloat(val) || 0), 0); const attendanceTotal = Object.values(updatedRecord.attendance_deductions || {}).reduce((sum, val) => sum + (parseFloat(val) || 0), 0);
+                        const outstandingTotal = Object.values(updatedRecord.outstanding_deductions || {}).reduce((sum, val) => sum + (parseFloat(val) || 0), 0);
+
+                        updatedRecord.total_deductions = regularTotal + taxTotal + loanTotal + advanceTotal + attendanceTotal + outstandingTotal;
                     }
 
                     // Recalculate attendance deductions when attendance fields change
@@ -1656,22 +1682,15 @@ const PayrollRunManagementPage = () => {
                         const totalWorkingDays = parseFloat(updatedRecord.total_working_days) || 0;
                         const daysAbsent = parseFloat(updatedRecord.days_absent) || 0;
                         const daysLate = parseFloat(updatedRecord.days_late) || 0;
-                        console.log('Base Salary:', baseSalary);
-                        console.log('Total Working Days:', totalWorkingDays);
-                        console.log('Days Absent:', daysAbsent);
-                        console.log('Days Late:', daysLate);
 
                         // Get payroll settings for the company
                         const companyPayrollSettings = payrollSettings.find(ps => ps.company === currentPayrollRun?.company);
-                        console.log('Company Payroll Settings:', companyPayrollSettings);
 
                         // Calculate attendance deduction
                         let attendanceDeduction = 0;
                         if (totalWorkingDays > 0 && companyPayrollSettings) {
                             const salaryPerDay = Math.round(baseSalary / totalWorkingDays);
-                            console.log('Salary Per Day:', salaryPerDay);
                             const salaryDeductedForAbsentDays = daysAbsent > 0 ? Math.round(salaryPerDay * daysAbsent) : 0;
-                            console.log('Salary Deducted for Absent Days:', salaryDeductedForAbsentDays);
 
                             // Late penalty calculation
                             let totalLatePenalty = 0;
@@ -1681,18 +1700,14 @@ const PayrollRunManagementPage = () => {
                                 const percentage = parseFloat(companyPayrollSettings.late_penalty_percentage) || 0;
 
                                 const penaltyDays = threshold > 0 ? Math.floor(daysLate / threshold) : 0;
-                                console.log('Penalty Days for Late:', penaltyDays);
 
                                 if (penaltyDays > 0) {
                                     const penaltyPerDay = salaryPerDay * amount * (percentage / 100);
                                     totalLatePenalty = Math.round(penaltyPerDay * penaltyDays);
-                                    console.log('Penalty Per Day for Late:', penaltyPerDay);
-                                    console.log('Total Late Penalty:', totalLatePenalty);
                                 }
                             }
 
                             attendanceDeduction = salaryDeductedForAbsentDays + totalLatePenalty;
-                            console.log('Total Attendance Deduction:', attendanceDeduction);
                         }
 
                         // Update attendance deductions
@@ -1740,11 +1755,8 @@ const PayrollRunManagementPage = () => {
                 }
                 return record;
             });
-
-            setHasExcelChanges(true);
-            return updated;
         });
-    };
+    }, 300), [payrollSettings, currentPayrollRun?.company]);
 
     const saveExcelChanges = async () => {
         if (!uiPermissions.canUpdate) {
@@ -1762,9 +1774,71 @@ const PayrollRunManagementPage = () => {
         try {
             setSubmitting(true);
 
-            const changedRecords = excelData.filter(record => {
+            // Detect which records have changes, then send complete records for those employees
+            const changedRecords = [];
+
+            excelData.forEach(record => {
                 const originalRecord = originalExcelData.find(orig => orig.id === record.id);
-                return Object.keys(record).some(key => key !== 'id' && record[key] !== originalRecord?.[key]);
+                if (!originalRecord) return;
+
+                let hasChanges = false;
+
+                // Helper function to compare values (handles numbers, strings, null, undefined)
+                const isValueChanged = (newVal, oldVal) => {
+                    // Convert to numbers for numeric comparison
+                    const newNum = parseFloat(newVal) || 0;
+                    const oldNum = parseFloat(oldVal) || 0;
+                    return Math.abs(newNum - oldNum) > 0.001; // Use small epsilon for floating point comparison
+                };
+
+                // Helper function to compare objects (for subcategories)
+                const compareObjects = (newObj, oldObj) => {
+                    const newObjNormalized = newObj || {};
+                    const oldObjNormalized = oldObj || {};
+
+                    // Get all unique keys from both objects
+                    const allKeys = new Set([
+                        ...Object.keys(newObjNormalized),
+                        ...Object.keys(oldObjNormalized)
+                    ]);
+
+                    return Array.from(allKeys).some(key => {
+                        const newVal = newObjNormalized[key];
+                        const oldVal = oldObjNormalized[key];
+                        return isValueChanged(newVal, oldVal);
+                    });
+                };
+
+                // Check direct numeric fields
+                const directFields = [
+                    'base_salary', 'days_present', 'days_absent', 'days_on_leave',
+                    'days_half_day', 'days_late', 'total_working_days', 'total_days_in_month'
+                ];
+
+                directFields.forEach(field => {
+                    if (isValueChanged(record[field], originalRecord[field])) {
+                        hasChanges = true;
+                    }
+                });
+
+                // Check subcategory objects (allowances, deductions, etc.)
+                const subcategoryFields = [
+                    'allowances', 'overtime', 'bonuses', 'remaining_amount_after_company_tax_policy',
+                    'regular_deductions', 'tax_deductions', 'loan_deductions',
+                    'advance_deductions', 'outstanding_deductions', 'attendance_deductions',
+                    // Note: attendance_deductions are auto-calculated, so we don't include them
+                ];
+
+                subcategoryFields.forEach(field => {
+                    if (compareObjects(record[field], originalRecord[field])) {
+                        hasChanges = true;
+                    }
+                });
+
+                // If this record has changes, add the COMPLETE record to changedRecords
+                if (hasChanges) {
+                    changedRecords.push(record);
+                }
             });
 
             if (changedRecords.length === 0) {
@@ -1772,35 +1846,52 @@ const PayrollRunManagementPage = () => {
                 return;
             }
 
+            // Log for debugging (remove in production)
+            console.log(`Sending ${changedRecords.length} complete records (with changes) out of ${excelData.length} total records`);
+            console.log('Changed records:', changedRecords.map(r => ({ id: r.id, name: r.employee_name, employee_id: r.employee_id_display })));
+
             const response = await fetch(`${API_BASE_URL}/api/service_payroll/payroll-records/update/`, {
                 method: 'PUT',
                 headers: {
                     'Content-Type': 'application/json',
                     'Authorization': `Bearer ${API_TOKEN}`,
                 },
-                body: JSON.stringify({ payroll_records: changedRecords }),
+                body: JSON.stringify({
+                    payroll_records: changedRecords,
+                }),
             });
 
             if (!response.ok) {
                 const errorData = await response.json();
-                throw new Error(errorData.error || 'Failed to save changes');
+
+                // Check if it's a partial failure with detailed error information
+                if (errorData.failed_updates && Array.isArray(errorData.failed_updates)) {
+                    setUpdateErrorData(errorData);
+                    setShowUpdateErrorModal(true);
+
+                    // Show a summary alert
+                    showAlert(
+                        `${errorData.successful_updates || 0} records updated successfully. ${errorData.failed_updates.length} records failed. Check error details for more information.`,
+                        errorData.successful_updates > 0 ? 'warning' : 'danger'
+                    );
+                } else {
+                    throw new Error(errorData.error || 'Failed to save changes');
+                }
+            } else {
+                const updatedRecords = await response.json();
+                // Refetch the complete data to get updated line items and other calculated fields
+                await loadCalculationResults(currentPayrollRun.id);
+
+                showAlert(
+                    `${changedRecords.length} payroll record${changedRecords.length > 1 ? 's' : ''} updated successfully`,
+                    'success'
+                );
+
+                setHasExcelChanges(false);
+                setValidationErrors({});
             }
 
-            const updatedRecords = await response.json();
-            showAlert('Payroll records updated successfully', 'success');
-
-            // Optionally replace updated rows in originalExcelData
-            const updatedIds = updatedRecords.map(r => r.id);
-            const newOriginalData = excelData.map(row =>
-                updatedIds.includes(row.id) ? updatedRecords.find(u => u.id === row.id) : row
-            );
-
-            setOriginalExcelData(newOriginalData);
-            setHasExcelChanges(false);
-            setValidationErrors({}); // Clear validation errors
-
         } catch (error) {
-            // console.error('Error saving Excel changes:', error);
             showAlert(error.message || 'Failed to save changes', 'danger');
         } finally {
             setSubmitting(false);
@@ -1990,6 +2081,22 @@ const PayrollRunManagementPage = () => {
             return locationNames.join(', ');
         } else {
             return `${locationNames[0]} +${locationNames.length - 1} more`;
+        }
+    };
+
+    // Helper function to format decimal hours to "X hours Y minutes"
+    const formatOvertimeHours = (decimalHours) => {
+        if (!decimalHours || decimalHours === 0) return '0 hours';
+
+        const hours = Math.floor(decimalHours);
+        const minutes = Math.round((decimalHours - hours) * 60);
+
+        if (hours === 0) {
+            return `${minutes} minutes`;
+        } else if (minutes === 0) {
+            return `${hours} hour${hours > 1 ? 's' : ''}`;
+        } else {
+            return `${hours} hour${hours > 1 ? 's' : ''} ${minutes} minutes`;
         }
     };
 
@@ -2334,6 +2441,7 @@ const PayrollRunManagementPage = () => {
                                                         setShowExportModal(true);
                                                     }}
                                                     title="Export"
+                                                    disabled={submitting}
                                                 >
                                                     <IconifyIcon icon="solar:download-broken" className="me-1" />
                                                     Export Data
@@ -2366,6 +2474,7 @@ const PayrollRunManagementPage = () => {
                                                             setValidationErrors({});
                                                             setShowBackConfirmAlert(false);
                                                         }}
+                                                        disabled={submitting}
                                                     >
                                                         <IconifyIcon icon="solar:refresh-broken" className="me-1" />
                                                         Reset
@@ -2788,7 +2897,7 @@ const PayrollRunManagementPage = () => {
                                                         fontSize: '10px',
                                                         fontWeight: '500',
                                                         textAlign: 'center'
-                                                    }}>Present</th>
+                                                    }}>On Time</th>
                                                     <th style={{
                                                         width: '80px',
                                                         backgroundColor: '#fef8f0',
@@ -2889,6 +2998,8 @@ const PayrollRunManagementPage = () => {
                                                                 value={record.base_salary || 0}
                                                                 onChange={(e) => handleExcelDataUpdate(record.id, 'base_salary', e.target.value)}
                                                                 disabled={true}
+                                                                autoComplete="off"
+                                                                spellCheck={false}
                                                                 style={{
                                                                     fontSize: '13px',
                                                                     border: '1px solid var(--bs-border-color)',
@@ -2917,6 +3028,13 @@ const PayrollRunManagementPage = () => {
                                                                     value={getSubcategoryValue(record, 'allowances', key)}
                                                                     onChange={(e) => handleExcelDataUpdate(record.id, 'allowances', e.target.value, key)}
                                                                     disabled={uiPermissions.isReadOnly || isPaid || isApproved}
+                                                                    autoComplete="off"
+                                                                    spellCheck={false}
+                                                                    onBlur={(e) => {
+                                                                        if (e.target.value !== getSubcategoryValue(record, 'allowances', key).toString()) {
+                                                                            debouncedCalculateRecord.flush();
+                                                                        }
+                                                                    }}
                                                                     style={{
                                                                         fontSize: '11px',
                                                                         border: '1px solid var(--bs-border-color)',
@@ -2946,6 +3064,13 @@ const PayrollRunManagementPage = () => {
                                                                     value={getSubcategoryValue(record, 'overtime', key)}
                                                                     onChange={(e) => handleExcelDataUpdate(record.id, 'overtime', e.target.value, key)}
                                                                     disabled={uiPermissions.isReadOnly || isPaid || isApproved}
+                                                                    autoComplete="off"
+                                                                    spellCheck={false}
+                                                                    onBlur={(e) => {
+                                                                        if (e.target.value !== getSubcategoryValue(record, 'overtime', key).toString()) {
+                                                                            debouncedCalculateRecord.flush();
+                                                                        }
+                                                                    }}
                                                                     style={{
                                                                         fontSize: '11px',
                                                                         border: '1px solid var(--bs-border-color)',
@@ -2975,6 +3100,13 @@ const PayrollRunManagementPage = () => {
                                                                     value={getSubcategoryValue(record, 'bonuses', key)}
                                                                     onChange={(e) => handleExcelDataUpdate(record.id, 'bonuses', e.target.value, key)}
                                                                     disabled={uiPermissions.isReadOnly || isPaid || isApproved}
+                                                                    autoComplete="off"
+                                                                    spellCheck={false}
+                                                                    onBlur={(e) => {
+                                                                        if (e.target.value !== getSubcategoryValue(record, 'bonuses', key).toString()) {
+                                                                            debouncedCalculateRecord.flush();
+                                                                        }
+                                                                    }}
                                                                     style={{
                                                                         fontSize: '11px',
                                                                         border: '1px solid var(--bs-border-color)',
@@ -3004,6 +3136,13 @@ const PayrollRunManagementPage = () => {
                                                                     value={getSubcategoryValue(record, 'remaining_amount_after_company_tax_policy', key)}
                                                                     onChange={(e) => handleExcelDataUpdate(record.id, 'remaining_amount_after_company_tax_policy', e.target.value, key)}
                                                                     disabled={uiPermissions.isReadOnly || isPaid || isApproved}
+                                                                    autoComplete="off"
+                                                                    spellCheck={false}
+                                                                    onBlur={(e) => {
+                                                                        if (e.target.value !== getSubcategoryValue(record, 'remaining_amount_after_company_tax_policy', key).toString()) {
+                                                                            debouncedCalculateRecord.flush();
+                                                                        }
+                                                                    }}
                                                                     style={{
                                                                         fontSize: '11px',
                                                                         border: '1px solid var(--bs-border-color)',
@@ -3066,6 +3205,13 @@ const PayrollRunManagementPage = () => {
                                                                     value={getSubcategoryValue(record, 'regular_deductions', key)}
                                                                     onChange={(e) => handleExcelDataUpdate(record.id, 'regular_deductions', e.target.value, key)}
                                                                     disabled={uiPermissions.isReadOnly || isPaid || isApproved}
+                                                                    autoComplete="off"
+                                                                    spellCheck={false}
+                                                                    onBlur={(e) => {
+                                                                        if (e.target.value !== getSubcategoryValue(record, 'regular_deductions', key).toString()) {
+                                                                            debouncedCalculateRecord.flush();
+                                                                        }
+                                                                    }}
                                                                     style={{
                                                                         fontSize: '11px',
                                                                         border: '1px solid var(--bs-border-color)',
@@ -3095,6 +3241,13 @@ const PayrollRunManagementPage = () => {
                                                                     value={getSubcategoryValue(record, 'tax_deductions', key)}
                                                                     onChange={(e) => handleExcelDataUpdate(record.id, 'tax_deductions', e.target.value, key)}
                                                                     disabled={uiPermissions.isReadOnly || isPaid || isApproved}
+                                                                    autoComplete="off"
+                                                                    spellCheck={false}
+                                                                    onBlur={(e) => {
+                                                                        if (e.target.value !== getSubcategoryValue(record, 'tax_deductions', key).toString()) {
+                                                                            debouncedCalculateRecord.flush();
+                                                                        }
+                                                                    }}
                                                                     title={`Tax Deductions - Changes will affect Net Salary\nCurrent: ${formatCurrency(getSubcategoryValue(record, 'tax_deductions', key))}`}
                                                                     style={{
                                                                         fontSize: '11px',
@@ -3125,6 +3278,13 @@ const PayrollRunManagementPage = () => {
                                                                     value={getSubcategoryValue(record, 'loan_deductions', key)}
                                                                     onChange={(e) => handleExcelDataUpdate(record.id, 'loan_deductions', e.target.value, key)}
                                                                     disabled={uiPermissions.isReadOnly || isPaid || isApproved}
+                                                                    autoComplete="off"
+                                                                    spellCheck={false}
+                                                                    onBlur={(e) => {
+                                                                        if (e.target.value !== getSubcategoryValue(record, 'loan_deductions', key).toString()) {
+                                                                            debouncedCalculateRecord.flush();
+                                                                        }
+                                                                    }}
                                                                     style={{
                                                                         fontSize: '11px',
                                                                         border: '1px solid var(--bs-border-color)',
@@ -3154,6 +3314,13 @@ const PayrollRunManagementPage = () => {
                                                                     value={getSubcategoryValue(record, 'advance_deductions', key)}
                                                                     onChange={(e) => handleExcelDataUpdate(record.id, 'advance_deductions', e.target.value, key)}
                                                                     disabled={uiPermissions.isReadOnly || isPaid || isApproved}
+                                                                    autoComplete="off"
+                                                                    spellCheck={false}
+                                                                    onBlur={(e) => {
+                                                                        if (e.target.value !== getSubcategoryValue(record, 'advance_deductions', key).toString()) {
+                                                                            debouncedCalculateRecord.flush();
+                                                                        }
+                                                                    }}
                                                                     style={{
                                                                         fontSize: '11px',
                                                                         border: '1px solid var(--bs-border-color)',
@@ -3183,6 +3350,8 @@ const PayrollRunManagementPage = () => {
                                                                     value={getSubcategoryValue(record, 'attendance_deductions', key)}
                                                                     onChange={(e) => handleExcelDataUpdate(record.id, 'attendance_deductions', e.target.value, key)}
                                                                     disabled={true} // Always disabled - attendance deductions are calculated automatically
+                                                                    autoComplete="off"
+                                                                    spellCheck={false}
                                                                     style={{
                                                                         fontSize: '11px',
                                                                         border: '1px solid var(--bs-border-color)',
@@ -3212,6 +3381,8 @@ const PayrollRunManagementPage = () => {
                                                                     value={getSubcategoryValue(record, 'outstanding_deductions', key)}
                                                                     onChange={(e) => handleExcelDataUpdate(record.id, 'outstanding_deductions', e.target.value, key)}
                                                                     disabled={true} // Outstanding deductions are typically not manually editable
+                                                                    autoComplete="off"
+                                                                    spellCheck={false}
                                                                     style={{
                                                                         fontSize: '11px',
                                                                         border: '1px solid var(--bs-border-color)',
@@ -3276,6 +3447,13 @@ const PayrollRunManagementPage = () => {
                                                                 value={record.days_present || 0}
                                                                 onChange={(e) => handleExcelDataUpdate(record.id, 'days_present', e.target.value)}
                                                                 disabled={uiPermissions.isReadOnly || isPaid || isApproved}
+                                                                autoComplete="off"
+                                                                spellCheck={false}
+                                                                onBlur={(e) => {
+                                                                    if (e.target.value !== (record.days_present || 0).toString()) {
+                                                                        debouncedCalculateRecord.flush();
+                                                                    }
+                                                                }}
                                                                 title={validationErrors[`${record.id}_days_present`] || ''}
                                                                 style={{
                                                                     fontSize: '13px',
@@ -3310,6 +3488,13 @@ const PayrollRunManagementPage = () => {
                                                                 value={record.days_half_day || 0}
                                                                 onChange={(e) => handleExcelDataUpdate(record.id, 'days_half_day', e.target.value)}
                                                                 disabled={uiPermissions.isReadOnly || isPaid || isApproved}
+                                                                autoComplete="off"
+                                                                spellCheck={false}
+                                                                onBlur={(e) => {
+                                                                    if (e.target.value !== (record.days_half_day || 0).toString()) {
+                                                                        debouncedCalculateRecord.flush();
+                                                                    }
+                                                                }}
                                                                 title={validationErrors[`${record.id}_days_half_day`] || ''}
                                                                 style={{
                                                                     fontSize: '13px',
@@ -3321,11 +3506,11 @@ const PayrollRunManagementPage = () => {
                                                                     color: 'var(--bs-body-color)'
                                                                 }}
                                                                 min="0"
-                                                                max={record.days_present || 0}
+                                                                max="31"
                                                             />
                                                             {validationErrors[`${record.id}_days_half_day`] && (
                                                                 <div className="invalid-feedback d-block" style={{ fontSize: '10px' }}>
-                                                                    Cannot exceed present days
+                                                                    Working days equation error
                                                                 </div>
                                                             )}
                                                         </td>
@@ -3344,6 +3529,13 @@ const PayrollRunManagementPage = () => {
                                                                 value={record.days_late || 0}
                                                                 onChange={(e) => handleExcelDataUpdate(record.id, 'days_late', e.target.value)}
                                                                 disabled={uiPermissions.isReadOnly || isPaid || isApproved}
+                                                                autoComplete="off"
+                                                                spellCheck={false}
+                                                                onBlur={(e) => {
+                                                                    if (e.target.value !== (record.days_late || 0).toString()) {
+                                                                        debouncedCalculateRecord.flush();
+                                                                    }
+                                                                }}
                                                                 title={validationErrors[`${record.id}_days_late`] || ''}
                                                                 style={{
                                                                     fontSize: '13px',
@@ -3355,11 +3547,11 @@ const PayrollRunManagementPage = () => {
                                                                     color: 'var(--bs-body-color)'
                                                                 }}
                                                                 min="0"
-                                                                max={record.days_present || 0}
+                                                                max="31"
                                                             />
                                                             {validationErrors[`${record.id}_days_late`] && (
                                                                 <div className="invalid-feedback d-block" style={{ fontSize: '10px' }}>
-                                                                    Cannot exceed present days
+                                                                    Working days equation error
                                                                 </div>
                                                             )}
                                                         </td>
@@ -3378,6 +3570,13 @@ const PayrollRunManagementPage = () => {
                                                                 value={record.days_absent || 0}
                                                                 onChange={(e) => handleExcelDataUpdate(record.id, 'days_absent', e.target.value)}
                                                                 disabled={uiPermissions.isReadOnly || isPaid || isApproved}
+                                                                autoComplete="off"
+                                                                spellCheck={false}
+                                                                onBlur={(e) => {
+                                                                    if (e.target.value !== (record.days_absent || 0).toString()) {
+                                                                        debouncedCalculateRecord.flush();
+                                                                    }
+                                                                }}
                                                                 title={validationErrors[`${record.id}_days_absent`] || ''}
                                                                 style={{
                                                                     fontSize: '13px',
@@ -3412,6 +3611,13 @@ const PayrollRunManagementPage = () => {
                                                                 value={record.days_on_leave || 0}
                                                                 onChange={(e) => handleExcelDataUpdate(record.id, 'days_on_leave', e.target.value)}
                                                                 disabled={uiPermissions.isReadOnly || isPaid || isApproved}
+                                                                autoComplete="off"
+                                                                spellCheck={false}
+                                                                onBlur={(e) => {
+                                                                    if (e.target.value !== (record.days_on_leave || 0).toString()) {
+                                                                        debouncedCalculateRecord.flush();
+                                                                    }
+                                                                }}
                                                                 title={validationErrors[`${record.id}_days_on_leave`] || ''}
                                                                 style={{
                                                                     fontSize: '13px',
@@ -3432,7 +3638,7 @@ const PayrollRunManagementPage = () => {
                                                             )}
                                                         </td>
 
-                                                        {/* Overtime Hours (Non-editable) */}
+                                                        {/* Overtime Hours with formatted display */}
                                                         <td style={{
                                                             width: '90px',
                                                             border: '1px solid var(--bs-border-color)',
@@ -3441,8 +3647,8 @@ const PayrollRunManagementPage = () => {
                                                             textAlign: 'center',
                                                             backgroundColor: 'var(--bs-secondary-bg)'
                                                         }}>
-                                                            <div style={{ fontSize: '13px', color: 'var(--bs-body-color)' }}>
-                                                                {record.overtime_hours || 0}
+                                                            <div style={{ fontSize: '13px', color: 'var(--bs-body-color)' }} title={`${record.overtime_hours || 0} hours`}>
+                                                                {formatOvertimeHours(record.overtime_hours || 0)}
                                                             </div>
                                                         </td>
 
@@ -3460,7 +3666,7 @@ const PayrollRunManagementPage = () => {
                                                             </div>
                                                         </td>
 
-                                                        {/* Total Outstanding Button */}
+                                                        {/* Total Outstanding with value display */}
                                                         <td style={{
                                                             width: columnWidths.totalOutstanding,
                                                             border: '1px solid var(--bs-border-color)',
@@ -3468,22 +3674,29 @@ const PayrollRunManagementPage = () => {
                                                             verticalAlign: 'middle',
                                                             textAlign: 'center'
                                                         }}>
-                                                            <Button
-                                                                variant={record.outstanding_items && record.outstanding_items.length > 0 ? "outline-warning" : "outline-secondary"}
-                                                                size="sm"
-                                                                onClick={() => handleShowOutstandingItems(record)}
-                                                                title="View Outstanding Items"
-                                                                style={{ fontSize: '11px', padding: '4px 8px' }}
-                                                                disabled={!record.outstanding_items || record.outstanding_items.length === 0}
-                                                            >
-                                                                <IconifyIcon icon="solar:clipboard-list-broken" className="me-1" />
-                                                                {record.outstanding_items ? record.outstanding_items.length : 0}
-                                                            </Button>
-                                                            {record.outstanding_items && record.outstanding_items.length > 0 && (
-                                                                <div className="small text-warning mt-1" style={{ fontSize: '10px' }}>
-                                                                    Outstanding
-                                                                </div>
-                                                            )}
+                                                            <div className="d-flex flex-column align-items-center gap-1">
+                                                                {/* Show total outstanding amount */}
+                                                                {record.outstanding_items && record.outstanding_items.length > 0 && (
+                                                                    <div className="fw-bold text-warning" style={{ fontSize: '12px' }}>
+                                                                        {formatCurrency(
+                                                                            record.outstanding_items.reduce((total, item) =>
+                                                                                total + (parseFloat(item.total_outstanding) || 0), 0
+                                                                            )
+                                                                        )}
+                                                                    </div>
+                                                                )}
+                                                                <Button
+                                                                    variant={record.outstanding_items && record.outstanding_items.length > 0 ? "outline-warning" : "outline-secondary"}
+                                                                    size="sm"
+                                                                    onClick={() => handleShowOutstandingItems(record)}
+                                                                    title="View Outstanding Items"
+                                                                    style={{ fontSize: '11px', padding: '4px 8px' }}
+                                                                    disabled={!record.outstanding_items || record.outstanding_items.length === 0}
+                                                                >
+                                                                    <IconifyIcon icon="solar:clipboard-list-broken" className="me-1" />
+                                                                    {record.outstanding_items ? record.outstanding_items.length : 0}
+                                                                </Button>
+                                                            </div>
                                                         </td>
 
                                                         {/* Details Button */}
@@ -3500,6 +3713,7 @@ const PayrollRunManagementPage = () => {
                                                                 onClick={() => handleShowLineItems(record)}
                                                                 title="View Line Items"
                                                                 style={{ fontSize: '12px', padding: '4px 8px' }}
+                                                                disabled={submitting}
                                                             >
                                                                 <IconifyIcon icon="solar:list-broken" className="me-1" />
                                                                 Items
@@ -3567,6 +3781,148 @@ const PayrollRunManagementPage = () => {
                             </Card>
                         </Col>
                     </Row>
+
+                    {/* Update Error Modal */}
+                    <Modal
+                        show={showUpdateErrorModal}
+                        onHide={() => {
+                            setShowUpdateErrorModal(false);
+                            setUpdateErrorData(null);
+                        }}
+                        size="xl"
+                        centered
+                    >
+                        <Modal.Header closeButton>
+                            <Modal.Title>
+                                <IconifyIcon icon="solar:danger-triangle-broken" className="me-2" />
+                                Update Errors
+                            </Modal.Title>
+                        </Modal.Header>
+                        <Modal.Body>
+                            {updateErrorData && (
+                                <div>
+                                    {/* Summary */}
+                                    <Row className="mb-4">
+                                        <Col md={4}>
+                                            <Card className="border-0 bg-success bg-opacity-10">
+                                                <CardBody className="text-center py-3">
+                                                    <IconifyIcon icon="solar:check-circle-broken" className="text-success fs-24 mb-2" />
+                                                    <h5 className="mb-1 text-success">{updateErrorData.successful_updates || 0}</h5>
+                                                    <p className="text-muted mb-0 fs-12">Successful Updates</p>
+                                                </CardBody>
+                                            </Card>
+                                        </Col>
+                                        <Col md={4}>
+                                            <Card className="border-0 bg-danger bg-opacity-10">
+                                                <CardBody className="text-center py-3">
+                                                    <IconifyIcon icon="solar:close-circle-broken" className="text-danger fs-24 mb-2" />
+                                                    <h5 className="mb-1 text-danger">{updateErrorData.failed_updates?.length || 0}</h5>
+                                                    <p className="text-muted mb-0 fs-12">Failed Updates</p>
+                                                </CardBody>
+                                            </Card>
+                                        </Col>
+                                        <Col md={4}>
+                                            <Card className="border-0 bg-info bg-opacity-10">
+                                                <CardBody className="text-center py-3">
+                                                    <IconifyIcon icon="solar:document-broken" className="text-info fs-24 mb-2" />
+                                                    <h5 className="mb-1 text-info">{(updateErrorData.successful_updates || 0) + (updateErrorData.failed_updates?.length || 0)}</h5>
+                                                    <p className="text-muted mb-0 fs-12">Total Attempts</p>
+                                                </CardBody>
+                                            </Card>
+                                        </Col>
+                                    </Row>
+
+                                    {/* Failed Updates Details */}
+                                    {updateErrorData.failed_updates && updateErrorData.failed_updates.length > 0 && (
+                                        <div className="mb-4">
+                                            <h6 className="text-danger mb-3">
+                                                <IconifyIcon icon="solar:close-circle-broken" className="me-2" />
+                                                Failed Updates ({updateErrorData.failed_updates.length})
+                                            </h6>
+                                            <div className="table-responsive" style={{ maxHeight: '400px', overflowY: 'auto' }}>
+                                                <Table striped size="sm" className="mb-0">
+                                                    <thead className="table-danger">
+                                                        <tr>
+                                                            <th style={{ width: '120px' }}>Employee ID</th>
+                                                            <th style={{ width: '200px' }}>Employee Name</th>
+                                                            <th>Error Details</th>
+                                                            <th style={{ width: '100px' }}>Action</th>
+                                                        </tr>
+                                                    </thead>
+                                                    <tbody>
+                                                        {updateErrorData.failed_updates.map((failedRecord, index) => {
+                                                            // Extract readable error message
+                                                            const errorMessage = failedRecord.error
+                                                                .replace(/\[ErrorDetail\(string="([^"]+)"[^)]*\)\]/g, '$1')
+                                                                .replace(/Error occurred when updating payroll record for employee[^:]*:/g, '')
+                                                                .trim();
+
+                                                            return (
+                                                                <tr key={index}>
+                                                                    <td className="fw-medium">{failedRecord.employee_id}</td>
+                                                                    <td>{failedRecord.employee_name}</td>
+                                                                    <td>
+                                                                        <div className="d-flex align-items-start">
+                                                                            <IconifyIcon icon="solar:danger-triangle-broken" className="text-danger me-2 mt-1 flex-shrink-0" />
+                                                                            <span className="small text-danger">{errorMessage}</span>
+                                                                        </div>
+                                                                    </td>
+                                                                    <td>
+                                                                        <Button
+                                                                            variant="outline-primary"
+                                                                            size="sm"
+                                                                            onClick={() => {
+                                                                                // Find and scroll to the employee in the table
+                                                                                const searchInput = document.querySelector('input[placeholder*="Search by employee"]');
+                                                                                if (searchInput) {
+                                                                                    searchInput.value = failedRecord.employee_id;
+                                                                                    searchInput.dispatchEvent(new Event('input', { bubbles: true }));
+                                                                                    setSearchTerm(failedRecord.employee_id);
+                                                                                }
+                                                                                setShowUpdateErrorModal(false);
+                                                                                setUpdateErrorData(null);
+                                                                            }}
+                                                                            title="Find Employee"
+                                                                        >
+                                                                            <IconifyIcon icon="solar:magnifer-broken" />
+                                                                        </Button>
+                                                                    </td>
+                                                                </tr>
+                                                            );
+                                                        })}
+                                                    </tbody>
+                                                </Table>
+                                            </div>
+                                        </div>
+                                    )}
+
+                                    {/* Action Notice */}
+                                    <Alert variant="info" className="mb-0">
+                                        <div className="d-flex align-items-center">
+                                            <IconifyIcon icon="solar:info-circle-broken" className="me-2 fs-18" />
+                                            <div>
+                                                <strong>Next Steps:</strong>
+                                                <div className="mt-1">
+                                                    Fix the validation errors shown above and try saving again. Most common issues are related to working days equations not balancing correctly.
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </Alert>
+                                </div>
+                            )}
+                        </Modal.Body>
+                        <Modal.Footer>
+                            <Button
+                                variant="secondary"
+                                onClick={() => {
+                                    setShowUpdateErrorModal(false);
+                                    setUpdateErrorData(null);
+                                }}
+                            >
+                                Close
+                            </Button>
+                        </Modal.Footer>
+                    </Modal>
 
                     {/* Deduction Breakdown Modal */}
                     <Modal
