@@ -488,87 +488,13 @@ const PayrollRunManagementPage = () => {
 
                 // Update the Excel data with the new results automatically
                 if (results.updated_records && results.updated_records.length > 0) {
-                    setExcelData(prevData => {
-                        return prevData.map(record => {
-                            const updatedRecord = results.updated_records.find(updated => updated.employee_id === record.employee_id_display);
-                            if (updatedRecord) {
-                                // Create updated record with new values
-                                const newRecord = { ...record };
-
-                                // Apply field updates based on the response
-                                updatedRecord.updated_fields.forEach(fieldUpdate => {
-                                    switch (fieldUpdate.field) {
-                                        case 'Total Allowances':
-                                            newRecord.total_allowances = fieldUpdate.new_value;
-                                            break;
-                                        case 'Total Overtime Amount':
-                                            newRecord.total_overtime = fieldUpdate.new_value;
-                                            break;
-                                        case 'Total Bonuses':
-                                            newRecord.total_bonuses = fieldUpdate.new_value;
-                                            break;
-                                        case 'Total Deductions (without Tax)':
-                                            newRecord.total_deductions = fieldUpdate.new_value;
-                                            break;
-                                        case 'Tax Deductions':
-                                            newRecord.tax_deductions = fieldUpdate.new_value;
-                                            break;
-                                        case 'Loan Deductions':
-                                            newRecord.loan_deductions = fieldUpdate.new_value;
-                                            break;
-                                        case 'Advance Deductions':
-                                            newRecord.advance_deductions = fieldUpdate.new_value;
-                                            break;
-                                        case 'Overtime Hours':
-                                            newRecord.overtime_hours = fieldUpdate.new_value;
-                                            break;
-                                        case 'Days Worked':
-                                            newRecord.days_worked = fieldUpdate.new_value;
-                                            break;
-                                        case 'Days Absent':
-                                            newRecord.days_absent = fieldUpdate.new_value;
-                                            break;
-                                        case 'Days on Leave':
-                                            newRecord.days_on_leave = fieldUpdate.new_value;
-                                            break;
-                                        case 'Total Working Days':
-                                            newRecord.total_working_days = fieldUpdate.new_value;
-                                            break;
-                                        case 'Total Days in Month':
-                                            newRecord.total_days_in_month = fieldUpdate.new_value;
-                                            break;
-                                    }
-                                });
-
-                                // Recalculate salary components
-                                const baseSalary = parseFloat(newRecord.base_salary) || 0;
-                                const allowances = parseFloat(newRecord.total_allowances) || 0;
-                                const overtime = parseFloat(newRecord.total_overtime) || 0;
-                                const bonuses = parseFloat(newRecord.total_bonuses) || 0;
-                                const deductions = parseFloat(newRecord.total_deductions) || 0;
-                                const taxDeductions = parseFloat(newRecord.tax_deductions) || 0;
-
-                                newRecord.gross_salary = baseSalary + allowances + overtime + bonuses;
-                                newRecord.net_salary = newRecord.gross_salary - deductions - taxDeductions;
-
-                                // Round to 2 decimal places
-                                newRecord.gross_salary = Math.round(newRecord.gross_salary * 100) / 100;
-                                newRecord.net_salary = Math.round(newRecord.net_salary * 100) / 100;
-
-                                return newRecord;
-                            }
-                            return record;
-                        });
-                    });
+                    // Reload the calculation results to get the updated data from backend
+                    await loadCalculationResults(currentPayrollRun.id);
 
                     // Mark as having changes so user can save or reset
                     setHasExcelChanges(true);
                     setValidationErrors({});
                 }
-
-                // Show results modal instead of simple alert
-                setShowBulkUpdateResultsModal(true);
-
             } else {
                 const error = await response.json();
                 showAlert(error.error || 'Bulk update failed', 'danger');
@@ -618,7 +544,19 @@ const PayrollRunManagementPage = () => {
                 const url = window.URL.createObjectURL(blob);
                 const a = document.createElement('a');
                 a.href = url;
-                a.download = `payroll_template_${currentPayrollRun.run_name}_${new Date().toISOString().split('T')[0]}.xlsx`;
+
+                // Try to get filename from response headers, fallback to generated name
+                const contentDisposition = response.headers.get('content-disposition');
+                let filename = `payroll_template_${currentPayrollRun.run_name}_${new Date().toISOString().split('T')[0]}.xlsx`;
+
+                if (contentDisposition) {
+                    const filenameMatch = contentDisposition.match(/filename[^;=\n]*=((['"]).*?\2|[^;\n]*)/);
+                    if (filenameMatch && filenameMatch[1]) {
+                        filename = filenameMatch[1].replace(/['"]/g, '');
+                    }
+                }
+
+                a.download = filename;
                 document.body.appendChild(a);
                 a.click();
                 window.URL.revokeObjectURL(url);
@@ -905,7 +843,19 @@ const PayrollRunManagementPage = () => {
                         const url = window.URL.createObjectURL(blob);
                         const a = document.createElement('a');
                         a.href = url;
-                        a.download = `${exportType}_${exportPayrollRun.run_name}_${new Date().toISOString().split('T')[0]}.${exportFormat === 'excel' ? 'xlsx' : exportFormat}`;
+
+                        // Try to get filename from response headers, fallback to generated name
+                        const contentDisposition = response.headers.get('content-disposition');
+                        let filename = `${exportType}_${exportPayrollRun.run_name}_${new Date().toISOString().split('T')[0]}.${exportFormat === 'excel' ? 'xlsx' : exportFormat}`;
+
+                        if (contentDisposition) {
+                            const filenameMatch = contentDisposition.match(/filename[^;=\n]*=((['"]).*?\2|[^;\n]*)/);
+                            if (filenameMatch && filenameMatch[1]) {
+                                filename = filenameMatch[1].replace(/['"]/g, '');
+                            }
+                        }
+
+                        a.download = filename;
                         document.body.appendChild(a);
                         a.click();
                         window.URL.revokeObjectURL(url);
@@ -1092,7 +1042,19 @@ const PayrollRunManagementPage = () => {
                 const url = window.URL.createObjectURL(blob);
                 const a = document.createElement('a');
                 a.href = url;
-                a.download = `payroll_export_${exportPayrollRun.run_name}_${new Date().toISOString().split('T')[0]}.${exportFormat === 'excel' ? 'xlsx' : exportFormat}`;
+
+                // Try to get filename from response headers, fallback to generated name
+                const contentDisposition = response.headers.get('content-disposition');
+                let filename = `payroll_export_${exportPayrollRun.run_name}_${new Date().toISOString().split('T')[0]}.${exportFormat === 'excel' ? 'xlsx' : exportFormat}`;
+
+                if (contentDisposition) {
+                    const filenameMatch = contentDisposition.match(/filename[^;=\n]*=((['"]).*?\2|[^;\n]*)/);
+                    if (filenameMatch && filenameMatch[1]) {
+                        filename = filenameMatch[1].replace(/['"]/g, '');
+                    }
+                }
+
+                a.download = filename;
                 document.body.appendChild(a);
                 a.click();
                 window.URL.revokeObjectURL(url);
@@ -4694,7 +4656,7 @@ const PayrollRunManagementPage = () => {
                                                 <div>
                                                     <strong>Data Updated Successfully!</strong>
                                                     <div className="mt-1">
-                                                        The Excel view has been automatically updated with the changes. You can now review and save these changes to apply them to the payroll run.
+                                                        The payroll records have been updated in the system. The Excel view will be refreshed to show the latest data.
                                                     </div>
                                                 </div>
                                             </div>
