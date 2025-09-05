@@ -791,7 +791,19 @@ const PayrollRunManagementPage = () => {
                         const downloadUrl = window.URL.createObjectURL(blob);
                         const a = document.createElement('a');
                         a.href = downloadUrl;
-                        a.download = `payroll_comparison_${exportPayrollRun.run_name}_${new Date().toISOString().split('T')[0]}.${exportFormat === 'excel' ? 'xlsx' : exportFormat}`;
+
+                        // Try to get filename from response headers, fallback to generated name
+                        const contentDisposition = response.headers.get('content-disposition');
+                        let filename = `payroll_comparison_${exportPayrollRun.run_name}_${new Date().toISOString().split('T')[0]}.${exportFormat === 'excel' ? 'xlsx' : exportFormat}`;
+
+                        if (contentDisposition) {
+                            const filenameMatch = contentDisposition.match(/filename[^;=\n]*=((['"]).*?\2|[^;\n]*)/);
+                            if (filenameMatch && filenameMatch[1]) {
+                                filename = filenameMatch[1].replace(/['"]/g, '');
+                            }
+                        }
+
+                        a.download = filename;
                         document.body.appendChild(a);
                         a.click();
                         window.URL.revokeObjectURL(downloadUrl);
@@ -832,7 +844,18 @@ const PayrollRunManagementPage = () => {
                         const url = window.URL.createObjectURL(jsonBlob);
                         const a = document.createElement('a');
                         a.href = url;
-                        a.download = `${exportType}_${exportPayrollRun.run_name}_${new Date().toISOString().split('T')[0]}.json`;
+                        // Try to get filename from response headers, fallback to generated name
+                        const contentDisposition = response.headers.get('content-disposition');
+                        let filename = `${exportType}_${exportPayrollRun.run_name}_${new Date().toISOString().split('T')[0]}.json`;
+
+                        if (contentDisposition) {
+                            const filenameMatch = contentDisposition.match(/filename[^;=\n]*=((['"]).*?\2|[^;\n]*)/);
+                            if (filenameMatch && filenameMatch[1]) {
+                                filename = filenameMatch[1].replace(/['"]/g, '');
+                            }
+                        }
+
+                        a.download = filename;
                         document.body.appendChild(a);
                         a.click();
                         window.URL.revokeObjectURL(url);
