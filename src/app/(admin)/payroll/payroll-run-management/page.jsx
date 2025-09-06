@@ -490,9 +490,148 @@ const PayrollRunManagementPage = () => {
                 setDetailedBulkResults(results); // Store detailed results
                 setShowBulkUpdateResultsModal(true); // Show detailed results modal
 
-                // Update the Excel data with the new results automatically
+                // Apply successful changes directly to Excel data
                 if (results.updated_records && results.updated_records.length > 0) {
-                    await loadCalculationResults(currentPayrollRun.id);
+                    setExcelData(prevData => {
+                        return prevData.map(record => {
+                            // Find if this record was updated
+                            const updatedRecord = results.updated_records.find(
+                                ur => ur.payroll_record_id === record.id.toString()
+                            );
+
+                            if (updatedRecord) {
+                                const updatedRecordData = { ...record };
+
+                                // Apply each field update
+                                updatedRecord.updated_fields.forEach(fieldUpdate => {
+                                    const fieldName = fieldUpdate.field;
+                                    const newValue = fieldUpdate.new_value;
+
+                                    // Map Excel column names to record structure
+                                    switch (fieldName) {
+                                        // Direct field mappings
+                                        case 'Days Worked':
+                                            updatedRecordData.days_worked = newValue;
+                                            break;
+                                        case 'Days Present':
+                                            updatedRecordData.days_present = newValue;
+                                            break;
+                                        case 'Days Late':
+                                            updatedRecordData.days_late = newValue;
+                                            break;
+                                        case 'Days Half Day':
+                                            updatedRecordData.days_half_day = newValue;
+                                            break;
+                                        case 'Days Absent':
+                                            updatedRecordData.days_absent = newValue;
+                                            break;
+                                        case 'Days on Leave':
+                                            updatedRecordData.days_on_leave = newValue;
+                                            break;
+                                        case 'Total Days in Month':
+                                            updatedRecordData.total_days_in_the_month = newValue;
+                                            break;
+                                        case 'Overtime Hours':
+                                            updatedRecordData.overtime_hours = newValue;
+                                            break;
+
+                                        // Dictionary field mappings - check which dictionary the field belongs to
+                                        default:
+                                            // Check allowances
+                                            if (updatedRecordData.allowances && fieldName in updatedRecordData.allowances) {
+                                                if (!updatedRecordData.allowances) updatedRecordData.allowances = {};
+                                                updatedRecordData.allowances[fieldName] = newValue;
+                                            }
+                                            // Check overtime
+                                            else if (updatedRecordData.overtime && fieldName in updatedRecordData.overtime) {
+                                                if (!updatedRecordData.overtime) updatedRecordData.overtime = {};
+                                                updatedRecordData.overtime[fieldName] = newValue;
+                                            }
+                                            // Check bonuses
+                                            else if (updatedRecordData.bonuses && fieldName in updatedRecordData.bonuses) {
+                                                if (!updatedRecordData.bonuses) updatedRecordData.bonuses = {};
+                                                updatedRecordData.bonuses[fieldName] = newValue;
+                                            }
+                                            // Check regular deductions
+                                            else if (updatedRecordData.regular_deductions && fieldName in updatedRecordData.regular_deductions) {
+                                                if (!updatedRecordData.regular_deductions) updatedRecordData.regular_deductions = {};
+                                                updatedRecordData.regular_deductions[fieldName] = newValue;
+                                            }
+                                            // Check tax deductions
+                                            else if (updatedRecordData.tax_deductions && fieldName in updatedRecordData.tax_deductions) {
+                                                if (!updatedRecordData.tax_deductions) updatedRecordData.tax_deductions = {};
+                                                updatedRecordData.tax_deductions[fieldName] = newValue;
+                                            }
+                                            // Check remaining tax
+                                            else if (updatedRecordData.remaining_amount_after_company_tax_policy && fieldName in updatedRecordData.remaining_amount_after_company_tax_policy) {
+                                                if (!updatedRecordData.remaining_amount_after_company_tax_policy) updatedRecordData.remaining_amount_after_company_tax_policy = {};
+                                                updatedRecordData.remaining_amount_after_company_tax_policy[fieldName] = newValue;
+                                            }
+                                            // Check loan deductions
+                                            else if (updatedRecordData.loan_deductions && fieldName in updatedRecordData.loan_deductions) {
+                                                if (!updatedRecordData.loan_deductions) updatedRecordData.loan_deductions = {};
+                                                updatedRecordData.loan_deductions[fieldName] = newValue;
+                                            }
+                                            // Check advance deductions
+                                            else if (updatedRecordData.advance_deductions && fieldName in updatedRecordData.advance_deductions) {
+                                                if (!updatedRecordData.advance_deductions) updatedRecordData.advance_deductions = {};
+                                                updatedRecordData.advance_deductions[fieldName] = newValue;
+                                            }
+                                            // Check outstanding deductions
+                                            else if (updatedRecordData.outstanding_deductions && fieldName in updatedRecordData.outstanding_deductions) {
+                                                if (!updatedRecordData.outstanding_deductions) updatedRecordData.outstanding_deductions = {};
+                                                updatedRecordData.outstanding_deductions[fieldName] = newValue;
+                                            }
+                                            // Check attendance deductions
+                                            else if (updatedRecordData.attendance_deductions && fieldName in updatedRecordData.attendance_deductions) {
+                                                if (!updatedRecordData.attendance_deductions) updatedRecordData.attendance_deductions = {};
+                                                updatedRecordData.attendance_deductions[fieldName] = newValue;
+                                            }
+                                            break;
+                                    }
+                                });
+
+                                // Recalculate totals for this record after updates
+                                const allowancesTotal = Object.values(updatedRecordData.allowances || {}).reduce((sum, val) => sum + (parseFloat(val) || 0), 0);
+                                const overtimeTotal = Object.values(updatedRecordData.overtime || {}).reduce((sum, val) => sum + (parseFloat(val) || 0), 0);
+                                const bonusesTotal = Object.values(updatedRecordData.bonuses || {}).reduce((sum, val) => sum + (parseFloat(val) || 0), 0);
+                                const remainingTaxTotal = Object.values(updatedRecordData.remaining_amount_after_company_tax_policy || {}).reduce((sum, val) => sum + (parseFloat(val) || 0), 0);
+
+                                updatedRecordData.total_allowances = allowancesTotal + overtimeTotal + bonusesTotal + remainingTaxTotal;
+
+                                const regularTotal = Object.values(updatedRecordData.regular_deductions || {}).reduce((sum, val) => sum + (parseFloat(val) || 0), 0);
+                                const taxTotal = Object.values(updatedRecordData.tax_deductions || {}).reduce((sum, val) => sum + (parseFloat(val) || 0), 0);
+                                const loanTotal = Object.values(updatedRecordData.loan_deductions || {}).reduce((sum, val) => sum + (parseFloat(val) || 0), 0);
+                                const advanceTotal = Object.values(updatedRecordData.advance_deductions || {}).reduce((sum, val) => sum + (parseFloat(val) || 0), 0);
+                                const attendanceTotal = Object.values(updatedRecordData.attendance_deductions || {}).reduce((sum, val) => sum + (parseFloat(val) || 0), 0);
+                                const outstandingTotal = Object.values(updatedRecordData.outstanding_deductions || {}).reduce((sum, val) => sum + (parseFloat(val) || 0), 0);
+
+                                updatedRecordData.total_deductions = regularTotal + taxTotal + loanTotal + advanceTotal + attendanceTotal + outstandingTotal;
+
+                                // Recalculate salary components
+                                const baseSalary = parseFloat(updatedRecordData.base_salary) || 0;
+                                const totalAllowances = parseFloat(updatedRecordData.total_allowances) || 0;
+                                const totalDeductions = parseFloat(updatedRecordData.total_deductions) || 0;
+
+                                updatedRecordData.gross_salary = baseSalary + totalAllowances;
+                                updatedRecordData.net_salary = updatedRecordData.gross_salary - totalDeductions;
+
+                                // Round to 2 decimal places
+                                updatedRecordData.gross_salary = Math.round(updatedRecordData.gross_salary * 100) / 100;
+                                updatedRecordData.net_salary = Math.round(updatedRecordData.net_salary * 100) / 100;
+
+                                // Ensure non-negative values
+                                updatedRecordData.gross_salary = Math.max(0, updatedRecordData.gross_salary);
+                                updatedRecordData.net_salary = Math.max(0, updatedRecordData.net_salary);
+
+                                return updatedRecordData;
+                            }
+
+                            return record; // Return unchanged record if not updated
+                        });
+                    });
+
+                    // Mark as having changes and clear validation errors
                     setHasExcelChanges(true);
                     setValidationErrors({});
                 }
