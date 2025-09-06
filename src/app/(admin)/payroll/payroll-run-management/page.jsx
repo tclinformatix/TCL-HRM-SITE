@@ -218,6 +218,9 @@ const PayrollRunManagementPage = () => {
     const [selectedOutstandingItems, setSelectedOutstandingItems] = useState([]);
     const [selectedEmployeeForOutstanding, setSelectedEmployeeForOutstanding] = useState('');
 
+    const [systemGenerated, setSystemGenerated] = useState(false);
+
+
     // View states
     const [currentView, setCurrentView] = useState('list'); // 'list' or 'excel'
     const [currentPayrollRun, setCurrentPayrollRun] = useState(null);
@@ -484,17 +487,21 @@ const PayrollRunManagementPage = () => {
 
             if (response.ok) {
                 const results = await response.json();
-                setDetailedBulkResults(results);
+                setDetailedBulkResults(results); // Store detailed results
+                setShowBulkUpdateResultsModal(true); // Show detailed results modal
 
                 // Update the Excel data with the new results automatically
                 if (results.updated_records && results.updated_records.length > 0) {
-                    // Reload the calculation results to get the updated data from backend
                     await loadCalculationResults(currentPayrollRun.id);
-
-                    // Mark as having changes so user can save or reset
                     setHasExcelChanges(true);
                     setValidationErrors({});
                 }
+
+                // Show summary alert
+                showAlert(
+                    `Bulk update completed: ${results.successful || 0} successful, ${results.failed || 0} failed`,
+                    results.successful > 0 ? 'success' : 'warning'
+                );
             } else {
                 const error = await response.json();
                 showAlert(error.error || 'Bulk update failed', 'danger');
@@ -730,6 +737,7 @@ const PayrollRunManagementPage = () => {
                     params.append('company', exportPayrollRun.company.toString());
                     params.append('locations', exportLocations.join(','));
                     params.append('payroll_run', exportPayrollRun.id.toString());
+                    params.append('system_generated', systemGenerated.toString()); // ADD THIS LINE
                     url = `${API_BASE_URL}/api/service_payroll/payroll-runs/export-payroll/?${params}`;
                     break;
 
@@ -737,6 +745,7 @@ const PayrollRunManagementPage = () => {
                     params.append('type', exportFormat);
                     params.append('company', exportPayrollRun.company.toString());
                     params.append('payroll_run', exportPayrollRun.id.toString());
+                    params.append('system_generated', systemGenerated.toString()); // ADD THIS LINE
                     if (exportLocations.length > 0) {
                         params.append('locations', exportLocations.join(','));
                     }
@@ -747,6 +756,7 @@ const PayrollRunManagementPage = () => {
                     params.append('type', exportFormat);
                     params.append('company', exportPayrollRun.company.toString());
                     params.append('payroll_run', exportPayrollRun.id.toString());
+                    params.append('system_generated', systemGenerated.toString()); // ADD THIS LINE
                     if (exportLocations.length > 0) {
                         params.append('locations', exportLocations.join(','));
                     }
@@ -756,6 +766,7 @@ const PayrollRunManagementPage = () => {
                 case 'tax_report':
                     params.append('company', exportPayrollRun.company.toString());
                     params.append('payroll_run', exportPayrollRun.id.toString());
+                    params.append('system_generated', systemGenerated.toString()); // ADD THIS LINE
                     if (exportLocations.length > 0) {
                         params.append('locations', exportLocations.join(','));
                     }
@@ -775,7 +786,7 @@ const PayrollRunManagementPage = () => {
                     params.append('base_payroll_run', exportPayrollRun.id.toString());
                     params.append('comparison_runs', selectedCompareRuns.join(','));
                     params.append('export_format', exportFormat);
-
+                    params.append('system_generated', systemGenerated.toString()); // ADD THIS LINE
                     url = `${API_BASE_URL}/api/service_payroll/payroll-runs/compare-payroll-runs/?${params}`;
 
                     const response = await fetch(url, {
@@ -908,6 +919,7 @@ const PayrollRunManagementPage = () => {
         setExportPayrollRun(null);
         setExportType('basic_export');
         setSelectedCompareRuns([]);
+        setSystemGenerated(false); // ADD THIS LINE
     };
 
     // Add this function to fetch compare runs
@@ -1701,8 +1713,8 @@ const PayrollRunManagementPage = () => {
                         }
                         updatedRecord.attendance_deductions['Attendance Deduction'] = attendanceDeduction;
 
-                        // Update total working days based on attendance
-                        updatedRecord.total_working_days = (parseFloat(updatedRecord.days_present) || 0) + (parseFloat(updatedRecord.days_absent) || 0) + (parseFloat(updatedRecord.days_on_leave) || 0);
+                        // // Update total working days based on attendance
+                        // updatedRecord.total_working_days = (parseFloat(updatedRecord.days_present) || 0) + (parseFloat(updatedRecord.days_absent) || 0) + (parseFloat(updatedRecord.days_on_leave) || 0);
 
                         // Recalculate total deductions including new attendance deduction
                         const regularTotal = Object.values(updatedRecord.regular_deductions || {}).reduce((sum, val) => sum + (parseFloat(val) || 0), 0);
@@ -3660,23 +3672,23 @@ const PayrollRunManagementPage = () => {
                                                             textAlign: 'center'
                                                         }}>
                                                             <div className="d-flex flex-column align-items-center gap-1">
-                                                                {/* Show total outstanding amount */}
-                                                                {record.outstanding_items && record.outstanding_items.length > 0 && (
-                                                                    <div className="fw-bold text-warning" style={{ fontSize: '12px' }}>
-                                                                        {formatCurrency(
-                                                                            record.outstanding_items.reduce((total, item) =>
-                                                                                total + (parseFloat(item.total_outstanding) || 0), 0
-                                                                            )
-                                                                        )}
-                                                                    </div>
-                                                                )}
+                                                                {/* Only show total outstanding amount if it's greater than 0 */}
+                                                                {record.outstanding_items && record.outstanding_items.length > 0 &&
+                                                                    record.outstanding_items.reduce((total, item) => total + (parseFloat(item.total_outstanding) || 0), 0) > 0 && (
+                                                                        <div className="fw-bold text-warning" style={{ fontSize: '12px' }}>
+                                                                            {formatCurrency(
+                                                                                record.outstanding_items.reduce((total, item) =>
+                                                                                    total + (parseFloat(item.total_outstanding) || 0), 0
+                                                                                )
+                                                                            )}
+                                                                        </div>
+                                                                    )}
                                                                 <Button
                                                                     variant={record.outstanding_items && record.outstanding_items.length > 0 ? "outline-warning" : "outline-secondary"}
                                                                     size="sm"
                                                                     onClick={() => handleShowOutstandingItems(record)}
                                                                     title="View Outstanding Items"
                                                                     style={{ fontSize: '11px', padding: '4px 8px' }}
-                                                                    disabled={!record.outstanding_items || record.outstanding_items.length === 0}
                                                                 >
                                                                     <IconifyIcon icon="solar:clipboard-list-broken" className="me-1" />
                                                                     {record.outstanding_items ? record.outstanding_items.length : 0}
@@ -4166,6 +4178,20 @@ const PayrollRunManagementPage = () => {
                             <Form>
                                 <Row className="g-3">
                                     <Col md={12}>
+                                        <Form.Group className="mb-3">
+                                            <Form.Check
+                                                type="checkbox"
+                                                id="system-generated-checkbox"
+                                                label="Use System Generated Records"
+                                                checked={systemGenerated}
+                                                onChange={(e) => setSystemGenerated(e.target.checked)}
+                                            />
+                                            <Form.Text className="text-muted">
+                                                Check this to export system-generated payroll records instead of regular records
+                                            </Form.Text>
+                                        </Form.Group>
+                                    </Col>
+                                    <Col md={12}>
                                         <Form.Group>
                                             <Form.Label>Export Type <span className="text-danger">*</span></Form.Label>
                                             <Form.Select
@@ -4569,48 +4595,38 @@ const PayrollRunManagementPage = () => {
                         </Modal.Header>
                         <Modal.Body>
                             {detailedBulkResults && (
-                                <div>
-                                    {/* Summary Cards */}
-                                    <Row className="mb-4">
-                                        <Col md={3}>
-                                            <Card className="border-0 bg-info bg-opacity-10">
-                                                <CardBody className="text-center py-3">
-                                                    <IconifyIcon icon="solar:document-broken" className="text-info fs-24 mb-2" />
-                                                    <h5 className="mb-1 text-info">{detailedBulkResults.total_rows}</h5>
-                                                    <p className="text-muted mb-0 fs-12">Total Rows</p>
-                                                </CardBody>
-                                            </Card>
-                                        </Col>
-                                        <Col md={3}>
-                                            <Card className="border-0 bg-success bg-opacity-10">
-                                                <CardBody className="text-center py-3">
-                                                    <IconifyIcon icon="solar:check-circle-broken" className="text-success fs-24 mb-2" />
-                                                    <h5 className="mb-1 text-success">{detailedBulkResults.successful}</h5>
-                                                    <p className="text-muted mb-0 fs-12">Successful</p>
-                                                </CardBody>
-                                            </Card>
-                                        </Col>
-                                        <Col md={3}>
-                                            <Card className="border-0 bg-danger bg-opacity-10">
-                                                <CardBody className="text-center py-3">
-                                                    <IconifyIcon icon="solar:close-circle-broken" className="text-danger fs-24 mb-2" />
-                                                    <h5 className="mb-1 text-danger">{detailedBulkResults.failed}</h5>
-                                                    <p className="text-muted mb-0 fs-12">Failed</p>
-                                                </CardBody>
-                                            </Card>
-                                        </Col>
-                                        <Col md={3}>
-                                            <Card className="border-0 bg-warning bg-opacity-10">
-                                                <CardBody className="text-center py-3">
-                                                    <IconifyIcon icon="solar:pen-2-broken" className="text-warning fs-24 mb-2" />
-                                                    <h5 className="mb-1 text-warning">{detailedBulkResults.updated_records?.length || 0}</h5>
-                                                    <p className="text-muted mb-0 fs-12">Records Updated</p>
-                                                </CardBody>
-                                            </Card>
-                                        </Col>
-                                    </Row>
+                                <div className="mt-4">
+                                    <h6>Update Results:</h6>
 
-                                    {/* Updated Records */}
+                                    {/* Summary Cards */}
+                                    <div className="row g-3 mb-4">
+                                        <div className="col-md-3">
+                                            <div className="text-center p-3 bg-info bg-opacity-10 rounded">
+                                                <div className="fs-5 fw-bold text-info">{detailedBulkResults.total_rows || 0}</div>
+                                                <small className="text-muted">Total Rows</small>
+                                            </div>
+                                        </div>
+                                        <div className="col-md-3">
+                                            <div className="text-center p-3 bg-success bg-opacity-10 rounded">
+                                                <div className="fs-5 fw-bold text-success">{detailedBulkResults.successful || 0}</div>
+                                                <small className="text-muted">Successful</small>
+                                            </div>
+                                        </div>
+                                        <div className="col-md-3">
+                                            <div className="text-center p-3 bg-danger bg-opacity-10 rounded">
+                                                <div className="fs-5 fw-bold text-danger">{detailedBulkResults.failed || 0}</div>
+                                                <small className="text-muted">Failed</small>
+                                            </div>
+                                        </div>
+                                        <div className="col-md-3">
+                                            <div className="text-center p-3 bg-warning bg-opacity-10 rounded">
+                                                <div className="fs-5 fw-bold text-warning">{detailedBulkResults.updated_records?.length || 0}</div>
+                                                <small className="text-muted">Records Updated</small>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    {/* Updated Records Details */}
                                     {detailedBulkResults.updated_records && detailedBulkResults.updated_records.length > 0 && (
                                         <div className="mb-4">
                                             <h6 className="text-success mb-3">
@@ -4618,11 +4634,11 @@ const PayrollRunManagementPage = () => {
                                                 Successfully Updated Records ({detailedBulkResults.updated_records.length})
                                             </h6>
                                             <div className="table-responsive" style={{ maxHeight: '300px', overflowY: 'auto' }}>
-                                                <Table striped size="sm" className="mb-0">
+                                                <table className="table table-sm table-striped">
                                                     <thead className="table-success">
                                                         <tr>
-                                                            <th style={{ width: '100px' }}>Employee ID</th>
-                                                            <th style={{ width: '150px' }}>Employee Name</th>
+                                                            <th>Employee ID</th>
+                                                            <th>Employee Name</th>
                                                             <th>Updated Fields</th>
                                                         </tr>
                                                     </thead>
@@ -4633,27 +4649,25 @@ const PayrollRunManagementPage = () => {
                                                                 <td>{record.employee_name}</td>
                                                                 <td>
                                                                     {record.updated_fields.map((field, fieldIndex) => (
-                                                                        <div key={fieldIndex} className="mb-1">
-                                                                            <Badge bg="info" className="me-2 fs-11">
+                                                                        <div key={fieldIndex} className="mb-1 small">
+                                                                            <Badge bg="info" className="me-2">
                                                                                 {field.field}
                                                                             </Badge>
-                                                                            <span className="small">
-                                                                                <span className="text-muted">{formatUpdateCurrency(field.old_value)}</span>
-                                                                                <IconifyIcon icon="solar:arrow-right-broken" className="mx-1" />
-                                                                                <span className="text-success fw-medium">{formatUpdateCurrency(field.new_value)}</span>
-                                                                            </span>
+                                                                            <span className="text-muted">{field.old_value}</span>
+                                                                            <IconifyIcon icon="solar:arrow-right-broken" className="mx-1" />
+                                                                            <span className="text-success fw-medium">{field.new_value}</span>
                                                                         </div>
                                                                     ))}
                                                                 </td>
                                                             </tr>
                                                         ))}
                                                     </tbody>
-                                                </Table>
+                                                </table>
                                             </div>
                                         </div>
                                     )}
 
-                                    {/* Errors */}
+                                    {/* Errors Details */}
                                     {detailedBulkResults.errors && detailedBulkResults.errors.length > 0 && (
                                         <div className="mb-4">
                                             <h6 className="text-danger mb-3">
@@ -4669,21 +4683,6 @@ const PayrollRunManagementPage = () => {
                                                 ))}
                                             </div>
                                         </div>
-                                    )}
-
-                                    {/* Action Notice */}
-                                    {detailedBulkResults.updated_records && detailedBulkResults.updated_records.length > 0 && (
-                                        <Alert variant="info" className="mb-0">
-                                            <div className="d-flex align-items-center">
-                                                <IconifyIcon icon="solar:info-circle-broken" className="me-2 fs-18" />
-                                                <div>
-                                                    <strong>Data Updated Successfully!</strong>
-                                                    <div className="mt-1">
-                                                        The payroll records have been updated in the system. The Excel view will be refreshed to show the latest data.
-                                                    </div>
-                                                </div>
-                                            </div>
-                                        </Alert>
                                     )}
                                 </div>
                             )}
@@ -5871,6 +5870,20 @@ const PayrollRunManagementPage = () => {
 
                         <Form>
                             <Row className="g-3">
+                                <Col md={12}>
+                                    <Form.Group className="mb-3">
+                                        <Form.Check
+                                            type="checkbox"
+                                            id="system-generated-checkbox"
+                                            label="Use System Generated Records"
+                                            checked={systemGenerated}
+                                            onChange={(e) => setSystemGenerated(e.target.checked)}
+                                        />
+                                        <Form.Text className="text-muted">
+                                            Check this to export system-generated payroll records instead of regular records
+                                        </Form.Text>
+                                    </Form.Group>
+                                </Col>
                                 <Col md={12}>
                                     <Form.Group>
                                         <Form.Label>Export Type <span className="text-danger">*</span></Form.Label>
