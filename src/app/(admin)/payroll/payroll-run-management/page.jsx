@@ -927,53 +927,50 @@ const PayrollRunManagementPage = () => {
                     params.append('export_format', exportFormat);
                     params.append('system_generated', systemGenerated.toString()); // ADD THIS LINE
                     url = `${API_BASE_URL}/api/service_payroll/payroll-runs/compare-payroll-runs/?${params}`;
-
-                    const response = await fetch(url, {
-                        method: 'GET',
-                        headers: {
-                            'Authorization': `Bearer ${API_TOKEN}`,
-                        },
-                        // Remove body and Content-Type header for GET request
-                    });
-
-                    if (response.ok) {
-                        const blob = await response.blob();
-                        const downloadUrl = window.URL.createObjectURL(blob);
-                        const a = document.createElement('a');
-                        a.href = downloadUrl;
-
-                        // Try to get filename from response headers, fallback to generated name
-                        const contentDisposition = response.headers.get('content-disposition');
-                        let filename = `payroll_comparison_${exportPayrollRun.run_name}_${new Date().toISOString().split('T')[0]}.${exportFormat === 'excel' ? 'xlsx' : exportFormat}`;
-
-                        if (contentDisposition) {
-                            const filenameMatch = contentDisposition.match(/filename[^;=\n]*=((['"]).*?\2|[^;\n]*)/);
-                            if (filenameMatch && filenameMatch[1]) {
-                                filename = filenameMatch[1].replace(/['"]/g, '');
-                            }
-                        }
-
-                        a.download = filename;
-                        document.body.appendChild(a);
-                        a.click();
-                        window.URL.revokeObjectURL(downloadUrl);
-                        document.body.removeChild(a);
-
-                        showAlert('Export completed successfully', 'success');
-                        setShowExportModal(false);
-                        resetExportModal();
-                        return;
-                    } else {
-                        const error = await response.json();
-                        showAlert(error.error || 'Export failed', 'danger');
-                        return;
-                    }
                     break;
-
-                default:
-                    showAlert('Invalid export type selected', 'danger');
-                    return;
             }
+
+            // const response = await fetch(url, {
+            //     method: 'GET',
+            //     headers: {
+            //         'Authorization': `Bearer ${API_TOKEN}`,
+            //     },
+            //     // Remove body and Content-Type header for GET request
+            // });
+
+            // if (response.ok) {
+            //     const blob = await response.blob();
+            //     const downloadUrl = window.URL.createObjectURL(blob);
+            //     const a = document.createElement('a');
+            //     a.href = downloadUrl;
+
+            //     // Try to get filename from response headers, fallback to generated name
+            //     const contentDisposition = response.headers.get('content-disposition');
+            //     let filename = `payroll_comparison_${exportPayrollRun.run_name}_${new Date().toISOString().split('T')[0]}.${exportFormat === 'excel' ? 'xlsx' : exportFormat}`;
+
+            //     if (contentDisposition) {
+            //         const filenameMatch = contentDisposition.match(/filename[^;=\n]*=((['"]).*?\2|[^;\n]*)/);
+            //         if (filenameMatch && filenameMatch[1]) {
+            //             filename = filenameMatch[1].replace(/['"]/g, '');
+            //         }
+            //     }
+
+            //     a.download = filename;
+            //     document.body.appendChild(a);
+            //     a.click();
+            //     window.URL.revokeObjectURL(downloadUrl);
+            //     document.body.removeChild(a);
+
+            //     showAlert('Export completed successfully', 'success');
+            //     setShowExportModal(false);
+            //     resetExportModal();
+            // } else {
+            //     const error = await response.json();
+            //     showAlert(error.error || 'Export failed', 'danger');
+            // }
+
+
+
 
             if (exportType !== 'compare_payroll') {
                 const response = await fetch(url, {
@@ -985,7 +982,6 @@ const PayrollRunManagementPage = () => {
 
                 if (response.ok) {
                     const contentType = response.headers.get('content-type');
-                    let fileExtension = 'json';
 
                     if (contentType && contentType.includes('application/json')) {
                         // Handle JSON response for reports
@@ -996,7 +992,7 @@ const PayrollRunManagementPage = () => {
                         a.href = url;
                         // Try to get filename from response headers, fallback to generated name
                         const contentDisposition = response.headers.get('content-disposition');
-                        let filename = `${exportType}_${exportPayrollRun.run_name}_${new Date().toISOString().split('T')[0]}.json`;
+                        let filename = `${exportType}_${exportPayrollRun.run_name}_${new Date().toISOString().split('T')[0]}.${exportFormat === 'excel' ? 'xlsx' : exportFormat}`;
 
                         if (contentDisposition) {
                             const filenameMatch = contentDisposition.match(/filename[^;=\n]*=((['"]).*?\2|[^;\n]*)/);
@@ -1042,7 +1038,30 @@ const PayrollRunManagementPage = () => {
                     const error = await response.json();
                     showAlert(error.error || 'Export failed', 'danger');
                 }
+            } else {
+                // For compare_payroll, the export is already handled above
+                // Try to get filename from response headers, fallback to generated name
+                const contentDisposition = response.headers.get('content-disposition');
+                let filename = `payroll_comparison_${exportPayrollRun.run_name}_${new Date().toISOString().split('T')[0]}.${exportFormat === 'excel' ? 'xlsx' : exportFormat}`;
+
+                if (contentDisposition) {
+                    const filenameMatch = contentDisposition.match(/filename[^;=\n]*=((['"]).*?\2|[^;\n]*)/);
+                    if (filenameMatch && filenameMatch[1]) {
+                        filename = filenameMatch[1].replace(/['"]/g, '');
+                    }
+                }
+
+                a.download = filename;
+                document.body.appendChild(a);
+                a.click();
+                window.URL.revokeObjectURL(downloadUrl);
+                document.body.removeChild(a);
+
+                showAlert('Export completed successfully', 'success');
+                setShowExportModal(false);
+                resetExportModal();
             }
+
         } catch (error) {
             console.error('Error exporting:', error);
             showAlert('Export failed', 'danger');
@@ -1982,9 +2001,6 @@ const PayrollRunManagementPage = () => {
                 return;
             }
 
-            // Log for debugging (remove in production)
-            console.log(`Sending ${changedRecords.length} complete records (with changes) out of ${excelData.length} total records`);
-            console.log('Changed records:', changedRecords.map(r => ({ id: r.id, name: r.employee_name, employee_id: r.employee_id_display })));
 
             const response = await fetch(`${API_BASE_URL}/api/service_payroll/payroll-records/update/`, {
                 method: 'PUT',
@@ -4583,26 +4599,31 @@ const PayrollRunManagementPage = () => {
                             </div>
 
                             <div className="mb-4">
-                                <h6>Allowed Fields for Update:</h6>
+                                <h6>Not Allowed Fields for Update:</h6>
                                 <div className="row g-2">
                                     <div className="col-md-6">
                                         <ul className="list-unstyled small">
-                                            <li><IconifyIcon icon="solar:check-circle-broken" className="text-success me-1" />Total Allowances</li>
-                                            <li><IconifyIcon icon="solar:check-circle-broken" className="text-success me-1" />Total Overtime Amount</li>
-                                            <li><IconifyIcon icon="solar:check-circle-broken" className="text-success me-1" />Total Bonuses</li>
-                                            <li><IconifyIcon icon="solar:check-circle-broken" className="text-success me-1" />Total Deductions</li>
-                                            <li><IconifyIcon icon="solar:check-circle-broken" className="text-success me-1" />Tax Deductions</li>
-                                            <li><IconifyIcon icon="solar:check-circle-broken" className="text-success me-1" />Loan Deductions</li>
+                                            <li><IconifyIcon icon="solar:close-circle-broken" className="text-danger me-1" />PayRoll Record ID</li>
+                                            <li><IconifyIcon icon="solar:close-circle-broken" className="text-danger me-1" />Employee ID</li>
+                                            <li><IconifyIcon icon="solar:close-circle-broken" className="text-danger me-1" />Employee Name</li>
+                                            <li><IconifyIcon icon="solar:close-circle-broken" className="text-danger me-1" />Company</li>
+                                            <li><IconifyIcon icon="solar:close-circle-broken" className="text-danger me-1" />Location</li>
+                                            <li><IconifyIcon icon="solar:close-circle-broken" className="text-danger me-1" />Department</li>
                                         </ul>
                                     </div>
                                     <div className="col-md-6">
                                         <ul className="list-unstyled small">
-                                            <li><IconifyIcon icon="solar:check-circle-broken" className="text-success me-1" />Advance Deductions</li>
-                                            <li><IconifyIcon icon="solar:check-circle-broken" className="text-success me-1" />Overtime Hours</li>
-                                            <li><IconifyIcon icon="solar:check-circle-broken" className="text-success me-1" />Days Worked</li>
-                                            <li><IconifyIcon icon="solar:check-circle-broken" className="text-success me-1" />Days Absent</li>
-                                            <li><IconifyIcon icon="solar:check-circle-broken" className="text-success me-1" />Days on Leave</li>
-                                            <li><IconifyIcon icon="solar:check-circle-broken" className="text-success me-1" />Working Days Totals</li>
+                                            <li><IconifyIcon icon="solar:close-circle-broken" className="text-danger me-1" />Designation</li>
+                                            <li><IconifyIcon icon="solar:close-circle-broken" className="text-danger me-1" />Pay Period</li>
+                                            <li><IconifyIcon icon="solar:close-circle-broken" className="text-danger me-1" />Payroll Run</li>
+                                            <li><IconifyIcon icon="solar:close-circle-broken" className="text-danger me-1" />Base Salary</li>
+                                            <li><IconifyIcon icon="solar:close-circle-broken" className="text-danger me-1" />Total Allowances</li>
+                                            <li><IconifyIcon icon="solar:close-circle-broken" className="text-danger me-1" />Gross Salary</li>
+                                            <li><IconifyIcon icon="solar:close-circle-broken" className="text-danger me-1" />Total Deductions</li>
+                                            <li><IconifyIcon icon="solar:close-circle-broken" className="text-danger me-1" />Net Salary</li>
+                                            <li><IconifyIcon icon="solar:close-circle-broken" className="text-danger me-1" />Total Working Days</li>
+                                            <li><IconifyIcon icon="solar:close-circle-broken" className="text-danger me-1" />Attendance Deduction</li>
+                                            <li><IconifyIcon icon="solar:close-circle-broken" className="text-danger me-1" />Any Column Starting with **Paid Outstanding**</li>
                                         </ul>
                                     </div>
                                 </div>
