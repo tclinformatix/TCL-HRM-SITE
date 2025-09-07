@@ -220,7 +220,7 @@ const PayrollRunManagementPage = () => {
     const [showOutstandingModal, setShowOutstandingModal] = useState(false);
     const [selectedOutstandingItems, setSelectedOutstandingItems] = useState([]);
     const [selectedEmployeeForOutstanding, setSelectedEmployeeForOutstanding] = useState('');
-
+    const [sortConfig, setSortConfig] = useState({ key: null, direction: 'asc' });
     const [systemGenerated, setSystemGenerated] = useState(false);
 
 
@@ -384,6 +384,54 @@ const PayrollRunManagementPage = () => {
         setShowApprovalStatusModal(false);
         setApprovalStatusData(null);
     };
+
+    // Helper function to check if overtime hours should be shown
+    const shouldShowOvertimeHours = useMemo(() => {
+        return filteredExcelData.some(record => {
+            const hours = parseFloat(record.overtime_hours);
+            return !isNaN(hours) && hours > 0;
+        });
+    }, [filteredExcelData]);
+
+    // Sorting function for employee data
+    const handleSort = (key) => {
+        let direction = 'asc';
+        if (sortConfig.key === key && sortConfig.direction === 'asc') {
+            direction = 'desc';
+        }
+        setSortConfig({ key, direction });
+    };
+
+    // Apply sorting to filtered data
+    const sortedAndFilteredExcelData = useMemo(() => {
+        let sortableData = [...filteredExcelData];
+        if (sortConfig.key) {
+            sortableData.sort((a, b) => {
+                let aValue, bValue;
+
+                if (sortConfig.key === 'employee_id') {
+                    // Extract numeric part from employee ID for proper sorting
+                    aValue = a.employee_id_display || a.employee_id || '';
+                    bValue = b.employee_id_display || b.employee_id || '';
+
+                    // Try to extract numbers for proper numeric sorting
+                    const aNum = parseInt(aValue.replace(/\D/g, '')) || 0;
+                    const bNum = parseInt(bValue.replace(/\D/g, '')) || 0;
+
+                    if (aNum !== bNum) {
+                        return sortConfig.direction === 'asc' ? aNum - bNum : bNum - aNum;
+                    }
+                    // Fallback to string comparison if numbers are same
+                    return sortConfig.direction === 'asc'
+                        ? aValue.localeCompare(bValue)
+                        : bValue.localeCompare(aValue);
+                }
+
+                return 0;
+            });
+        }
+        return sortableData;
+    }, [filteredExcelData, sortConfig]);
 
     const formatComments = useCallback((comments) => {
         if (!comments || typeof comments !== 'object' || Object.keys(comments).length === 0) {
@@ -2175,7 +2223,7 @@ const PayrollRunManagementPage = () => {
 
     // Calculate totals for footer
     const calculateTotals = () => {
-        return filteredExcelData.reduce((totals, record) => {
+        return sortedAndFilteredExcelData.reduce((totals, record) => {
             // Calculate subcategory totals dynamically
             const allowancesTotal = Object.values(record.allowances || {}).reduce((sum, val) => sum + (parseFloat(val) || 0), 0);
             const overtimeTotal = Object.values(record.overtime || {}).reduce((sum, val) => sum + (parseFloat(val) || 0), 0);
@@ -2752,8 +2800,24 @@ const PayrollRunManagementPage = () => {
                                                         textAlign: 'center',
                                                         verticalAlign: 'middle',
                                                         backgroundColor: 'var(--bs-light)',
-                                                        minWidth: columnWidths.employee
-                                                    }}>Employee</th>
+                                                        minWidth: columnWidths.employee,
+                                                        cursor: 'pointer',
+                                                        userSelect: 'none'
+                                                    }} onClick={() => handleSort('employee_id')}>
+                                                        <div className="d-flex align-items-center justify-content-center">
+                                                            <span>Employee</span>
+                                                            {sortConfig.key === 'employee_id' && (
+                                                                <IconifyIcon
+                                                                    icon={sortConfig.direction === 'asc' ? 'solar:sort-vertical-broken' : 'solar:sort-vertical-broken'}
+                                                                    className={`ms-1 ${sortConfig.direction === 'asc' ? '' : 'rotate-180'}`}
+                                                                    style={{ fontSize: '14px' }}
+                                                                />
+                                                            )}
+                                                            {sortConfig.key !== 'employee_id' && (
+                                                                <IconifyIcon icon="solar:sort-broken" className="ms-1 text-muted" style={{ fontSize: '12px' }} />
+                                                            )}
+                                                        </div>
+                                                    </th>
 
                                                     <th rowSpan="2" style={{
                                                         width: columnWidths.employee_working_location,
@@ -2827,7 +2891,7 @@ const PayrollRunManagementPage = () => {
                                                     }}>Deductions</th>
 
                                                     {/* Attendance Group */}
-                                                    <th colSpan="7" style={{
+                                                    <th colSpan={shouldShowOvertimeHours ? "7" : "6"} style={{
                                                         backgroundColor: '#fff2e7',
                                                         color: '#cc6600',
                                                         padding: '8px 12px',
@@ -3085,20 +3149,22 @@ const PayrollRunManagementPage = () => {
                                                         fontWeight: '500',
                                                         textAlign: 'center'
                                                     }}>Leave</th>
-                                                    <th style={{
-                                                        width: '90px',
-                                                        backgroundColor: '#fef8f0',
-                                                        padding: '6px 8px',
-                                                        fontSize: '10px',
-                                                        fontWeight: '500',
-                                                        textAlign: 'center'
-                                                    }}>OT Hours</th>
+                                                    {shouldShowOvertimeHours && (
+                                                        <th style={{
+                                                            width: '90px',
+                                                            backgroundColor: '#fef8f0',
+                                                            padding: '6px 8px',
+                                                            fontSize: '10px',
+                                                            fontWeight: '500',
+                                                            textAlign: 'center'
+                                                        }}>OT Hours</th>
+                                                    )}
                                                 </tr>
                                             </thead>
 
                                             {/* Data Rows */}
                                             <tbody>
-                                                {filteredExcelData.map((record, index) => (
+                                                {sortedAndFilteredExcelData.map((record, index) => (
                                                     <tr key={record.id || index} style={{
                                                         height: '60px',
                                                         backgroundColor: index % 2 === 0 ? 'var(--bs-body-bg)' : 'var(--bs-white)'
@@ -3794,18 +3860,20 @@ const PayrollRunManagementPage = () => {
                                                         </td>
 
                                                         {/* Overtime Hours with formatted display */}
-                                                        <td style={{
-                                                            width: '90px',
-                                                            border: '1px solid var(--bs-border-color)',
-                                                            padding: '12px 8px',
-                                                            verticalAlign: 'middle',
-                                                            textAlign: 'center',
-                                                            backgroundColor: 'var(--bs-secondary-bg)'
-                                                        }}>
-                                                            <div style={{ fontSize: '13px', color: 'var(--bs-body-color)' }} title={`${record.overtime_hours || 0} hours`}>
-                                                                {formatOvertimeHours(record.overtime_hours || 0)}
-                                                            </div>
-                                                        </td>
+                                                        {shouldShowOvertimeHours && (
+                                                            <td style={{
+                                                                width: '90px',
+                                                                border: '1px solid var(--bs-border-color)',
+                                                                padding: '12px 8px',
+                                                                verticalAlign: 'middle',
+                                                                textAlign: 'center',
+                                                                backgroundColor: 'var(--bs-secondary-bg)'
+                                                            }}>
+                                                                <div style={{ fontSize: '13px', color: 'var(--bs-body-color)' }} title={`${record.overtime_hours || 0} hours`}>
+                                                                    {formatOvertimeHours(record.overtime_hours || 0)}
+                                                                </div>
+                                                            </td>
+                                                        )}
 
                                                         {/* Net Salary (Non-editable) */}
                                                         <td style={{
@@ -3830,27 +3898,45 @@ const PayrollRunManagementPage = () => {
                                                             textAlign: 'center'
                                                         }}>
                                                             <div className="d-flex flex-column align-items-center gap-1">
-                                                                {/* Only show total outstanding amount if it's greater than 0 */}
-                                                                {record.outstanding_items && record.outstanding_items.length > 0 &&
-                                                                    record.outstanding_items.reduce((total, item) => total + (parseFloat(item.total_outstanding) || 0), 0) > 0 && (
-                                                                        <div className="fw-bold text-warning" style={{ fontSize: '12px' }}>
-                                                                            {formatCurrency(
-                                                                                record.outstanding_items.reduce((total, item) =>
-                                                                                    total + (parseFloat(item.total_outstanding) || 0), 0
-                                                                                )
-                                                                            )}
-                                                                        </div>
-                                                                    )}
-                                                                <Button
-                                                                    variant={record.outstanding_items && record.outstanding_items.length > 0 ? "outline-warning" : "outline-secondary"}
-                                                                    size="sm"
-                                                                    onClick={() => handleShowOutstandingItems(record)}
-                                                                    title="View Outstanding Items"
-                                                                    style={{ fontSize: '11px', padding: '4px 8px' }}
-                                                                >
-                                                                    <IconifyIcon icon="solar:clipboard-list-broken" className="me-1" />
-                                                                    {record.outstanding_items ? record.outstanding_items.length : 0}
-                                                                </Button>
+                                                                {/* Calculate total outstanding amount */}
+                                                                {(() => {
+                                                                    const totalOutstanding = record.outstanding_items && record.outstanding_items.length > 0
+                                                                        ? record.outstanding_items.reduce((total, item) => total + (parseFloat(item.total_outstanding) || 0), 0)
+                                                                        : 0;
+
+                                                                    return totalOutstanding > 0 ? (
+                                                                        <>
+                                                                            <div className="fw-bold text-warning" style={{ fontSize: '12px' }}>
+                                                                                {formatCurrency(totalOutstanding)}
+                                                                            </div>
+                                                                            <Button
+                                                                                variant="outline-warning"
+                                                                                size="sm"
+                                                                                onClick={() => handleShowOutstandingItems(record)}
+                                                                                title="View Outstanding Items"
+                                                                                style={{ fontSize: '11px', padding: '4px 8px' }}
+                                                                            >
+                                                                                <IconifyIcon icon="solar:clipboard-list-broken" className="me-1" />
+                                                                                {record.outstanding_items ? record.outstanding_items.length : 0}
+                                                                            </Button>
+                                                                        </>
+                                                                    ) : (
+                                                                        <Button
+                                                                            variant="outline-secondary"
+                                                                            size="sm"
+                                                                            onClick={() => {
+                                                                                setSelectedOutstandingItems([]);
+                                                                                setSelectedEmployeeForOutstanding(record.employee_name);
+                                                                                setShowOutstandingModal(true);
+                                                                            }}
+                                                                            title="View Outstanding Items"
+                                                                            style={{ fontSize: '11px', padding: '4px 8px' }}
+                                                                        >
+                                                                            <IconifyIcon icon="solar:clipboard-broken" className="me-1" />
+                                                                            0
+                                                                        </Button>
+                                                                    );
+                                                                })()}
                                                             </div>
                                                         </td>
 
@@ -3920,8 +4006,8 @@ const PayrollRunManagementPage = () => {
                                         </div>
 
                                         <div className="text-muted">
-                                            • {filteredExcelData.length} employees
-                                            {searchTerm && filteredExcelData.length !== excelData.length && (
+                                            • {sortedAndFilteredExcelData.length} employees
+                                            {searchTerm && sortedAndFilteredExcelData.length !== excelData.length && (
                                                 <span className="text-info ms-1">(filtered from {excelData.length})</span>
                                             )}
                                             {hasExcelChanges && (
@@ -4302,6 +4388,12 @@ const PayrollRunManagementPage = () => {
                                     <IconifyIcon icon="solar:clipboard-broken" className="fs-48 text-muted mb-3" />
                                     <h6 className="text-muted">No Outstanding Items</h6>
                                     <p className="text-muted mb-0">This employee has no outstanding deductions.</p>
+                                    <div className="mt-3 p-3 bg-success bg-opacity-10 rounded">
+                                        <div className="d-flex align-items-center justify-content-center">
+                                            <IconifyIcon icon="solar:check-circle-broken" className="text-success me-2 fs-18" />
+                                            <span className="text-success fw-medium">All clear! No pending deductions found.</span>
+                                        </div>
+                                    </div>
                                 </div>
                             )}
                         </Modal.Body>
@@ -4633,6 +4725,7 @@ const PayrollRunManagementPage = () => {
                                             <li><IconifyIcon icon="solar:close-circle-broken" className="text-danger me-1" />Net Salary</li>
                                             <li><IconifyIcon icon="solar:close-circle-broken" className="text-danger me-1" />Total Working Days</li>
                                             <li><IconifyIcon icon="solar:close-circle-broken" className="text-danger me-1" />Attendance Deduction</li>
+                                            <li><IconifyIcon icon="solar:close-circle-broken" className="text-danger me-1" />Overtime Hours</li>
                                             <li><IconifyIcon icon="solar:close-circle-broken" className="text-danger me-1" />Any Column Starting with **Paid Outstanding**</li>
                                         </ul>
                                     </div>
