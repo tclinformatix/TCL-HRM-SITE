@@ -180,7 +180,7 @@ const PayrollRunManagementPage = () => {
         hasAnyPermission,
         isSuperUser
     } = usePagePermissions('payroll-run-management', [
-        'view', 'create', 'update', 'delete', 'approve', 'generate', 'export', 'finalize', 'mark-as-pay', 'calculate'
+        'view', 'create', 'update', 'delete', 'approve', 'generate', 'export', 'finalize', 'mark-as-pay', 'calculate', 'excel_export', 'export-system-generated'
     ]);
 
     const uiPermissions = useMemo(() => ({
@@ -191,6 +191,8 @@ const PayrollRunManagementPage = () => {
         canApprove: hasPermission('approve'),
         canGenerate: hasPermission('generate'),
         canExport: hasPermission('export'),
+        canExportExcel: hasPermission('excel_export'), // ADD THIS LINE
+        canSystemGenerated: hasPermission('export-system-generated'),
         canCalculate: hasPermission('calculate'),
         canFinalize: hasPermission('finalize'),
         canMarkAsPay: hasPermission('mark-as-pay'),
@@ -207,6 +209,7 @@ const PayrollRunManagementPage = () => {
     const [employees, setEmployees] = useState([]);
     const [cameFromCalculationModal, setCameFromCalculationModal] = useState(false);
     const [searchTerm, setSearchTerm] = useState('');
+    const [loadingExcelView, setLoadingExcelView] = useState(false);
 
     const [showBulkUpdateResultsModal, setShowBulkUpdateResultsModal] = useState(false);
     const [detailedBulkResults, setDetailedBulkResults] = useState(null);
@@ -243,6 +246,7 @@ const PayrollRunManagementPage = () => {
     const [confirmAction, setConfirmAction] = useState(null);
     const [selectedPayrollRun, setSelectedPayrollRun] = useState(null);
     const [payrollSummary, setPayrollSummary] = useState(null);
+    const [exportFormat, setExportFormat] = useState('pdf'); // CHANGE from 'excel' to 'pdf'
 
     const [exportType, setExportType] = useState('basic_export');
     const [comparePayrollRuns, setComparePayrollRuns] = useState([]);
@@ -292,7 +296,6 @@ const PayrollRunManagementPage = () => {
     const [showExportModal, setShowExportModal] = useState(false);
     const [exportPayrollRun, setExportPayrollRun] = useState(null);
     const [exportLocations, setExportLocations] = useState([]);
-    const [exportFormat, setExportFormat] = useState('excel');
     const [exporting, setExporting] = useState(false);
 
     const [validationErrors, setValidationErrors] = useState({});
@@ -1073,11 +1076,11 @@ const PayrollRunManagementPage = () => {
     // Add this reset function
     const resetExportModal = () => {
         setExportLocations([]);
-        setExportFormat('excel');
+        setExportFormat('pdf'); // CHANGE from 'excel' to 'pdf'
         setExportPayrollRun(null);
         setExportType('basic_export');
         setSelectedCompareRuns([]);
-        setSystemGenerated(false); // ADD THIS LINE
+        setSystemGenerated(false);
     };
 
     // Add this function to fetch compare runs
@@ -4332,20 +4335,22 @@ const PayrollRunManagementPage = () => {
 
                             <Form>
                                 <Row className="g-3">
-                                    <Col md={12}>
-                                        <Form.Group className="mb-3">
-                                            <Form.Check
-                                                type="checkbox"
-                                                id="system-generated-checkbox"
-                                                label="Use System Generated Records"
-                                                checked={systemGenerated}
-                                                onChange={(e) => setSystemGenerated(e.target.checked)}
-                                            />
-                                            <Form.Text className="text-muted">
-                                                Check this to export system-generated payroll records instead of regular records
-                                            </Form.Text>
-                                        </Form.Group>
-                                    </Col>
+                                    {uiPermissions.canSystemGenerated && (
+                                        <Col md={12}>
+                                            <Form.Group className="mb-3">
+                                                <Form.Check
+                                                    type="checkbox"
+                                                    id="system-generated-checkbox"
+                                                    label="Use System Generated Records"
+                                                    checked={systemGenerated}
+                                                    onChange={(e) => setSystemGenerated(e.target.checked)}
+                                                />
+                                                <Form.Text className="text-muted">
+                                                    Check this to export system-generated payroll records instead of regular records
+                                                </Form.Text>
+                                            </Form.Group>
+                                        </Col>
+                                    )}
                                     <Col md={12}>
                                         <Form.Group>
                                             <Form.Label>Export Type <span className="text-danger">*</span></Form.Label>
@@ -4385,8 +4390,10 @@ const PayrollRunManagementPage = () => {
                                                     onChange={(e) => setExportFormat(e.target.value)}
                                                     required
                                                 >
-                                                    <option value="excel">Excel (.xlsx)</option>
                                                     <option value="pdf">PDF (.pdf)</option>
+                                                    {uiPermissions.canExportExcel && (
+                                                        <option value="excel">Excel (.xlsx)</option>
+                                                    )}
                                                 </Form.Select>
                                             </Form.Group>
                                         </Col>
@@ -4402,7 +4409,10 @@ const PayrollRunManagementPage = () => {
                                                         onChange={(e) => setExportFormat(e.target.value)}
                                                         required
                                                     >
-                                                        <option value="excel">Excel (.xlsx)</option>
+                                                        <option value="pdf">PDF (.pdf)</option>
+                                                        {uiPermissions.canExportExcel && (
+                                                            <option value="excel">Excel (.xlsx)</option>
+                                                        )}
                                                     </Form.Select>
                                                 </Form.Group>
                                             </Col>
@@ -4609,13 +4619,13 @@ const PayrollRunManagementPage = () => {
                                             <li><IconifyIcon icon="solar:close-circle-broken" className="text-danger me-1" />Company</li>
                                             <li><IconifyIcon icon="solar:close-circle-broken" className="text-danger me-1" />Location</li>
                                             <li><IconifyIcon icon="solar:close-circle-broken" className="text-danger me-1" />Department</li>
+                                            <li><IconifyIcon icon="solar:close-circle-broken" className="text-danger me-1" />Designation</li>
+                                            <li><IconifyIcon icon="solar:close-circle-broken" className="text-danger me-1" />Pay Period</li>
+                                            <li><IconifyIcon icon="solar:close-circle-broken" className="text-danger me-1" />Payroll Run</li>
                                         </ul>
                                     </div>
                                     <div className="col-md-6">
                                         <ul className="list-unstyled small">
-                                            <li><IconifyIcon icon="solar:close-circle-broken" className="text-danger me-1" />Designation</li>
-                                            <li><IconifyIcon icon="solar:close-circle-broken" className="text-danger me-1" />Pay Period</li>
-                                            <li><IconifyIcon icon="solar:close-circle-broken" className="text-danger me-1" />Payroll Run</li>
                                             <li><IconifyIcon icon="solar:close-circle-broken" className="text-danger me-1" />Base Salary</li>
                                             <li><IconifyIcon icon="solar:close-circle-broken" className="text-danger me-1" />Total Allowances</li>
                                             <li><IconifyIcon icon="solar:close-circle-broken" className="text-danger me-1" />Gross Salary</li>
@@ -5365,15 +5375,28 @@ const PayrollRunManagementPage = () => {
                                                                     {/* View Details Button - Always visible */}
                                                                     <Button
                                                                         variant="soft-primary"
-                                                                        onClick={() => {
-                                                                            loadCalculationResults(run.id).then(() => {
+                                                                        onClick={async () => {
+                                                                            setLoadingExcelView(true);
+                                                                            try {
+                                                                                await loadCalculationResults(run.id);
                                                                                 setCurrentPayrollRun(run);
                                                                                 setCurrentView('excel');
-                                                                            });
+                                                                            } catch (error) {
+                                                                                showAlert('Failed to load payroll details', 'danger');
+                                                                            } finally {
+                                                                                setLoadingExcelView(false);
+                                                                            }
                                                                         }}
+                                                                        disabled={loadingExcelView}
                                                                         title="View Details"
                                                                     >
-                                                                        <IconifyIcon icon="solar:eye-broken" />
+                                                                        {loadingExcelView ? (
+                                                                            <>
+                                                                                <Spinner animation="border" size="sm" />
+                                                                            </>
+                                                                        ) : (
+                                                                            <IconifyIcon icon="solar:eye-broken" />
+                                                                        )}
                                                                     </Button>
 
                                                                     {/* Calculate Button - Only for DRAFT/PROCESSING */}
@@ -5825,7 +5848,7 @@ const PayrollRunManagementPage = () => {
                                         name="overtime_taxable"
                                         checked={calculationData.overtime_taxable}
                                         onChange={handleCalculationChange}
-                                        label="Tax Overtime Pay"
+                                        label="Include Taxable Overtimes"
                                     />
                                 </Col>
                                 <Col md={6}>
@@ -5834,7 +5857,7 @@ const PayrollRunManagementPage = () => {
                                         name="bonus_taxable"
                                         checked={calculationData.bonus_taxable}
                                         onChange={handleCalculationChange}
-                                        label="Tax Bonus Pay"
+                                        label="Include Taxable Bonuses"
                                     />
                                 </Col>
                             </Row>
@@ -6030,20 +6053,22 @@ const PayrollRunManagementPage = () => {
 
                         <Form>
                             <Row className="g-3">
-                                <Col md={12}>
-                                    <Form.Group className="mb-3">
-                                        <Form.Check
-                                            type="checkbox"
-                                            id="system-generated-checkbox"
-                                            label="Use System Generated Records"
-                                            checked={systemGenerated}
-                                            onChange={(e) => setSystemGenerated(e.target.checked)}
-                                        />
-                                        <Form.Text className="text-muted">
-                                            Check this to export system-generated payroll records instead of regular records
-                                        </Form.Text>
-                                    </Form.Group>
-                                </Col>
+                                {uiPermissions.canSystemGenerated && (
+                                    <Col md={12}>
+                                        <Form.Group className="mb-3">
+                                            <Form.Check
+                                                type="checkbox"
+                                                id="system-generated-checkbox"
+                                                label="Use System Generated Records"
+                                                checked={systemGenerated}
+                                                onChange={(e) => setSystemGenerated(e.target.checked)}
+                                            />
+                                            <Form.Text className="text-muted">
+                                                Check this to export system-generated payroll records instead of regular records
+                                            </Form.Text>
+                                        </Form.Group>
+                                    </Col>
+                                )}
                                 <Col md={12}>
                                     <Form.Group>
                                         <Form.Label>Export Type <span className="text-danger">*</span></Form.Label>
@@ -6083,8 +6108,10 @@ const PayrollRunManagementPage = () => {
                                                 onChange={(e) => setExportFormat(e.target.value)}
                                                 required
                                             >
-                                                <option value="excel">Excel (.xlsx)</option>
                                                 <option value="pdf">PDF (.pdf)</option>
+                                                {uiPermissions.canExportExcel && (
+                                                    <option value="excel">Excel (.xlsx)</option>
+                                                )}
                                             </Form.Select>
                                         </Form.Group>
                                     </Col>
@@ -6100,7 +6127,10 @@ const PayrollRunManagementPage = () => {
                                                     onChange={(e) => setExportFormat(e.target.value)}
                                                     required
                                                 >
-                                                    <option value="excel">Excel (.xlsx)</option>
+                                                    <option value="pdf">PDF (.pdf)</option>
+                                                    {uiPermissions.canExportExcel && (
+                                                        <option value="excel">Excel (.xlsx)</option>
+                                                    )}
                                                 </Form.Select>
                                             </Form.Group>
                                         </Col>
