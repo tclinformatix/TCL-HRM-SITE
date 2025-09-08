@@ -1995,7 +1995,7 @@ const HRDashboardPage = () => {
                 setSelectedEmployee(null);
                 setSearchTerm('');
             }
-        }, [selectedEmployeeId, filteredEmployees]);
+        }, []);
 
         // Filter employees based on search term
         const searchFilteredEmployees = useMemo(() => {
@@ -2006,7 +2006,7 @@ const HRDashboardPage = () => {
                 employee.employee_id?.toLowerCase().includes(term) ||
                 employee.employee_department_name?.toLowerCase().includes(term)
             );
-        }, [filteredEmployees, searchTerm]);
+        }, [searchTerm]);
 
         // Handle click outside to close dropdown
         useEffect(() => {

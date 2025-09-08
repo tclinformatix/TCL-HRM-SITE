@@ -2909,7 +2909,7 @@ const EmployeeListPage = () => {
                                                                                 disabled={attendanceExportLoading}
                                                                             >
                                                                                 <IconifyIcon icon="solar:file-text-broken" className="me-2" />
-                                                                                Today's PDF
+                                                                                Today&apos;s PDF
                                                                             </Dropdown.Item>
                                                                             {uiPermissions.canExportAttendanceExcel && (
                                                                                 <Dropdown.Item
@@ -3077,7 +3077,7 @@ const EmployeeListPage = () => {
                                     <CardBody className="text-center p-3">
                                         <IconifyIcon icon="solar:calendar-broken" className="fs-40 text-primary mb-3" />
                                         <h6 className="mb-2">Daily Report</h6>
-                                        <p className="text-muted small mb-0">View today's attendance details</p>
+                                        <p className="text-muted small mb-0">View today&apos;s attendance details</p>
                                     </CardBody>
                                 </Card>
                             </div>

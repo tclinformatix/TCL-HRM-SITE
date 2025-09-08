@@ -13,7 +13,7 @@ import EmployeeInformationTabs from './components/EmployeeInformationTabs';
 import EmployeeWorkSchedule from './components/EmployeeWorkSchedule';
 import EmployeeDocuments from './components/EmployeeDocuments';
 import DeleteConfirmationModal from './components/DeleteConfirmationModal';
-import { Card, CardBody, Col, Row, Alert, Button, Modal, Form } from 'react-bootstrap';
+import { Card, CardBody, Col, Row, Alert, Button, Modal, Form, Spinner, CardHeader } from 'react-bootstrap';
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
@@ -1422,7 +1422,7 @@ const EmployeeDetailsPage = () => {
                                     <CardBody className="text-center p-3">
                                         <IconifyIcon icon="solar:calendar-broken" className="fs-40 text-primary mb-3" />
                                         <h6 className="mb-2">Daily Report</h6>
-                                        <p className="text-muted small mb-0">View today's attendance details</p>
+                                        <p className="text-muted small mb-0">View today&apos;s attendance details</p>
                                     </CardBody>
                                 </Card>
                             </div>
