@@ -2891,7 +2891,7 @@ const PayrollRunManagementPage = () => {
                                                     }}>Deductions</th>
 
                                                     {/* Attendance Group */}
-                                                    <th colSpan={shouldShowOvertimeHours ? "7" : "6"} style={{
+                                                    <th colSpan={shouldShowOvertimeHours ? "9" : "8"} style={{
                                                         backgroundColor: '#fff2e7',
                                                         color: '#cc6600',
                                                         padding: '8px 12px',
@@ -3149,6 +3149,22 @@ const PayrollRunManagementPage = () => {
                                                         fontWeight: '500',
                                                         textAlign: 'center'
                                                     }}>Leave</th>
+                                                    <th style={{
+                                                        width: '100px',
+                                                        backgroundColor: '#fef8f0',
+                                                        padding: '6px 8px',
+                                                        fontSize: '10px',
+                                                        fontWeight: '500',
+                                                        textAlign: 'center'
+                                                    }}>Weekly Holidays</th>
+                                                    <th style={{
+                                                        width: '100px',
+                                                        backgroundColor: '#fef8f0',
+                                                        padding: '6px 8px',
+                                                        fontSize: '10px',
+                                                        fontWeight: '500',
+                                                        textAlign: 'center'
+                                                    }}>Special Holidays</th>
                                                     {shouldShowOvertimeHours && (
                                                         <th style={{
                                                             width: '90px',
@@ -3857,6 +3873,34 @@ const PayrollRunManagementPage = () => {
                                                                     Working days equation error
                                                                 </div>
                                                             )}
+                                                        </td>
+
+                                                        {/* Weekly Holidays (Non-editable) */}
+                                                        <td style={{
+                                                            width: '100px',
+                                                            border: '1px solid var(--bs-border-color)',
+                                                            padding: '12px 8px',
+                                                            verticalAlign: 'middle',
+                                                            textAlign: 'center',
+                                                            backgroundColor: 'var(--bs-secondary-bg)'
+                                                        }}>
+                                                            <div style={{ fontSize: '13px', color: 'var(--bs-body-color)' }}>
+                                                                {record.weekly_holidays || 0}
+                                                            </div>
+                                                        </td>
+
+                                                        {/* Special Holidays (Non-editable) */}
+                                                        <td style={{
+                                                            width: '100px',
+                                                            border: '1px solid var(--bs-border-color)',
+                                                            padding: '12px 8px',
+                                                            verticalAlign: 'middle',
+                                                            textAlign: 'center',
+                                                            backgroundColor: 'var(--bs-secondary-bg)'
+                                                        }}>
+                                                            <div style={{ fontSize: '13px', color: 'var(--bs-body-color)' }}>
+                                                                {record.special_holidays || 0}
+                                                            </div>
                                                         </td>
 
                                                         {/* Overtime Hours with formatted display */}
