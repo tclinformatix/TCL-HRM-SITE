@@ -5,6 +5,7 @@ import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { getAllEmployees, deleteEmployee } from '@/helpers/employeeData';
 import Image from 'next/image';
 import Link from 'next/link';
+import { Spinner, OverlayTrigger, Tooltip } from 'react-bootstrap'; // Add Spinner if not already imported
 import { Button, Card, CardBody, CardFooter, CardHeader, CardTitle, Col, Row, Form, Modal, InputGroup, Alert, Dropdown } from 'react-bootstrap';
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import { usePagePermissions } from '@/hooks/usePermissions';
@@ -31,6 +32,10 @@ const EmployeeListPage = () => {
         canExport: hasPermission('export'),
         canExportExcel: hasPermission('excel_export'),
         canAnalyze: hasPermission('analysis'),
+        // ADD THESE NEW ATTENDANCE PERMISSIONS
+        canViewAttendance: hasPermission('view'),
+        canExportAttendance: hasPermission('export'),
+        canExportAttendanceExcel: hasPermission('excel_export'),
         isReadOnly: hasPermission('view') && !hasPermission('create') && !hasPermission('update') && !hasPermission('delete') && !hasPermission('export'),
         isSuperUser: isSuperUser
     }), [hasPermission, isSuperUser]);
@@ -97,6 +102,18 @@ const EmployeeListPage = () => {
     const [bulkContactResults, setBulkContactResults] = useState(null);
     const [downloadingContactTemplate, setDownloadingContactTemplate] = useState(false);
     const [contactFileInputKey, setContactFileInputKey] = useState(0);
+
+    const [showAttendanceReportModal, setShowAttendanceReportModal] = useState(false);
+    const [showAttendanceReportSelectionModal, setShowAttendanceReportSelectionModal] = useState(false);
+    const [showCustomRangeModal, setShowCustomRangeModal] = useState(false);
+    const [selectedEmployeeForAttendance, setSelectedEmployeeForAttendance] = useState(null);
+    const [attendanceReportData, setAttendanceReportData] = useState(null);
+    const [attendanceReportLoading, setAttendanceReportLoading] = useState(false);
+    const [attendanceExportLoading, setAttendanceExportLoading] = useState(false);
+    const [customRangeStartDate, setCustomRangeStartDate] = useState('');
+    const [customRangeEndDate, setCustomRangeEndDate] = useState('');
+    const [selectedAttendanceExportFormat, setSelectedAttendanceExportFormat] = useState('pdf');
+    const [attendanceReportType, setAttendanceReportType] = useState('daily');
 
     // Dropdown data states
     const [companies, setCompanies] = useState([]);
@@ -909,6 +926,290 @@ const EmployeeListPage = () => {
             throw new Error('Invalid date format, expected YYYY-MM-DD or DD/MM/YYYY');
         }
     };
+
+    // Attendance report functions
+    const fetchEmployeeAttendanceReport = useCallback(async (employeeId, reportType, date) => {
+        if (!uiPermissions.canViewAttendance) {
+            setDeleteError('You do not have permission to view attendance reports');
+            return;
+        }
+
+        try {
+            setAttendanceReportLoading(true);
+
+            // Find employee to get company info
+            const employee = employeeData.find(emp => emp.employee_id === employeeId);
+            if (!employee || !employee.employee_company) {
+                setDeleteError('Employee company information is required');
+                return;
+            }
+
+            const params = new URLSearchParams({
+                employee_id: employeeId,
+                company_id: employee.employee_company
+            });
+
+            if (reportType === 'monthly') {
+                params.append('month', date.slice(0, 7)); // YYYY-MM format
+            } else {
+                params.append('date', date);
+            }
+
+            const endpoint = reportType === 'monthly' ? 'employee-monthly-report' :
+                reportType === 'weekly' ? 'employee-weekly-report' : 'employee-daily-report';
+
+            const response = await fetch(`${API_BASE_URL}/api/service_attendance/attendance-records/${endpoint}/?${params}`, {
+                headers: {
+                    'Authorization': `Bearer ${API_TOKEN}`,
+                    'Content-Type': 'application/json',
+                }
+            });
+
+            if (!response.ok) {
+                throw new Error(`Failed to fetch ${reportType} report`);
+            }
+
+            const data = await response.json();
+            setAttendanceReportData({
+                ...data,
+                report_type: reportType
+            });
+            setShowAttendanceReportModal(true);
+
+        } catch (error) {
+            console.error(`Error fetching ${reportType} attendance report:`, error);
+            setDeleteError(`Failed to fetch ${reportType} attendance report`);
+        } finally {
+            setAttendanceReportLoading(false);
+        }
+    }, [uiPermissions.canViewAttendance, employeeData, API_BASE_URL, API_TOKEN]);
+
+    // Export functions
+    const exportEmployeeAttendancePDF = useCallback(async (employeeId, reportType, date) => {
+        if (!uiPermissions.canExportAttendance) {
+            setDeleteError('You do not have permission to export attendance reports');
+            return;
+        }
+
+        try {
+            setAttendanceExportLoading(true);
+
+            const employee = employeeData.find(emp => emp.employee_id === employeeId);
+            if (!employee?.employee_company) {
+                setDeleteError('Employee company information is required');
+                return;
+            }
+
+            const params = new URLSearchParams({
+                employee_id: employeeId,
+                company_id: employee.employee_company
+            });
+
+            if (reportType === 'monthly') {
+                params.append('month', date.slice(0, 7));
+            } else {
+                params.append('date', date);
+            }
+
+            const endpoint = `employee-${reportType}-pdf`;
+            const response = await fetch(`${API_BASE_URL}/api/service_attendance/attendance-records/${endpoint}/?${params}`, {
+                headers: { 'Authorization': `Bearer ${API_TOKEN}` }
+            });
+
+            if (response.ok) {
+                const blob = await response.blob();
+                const url = window.URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+
+                // Try to get filename from response headers, fallback to generated name
+                const contentDisposition = response.headers.get('content-disposition');
+                let filename = `${reportType}_attendance_${employeeId}_${date}.pdf`;
+
+                if (contentDisposition) {
+                    const filenameMatch = contentDisposition.match(/filename[^;=\n]*=((['"]).*?\2|[^;\n]*)/);
+                    if (filenameMatch && filenameMatch[1]) {
+                        filename = filenameMatch[1].replace(/['"]/g, '');
+                    }
+                }
+
+                a.download = filename;
+                document.body.appendChild(a);
+                a.click();
+                window.URL.revokeObjectURL(url);
+                document.body.removeChild(a);
+
+                // Clear any previous errors
+                setDeleteError('');
+            } else {
+                throw new Error('Export failed');
+            }
+        } catch (error) {
+            console.error(`Error exporting ${reportType} PDF:`, error);
+            setDeleteError(`Failed to export ${reportType} PDF report`);
+        } finally {
+            setAttendanceExportLoading(false);
+        }
+    }, [uiPermissions.canExportAttendance, employeeData, API_BASE_URL, API_TOKEN]);
+
+    const exportEmployeeAttendanceExcel = useCallback(async (employeeId, reportType, date) => {
+        if (!uiPermissions.canExportAttendanceExcel) {
+            setDeleteError('You do not have permission to export Excel reports');
+            return;
+        }
+
+        try {
+            setAttendanceExportLoading(true);
+
+            const employee = employeeData.find(emp => emp.employee_id === employeeId);
+            if (!employee?.employee_company) {
+                setDeleteError('Employee company information is required');
+                return;
+            }
+
+            const params = new URLSearchParams({
+                employee_id: employeeId,
+                company_id: employee.employee_company
+            });
+
+            if (reportType === 'monthly') {
+                params.append('date', date);
+            } else {
+                params.append('date', date);
+            }
+
+            const endpoint = `employee-${reportType}-excel`;
+            const response = await fetch(`${API_BASE_URL}/api/service_attendance/attendance-records/${endpoint}/?${params}`, {
+                headers: { 'Authorization': `Bearer ${API_TOKEN}` }
+            });
+
+            if (response.ok) {
+                const blob = await response.blob();
+                const url = window.URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+
+                // Try to get filename from response headers, fallback to generated name
+                const contentDisposition = response.headers.get('content-disposition');
+                let filename = `${reportType}_attendance_${employeeId}_${date}.xlsx`;
+
+                if (contentDisposition) {
+                    const filenameMatch = contentDisposition.match(/filename[^;=\n]*=((['"]).*?\2|[^;\n]*)/);
+                    if (filenameMatch && filenameMatch[1]) {
+                        filename = filenameMatch[1].replace(/['"]/g, '');
+                    }
+                }
+
+                a.download = filename;
+                document.body.appendChild(a);
+                a.click();
+                window.URL.revokeObjectURL(url);
+                document.body.removeChild(a);
+
+                setDeleteError('');
+            } else {
+                throw new Error('Export failed');
+            }
+        } catch (error) {
+            console.error(`Error exporting ${reportType} Excel:`, error);
+            setDeleteError(`Failed to export ${reportType} Excel report`);
+        } finally {
+            setAttendanceExportLoading(false);
+        }
+    }, [uiPermissions.canExportAttendanceExcel, employeeData, API_BASE_URL, API_TOKEN]);
+
+    const exportCustomRangeAttendance = useCallback(async (employeeId, format, startDate, endDate) => {
+        const canExport = format === 'pdf' ? uiPermissions.canExportAttendance : uiPermissions.canExportAttendanceExcel;
+
+        if (!canExport) {
+            setDeleteError(`You do not have permission to export ${format.toUpperCase()} reports`);
+            return;
+        }
+
+        try {
+            setAttendanceExportLoading(true);
+
+            const employee = employeeData.find(emp => emp.employee_id === employeeId);
+            if (!employee?.employee_company) {
+                setDeleteError('Employee company information is required');
+                return;
+            }
+
+            const params = new URLSearchParams({
+                employee_id: employeeId,
+                company_id: employee.employee_company,
+                start_date: startDate,
+                end_date: endDate
+            });
+
+            const endpoint = `employee-custom-range-${format}`;
+            const response = await fetch(`${API_BASE_URL}/api/service_attendance/attendance-records/${endpoint}/?${params}`, {
+                headers: { 'Authorization': `Bearer ${API_TOKEN}` }
+            });
+
+            if (response.ok) {
+                const blob = await response.blob();
+                const url = window.URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+
+                // Try to get filename from response headers, fallback to generated name
+                const contentDisposition = response.headers.get('content-disposition');
+                const extension = format === 'pdf' ? 'pdf' : 'xlsx';
+                let filename = `attendance_${employeeId}_${startDate}_to_${endDate}.${extension}`;
+
+                if (contentDisposition) {
+                    const filenameMatch = contentDisposition.match(/filename[^;=\n]*=((['"]).*?\2|[^;\n]*)/);
+                    if (filenameMatch && filenameMatch[1]) {
+                        filename = filenameMatch[1].replace(/['"]/g, '');
+                    }
+                }
+
+                a.download = filename;
+                document.body.appendChild(a);
+                a.click();
+                window.URL.revokeObjectURL(url);
+                document.body.removeChild(a);
+
+                setDeleteError('');
+                setShowCustomRangeModal(false);
+            } else {
+                throw new Error('Export failed');
+            }
+        } catch (error) {
+            console.error(`Error exporting custom range ${format}:`, error);
+            setDeleteError(`Failed to export custom range ${format.toUpperCase()} report`);
+        } finally {
+            setAttendanceExportLoading(false);
+        }
+    }, [uiPermissions.canExportAttendance, uiPermissions.canExportAttendanceExcel, employeeData, API_BASE_URL, API_TOKEN]);
+
+    // Handler functions
+    const handleAttendanceReportClick = useCallback((employee) => {
+        if (!uiPermissions.canViewAttendance) {
+            setDeleteError('You do not have permission to view attendance reports');
+            return;
+        }
+        setSelectedEmployeeForAttendance(employee);
+        setShowAttendanceReportSelectionModal(true);
+    }, [uiPermissions.canViewAttendance]);
+
+    const handleAttendanceReportTypeSelection = useCallback((reportType) => {
+        if (!selectedEmployeeForAttendance) return;
+
+        setShowAttendanceReportSelectionModal(false);
+
+        if (reportType === 'custom_range') {
+            setCustomRangeStartDate('');
+            setCustomRangeEndDate('');
+            setSelectedAttendanceExportFormat('pdf');
+            setShowCustomRangeModal(true);
+            return;
+        }
+
+        const today = new Date().toISOString().split('T')[0];
+        fetchEmployeeAttendanceReport(selectedEmployeeForAttendance.employee_id, reportType, today);
+    }, [selectedEmployeeForAttendance, fetchEmployeeAttendanceReport]);
 
     // Excel file validation function
     const validateExcelFile = async (file) => {
@@ -2343,7 +2644,7 @@ const EmployeeListPage = () => {
                                                         </td>
                                                         <td>
                                                             <div className="d-flex gap-2">
-                                                                {/* ✅ PERMISSIONS: View button with permission check */}
+                                                                {/* Existing buttons */}
                                                                 {uiPermissions.canView && (
                                                                     <Link href={`/employees/${employee.employee_id}`}>
                                                                         <Button variant="light" size="sm" title="View Employee">
@@ -2352,7 +2653,6 @@ const EmployeeListPage = () => {
                                                                     </Link>
                                                                 )}
 
-                                                                {/* ✅ PERMISSIONS: Edit button with permission check */}
                                                                 {uiPermissions.canUpdate && (
                                                                     <Link href={`/employees/${employee.employee_id}/edit`}>
                                                                         <Button variant="soft-primary" size="sm" title="Edit Employee">
@@ -2361,12 +2661,50 @@ const EmployeeListPage = () => {
                                                                     </Link>
                                                                 )}
 
-                                                                {/* ✅ PERMISSIONS: Delete button with permission check */}
+                                                                {/* ADD THIS NEW ATTENDANCE REPORT DROPDOWN */}
+                                                                {uiPermissions.canViewAttendance && (
+                                                                    <Dropdown>
+                                                                        <Dropdown.Toggle
+                                                                            variant="soft-info"
+                                                                            size="sm"
+                                                                            title="Attendance Reports"
+                                                                            disabled={attendanceReportLoading || attendanceExportLoading}
+                                                                        >
+                                                                            <IconifyIcon icon="solar:chart-broken" className="align-middle fs-18" />
+                                                                        </Dropdown.Toggle>
+                                                                        <Dropdown.Menu>
+                                                                            <Dropdown.Header>Attendance Reports</Dropdown.Header>
+                                                                            <Dropdown.Item onClick={() => handleAttendanceReportClick(employee)}>
+                                                                                <IconifyIcon icon="solar:calendar-broken" className="me-2" />
+                                                                                View Reports
+                                                                            </Dropdown.Item>
+                                                                            <Dropdown.Divider />
+                                                                            <Dropdown.Header>Quick Exports</Dropdown.Header>
+                                                                            <Dropdown.Item
+                                                                                onClick={() => exportEmployeeAttendancePDF(employee.employee_id, 'daily', new Date().toISOString().split('T')[0])}
+                                                                                disabled={attendanceExportLoading}
+                                                                            >
+                                                                                <IconifyIcon icon="solar:file-text-broken" className="me-2" />
+                                                                                Today's PDF
+                                                                            </Dropdown.Item>
+                                                                            {uiPermissions.canExportAttendanceExcel && (
+                                                                                <Dropdown.Item
+                                                                                    onClick={() => exportEmployeeAttendanceExcel(employee.employee_id, 'monthly', new Date().toISOString().split('T')[0])}
+                                                                                    disabled={attendanceExportLoading}
+                                                                                >
+                                                                                    <IconifyIcon icon="solar:file-excel-broken" className="me-2" />
+                                                                                    Monthly Excel
+                                                                                </Dropdown.Item>
+                                                                            )}
+                                                                        </Dropdown.Menu>
+                                                                    </Dropdown>
+                                                                )}
+
                                                                 {uiPermissions.canDelete && (
                                                                     <Button
                                                                         variant="soft-danger"
                                                                         size="sm"
-                                                                        title={"Delete Employee"}
+                                                                        title="Delete Employee"
                                                                         onClick={() => handleDeleteClick(employee)}
                                                                         disabled={!uiPermissions.canDelete}
                                                                     >
@@ -2489,6 +2827,287 @@ const EmployeeListPage = () => {
                         </Card>
                     </Col>
                 </Row>
+
+                {/* Attendance Report Selection Modal */}
+                <Modal show={showAttendanceReportSelectionModal} onHide={() => setShowAttendanceReportSelectionModal(false)} size="lg" centered>
+                    <Modal.Header closeButton>
+                        <Modal.Title>
+                            <IconifyIcon icon="solar:chart-2-broken" className="me-2" />
+                            Select Attendance Report Type
+                        </Modal.Title>
+                    </Modal.Header>
+                    <Modal.Body>
+                        <div className="text-center mb-4">
+                            <IconifyIcon icon="solar:user-check-broken" className="fs-48 text-primary mb-3" />
+                            <h5>Employee: {selectedEmployeeForAttendance?.employee_full_name || 'Unknown'}</h5>
+                            <p className="text-muted">Choose the type of attendance report you want to view</p>
+                        </div>
+
+                        <div className="row g-3">
+                            <div className="col-md-3">
+                                <Card
+                                    className="h-100 cursor-pointer border-2 hover-card"
+                                    onClick={() => handleAttendanceReportTypeSelection('daily')}
+                                    style={{ cursor: 'pointer', transition: 'all 0.2s' }}
+                                >
+                                    <CardBody className="text-center p-3">
+                                        <IconifyIcon icon="solar:calendar-broken" className="fs-40 text-primary mb-3" />
+                                        <h6 className="mb-2">Daily Report</h6>
+                                        <p className="text-muted small mb-0">View today's attendance details</p>
+                                    </CardBody>
+                                </Card>
+                            </div>
+
+                            <div className="col-md-3">
+                                <Card
+                                    className="h-100 cursor-pointer border-2 hover-card"
+                                    onClick={() => handleAttendanceReportTypeSelection('weekly')}
+                                    style={{ cursor: 'pointer', transition: 'all 0.2s' }}
+                                >
+                                    <CardBody className="text-center p-3">
+                                        <IconifyIcon icon="solar:calendar-linear" className="fs-40 text-success mb-3" />
+                                        <h6 className="mb-2">Weekly Report</h6>
+                                        <p className="text-muted small mb-0">View current week summary</p>
+                                    </CardBody>
+                                </Card>
+                            </div>
+
+                            <div className="col-md-3">
+                                <Card
+                                    className="h-100 cursor-pointer border-2 hover-card"
+                                    onClick={() => handleAttendanceReportTypeSelection('monthly')}
+                                    style={{ cursor: 'pointer', transition: 'all 0.2s' }}
+                                >
+                                    <CardBody className="text-center p-3">
+                                        <IconifyIcon icon="solar:document-text-broken" className="fs-40 text-warning mb-3" />
+                                        <h6 className="mb-2">Monthly Report</h6>
+                                        <p className="text-muted small mb-0">View current month report</p>
+                                    </CardBody>
+                                </Card>
+                            </div>
+
+                            <div className="col-md-3">
+                                <Card
+                                    className="h-100 cursor-pointer border-2 hover-card"
+                                    onClick={() => handleAttendanceReportTypeSelection('custom_range')}
+                                    style={{ cursor: 'pointer', transition: 'all 0.2s' }}
+                                >
+                                    <CardBody className="text-center p-3">
+                                        <IconifyIcon icon="solar:calendar-search-broken" className="fs-40 text-info mb-3" />
+                                        <h6 className="mb-2">Custom Range</h6>
+                                        <p className="text-muted small mb-0">Export custom date range</p>
+                                    </CardBody>
+                                </Card>
+                            </div>
+                        </div>
+                    </Modal.Body>
+                    <Modal.Footer>
+                        <Button variant="secondary" onClick={() => setShowAttendanceReportSelectionModal(false)}>
+                            Cancel
+                        </Button>
+                    </Modal.Footer>
+                </Modal>
+
+                {/* Attendance Report Display Modal */}
+                <Modal show={showAttendanceReportModal} onHide={() => setShowAttendanceReportModal(false)} size="xl" centered>
+                    <Modal.Header closeButton>
+                        <Modal.Title>
+                            <IconifyIcon icon="solar:chart-2-broken" className="me-2" />
+                            Employee Attendance Report - {attendanceReportData?.report_type || 'Report'}
+                        </Modal.Title>
+                    </Modal.Header>
+                    <Modal.Body style={{ maxHeight: '80vh', overflowY: 'auto' }}>
+                        {attendanceReportLoading ? (
+                            <div className="text-center py-5">
+                                <Spinner animation="border" variant="primary" />
+                                <p className="mt-2">Loading attendance report...</p>
+                            </div>
+                        ) : attendanceReportData ? (
+                            <div>
+                                {/* Employee Info */}
+                                <div className="mb-4">
+                                    <div className="row">
+                                        <div className="col-md-6">
+                                            <h5>{attendanceReportData.employee_info?.full_name}</h5>
+                                            <p className="text-muted mb-1">ID: {attendanceReportData.employee_info?.employee_id}</p>
+                                            <p className="text-muted">Department: {attendanceReportData.employee_info?.department}</p>
+                                        </div>
+                                        <div className="col-md-6">
+                                            <div className="bg-light rounded p-3">
+                                                <h6>Report Details</h6>
+                                                <p className="mb-1">Type: {attendanceReportData.report_type}</p>
+                                                <p className="mb-0">Generated: {new Date().toLocaleDateString()}</p>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                {/* Summary Stats */}
+                                {attendanceReportData.summary && (
+                                    <div className="row mb-4">
+                                        <div className="col-md-3">
+                                            <div className="text-center p-3 bg-success bg-opacity-10 rounded">
+                                                <h4 className="text-success mb-1">{attendanceReportData.summary.present_days || 0}</h4>
+                                                <small className="text-muted">Present Days</small>
+                                            </div>
+                                        </div>
+                                        <div className="col-md-3">
+                                            <div className="text-center p-3 bg-warning bg-opacity-10 rounded">
+                                                <h4 className="text-warning mb-1">{attendanceReportData.summary.late_days || 0}</h4>
+                                                <small className="text-muted">Late Days</small>
+                                            </div>
+                                        </div>
+                                        <div className="col-md-3">
+                                            <div className="text-center p-3 bg-danger bg-opacity-10 rounded">
+                                                <h4 className="text-danger mb-1">{attendanceReportData.summary.absent_days || 0}</h4>
+                                                <small className="text-muted">Absent Days</small>
+                                            </div>
+                                        </div>
+                                        <div className="col-md-3">
+                                            <div className="text-center p-3 bg-primary bg-opacity-10 rounded">
+                                                <h4 className="text-primary mb-1">{attendanceReportData.summary.attendance_percentage || '0%'}</h4>
+                                                <small className="text-muted">Attendance Rate</small>
+                                            </div>
+                                        </div>
+                                    </div>
+                                )}
+                            </div>
+                        ) : (
+                            <div className="text-center py-5">
+                                <IconifyIcon icon="solar:document-broken" className="fs-48 text-muted mb-3" />
+                                <h5 className="text-muted">No Report Data</h5>
+                            </div>
+                        )}
+                    </Modal.Body>
+                    <Modal.Footer>
+                        <Button variant="secondary" onClick={() => setShowAttendanceReportModal(false)}>
+                            Close
+                        </Button>
+                        {attendanceReportData && uiPermissions.canExportAttendance && (
+                            <>
+                                <Button
+                                    variant="outline-danger"
+                                    onClick={() => {
+                                        const date = new Date().toISOString().split('T')[0];
+                                        exportEmployeeAttendancePDF(attendanceReportData.employee_info?.employee_id, attendanceReportData.report_type, date);
+                                    }}
+                                    disabled={attendanceExportLoading}
+                                >
+                                    <IconifyIcon icon="solar:file-text-broken" className="me-1" />
+                                    Export PDF
+                                </Button>
+                                {uiPermissions.canExportAttendanceExcel && (
+                                    <Button
+                                        variant="outline-success"
+                                        onClick={() => {
+                                            const date = new Date().toISOString().split('T')[0];
+                                            exportEmployeeAttendanceExcel(attendanceReportData.employee_info?.employee_id, attendanceReportData.report_type, date);
+                                        }}
+                                        disabled={attendanceExportLoading}
+                                    >
+                                        <IconifyIcon icon="solar:file-excel-broken" className="me-1" />
+                                        Export Excel
+                                    </Button>
+                                )}
+                            </>
+                        )}
+                    </Modal.Footer>
+                </Modal>
+
+                {/* Custom Range Export Modal */}
+                <Modal show={showCustomRangeModal} onHide={() => setShowCustomRangeModal(false)} centered>
+                    <Modal.Header closeButton>
+                        <Modal.Title>
+                            <IconifyIcon icon="solar:calendar-search-broken" className="me-2" />
+                            Custom Range Export
+                        </Modal.Title>
+                    </Modal.Header>
+                    <Modal.Body>
+                        <div className="text-center mb-4">
+                            <h5>Employee: {selectedEmployeeForAttendance?.employee_full_name}</h5>
+                        </div>
+
+                        <Row className="mb-3">
+                            <Col md={6}>
+                                <Form.Group>
+                                    <Form.Label>Start Date</Form.Label>
+                                    <Form.Control
+                                        type="date"
+                                        value={customRangeStartDate}
+                                        onChange={(e) => setCustomRangeStartDate(e.target.value)}
+                                        max={new Date().toISOString().split('T')[0]}
+                                    />
+                                </Form.Group>
+                            </Col>
+                            <Col md={6}>
+                                <Form.Group>
+                                    <Form.Label>End Date</Form.Label>
+                                    <Form.Control
+                                        type="date"
+                                        value={customRangeEndDate}
+                                        onChange={(e) => setCustomRangeEndDate(e.target.value)}
+                                        min={customRangeStartDate}
+                                        max={new Date().toISOString().split('T')[0]}
+                                    />
+                                </Form.Group>
+                            </Col>
+                        </Row>
+
+                        <div className="row g-3 mb-4">
+                            <div className="col-6">
+                                <Card
+                                    className={`h-100 cursor-pointer border-2 ${selectedAttendanceExportFormat === 'pdf' ? 'border-danger bg-danger bg-opacity-10' : 'border-light'}`}
+                                    onClick={() => setSelectedAttendanceExportFormat('pdf')}
+                                    style={{ cursor: 'pointer' }}
+                                >
+                                    <CardBody className="text-center p-3">
+                                        <IconifyIcon icon="solar:file-text-broken" className="fs-40 text-danger mb-2" />
+                                        <h6 className="mb-1">PDF Report</h6>
+                                        <small className="text-muted">Formatted document</small>
+                                    </CardBody>
+                                </Card>
+                            </div>
+                            {uiPermissions.canExportAttendanceExcel && (
+                                <div className="col-6">
+                                    <Card
+                                        className={`h-100 cursor-pointer border-2 ${selectedAttendanceExportFormat === 'excel' ? 'border-success bg-success bg-opacity-10' : 'border-light'}`}
+                                        onClick={() => setSelectedAttendanceExportFormat('excel')}
+                                        style={{ cursor: 'pointer' }}
+                                    >
+                                        <CardBody className="text-center p-3">
+                                            <IconifyIcon icon="solar:file-excel-broken" className="fs-40 text-success mb-2" />
+                                            <h6 className="mb-1">Excel Report</h6>
+                                            <small className="text-muted">Spreadsheet data</small>
+                                        </CardBody>
+                                    </Card>
+                                </div>
+                            )}
+                        </div>
+                    </Modal.Body>
+                    <Modal.Footer>
+                        <Button variant="secondary" onClick={() => setShowCustomRangeModal(false)}>
+                            Cancel
+                        </Button>
+                        <Button
+                            variant={selectedAttendanceExportFormat === 'pdf' ? 'danger' : 'success'}
+                            onClick={() => {
+                                exportCustomRangeAttendance(
+                                    selectedEmployeeForAttendance?.employee_id,
+                                    selectedAttendanceExportFormat,
+                                    customRangeStartDate,
+                                    customRangeEndDate
+                                );
+                            }}
+                            disabled={!customRangeStartDate || !customRangeEndDate || attendanceExportLoading}
+                        >
+                            <IconifyIcon
+                                icon={selectedAttendanceExportFormat === 'pdf' ? 'solar:file-text-broken' : 'solar:file-excel-broken'}
+                                className="me-2"
+                            />
+                            Export {selectedAttendanceExportFormat.toUpperCase()}
+                        </Button>
+                    </Modal.Footer>
+                </Modal>
 
                 {/* ✅ PERMISSIONS: Delete Confirmation Modal with enhanced permission checking */}
                 <Modal show={showDeleteModal} onHide={handleDeleteCancel} centered>
