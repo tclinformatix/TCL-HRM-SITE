@@ -139,13 +139,13 @@ const AttendanceRecordPage = () => {
         hasPermission,
         hasAnyPermission,
         isSuperUser
-    } = usePagePermissions('record-attendance', ['view', 'update', 'export', 'export_excel']);
+    } = usePagePermissions('record-attendance', ['view', 'update', 'export', 'excel_export']);
 
     const uiPermissions = useMemo(() => ({
         canView: hasPermission('view'),
         canSync: hasPermission('update'),
         canExport: hasPermission('export'),
-        canExportExcel: hasPermission('export_excel'),
+        canExportExcel: hasPermission('excel_export'),
         canReport: hasPermission('export'),
         canManage: hasAnyPermission(),
         isReadOnly: hasPermission('view') && !hasAnyPermission(['update', 'export']),
