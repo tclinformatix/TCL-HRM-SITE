@@ -2306,20 +2306,6 @@ const AttendanceRecordPage = () => {
                                             className="attendance-table-container position-relative"
                                             onScroll={handleScroll}
                                         >
-                                            {/* Scroll Indicators */}
-                                            {showScrollIndicators && canScrollRight && (
-                                                <div className="scroll-indicator scroll-indicator-right">
-                                                    <IconifyIcon icon="solar:arrow-right-broken" />
-                                                    <small className="ms-1">Scroll</small>
-                                                </div>
-                                            )}
-                                            {showScrollIndicators && canScrollLeft && (
-                                                <div className="scroll-indicator scroll-indicator-left">
-                                                    <IconifyIcon icon="solar:arrow-left-broken" />
-                                                    <small className="ms-1">Scroll</small>
-                                                </div>
-                                            )}
-
                                             <Table className="attendance-table align-middle text-nowrap table-hover">
                                                 <thead>
                                                     <tr>
