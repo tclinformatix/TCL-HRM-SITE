@@ -16,7 +16,8 @@ const EmployeeProfileCard = ({
     uiPermissions = { canView: false, canUpdate: false, canDelete: false, canExport: false, isReadOnly: true },
     onDeleteEmployee,
     deleteLoading = false,
-    onPayrollExport
+    onPayrollExport,
+    onAttendanceReport // ADD THIS NEW PROP
 }) => {
     // ✅ MODAL: State for delete confirmation modal
     const [showDeleteModal, setShowDeleteModal] = useState(false);
@@ -252,6 +253,18 @@ const EmployeeProfileCard = ({
                                 >
                                     <IconifyIcon icon="solar:document-broken" className="me-1" />
                                     Export Payroll Statement
+                                </Button>
+                            )}
+
+                            {uiPermissions.canExport && onAttendanceReport && (
+                                <Button
+                                    variant="outline-info"
+                                    onClick={() => onAttendanceReport(employee.employee_id)}
+                                    className="me-2"
+                                    title="Attendance Reports"
+                                >
+                                    <IconifyIcon icon="solar:chart-broken" className="me-1" />
+                                    Attendance Reports
                                 </Button>
                             )}
                         </div>

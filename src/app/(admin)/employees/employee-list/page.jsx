@@ -7,11 +7,51 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { Spinner, OverlayTrigger, Tooltip } from 'react-bootstrap'; // Add Spinner if not already imported
 import { Button, Card, CardBody, CardFooter, CardHeader, CardTitle, Col, Row, Form, Modal, InputGroup, Alert, Dropdown } from 'react-bootstrap';
-import { useState, useEffect, useMemo, useCallback } from 'react';
+import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { usePagePermissions } from '@/hooks/usePermissions';
 import PageAccessGuard from '@/components/PageAccessGuard';
 import BaseURL from '@/components/BaseURL';
 import * as XLSX from 'xlsx';
+import dynamic from 'next/dynamic';
+import {
+    Chart as ChartJS,
+    CategoryScale,
+    LinearScale,
+    BarElement,
+    Title,
+    Tooltip as ChartTooltip,
+    Legend,
+    ArcElement,
+    RadialLinearScale,
+    PointElement,
+} from 'chart.js';
+
+// Register Chart.js components
+ChartJS.register(
+    CategoryScale,
+    LinearScale,
+    BarElement,
+    Title,
+    ChartTooltip,
+    Legend,
+    ArcElement,
+    RadialLinearScale,
+    PointElement,
+);
+
+// Dynamic import for Chart.js
+const Bar = dynamic(() => import('react-chartjs-2').then((mod) => mod.Bar), { ssr: false });
+const Doughnut = dynamic(() => import('react-chartjs-2').then((mod) => mod.Doughnut), { ssr: false });
+const PolarArea = dynamic(() => import('react-chartjs-2').then((mod) => mod.PolarArea), { ssr: false });
+
+const sanitizeChartValue = (value, defaultValue = 0) => {
+    if (value === null || value === undefined || value === '' || isNaN(value)) {
+        return parseFloat(defaultValue.toFixed(2));
+    }
+    const num = Number(value);
+    const sanitized = isNaN(num) ? defaultValue : Math.max(0, num);
+    return parseFloat(sanitized.toFixed(2));
+};
 
 const EmployeeListPage = () => {
     // ✅ PERMISSIONS: Hook for employee-list permissions
@@ -135,6 +175,179 @@ const EmployeeListPage = () => {
         include_newcomers: true,
         include_separations: true
     });
+
+    // ADD THESE CHART CONFIGURATION FUNCTIONS
+    const SafeChart = ({ chartConfig, type, height = 350 }) => {
+        const chartRef = useRef(null);
+        const [chartReady, setChartReady] = useState(false);
+        const [hasError, setHasError] = useState(false);
+
+        useEffect(() => {
+            const timer = setTimeout(() => {
+                try {
+                    if (!chartConfig || !chartConfig.data || !chartConfig.options) {
+                        throw new Error('Invalid chart configuration');
+                    }
+                    setChartReady(true);
+                    setHasError(false);
+                } catch (error) {
+                    setHasError(true);
+                    setChartReady(false);
+                }
+            }, 200);
+
+            return () => clearTimeout(timer);
+        }, [chartConfig]);
+
+        if (hasError) {
+            return (
+                <div className="d-flex align-items-center justify-content-center flex-column" style={{ height: `${height}px` }}>
+                    <IconifyIcon icon="solar:chart-broken" className="fs-48 text-muted mb-2" />
+                    <p className="text-muted mb-1">Chart Data Error</p>
+                    <small className="text-muted">Unable to display chart with current data</small>
+                </div>
+            );
+        }
+
+        if (!chartReady) {
+            return (
+                <div className="d-flex align-items-center justify-content-center" style={{ height: `${height}px` }}>
+                    <div className="text-center">
+                        <Spinner animation="border" variant="primary" size="sm" />
+                        <p className="mt-2 mb-0 text-muted">Preparing chart...</p>
+                    </div>
+                </div>
+            );
+        }
+
+        try {
+            const ChartComponent = type === 'doughnut' ? Doughnut : type === 'bar' ? Bar : PolarArea;
+
+            return (
+                <div style={{ width: '100%', height: `${height}px` }}>
+                    <ChartComponent
+                        ref={chartRef}
+                        data={chartConfig.data}
+                        options={{
+                            ...chartConfig.options,
+                            maintainAspectRatio: false,
+                            responsive: true,
+                        }}
+                        height={height}
+                    />
+                </div>
+            );
+        } catch (error) {
+            return (
+                <div className="d-flex align-items-center justify-content-center flex-column" style={{ height: `${height}px` }}>
+                    <IconifyIcon icon="solar:chart-broken" className="fs-48 text-muted mb-2" />
+                    <p className="text-muted mb-1">Rendering Error</p>
+                    <small className="text-muted">{error.message}</small>
+                </div>
+            );
+        }
+    };
+
+    const getEmployeeAttendanceChart = useCallback((data) => {
+        try {
+            if (!data || !data.summary) {
+                return {
+                    data: {
+                        labels: ['Present', 'Late', 'Absent'],
+                        datasets: [{
+                            label: 'Days',
+                            data: [0, 0, 0],
+                            backgroundColor: ['#28a745', '#ffc107', '#dc3545']
+                        }]
+                    },
+                    options: {
+                        plugins: { legend: { display: false } },
+                        scales: { y: { beginAtZero: true } }
+                    }
+                };
+            }
+
+            const summary = data.summary;
+            const presentDays = sanitizeChartValue(summary.present_days);
+            const lateDays = sanitizeChartValue(summary.late_days);
+            const absentDays = sanitizeChartValue(summary.absent_days);
+
+            return {
+                data: {
+                    labels: ['Present Days', 'Late Days', 'Absent Days'],
+                    datasets: [{
+                        label: 'Days',
+                        data: [presentDays, lateDays, absentDays],
+                        backgroundColor: [
+                            'rgba(40, 167, 69, 0.8)',
+                            'rgba(255, 193, 7, 0.8)',
+                            'rgba(220, 53, 69, 0.8)'
+                        ],
+                        borderColor: [
+                            '#28a745',
+                            '#ffc107',
+                            '#dc3545'
+                        ],
+                        borderWidth: 2,
+                        borderRadius: 8,
+                        borderSkipped: false,
+                    }]
+                },
+                options: {
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                label: function (context) {
+                                    const value = context.parsed.y;
+                                    return `${context.label}: ${value.toFixed(0)} day${value !== 1 ? 's' : ''}`;
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                stepSize: 1,
+                                callback: function (value) {
+                                    return Number.isInteger(value) ? value.toFixed(0) : '';
+                                }
+                            },
+                            title: {
+                                display: true,
+                                text: 'Number of Days',
+                                font: { size: 14, weight: 'bold' }
+                            }
+                        },
+                        x: {
+                            ticks: { font: { size: 12 } }
+                        }
+                    },
+                    animation: {
+                        duration: 1000,
+                        easing: 'easeInOutQuart'
+                    }
+                }
+            };
+        } catch (error) {
+            return {
+                data: {
+                    labels: ['Present', 'Late', 'Absent'],
+                    datasets: [{
+                        label: 'Days',
+                        data: [0, 0, 0],
+                        backgroundColor: ['#28a745', '#ffc107', '#dc3545']
+                    }]
+                },
+                options: {
+                    plugins: { legend: { display: false } },
+                    scales: { y: { beginAtZero: true } }
+                }
+            };
+        }
+    }, []);
+
     // Add these after the newcomerFilters state (around line 90)
     const [newcomerSearch, setNewcomerSearch] = useState('');
     const [separationSearch, setSeparationSearch] = useState('');
@@ -937,7 +1150,6 @@ const EmployeeListPage = () => {
         try {
             setAttendanceReportLoading(true);
 
-            // Find employee to get company info
             const employee = employeeData.find(emp => emp.employee_id === employeeId);
             if (!employee || !employee.employee_company) {
                 setDeleteError('Employee company information is required');
@@ -950,7 +1162,7 @@ const EmployeeListPage = () => {
             });
 
             if (reportType === 'monthly') {
-                params.append('month', date.slice(0, 7)); // YYYY-MM format
+                params.append('month', date.slice(0, 7));
             } else {
                 params.append('date', date);
             }
@@ -1022,7 +1234,6 @@ const EmployeeListPage = () => {
                 const a = document.createElement('a');
                 a.href = url;
 
-                // Try to get filename from response headers, fallback to generated name
                 const contentDisposition = response.headers.get('content-disposition');
                 let filename = `${reportType}_attendance_${employeeId}_${date}.pdf`;
 
@@ -1039,7 +1250,6 @@ const EmployeeListPage = () => {
                 window.URL.revokeObjectURL(url);
                 document.body.removeChild(a);
 
-                // Clear any previous errors
                 setDeleteError('');
             } else {
                 throw new Error('Export failed');
@@ -1089,7 +1299,6 @@ const EmployeeListPage = () => {
                 const a = document.createElement('a');
                 a.href = url;
 
-                // Try to get filename from response headers, fallback to generated name
                 const contentDisposition = response.headers.get('content-disposition');
                 let filename = `${reportType}_attendance_${employeeId}_${date}.xlsx`;
 
@@ -1153,7 +1362,6 @@ const EmployeeListPage = () => {
                 const a = document.createElement('a');
                 a.href = url;
 
-                // Try to get filename from response headers, fallback to generated name
                 const contentDisposition = response.headers.get('content-disposition');
                 const extension = format === 'pdf' ? 'pdf' : 'xlsx';
                 let filename = `attendance_${employeeId}_${startDate}_to_${endDate}.${extension}`;
@@ -1210,6 +1418,22 @@ const EmployeeListPage = () => {
         const today = new Date().toISOString().split('T')[0];
         fetchEmployeeAttendanceReport(selectedEmployeeForAttendance.employee_id, reportType, today);
     }, [selectedEmployeeForAttendance, fetchEmployeeAttendanceReport]);
+
+    const getStatusColor = useCallback((status) => {
+        if (!status) return 'light';
+        const colors = {
+            'present': 'success',
+            'absent': 'danger',
+            'late': 'warning',
+            'half day': 'info',
+            'on leave': 'secondary',
+            'exchanged leave': 'primary',
+            'holiday': 'primary',
+            'weekend': 'dark',
+            'no_record': 'light'
+        };
+        return colors[status.toLowerCase()] || 'light';
+    }, []);
 
     // Excel file validation function
     const validateExcelFile = async (file) => {
@@ -2968,6 +3192,61 @@ const EmployeeListPage = () => {
                                                 <h4 className="text-primary mb-1">{attendanceReportData.summary.attendance_percentage || '0%'}</h4>
                                                 <small className="text-muted">Attendance Rate</small>
                                             </div>
+                                        </div>
+                                    </div>
+                                )}
+
+                                {/* Chart for Weekly/Monthly Reports */}
+                                {(attendanceReportData.report_type === 'weekly' || attendanceReportData.report_type === 'monthly') && attendanceReportData.summary && (
+                                    <div className="row mb-4">
+                                        <div className="col-md-12">
+                                            <Card>
+                                                <CardHeader>
+                                                    <h6 className="mb-0">{attendanceReportData.report_type === 'weekly' ? 'Weekly' : 'Monthly'} Attendance Overview</h6>
+                                                </CardHeader>
+                                                <CardBody>
+                                                    <SafeChart
+                                                        chartConfig={getEmployeeAttendanceChart(attendanceReportData)}
+                                                        type="bar"
+                                                        height={350}
+                                                    />
+                                                </CardBody>
+                                            </Card>
+                                        </div>
+                                    </div>
+                                )}
+
+                                {/* Daily Report Content */}
+                                {attendanceReportData.report_type === 'daily' && attendanceReportData.attendance_data && (
+                                    <div className="row mb-4">
+                                        <div className="col-12">
+                                            <Card>
+                                                <CardHeader>
+                                                    <h6 className="mb-0">Daily Attendance Details</h6>
+                                                </CardHeader>
+                                                <CardBody>
+                                                    <div className="row">
+                                                        <div className="col-md-4">
+                                                            <div className="mb-3">
+                                                                <label className="form-label text-muted small">Check In</label>
+                                                                <div className="fw-medium">{attendanceReportData.attendance_data.clock_in}</div>
+                                                            </div>
+                                                        </div>
+                                                        <div className="col-md-4">
+                                                            <div className="mb-3">
+                                                                <label className="form-label text-muted small">Check Out</label>
+                                                                <div className="fw-medium">{attendanceReportData.attendance_data.clock_out}</div>
+                                                            </div>
+                                                        </div>
+                                                        <div className="col-md-4">
+                                                            <div className="mb-3">
+                                                                <label className="form-label text-muted small">Work Hours</label>
+                                                                <div className="fw-medium">{attendanceReportData.attendance_data.total_worked_hours}h</div>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                </CardBody>
+                                            </Card>
                                         </div>
                                     </div>
                                 )}
