@@ -152,10 +152,15 @@ const EmployeeEditCard = ({
                     combinedData.salary_effective_from ||
                     currentSalaryAssignment?.effective_from); // ✅ Use currentSalaryAssignment
             case 'work_schedule':
-                return !!(combinedData.employee_workshift ||
+                // ✅ FIXED: Better work schedule data checking
+                return !!(
+                    combinedData.employee_workshift ||
+                    currentWorkSchedule?.workshift?.id ||
                     originalEmployee?.work_schedule?.workshift?.id ||
                     combinedData.schedule_effective_from ||
-                    originalEmployee?.work_schedule?.effective_from);
+                    currentWorkSchedule?.effective_from ||
+                    originalEmployee?.work_schedule?.effective_from
+                );
             default:
                 return false;
         }

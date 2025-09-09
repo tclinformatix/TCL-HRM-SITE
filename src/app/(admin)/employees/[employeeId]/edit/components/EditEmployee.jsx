@@ -26,7 +26,11 @@ import {
     getEmployeeEmergencyContacts,
     createEmployeeEmergencyContact,
     updateEmployeeEmergencyContact,
-    deleteEmployeeEmergencyContact
+    deleteEmployeeEmergencyContact,
+    createEmployeeSalaryStructureAssignment,
+    updateEmployeeSalaryStructureAssignment,
+    createEmployeeWorkSchedule,
+    updateEmployeeWorkSchedule
 } from '@/helpers/employeeData';
 import { yupResolver } from '@hookform/resolvers/yup';
 import { Button, Card, CardBody, CardHeader, CardTitle, Col, Row, Nav, Tab, Alert, Form, Badge } from 'react-bootstrap';
@@ -163,6 +167,7 @@ const EditEmployee = ({
 
     // API Configuration
     const API_BASE_URL = BaseURL;
+    const API_TOKEN = localStorage.getItem('access_token') || '';
 
     // Comprehensive validation schema
     const employeeSchema = yup.object({
@@ -1090,50 +1095,26 @@ const EditEmployee = ({
                 };
 
                 try {
-                    if (currentSalaryAssignment?.id) { // ✅ Use currentSalaryAssignment instead of originalEmployee.salary_assignment
-                        // Update existing salary structure assignment
-                        const updateResponse = await fetch(`${API_BASE_URL}/api/service_payroll/employee-salary-structures/${currentSalaryAssignment.id}/update/`, {
-                            method: 'PUT',
-                            headers: {
-                                'Content-Type': 'application/json',
-                                'Authorization': `Bearer ${API_TOKEN}`,
-                            },
-                            body: JSON.stringify(salaryStructureData),
-                        });
-
-                        if (!updateResponse.ok) {
-                            const errorData = await updateResponse.json();
-                            throw new Error(errorData.error || 'Failed to update salary structure');
-                        }
+                    if (currentSalaryAssignment?.id) {
+                        // ✅ Use helper function instead of direct fetch
+                        await updateEmployeeSalaryStructureAssignment(currentSalaryAssignment.id, salaryStructureData);
+                        console.log('Salary structure assignment updated successfully');
                     } else {
-                        // Create new salary structure assignment
-                        const createResponse = await fetch(`${API_BASE_URL}/api/service_payroll/employee-salary-structures/create/`, {
-                            method: 'POST',
-                            headers: {
-                                'Content-Type': 'application/json',
-                                'Authorization': `Bearer ${API_TOKEN}`,
-                            },
-                            body: JSON.stringify(salaryStructureData),
-                        });
-
-                        if (!createResponse.ok) {
-                            const errorData = await createResponse.json();
-                            throw new Error(errorData.error || 'Failed to create salary structure assignment');
-                        }
+                        // ✅ Use helper function instead of direct fetch
+                        await createEmployeeSalaryStructureAssignment(salaryStructureData);
+                        console.log('Salary structure assignment created successfully');
                     }
                 } catch (salaryError) {
-                    console.warn('Salary structure assignment failed:', salaryError.message);
-                    // Don't fail the entire update if salary structure fails
+                    console.error('Salary structure assignment failed:', salaryError.message);
+                    throw new Error(`Failed to save salary structure: ${salaryError.message}`);
                 }
             } else {
-                // Since it's now required, this should not happen due to validation
                 throw new Error('Salary structure and effective date are required');
             }
 
             // Step 11: Create or update work schedule assignment
             if (data.employee_workshift && data.schedule_effective_from) {
                 const workScheduleData = {
-                    employee: employeeId,
                     workshift: data.employee_workshift,
                     effective_from: formatDate(data.schedule_effective_from),
                     effective_to: formatDate(data.schedule_effective_to),
@@ -1142,40 +1123,20 @@ const EditEmployee = ({
 
                 try {
                     if (currentWorkSchedule?.id) {
-                        // Update existing work schedule
-                        const updateResponse = await fetch(`${API_BASE_URL}/api/employee/employee-work-schedule/${employeeId}/update/`, {
-                            method: 'PATCH',
-                            headers: {
-                                'Content-Type': 'application/json',
-                                'Authorization': `Bearer ${API_TOKEN}`,
-                            },
-                            body: JSON.stringify(workScheduleData),
-                        });
-
-                        if (!updateResponse.ok) {
-                            const errorData = await updateResponse.json();
-                            throw new Error(errorData.detail || 'Failed to update work schedule');
-                        }
+                        // ✅ Use helper function instead of direct fetch
+                        await updateEmployeeWorkSchedule(employeeId, workScheduleData);
+                        console.log('Work schedule updated successfully');
                     } else {
-                        // Create new work schedule
-                        const createResponse = await fetch(`${API_BASE_URL}/api/employee/employee-work-schedule/${employeeId}/create/`, {
-                            method: 'POST',
-                            headers: {
-                                'Content-Type': 'application/json',
-                                'Authorization': `Bearer ${API_TOKEN}`,
-                            },
-                            body: JSON.stringify(workScheduleData),
-                        });
-
-                        if (!createResponse.ok) {
-                            const errorData = await createResponse.json();
-                            throw new Error(errorData.detail || 'Failed to create work schedule');
-                        }
+                        // ✅ Use helper function instead of direct fetch
+                        await createEmployeeWorkSchedule(employeeId, workScheduleData);
+                        console.log('Work schedule created successfully');
                     }
                 } catch (scheduleError) {
-                    console.warn('Work schedule assignment failed:', scheduleError.message);
-                    // Don't fail the entire update if work schedule fails
+                    console.error('Work schedule assignment failed:', scheduleError.message);
+                    throw new Error(`Failed to save work schedule: ${scheduleError.message}`);
                 }
+            } else {
+                throw new Error('Work shift and effective date are required');
             }
 
             setSuccess('Employee updated successfully!');
