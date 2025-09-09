@@ -239,6 +239,7 @@ const EmployeeProfileCard = ({
                                     onClick={handleDeleteEmployee}
                                     disabled={deleteLoading}
                                     title="Delete Employee"
+                                    className="me-2"
                                 >
                                     <IconifyIcon icon="solar:trash-bin-broken" className="me-1" />
                                     {deleteLoading ? 'Deleting...' : 'Delete Employee'}
