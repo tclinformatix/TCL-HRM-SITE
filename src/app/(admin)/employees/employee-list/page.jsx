@@ -389,6 +389,13 @@ const EmployeeListPage = () => {
     const API_BASE_URL = BaseURL;
     const API_TOKEN = localStorage.getItem('access_token') || '';
 
+    // Optimized alert function
+    const showAlert = useCallback((message, type) => {
+        setAlert({ show: true, message, type });
+        setTimeout(() => setAlert({ show: false, message: '', type: '' }), 4000);
+    }, []);
+
+
     // ✅ PERMISSIONS: Helper function to show permission alerts
     const showPermissionAlert = (action) => {
         setDeleteError(`You do not have permission to ${action} employees`);
@@ -758,7 +765,7 @@ const EmployeeListPage = () => {
     // Handle export preview
     const handleExportPreview = async () => {
         if (!exportConfig.company_id) {
-            alert('Please select a company first');
+            showAlert('Please select a company first');
             return;
         }
 
@@ -786,11 +793,11 @@ const EmployeeListPage = () => {
                 setExportPreview(data);
             } else {
                 const errorData = await response.json();
-                alert(errorData.error || 'Failed to preview export data');
+                showAlert(errorData.error || 'Failed to preview export data');
             }
         } catch (error) {
             console.error('Error previewing export:', error);
-            alert('Failed to preview export data. Please try again.');
+            showAlert('Failed to preview export data. Please try again.');
         } finally {
             setExportPreviewLoading(false);
         }
@@ -799,7 +806,7 @@ const EmployeeListPage = () => {
     // Handle export download
     const handleExportDownload = async (format) => {
         if (!exportConfig.company_id) {
-            alert('Please select a company first');
+            showAlert('Please select a company first');
             return;
         }
 
@@ -873,11 +880,11 @@ const EmployeeListPage = () => {
                 setShowExportModal(false);
             } else {
                 const errorData = await response.json();
-                alert(errorData.error || `Failed to export ${format.toUpperCase()} file`);
+                showAlert(errorData.error || `Failed to export ${format.toUpperCase()} file`);
             }
         } catch (error) {
             console.error(`Error exporting ${format}:`, error);
-            alert(`Failed to export ${format.toUpperCase()} file. Please try again.`);
+            showAlert(`Failed to export ${format.toUpperCase()} file. Please try again.`);
         } finally {
             setExportLoading(false);
         }
@@ -1012,14 +1019,14 @@ const EmployeeListPage = () => {
 
     const handleDownloadBankTemplate = async () => {
         if (!selectedBankCompany) {
-            alert('Please select a company first');
+            showAlert('Please select a company first');
             return;
         }
 
         try {
             await downloadBankTemplate(selectedBankCompany);
         } catch (error) {
-            alert('Failed to download bank template. Please try again.');
+            showAlert('Failed to download bank template. Please try again.');
         }
     };
 
@@ -1049,7 +1056,7 @@ const EmployeeListPage = () => {
             ];
 
             if (!allowedTypes.includes(file.type)) {
-                alert('Please select a valid CSV or Excel file (.csv, .xlsx, .xls)');
+                showAlert('Please select a valid CSV or Excel file (.csv, .xlsx, .xls)');
                 e.target.value = '';
                 setBulkBankFile(null);
                 return;
@@ -1058,7 +1065,7 @@ const EmployeeListPage = () => {
             // Validate file size (5MB max for CSV)
             const maxSize = 5 * 1024 * 1024; // 5MB
             if (file.size > maxSize) {
-                alert('File size should not exceed 5MB');
+                showAlert('File size should not exceed 5MB');
                 e.target.value = '';
                 setBulkBankFile(null);
                 return;
@@ -1066,7 +1073,7 @@ const EmployeeListPage = () => {
 
             // Validate file is not empty
             if (file.size === 0) {
-                alert('Selected file is empty. Please choose a valid file.');
+                showAlert('Selected file is empty. Please choose a valid file.');
                 e.target.value = '';
                 setBulkBankFile(null);
                 return;
@@ -1083,13 +1090,13 @@ const EmployeeListPage = () => {
 
     const handleBulkBankUpload = async () => {
         if (!selectedBankCompany || !bulkBankFile) {
-            alert('Please select a company and choose a file');
+            showAlert('Please select a company and choose a file');
             return;
         }
 
         // Additional validation before upload
         if (!bulkBankFile || bulkBankFile.size === 0) {
-            alert('Invalid file selected. Please choose a valid file.');
+            showAlert('Invalid file selected. Please choose a valid file.');
             return;
         }
 
@@ -1801,14 +1808,14 @@ const EmployeeListPage = () => {
 
     const handleDownloadPersonalTemplate = async () => {
         if (!selectedPersonalCompany) {
-            alert('Please select a company first');
+            showAlert('Please select a company first');
             return;
         }
 
         try {
             await downloadPersonalTemplate(selectedPersonalCompany);
         } catch (error) {
-            alert('Failed to download personal info template. Please try again.');
+            showAlert('Failed to download personal info template. Please try again.');
         }
     };
 
@@ -1832,7 +1839,7 @@ const EmployeeListPage = () => {
             ];
 
             if (!allowedTypes.includes(file.type)) {
-                alert('Please select a valid CSV or Excel file (.csv, .xlsx, .xls)');
+                showAlert('Please select a valid CSV or Excel file (.csv, .xlsx, .xls)');
                 e.target.value = '';
                 setBulkPersonalFile(null);
                 return;
@@ -1840,14 +1847,14 @@ const EmployeeListPage = () => {
 
             const maxSize = 5 * 1024 * 1024; // 5MB
             if (file.size > maxSize) {
-                alert('File size should not exceed 5MB');
+                showAlert('File size should not exceed 5MB');
                 e.target.value = '';
                 setBulkPersonalFile(null);
                 return;
             }
 
             if (file.size === 0) {
-                alert('Selected file is empty. Please choose a valid file.');
+                showAlert('Selected file is empty. Please choose a valid file.');
                 e.target.value = '';
                 setBulkPersonalFile(null);
                 return;
@@ -1862,12 +1869,12 @@ const EmployeeListPage = () => {
 
     const handleBulkPersonalUpload = async () => {
         if (!selectedPersonalCompany || !bulkPersonalFile) {
-            alert('Please select a company and choose a file');
+            showAlert('Please select a company and choose a file');
             return;
         }
 
         if (!bulkPersonalFile || bulkPersonalFile.size === 0) {
-            alert('Invalid file selected. Please choose a valid file.');
+            showAlert('Invalid file selected. Please choose a valid file.');
             return;
         }
 
@@ -2015,14 +2022,14 @@ const EmployeeListPage = () => {
 
     const handleDownloadContactTemplate = async () => {
         if (!selectedContactCompany) {
-            alert('Please select a company first');
+            showAlert('Please select a company first');
             return;
         }
 
         try {
             await downloadContactTemplate(selectedContactCompany);
         } catch (error) {
-            alert('Failed to download contact info template. Please try again.');
+            showAlert('Failed to download contact info template. Please try again.');
         }
     };
 
@@ -2046,7 +2053,7 @@ const EmployeeListPage = () => {
             ];
 
             if (!allowedTypes.includes(file.type)) {
-                alert('Please select a valid CSV or Excel file (.csv, .xlsx, .xls)');
+                showAlert('Please select a valid CSV or Excel file (.csv, .xlsx, .xls)');
                 e.target.value = '';
                 setBulkContactFile(null);
                 return;
@@ -2054,14 +2061,14 @@ const EmployeeListPage = () => {
 
             const maxSize = 5 * 1024 * 1024; // 5MB
             if (file.size > maxSize) {
-                alert('File size should not exceed 5MB');
+                showAlert('File size should not exceed 5MB');
                 e.target.value = '';
                 setBulkContactFile(null);
                 return;
             }
 
             if (file.size === 0) {
-                alert('Selected file is empty. Please choose a valid file.');
+                showAlert('Selected file is empty. Please choose a valid file.');
                 e.target.value = '';
                 setBulkContactFile(null);
                 return;
@@ -2076,12 +2083,12 @@ const EmployeeListPage = () => {
 
     const handleBulkContactUpload = async () => {
         if (!selectedContactCompany || !bulkContactFile) {
-            alert('Please select a company and choose a file');
+            showAlert('Please select a company and choose a file');
             return;
         }
 
         if (!bulkContactFile || bulkContactFile.size === 0) {
-            alert('Invalid file selected. Please choose a valid file.');
+            showAlert('Invalid file selected. Please choose a valid file.');
             return;
         }
 
@@ -2224,14 +2231,14 @@ const EmployeeListPage = () => {
 
     const handleDownloadTemplate = async () => {
         if (!selectedCompany) {
-            alert('Please select a company first');
+            showAlert('Please select a company first');
             return;
         }
 
         try {
             await downloadBulkTemplate(selectedCompany);
         } catch (error) {
-            alert('Failed to download template. Please try again.');
+            showAlert('Failed to download template. Please try again.');
         }
     };
 
@@ -2270,7 +2277,7 @@ const EmployeeListPage = () => {
             ];
 
             if (!allowedTypes.includes(file.type)) {
-                alert('Please select a valid Excel file (.xlsx or .xls)');
+                showAlert('Please select a valid Excel file (.xlsx or .xls)');
                 e.target.value = '';
                 setBulkFile(null);
                 return;
@@ -2279,7 +2286,7 @@ const EmployeeListPage = () => {
             // Validate file size (10MB max)
             const maxSize = 10 * 1024 * 1024; // 10MB
             if (file.size > maxSize) {
-                alert('File size should not exceed 10MB');
+                showAlert('File size should not exceed 10MB');
                 e.target.value = '';
                 setBulkFile(null);
                 return;
@@ -2305,7 +2312,7 @@ const EmployeeListPage = () => {
 
     const handleBulkUpload = async () => {
         if (!selectedCompany || !bulkFile) {
-            alert('Please select a company and choose a file');
+            showAlert('Please select a company and choose a file');
             return;
         }
 
@@ -3480,7 +3487,7 @@ const EmployeeListPage = () => {
                                                                         className="p-0 ms-1 text-decoration-none"
                                                                         onClick={() => {
                                                                             // Add notes modal functionality here
-                                                                            alert(record.notes);
+                                                                            showAlert(record.notes);
                                                                         }}
                                                                     >
                                                                         <small>View More</small>

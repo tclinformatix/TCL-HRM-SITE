@@ -3515,7 +3515,7 @@ const HRDashboardPage = () => {
                                                                         className="p-0 ms-1 text-decoration-none"
                                                                         onClick={() => {
                                                                             // Add notes modal functionality here
-                                                                            alert(record.notes);
+                                                                            showAlert(record.notes);
                                                                         }}
                                                                     >
                                                                         <small>View More</small>

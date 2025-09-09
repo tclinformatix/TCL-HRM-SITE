@@ -152,6 +152,12 @@ const EmployeeDetailsPage = () => {
     const API_BASE_URL = BaseURL;
     const API_TOKEN = localStorage.getItem('access_token') || '';
 
+    // Optimized alert function
+    const showAlert = useCallback((message, type) => {
+        setAlert({ show: true, message, type });
+        setTimeout(() => setAlert({ show: false, message: '', type: '' }), 4000);
+    }, []);
+
     const fetchEmployeeDetails = useCallback(async () => {
         try {
             setLoading(true);
@@ -927,7 +933,7 @@ const EmployeeDetailsPage = () => {
 
             if (response.ok) {
                 // Show success message
-                alert(`Employee "${employeeName}" has been successfully deleted.`);
+                showAlert(`Employee "${employeeName}" has been successfully deleted.`);
 
                 // Redirect to employee list
                 router.push('/employees/employee-list');
@@ -1825,7 +1831,7 @@ const EmployeeDetailsPage = () => {
                                                                         className="p-0 ms-1 text-decoration-none"
                                                                         onClick={() => {
                                                                             // Add notes modal functionality here
-                                                                            alert(record.notes);
+                                                                            showAlert(record.notes);
                                                                         }}
                                                                     >
                                                                         <small>View More</small>
