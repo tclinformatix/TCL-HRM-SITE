@@ -978,7 +978,7 @@ export const getEmployeeEmergencyContacts = async (employeeId) => {
         // ✅ FIX: Get API_TOKEN from localStorage instead of using undefined variable
         const API_TOKEN = localStorage.getItem('access_token') || '';
 
-        const response = await fetch(`${API_BASE_URL}/api/employee/employee-emergency-contacts/${employeeId}/fetch-all/`, {
+        const response = await fetch(`${API_BASE_URL}/api/employee/employee-emergency-contacts/fetch-all/?employee_id=${employeeId}`, {
             method: 'GET',
             headers: {
                 'Content-Type': 'application/json',
