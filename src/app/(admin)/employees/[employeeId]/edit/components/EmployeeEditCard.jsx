@@ -14,7 +14,8 @@ const EmployeeEditCard = ({
     departments = [],
     designations = [],
     locations = [],
-    currentSalaryAssignment = null, // ✅ Changed from salaryStructureData
+    currentSalaryAssignment = null,
+    currentWorkSchedule = null, // ✅ ADD THIS LINE
     uiPermissions = { canView: false, canUpdate: false, canDelete: false, isReadOnly: true }
 }) => {
     // Build full name from form data or fallback to original employee data
@@ -148,11 +149,10 @@ const EmployeeEditCard = ({
                     combinedData.bank_information?.bank_name);
             case 'salary_structure':
                 return !!(combinedData.salary_structure ||
-                    currentSalaryAssignment?.salary_structure?.id || // ✅ Use currentSalaryAssignment
+                    currentSalaryAssignment?.salary_structure?.id ||
                     combinedData.salary_effective_from ||
-                    currentSalaryAssignment?.effective_from); // ✅ Use currentSalaryAssignment
+                    currentSalaryAssignment?.effective_from);
             case 'work_schedule':
-                // ✅ FIXED: Better work schedule data checking
                 return !!(
                     combinedData.employee_workshift ||
                     currentWorkSchedule?.workshift?.id ||

@@ -318,6 +318,7 @@ const EmployeeEditPage = () => {
                         designations={designations}
                         locations={locations}
                         currentSalaryAssignment={currentSalaryAssignment}
+                        currentWorkSchedule={currentWorkSchedule} // ✅ ADD THIS LINE
                         uiPermissions={uiPermissions}
                     />
                     <Col xl={9} lg={12}>
