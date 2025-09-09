@@ -1858,7 +1858,7 @@ const EmployeeDetailsPage = () => {
                         </Button>
 
                         {/* Export Buttons */}
-                        {uiPermissions.canExportAttendance && (
+                        {uiPermissions.canExport && (
                             <>
                                 {/* PDF Export */}
                                 <Button
@@ -1875,7 +1875,7 @@ const EmployeeDetailsPage = () => {
                                 </Button>
 
                                 {/* Excel Export */}
-                                {uiPermissions.canExcelExport && (
+                                {uiPermissions.canExportExcel && (
                                     <Button
                                         variant="outline-success"
                                         onClick={() => {

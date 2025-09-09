@@ -249,7 +249,7 @@ const EmployeeListPage = () => {
     };
 
     // Add status badge helper
-    const getStatusBadgeClass = useCallback((status) => {
+    const getStatusBadge = useCallback((status) => {
         const colors = {
             'present': 'success',
             'absent': 'danger',
@@ -3191,7 +3191,7 @@ const EmployeeListPage = () => {
                                                         })}</p>
                                                         <p className="mb-1">Day: {attendanceReportData.report_date.weekday}</p>
                                                         <p className="mb-0">Status:
-                                                            <Badge bg={getStatusBadgeClass(attendanceReportData.attendance_data?.status)} className="ms-2">
+                                                            <Badge bg={getStatusBadge(attendanceReportData.attendance_data?.status)} className="ms-2">
                                                                 {attendanceReportData.attendance_data?.status || 'No Record'}
                                                             </Badge>
                                                         </p>
@@ -3458,7 +3458,7 @@ const EmployeeListPage = () => {
                                                         <td>{record.clock_out}</td>
                                                         <td>{record.total_worked_hours}h</td>
                                                         <td>
-                                                            <Badge bg={getStatusBadgeClass(record.status)} className="fs-11">
+                                                            <Badge bg={getStatusBadge(record.status)} className="fs-11">
                                                                 {record.status}
                                                             </Badge>
                                                             {record.is_holiday && (
