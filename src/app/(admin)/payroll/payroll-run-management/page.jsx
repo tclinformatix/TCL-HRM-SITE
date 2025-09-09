@@ -1369,8 +1369,16 @@ const PayrollRunManagementPage = () => {
             ? parseFloat(updatedData.days_late) || 0
             : parseFloat(record.days_late) || 0;
 
-        // Check equation: total_working_days = days_present + days_half_day + days_late + days_absent + days_on_leave
-        const calculatedTotal = daysOnTime + daysHalfDay + daysLate + daysAbsent + daysOnLeave;
+        const daysWeeklyholiday = updatedData.weekly_holidays !== undefined
+            ? parseFloat(updatedData.weekly_holidays) || 0
+            : parseFloat(record.weekly_holidays) || 0;
+
+        const daysSpecialholiday = updatedData.special_holidays !== undefined
+            ? parseFloat(updatedData.special_holidays) || 0
+            : parseFloat(record.special_holidays) || 0;
+
+        // Check equation: total_working_days = days_present + days_half_day + days_late + days_absent + days_on_leave + weekly_holidays + special_holidays
+        const calculatedTotal = daysOnTime + daysHalfDay + daysLate + daysAbsent + daysOnLeave + daysWeeklyholiday + daysSpecialholiday;
         const isValidWorkingDays = Math.abs(totalWorkingDays - calculatedTotal) < 0.01;
 
         return {
@@ -1404,7 +1412,7 @@ const PayrollRunManagementPage = () => {
             } else {
                 // Add validation errors only for working days equation
                 if (!validation.isValidWorkingDays) {
-                    const errorMessage = `Total Working Days (${validation.totalWorkingDays}) ≠ On Time + Half Day + Late + Absent + Leave (${validation.calculatedTotal})`;
+                    const errorMessage = `Total Working Days (${validation.totalWorkingDays}) ≠ On Time + Half Day + Late + Absent + Leave + Weekly Holiday + Special Holiday (${validation.calculatedTotal})`;
                     newErrors[`${recordId}_days_present`] = errorMessage;
                     newErrors[`${recordId}_days_absent`] = errorMessage;
                     newErrors[`${recordId}_days_on_leave`] = errorMessage;

@@ -1486,66 +1486,202 @@ const EmployeeDetailsPage = () => {
                                     attendanceReportData?.report_type === 'weekly' ? 'solar:calendar-linear' :
                                         'solar:document-text-broken'
                             } className="me-2" />
-                            Employee {attendanceReportData?.report_type === 'daily' ? 'Daily' : attendanceReportData?.report_type === 'weekly' ? 'Weekly' : attendanceReportData?.report_type === 'monthly' ? 'Monthly' : ''} Attendance Report
+                            Employee {attendanceReportData?.report_type === 'daily' ? 'Daily' : attendanceReportData?.report_type === 'weekly' ? 'Weekly' : attendanceReportData?.report_type === 'monthly' ? 'Monthly' : ''} Report
                         </Modal.Title>
                     </Modal.Header>
                     <Modal.Body style={{ maxHeight: '80vh', overflowY: 'auto' }}>
                         {attendanceReportLoading ? (
                             <div className="text-center py-5">
                                 <Spinner animation="border" variant="primary" />
-                                <p className="mt-2">Loading attendance report...</p>
+                                <p className="mt-2">Loading employee {attendanceReportData?.report_type || 'attendance'} report...</p>
+                                <small className="text-muted">Fetching real-time data from API...</small>
                             </div>
                         ) : attendanceReportData ? (
                             <div>
-                                {/* Employee Info */}
+                                {/* Employee Info - Universal */}
                                 <div className="mb-4">
                                     <div className="row">
                                         <div className="col-md-6">
                                             <h5>{attendanceReportData.employee_info?.full_name}</h5>
                                             <p className="text-muted mb-1">ID: {attendanceReportData.employee_info?.employee_id}</p>
-                                            <p className="text-muted">Department: {attendanceReportData.employee_info?.department}</p>
+                                            <p className="text-muted mb-1">Department: {attendanceReportData.employee_info?.department}</p>
+                                            <p className="text-muted">Company: {attendanceReportData.employee_info?.company}</p>
                                         </div>
                                         <div className="col-md-6">
                                             <div className="bg-light rounded p-3">
                                                 <h6>Report Details</h6>
-                                                <p className="mb-1">Type: {attendanceReportData.report_type}</p>
-                                                <p className="mb-0">Generated: {new Date().toLocaleDateString()}</p>
+                                                {attendanceReportData.report_type === 'daily' && attendanceReportData.report_date && (
+                                                    <>
+                                                        <p className="mb-1">Date: {new Date(attendanceReportData.report_date.date).toLocaleDateString('en-US', {
+                                                            weekday: 'long',
+                                                            year: 'numeric',
+                                                            month: 'long',
+                                                            day: 'numeric'
+                                                        })}</p>
+                                                        <p className="mb-1">Day: {attendanceReportData.report_date.weekday}</p>
+                                                        <p className="mb-0">Status:
+                                                            <Badge bg={getStatusBadgeClass(attendanceReportData.attendance_data?.status)} className="ms-2">
+                                                                {attendanceReportData.attendance_data?.status || 'No Record'}
+                                                            </Badge>
+                                                        </p>
+                                                    </>
+                                                )}
+                                                {attendanceReportData.report_type === 'weekly' && attendanceReportData.report_period && (
+                                                    <>
+                                                        <p className="mb-1">Week: {attendanceReportData.report_period.week_start} to {attendanceReportData.report_period.week_end}</p>
+                                                        <p className="mb-1">Working Days: {attendanceReportData.report_period.working_days}</p>
+                                                        <p className="mb-0">Attendance: {attendanceReportData.summary?.attendance_percentage || '0%'}</p>
+                                                    </>
+                                                )}
+                                                {attendanceReportData.report_type === 'monthly' && attendanceReportData.report_period && (
+                                                    <>
+                                                        <p className="mb-1">Period: {attendanceReportData.report_period.start_date} to {attendanceReportData.report_period.end_date}</p>
+                                                        <p className="mb-1">Working Days: {attendanceReportData.report_period.working_days}</p>
+                                                        <p className="mb-0">Attendance: {attendanceReportData.summary?.attendance_percentage || '0%'}</p>
+                                                    </>
+                                                )}
+                                                {attendanceReportData.strict_attendance_mode && (
+                                                    <div className="mt-2">
+                                                        <Badge bg="info" className="fs-11">
+                                                            <IconifyIcon icon="solar:shield-check-broken" className="me-1" />
+                                                            Strict Mode (BioTime Data)
+                                                        </Badge>
+                                                    </div>
+                                                )}
                                             </div>
                                         </div>
                                     </div>
                                 </div>
 
-                                {/* Summary Stats */}
-                                {attendanceReportData.summary && (
+                                {/* Daily Report Content */}
+                                {attendanceReportData.report_type === 'daily' && attendanceReportData.attendance_data && (
                                     <div className="row mb-4">
-                                        <div className="col-md-3">
+                                        <div className="col-12">
+                                            <Card>
+                                                <CardHeader>
+                                                    <h6 className="mb-0">Daily Attendance Details</h6>
+                                                </CardHeader>
+                                                <CardBody>
+                                                    <div className="row">
+                                                        <div className="col-md-4">
+                                                            <div className="mb-3">
+                                                                <label className="form-label text-muted small">Check In</label>
+                                                                <div className="fw-medium">{attendanceReportData.attendance_data.clock_in}</div>
+                                                                <small className="text-muted">
+                                                                    Location: {attendanceReportData.attendance_data.check_in_location}
+                                                                </small>
+                                                            </div>
+                                                        </div>
+                                                        <div className="col-md-4">
+                                                            <div className="mb-3">
+                                                                <label className="form-label text-muted small">Check Out</label>
+                                                                <div className="fw-medium">{attendanceReportData.attendance_data.clock_out}</div>
+                                                                <small className="text-muted">
+                                                                    Location: {attendanceReportData.attendance_data.check_out_location}
+                                                                </small>
+                                                            </div>
+                                                        </div>
+                                                        <div className="col-md-4">
+                                                            <div className="mb-3">
+                                                                <label className="form-label text-muted small">Work Summary</label>
+                                                                <div className="fw-medium">{attendanceReportData.attendance_data.total_worked_hours}h</div>
+                                                                <small className="text-muted">
+                                                                    Regular: {attendanceReportData.attendance_data.regular_hours}h<br />
+                                                                    Overtime: {attendanceReportData.attendance_data.overtime_hours}h
+                                                                </small>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+
+                                                    {/* Notes for Daily Report */}
+                                                    {attendanceReportData.attendance_data.notes && attendanceReportData.attendance_data.notes !== 'No notes available' && (
+                                                        <div className="mt-3">
+                                                            <h6>Notes</h6>
+                                                            <div className="bg-light rounded p-3">
+                                                                <pre className="mb-0" style={{ whiteSpace: 'pre-wrap', fontFamily: 'inherit', fontSize: '14px' }}>
+                                                                    {attendanceReportData.attendance_data.notes}
+                                                                </pre>
+                                                            </div>
+                                                        </div>
+                                                    )}
+
+                                                    {/* Punch Details for Daily Report */}
+                                                    {attendanceReportData.punch_details && attendanceReportData.punch_details.all_punch_times && attendanceReportData.punch_details.all_punch_times.length > 0 && (
+                                                        <div className="mt-4">
+                                                            <h6>All Punch Times</h6>
+                                                            <div className="table-responsive">
+                                                                <table className="table table-sm table-striped">
+                                                                    <thead>
+                                                                        <tr>
+                                                                            <th>#</th>
+                                                                            <th>Time</th>
+                                                                            <th>Location</th>
+                                                                            <th>Terminal</th>
+                                                                        </tr>
+                                                                    </thead>
+                                                                    <tbody>
+                                                                        {attendanceReportData.punch_details.all_punch_times.map((punch, idx) => (
+                                                                            <tr key={idx}>
+                                                                                <td>{idx + 1}</td>
+                                                                                <td>{punch.time}</td>
+                                                                                <td>{punch.location}</td>
+                                                                                <td>{punch.terminal}</td>
+                                                                            </tr>
+                                                                        ))}
+                                                                    </tbody>
+                                                                </table>
+                                                            </div>
+                                                        </div>
+                                                    )}
+                                                </CardBody>
+                                            </Card>
+                                        </div>
+                                    </div>
+                                )}
+
+                                {/* Summary Stats for Weekly/Monthly */}
+                                {(attendanceReportData.report_type === 'weekly' || attendanceReportData.report_type === 'monthly') && attendanceReportData.summary && (
+                                    <div className="row mb-4">
+                                        <div className="col-md-2">
                                             <div className="text-center p-3 bg-success bg-opacity-10 rounded">
                                                 <h4 className="text-success mb-1">{attendanceReportData.summary.present_days || 0}</h4>
                                                 <small className="text-muted">Present Days</small>
                                             </div>
                                         </div>
-                                        <div className="col-md-3">
+                                        <div className="col-md-2">
                                             <div className="text-center p-3 bg-warning bg-opacity-10 rounded">
                                                 <h4 className="text-warning mb-1">{attendanceReportData.summary.late_days || 0}</h4>
                                                 <small className="text-muted">Late Days</small>
                                             </div>
                                         </div>
-                                        <div className="col-md-3">
+                                        <div className="col-md-2">
                                             <div className="text-center p-3 bg-danger bg-opacity-10 rounded">
                                                 <h4 className="text-danger mb-1">{attendanceReportData.summary.absent_days || 0}</h4>
                                                 <small className="text-muted">Absent Days</small>
                                             </div>
                                         </div>
-                                        <div className="col-md-3">
+                                        <div className="col-md-2">
+                                            <div className="text-center p-3 bg-info bg-opacity-10 rounded">
+                                                <h4 className="text-info mb-1">{attendanceReportData.summary.half_days || 0}</h4>
+                                                <small className="text-muted">Half Days</small>
+                                            </div>
+                                        </div>
+                                        <div className="col-md-2">
+                                            <div className="text-center p-3 bg-secondary bg-opacity-10 rounded">
+                                                <h4 className="text-secondary mb-1">{attendanceReportData.summary.on_leave_days || 0}</h4>
+                                                <small className="text-muted">On Leave</small>
+                                            </div>
+                                        </div>
+                                        <div className="col-md-2">
                                             <div className="text-center p-3 bg-primary bg-opacity-10 rounded">
-                                                <h4 className="text-primary mb-1">{attendanceReportData.summary.attendance_percentage || '0%'}</h4>
-                                                <small className="text-muted">Attendance Rate</small>
+                                                <h4 className="text-primary mb-1">{attendanceReportData.time_summary?.total_worked_hours || '0.0'}h</h4>
+                                                <small className="text-muted">Total Hours</small>
                                             </div>
                                         </div>
                                     </div>
                                 )}
 
-                                {/* Chart for Weekly/Monthly Reports */}
+                                {/* Charts for Weekly/Monthly Reports */}
                                 {(attendanceReportData.report_type === 'weekly' || attendanceReportData.report_type === 'monthly') && attendanceReportData.summary && (
                                     <div className="row mb-4">
                                         <div className="col-md-12">
@@ -1565,38 +1701,128 @@ const EmployeeDetailsPage = () => {
                                     </div>
                                 )}
 
-                                {/* Daily Report Content */}
-                                {attendanceReportData.report_type === 'daily' && attendanceReportData.attendance_data && (
+                                {/* Time Summary Cards for Weekly/Monthly */}
+                                {(attendanceReportData.report_type === 'weekly' || attendanceReportData.report_type === 'monthly') && attendanceReportData.time_summary && (
+                                    <div className="row mb-4">
+                                        <div className="col-md-4">
+                                            <Card className="bg-primary bg-opacity-10 border-primary">
+                                                <CardBody className="text-center">
+                                                    <h4 className="text-primary">{attendanceReportData.time_summary.total_worked_hours}h</h4>
+                                                    <p className="mb-0">Total Work Hours</p>
+                                                </CardBody>
+                                            </Card>
+                                        </div>
+                                        <div className="col-md-4">
+                                            <Card className="bg-success bg-opacity-10 border-success">
+                                                <CardBody className="text-center">
+                                                    <h4 className="text-success">{attendanceReportData.time_summary.average_daily_hours}h</h4>
+                                                    <p className="mb-0">Average Daily Hours</p>
+                                                </CardBody>
+                                            </Card>
+                                        </div>
+                                        <div className="col-md-4">
+                                            <Card className="bg-warning bg-opacity-10 border-warning">
+                                                <CardBody className="text-center">
+                                                    <h4 className="text-warning">{attendanceReportData.time_summary.total_overtime_hours}h</h4>
+                                                    <p className="mb-0">Overtime Hours</p>
+                                                </CardBody>
+                                            </Card>
+                                        </div>
+                                    </div>
+                                )}
+
+                                {/* Holiday Details for Weekly/Monthly */}
+                                {(attendanceReportData.report_type === 'weekly' || attendanceReportData.report_type === 'monthly') && attendanceReportData.holiday_details && attendanceReportData.holiday_details.holiday_list && attendanceReportData.holiday_details.holiday_list.length > 0 && (
                                     <div className="row mb-4">
                                         <div className="col-12">
                                             <Card>
                                                 <CardHeader>
-                                                    <h6 className="mb-0">Daily Attendance Details</h6>
+                                                    <h6 className="mb-0">Holidays ({attendanceReportData.holiday_details.total_holidays})</h6>
                                                 </CardHeader>
                                                 <CardBody>
                                                     <div className="row">
-                                                        <div className="col-md-4">
-                                                            <div className="mb-3">
-                                                                <label className="form-label text-muted small">Check In</label>
-                                                                <div className="fw-medium">{attendanceReportData.attendance_data.clock_in}</div>
+                                                        {attendanceReportData.holiday_details.holiday_list.map((holiday, idx) => (
+                                                            <div key={idx} className="col-md-6 mb-2">
+                                                                <div className="d-flex align-items-center">
+                                                                    <div className="avatar-sm bg-warning bg-opacity-20 rounded me-3 d-flex align-items-center justify-content-center">
+                                                                        <IconifyIcon icon="solar:calendar-broken" className="text-warning" />
+                                                                    </div>
+                                                                    <div>
+                                                                        <div className="fw-medium">{holiday.name}</div>
+                                                                        <small className="text-muted">{holiday.date} ({holiday.type})</small>
+                                                                    </div>
+                                                                </div>
                                                             </div>
-                                                        </div>
-                                                        <div className="col-md-4">
-                                                            <div className="mb-3">
-                                                                <label className="form-label text-muted small">Check Out</label>
-                                                                <div className="fw-medium">{attendanceReportData.attendance_data.clock_out}</div>
-                                                            </div>
-                                                        </div>
-                                                        <div className="col-md-4">
-                                                            <div className="mb-3">
-                                                                <label className="form-label text-muted small">Work Hours</label>
-                                                                <div className="fw-medium">{attendanceReportData.attendance_data.total_worked_hours}h</div>
-                                                            </div>
-                                                        </div>
+                                                        ))}
                                                     </div>
                                                 </CardBody>
                                             </Card>
                                         </div>
+                                    </div>
+                                )}
+
+                                {/* Detailed Records Table - Use correct field names based on report type */}
+                                {(attendanceReportData.report_type === 'weekly' || attendanceReportData.report_type === 'monthly') && (
+                                    <div className="table-responsive">
+                                        <h6>{attendanceReportData.report_type === 'weekly' ? 'Daily' : 'Monthly'} Attendance Details</h6>
+                                        <table className="table table-sm table-striped">
+                                            <thead>
+                                                <tr>
+                                                    <th>Date</th>
+                                                    <th>Day</th>
+                                                    <th>Check In</th>
+                                                    <th>Check Out</th>
+                                                    <th>Hours</th>
+                                                    <th>Status</th>
+                                                    <th>Notes</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                {/* Use different field names based on report type */}
+                                                {(attendanceReportData.report_type === 'weekly' ? attendanceReportData.daily_attendance : attendanceReportData.detailed_attendance)?.map((record, idx) => (
+                                                    <tr key={idx} className={record.is_non_working_day ? 'table-secondary' : ''}>
+                                                        <td>{record.date}</td>
+                                                        <td>{record.weekday}</td>
+                                                        <td>{record.clock_in}</td>
+                                                        <td>{record.clock_out}</td>
+                                                        <td>{record.total_worked_hours}h</td>
+                                                        <td>
+                                                            <Badge bg={getStatusBadgeClass(record.status)} className="fs-11">
+                                                                {record.status}
+                                                            </Badge>
+                                                            {record.is_holiday && (
+                                                                <IconifyIcon icon="solar:calendar-broken" className="text-warning ms-1" title="Holiday" />
+                                                            )}
+                                                            {record.is_weekend && (
+                                                                <IconifyIcon icon="solar:moon-broken" className="text-secondary ms-1" title="Weekend" />
+                                                            )}
+                                                        </td>
+                                                        <td>
+                                                            {record.notes && record.notes.length > 30 ? (
+                                                                <div>
+                                                                    <small className="text-muted">
+                                                                        {record.notes.substring(0, 30)}...
+                                                                    </small>
+                                                                    <Button
+                                                                        variant="link"
+                                                                        size="sm"
+                                                                        className="p-0 ms-1 text-decoration-none"
+                                                                        onClick={() => {
+                                                                            // Add notes modal functionality here
+                                                                            alert(record.notes);
+                                                                        }}
+                                                                    >
+                                                                        <small>View More</small>
+                                                                    </Button>
+                                                                </div>
+                                                            ) : (
+                                                                <small className="text-muted">{record.notes || 'No notes'}</small>
+                                                            )}
+                                                        </td>
+                                                    </tr>
+                                                ))}
+                                            </tbody>
+                                        </table>
                                     </div>
                                 )}
                             </div>
@@ -1604,27 +1830,28 @@ const EmployeeDetailsPage = () => {
                             <div className="text-center py-5">
                                 <IconifyIcon icon="solar:document-broken" className="fs-48 text-muted mb-3" />
                                 <h5 className="text-muted">No Report Data</h5>
+                                <p className="text-muted">Unable to load employee attendance data.</p>
                             </div>
                         )}
                     </Modal.Body>
                     <Modal.Footer>
                         <Button variant="secondary" onClick={() => {
-                            setShowEmployeeAttendanceReportModal(false);
+                            setShowAttendanceReportModal(false);
                             setAttendanceReportData(null);
                         }}>
                             Close
                         </Button>
 
-                        {attendanceReportData && uiPermissions.canExport && (
+                        {/* Export Buttons */}
+                        {attendanceReportData && uiPermissions.canExportAttendance && (
                             <>
+                                {/* PDF Export */}
                                 <Button
                                     variant="outline-danger"
                                     onClick={() => {
                                         const employeeId = attendanceReportData.employee_info.employee_id;
-                                        const date = attendanceReportData.report_type === 'monthly'
-                                            ? new Date().toISOString().split('T')[0].slice(0, 7)
-                                            : new Date().toISOString().split('T')[0];
-                                        exportEmployeePDF(attendanceReportData.report_type, employeeId, date);
+                                        const date = filters.date || new Date().toISOString().split('T')[0];
+                                        exportEmployeeAttendancePDF(employeeId, attendanceReportData.report_type, date);
                                     }}
                                     disabled={attendanceExportLoading}
                                 >
@@ -1632,15 +1859,14 @@ const EmployeeDetailsPage = () => {
                                     Export PDF
                                 </Button>
 
-                                {uiPermissions.canExportExcel && (
+                                {/* Excel Export */}
+                                {uiPermissions.canExcelExport && (
                                     <Button
                                         variant="outline-success"
                                         onClick={() => {
                                             const employeeId = attendanceReportData.employee_info.employee_id;
-                                            const date = attendanceReportData.report_type === 'monthly'
-                                                ? new Date().toISOString().split('T')[0].slice(0, 7)
-                                                : new Date().toISOString().split('T')[0];
-                                            exportEmployeeExcel(attendanceReportData.report_type, employeeId, date);
+                                            const date = filters.date || new Date().toISOString().split('T')[0];
+                                            exportEmployeeExcelReport(employeeId, attendanceReportData.report_type, date);
                                         }}
                                         disabled={attendanceExportLoading}
                                     >
@@ -1649,6 +1875,28 @@ const EmployeeDetailsPage = () => {
                                     </Button>
                                 )}
                             </>
+                        )}
+
+                        {/* Refresh Button */}
+                        {attendanceReportData && uiPermissions.canViewAttendance && (
+                            <Button
+                                variant="outline-primary"
+                                onClick={() => {
+                                    const employeeId = attendanceReportData.employee_info.employee_id;
+                                    const date = filters.date || new Date().toISOString().split('T')[0];
+                                    if (attendanceReportData.report_type === 'daily') {
+                                        fetchEmployeeAttendanceReport(employeeId, 'daily', date);
+                                    } else if (attendanceReportData.report_type === 'weekly') {
+                                        fetchEmployeeAttendanceReport(employeeId, 'weekly', date);
+                                    } else {
+                                        fetchEmployeeAttendanceReport(employeeId, 'monthly', date);
+                                    }
+                                }}
+                                disabled={attendanceReportLoading}
+                            >
+                                <IconifyIcon icon="solar:refresh-broken" className="me-1" />
+                                Refresh Data
+                            </Button>
                         )}
                     </Modal.Footer>
                 </Modal>
