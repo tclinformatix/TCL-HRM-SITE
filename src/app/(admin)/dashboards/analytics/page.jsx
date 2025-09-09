@@ -9,6 +9,8 @@ import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import BaseURL from '@/components/BaseURL';
 import Image from 'next/image';
 import { useProfileDetails } from '@/hooks/useProfileDetails';
+import { getEmployeeWorkSchedule } from '@/helpers/employeeData';
+import EmployeeWorkSchedule from '../employee-list/[employeeId]/components/EmployeeWorkSchedule';
 
 const EmployeeDashboardPage = () => {
   // Use profile details hook like MyProfilePage
@@ -39,6 +41,8 @@ const EmployeeDashboardPage = () => {
   const [selectedEmployeeDetails, setSelectedEmployeeDetails] = useState(null);
   const [showEmployeeModal, setShowEmployeeModal] = useState(false);
   const [isInitialLoading, setIsInitialLoading] = useState(false);
+  const [workScheduleData, setWorkScheduleData] = useState(null);
+  const [workScheduleLoading, setWorkScheduleLoading] = useState(false);
 
   const [salaryVisible, setSalaryVisible] = useState(false);
   const salaryTimeoutRef = useRef(null);
@@ -162,6 +166,25 @@ const EmployeeDashboardPage = () => {
       setReportLoading(false);
     }
   }, [API_BASE_URL, API_TOKEN, profileData?.employee_company]);
+
+  const fetchWorkScheduleData = useCallback(async () => {
+    if (!profileData?.employee_id) {
+      console.warn('No employee ID available for work schedule fetch');
+      return;
+    }
+
+    try {
+      setWorkScheduleLoading(true);
+      const scheduleResponse = await getEmployeeWorkSchedule(profileData.employee_id);
+      setWorkScheduleData(scheduleResponse);
+      console.log('✅ Work schedule data loaded successfully');
+    } catch (error) {
+      console.error('Error fetching work schedule:', error);
+      setWorkScheduleData(null);
+    } finally {
+      setWorkScheduleLoading(false);
+    }
+  }, [profileData?.employee_id]);
 
   const fetchEmployeeWeeklyReport = useCallback(async (employeeId, date) => {
     if (!employeeId || !date) {
@@ -788,7 +811,8 @@ const EmployeeDashboardPage = () => {
           await Promise.all([
             fetchEmployeeHierarchy(),
             fetchEmployeeCalendarWithFilters(),
-            fetchStatsData()
+            fetchStatsData(),
+            fetchWorkScheduleData()
           ]);
         } catch (error) {
           console.error('Error loading initial data:', error);
@@ -811,6 +835,7 @@ const EmployeeDashboardPage = () => {
       fetchEmployeeHierarchy();
       fetchEmployeeCalendarWithFilters();
       fetchStatsData();
+      fetchWorkScheduleData();
     } else {
       console.warn('Cannot retry: No employee ID available or already loading');
     }
@@ -2570,6 +2595,13 @@ const EmployeeDashboardPage = () => {
 
         {/* Right Column - Enhanced Calendar Section */}
         <Col lg={4}>
+          {/* Work Schedule Widget */}
+          <EmployeeWorkSchedule
+            employeeId={profileData?.employee_id}
+            scheduleData={workScheduleData}
+            hasSchedule={!!workScheduleData}
+          />
+
           {/* Full Calendar Section */}
           <Card className="mb-3">
             <CardHeader className="d-flex justify-content-between align-items-center">
