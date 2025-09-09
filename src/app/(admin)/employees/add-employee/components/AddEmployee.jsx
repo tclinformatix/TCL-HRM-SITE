@@ -1594,7 +1594,7 @@ const AddEmployee = ({
                         size="sm"
                         onClick={() => removeEmergencyContact(contact.id)}
                       >
-                        <IconifyIcon icon="solar:trash-bin-broken" />
+                        <IconifyIcon icon="solar:trash-bin-trash-broken" />
                       </Button>
                     )}
                   </div>

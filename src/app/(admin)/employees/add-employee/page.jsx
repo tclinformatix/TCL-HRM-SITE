@@ -177,17 +177,6 @@ const EmployeeAddPage = () => {
       <>
         <PageTitle title="Add Employee" subName="Employee Management" />
 
-        {/* ✅ PERMISSIONS: Read-only access alert */}
-        {uiPermissions.isReadOnly && (
-          <Row>
-            <Col lg={12}>
-              <Alert variant="warning" className="d-flex align-items-center">
-                <i className="fas fa-eye me-2"></i>
-                You can view the employee form but cannot create new employees.
-              </Alert>
-            </Col>
-          </Row>
-        )}
 
         {/* Loading State */}
         {isLoading && (
