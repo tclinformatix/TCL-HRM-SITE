@@ -248,6 +248,22 @@ const EmployeeListPage = () => {
         }
     };
 
+    // Add status badge helper
+    const getStatusBadgeClass = useCallback((status) => {
+        const colors = {
+            'present': 'success',
+            'absent': 'danger',
+            'late': 'warning',
+            'half day': 'info',
+            'on leave': 'secondary',
+            'exchanged leave': 'primary',
+            'holiday': 'primary',
+            'weekend': 'dark',
+            'no_record': 'danger'
+        };
+        return colors[status?.toLowerCase()] || 'light';
+    }, []);
+
     const getEmployeeAttendanceChart = useCallback((data) => {
         try {
             if (!data || !data.summary) {

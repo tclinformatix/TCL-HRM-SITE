@@ -311,7 +311,7 @@ const HRDashboardPage = () => {
             'exchanged leave': 'primary',
             'holiday': 'primary',
             'weekend': 'dark',
-            'no_record': 'light'
+            'no_record': 'danger'
         };
         return colors[status?.toLowerCase()] || 'light';
     }, []);

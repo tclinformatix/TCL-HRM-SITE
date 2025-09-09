@@ -1011,6 +1011,22 @@ const EmployeeDetailsPage = () => {
         };
     };
 
+    // Add status badge helper
+    const getStatusBadgeClass = useCallback((status) => {
+        const colors = {
+            'present': 'success',
+            'absent': 'danger',
+            'late': 'warning',
+            'half day': 'info',
+            'on leave': 'secondary',
+            'exchanged leave': 'primary',
+            'holiday': 'primary',
+            'weekend': 'dark',
+            'no_record': 'danger'
+        };
+        return colors[status?.toLowerCase()] || 'light';
+    }, []);
+
     // Helper function to get employee name
     const getEmployeeName = () => {
         if (!employeeData) return 'Employee';
