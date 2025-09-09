@@ -22,7 +22,11 @@ import {
     createEmployeeMedicalHistory,
     updateEmployeeMedicalHistory,
     createEmployeePoliceCaseInfo,
-    updateEmployeePoliceCaseInfo
+    updateEmployeePoliceCaseInfo,
+    getEmployeeEmergencyContacts,
+    createEmployeeEmergencyContact,
+    updateEmployeeEmergencyContact,
+    deleteEmployeeEmergencyContact
 } from '@/helpers/employeeData';
 import { yupResolver } from '@hookform/resolvers/yup';
 import { Button, Card, CardBody, CardHeader, CardTitle, Col, Row, Nav, Tab, Alert, Form, Badge } from 'react-bootstrap';
@@ -152,6 +156,10 @@ const EditEmployee = ({
     const [filteredDesignations, setFilteredDesignations] = useState([]);
     const [filteredSalaryStructures, setFilteredSalaryStructures] = useState([]);
     const [filteredWorkShifts, setFilteredWorkShifts] = useState([]);
+
+    const [emergencyContacts, setEmergencyContacts] = useState([]);
+    const [originalEmergencyContacts, setOriginalEmergencyContacts] = useState([]);
+    const [emergencyContactsLoading, setEmergencyContactsLoading] = useState(false);
 
     // API Configuration
     const API_BASE_URL = BaseURL;
@@ -289,6 +297,50 @@ const EditEmployee = ({
             schedule_is_current: true,
         }
     });
+
+    const addEmergencyContact = () => {
+        if (uiPermissions.isReadOnly) {
+            setError('You do not have permission to add emergency contacts');
+            setTimeout(() => setError(''), 3000);
+            return;
+        }
+
+        const newContact = {
+            id: Date.now(), // Temporary ID for frontend
+            employee_emergency_contact_name: '',
+            employee_emergency_contact_relationship: 'Others',
+            employee_emergency_contact_no: '',
+            employee_emergency_contact_address: '',
+            isNew: true // Flag to identify new contacts
+        };
+        setEmergencyContacts(prev => [...prev, newContact]);
+    };
+
+    const removeEmergencyContact = (contactId) => {
+        if (uiPermissions.isReadOnly) {
+            setError('You do not have permission to remove emergency contacts');
+            setTimeout(() => setError(''), 3000);
+            return;
+        }
+
+        setEmergencyContacts(prev => prev.filter(contact => contact.id !== contactId));
+    };
+
+    const updateEmergencyContact = (contactId, field, value) => {
+        if (uiPermissions.isReadOnly) {
+            setError('You do not have permission to modify emergency contacts');
+            setTimeout(() => setError(''), 3000);
+            return;
+        }
+
+        setEmergencyContacts(prev =>
+            prev.map(contact =>
+                contact.id === contactId
+                    ? { ...contact, [field]: value }
+                    : contact
+            )
+        );
+    };
 
     // Memoized validation function to prevent unnecessary recalculations
     const validateTabCompletion = useCallback((formData) => {
@@ -598,6 +650,29 @@ const EditEmployee = ({
             setValue('employee_designation', '');
         }
     }, [selectedWorkingLocation, departments, setValue, originalEmployee]);
+
+    useEffect(() => {
+        const fetchEmergencyContacts = async () => {
+            if (originalEmployee?.employee_id) {
+                try {
+                    setEmergencyContactsLoading(true);
+                    const contacts = await getEmployeeEmergencyContacts(originalEmployee.employee_id);
+                    setEmergencyContacts(contacts);
+                    setOriginalEmergencyContacts(contacts);
+                } catch (error) {
+                    console.error('Error fetching emergency contacts:', error);
+                    setEmergencyContacts([]);
+                    setOriginalEmergencyContacts([]);
+                } finally {
+                    setEmergencyContactsLoading(false);
+                }
+            }
+        };
+
+        if (originalEmployee) {
+            fetchEmergencyContacts();
+        }
+    }, [originalEmployee]);
 
     // Department selection handler - filters designations
     useEffect(() => {
@@ -925,6 +1000,80 @@ const EditEmployee = ({
             } else {
                 // console.log('Creating new police case information');
                 await createEmployeePoliceCaseInfo(policeCaseData);
+            }
+
+            try {
+                // Get current emergency contact IDs
+                const currentContactIds = emergencyContacts.map(contact => contact.id);
+                const originalContactIds = originalEmergencyContacts.map(contact => contact.id);
+
+                // Find contacts to delete (existed originally but not in current list)
+                const contactsToDelete = originalEmergencyContacts.filter(
+                    originalContact => !currentContactIds.includes(originalContact.id)
+                );
+
+                // Find contacts to create (new contacts)
+                const contactsToCreate = emergencyContacts.filter(
+                    contact => contact.isNew && contact.employee_emergency_contact_name && contact.employee_emergency_contact_no
+                );
+
+                // Find contacts to update (existing contacts that were modified)
+                const contactsToUpdate = emergencyContacts.filter(contact => {
+                    if (contact.isNew) return false;
+
+                    const originalContact = originalEmergencyContacts.find(orig => orig.id === contact.id);
+                    if (!originalContact) return false;
+
+                    // Check if any field has changed
+                    return (
+                        originalContact.employee_emergency_contact_name !== contact.employee_emergency_contact_name ||
+                        originalContact.employee_emergency_contact_relationship !== contact.employee_emergency_contact_relationship ||
+                        originalContact.employee_emergency_contact_no !== contact.employee_emergency_contact_no ||
+                        originalContact.employee_emergency_contact_address !== contact.employee_emergency_contact_address
+                    );
+                });
+
+                // Delete removed contacts
+                for (const contact of contactsToDelete) {
+                    try {
+                        await deleteEmployeeEmergencyContact(contact.id);
+                    } catch (error) {
+                        console.warn('Failed to delete emergency contact:', error.message);
+                    }
+                }
+
+                // Create new contacts
+                for (const contact of contactsToCreate) {
+                    try {
+                        const emergencyContactData = {
+                            employee_emergency_contact_name: contact.employee_emergency_contact_name,
+                            employee_emergency_contact_relationship: contact.employee_emergency_contact_relationship,
+                            employee_emergency_contact_no: contact.employee_emergency_contact_no,
+                            employee_emergency_contact_address: contact.employee_emergency_contact_address || ''
+                        };
+                        await createEmployeeEmergencyContact(employeeId, emergencyContactData);
+                    } catch (error) {
+                        console.warn('Failed to create emergency contact:', error.message);
+                    }
+                }
+
+                // Update modified contacts
+                for (const contact of contactsToUpdate) {
+                    try {
+                        const emergencyContactData = {
+                            employee_emergency_contact_name: contact.employee_emergency_contact_name,
+                            employee_emergency_contact_relationship: contact.employee_emergency_contact_relationship,
+                            employee_emergency_contact_no: contact.employee_emergency_contact_no,
+                            employee_emergency_contact_address: contact.employee_emergency_contact_address || ''
+                        };
+                        await updateEmployeeEmergencyContact(contact.id, emergencyContactData);
+                    } catch (error) {
+                        console.warn('Failed to update emergency contact:', error.message);
+                    }
+                }
+            } catch (error) {
+                console.warn('Emergency contacts update failed:', error.message);
+                // Don't fail the entire update if emergency contacts fail
             }
 
             // Step 10: Create or update salary structure assignment
@@ -1478,6 +1627,7 @@ const EditEmployee = ({
                         placeholder="+1234567890"
                         label="Personal Contact *"
                         error={errors.employee_personal_contact_no?.message}
+                        disabled={uiPermissions.isReadOnly}
                     />
                 </div>
             </Col>
@@ -1488,6 +1638,7 @@ const EditEmployee = ({
                         name="employee_alternative_contact_no"
                         placeholder="+1234567890"
                         label="Alternative Contact"
+                        disabled={uiPermissions.isReadOnly}
                     />
                 </div>
             </Col>
@@ -1498,6 +1649,7 @@ const EditEmployee = ({
                         name="employee_office_contact_no"
                         placeholder="+1234567890"
                         label="Office Contact"
+                        disabled={uiPermissions.isReadOnly}
                     />
                 </div>
             </Col>
@@ -1510,6 +1662,7 @@ const EditEmployee = ({
                         placeholder="john@example.com"
                         label="Personal Email *"
                         error={errors.employee_personal_email?.message}
+                        disabled={uiPermissions.isReadOnly}
                     />
                 </div>
             </Col>
@@ -1522,6 +1675,7 @@ const EditEmployee = ({
                         placeholder="john@company.com"
                         label="Office Email"
                         error={errors.employee_office_email?.message}
+                        disabled={uiPermissions.isReadOnly}
                     />
                 </div>
             </Col>
@@ -1534,6 +1688,7 @@ const EditEmployee = ({
                         rows={3}
                         placeholder="Enter present address"
                         error={errors.employee_present_address?.message}
+                        disabled={uiPermissions.isReadOnly}
                     />
                 </div>
             </Col>
@@ -1546,7 +1701,122 @@ const EditEmployee = ({
                         rows={3}
                         placeholder="Enter permanent address"
                         error={errors.employee_permanent_address?.message}
+                        disabled={uiPermissions.isReadOnly}
                     />
+                </div>
+            </Col>
+
+            {/* Emergency Contacts Section */}
+            <Col lg={12}>
+                <div className="mb-3 mt-4">
+                    <div className="d-flex justify-content-between align-items-center mb-3">
+                        <h6 className="mb-0">
+                            <IconifyIcon icon="solar:phone-calling-broken" className="me-2" />
+                            Emergency Contacts
+                        </h6>
+                        {!uiPermissions.isReadOnly && (
+                            <Button
+                                variant="outline-primary"
+                                size="sm"
+                                onClick={addEmergencyContact}
+                            >
+                                <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
+                                Add Contact
+                            </Button>
+                        )}
+                    </div>
+
+                    {emergencyContactsLoading ? (
+                        <div className="text-center py-3">
+                            <div className="spinner-border spinner-border-sm me-2" />
+                            Loading emergency contacts...
+                        </div>
+                    ) : emergencyContacts.length === 0 ? (
+                        <Alert variant="info" className="py-2">
+                            <IconifyIcon icon="solar:info-circle-broken" className="me-2" />
+                            No emergency contacts added yet. Click &quot;Add Contact&quot; to add emergency contact information.
+                        </Alert>
+                    ) : (
+                        emergencyContacts.map((contact, index) => (
+                            <Card key={contact.id} className="mb-3 border">
+                                <CardBody>
+                                    <div className="d-flex justify-content-between align-items-center mb-3">
+                                        <h6 className="mb-0">
+                                            Emergency Contact {index + 1}
+                                            {contact.isNew && <Badge bg="success" className="ms-2 fs-11">New</Badge>}
+                                        </h6>
+                                        {!uiPermissions.isReadOnly && (
+                                            <Button
+                                                variant="outline-danger"
+                                                size="sm"
+                                                onClick={() => removeEmergencyContact(contact.id)}
+                                            >
+                                                <IconifyIcon icon="solar:trash-bin-broken" />
+                                            </Button>
+                                        )}
+                                    </div>
+
+                                    <Row>
+                                        <Col md={6}>
+                                            <div className="mb-3">
+                                                <label className="form-label">Contact Name *</label>
+                                                <Form.Control
+                                                    type="text"
+                                                    placeholder="Emergency contact name"
+                                                    value={contact.employee_emergency_contact_name || ''}
+                                                    onChange={(e) => updateEmergencyContact(contact.id, 'employee_emergency_contact_name', e.target.value)}
+                                                    disabled={uiPermissions.isReadOnly}
+                                                />
+                                            </div>
+                                        </Col>
+                                        <Col md={6}>
+                                            <div className="mb-3">
+                                                <label className="form-label">Relationship *</label>
+                                                <Form.Select
+                                                    value={contact.employee_emergency_contact_relationship || 'Others'}
+                                                    onChange={(e) => updateEmergencyContact(contact.id, 'employee_emergency_contact_relationship', e.target.value)}
+                                                    disabled={uiPermissions.isReadOnly}
+                                                >
+                                                    <option value="Father">Father</option>
+                                                    <option value="Mother">Mother</option>
+                                                    <option value="Brother">Brother</option>
+                                                    <option value="Sister">Sister</option>
+                                                    <option value="Spouse">Spouse</option>
+                                                    <option value="Friend">Friend</option>
+                                                    <option value="Others">Others</option>
+                                                </Form.Select>
+                                            </div>
+                                        </Col>
+                                        <Col md={6}>
+                                            <div className="mb-3">
+                                                <label className="form-label">Contact Number *</label>
+                                                <Form.Control
+                                                    type="text"
+                                                    placeholder="+1234567890"
+                                                    value={contact.employee_emergency_contact_no || ''}
+                                                    onChange={(e) => updateEmergencyContact(contact.id, 'employee_emergency_contact_no', e.target.value)}
+                                                    disabled={uiPermissions.isReadOnly}
+                                                />
+                                            </div>
+                                        </Col>
+                                        <Col md={6}>
+                                            <div className="mb-3">
+                                                <label className="form-label">Address</label>
+                                                <Form.Control
+                                                    as="textarea"
+                                                    rows={2}
+                                                    placeholder="Emergency contact address"
+                                                    value={contact.employee_emergency_contact_address || ''}
+                                                    onChange={(e) => updateEmergencyContact(contact.id, 'employee_emergency_contact_address', e.target.value)}
+                                                    disabled={uiPermissions.isReadOnly}
+                                                />
+                                            </div>
+                                        </Col>
+                                    </Row>
+                                </CardBody>
+                            </Card>
+                        ))
+                    )}
                 </div>
             </Col>
         </Row>

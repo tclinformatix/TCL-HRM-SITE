@@ -14,7 +14,8 @@ import {
   createEmployeeNationalityInfo,
   createEmployeeMedicalHistory,
   createEmployeePoliceCaseInfo,
-  createEmployeeBankInfo
+  createEmployeeBankInfo,
+  createEmployeeEmergencyContact
 } from '@/helpers/employeeData';
 import { yupResolver } from '@hookform/resolvers/yup';
 import { Button, Card, CardBody, CardHeader, CardTitle, Col, Row, Nav, Tab, Alert, Form, InputGroup, Badge } from 'react-bootstrap';
@@ -48,7 +49,7 @@ const AddEmployee = ({
   const [salaryStructures, setSalaryStructures] = useState([]);
   const [filteredSalaryStructures, setFilteredSalaryStructures] = useState([]);
   const [filteredWorkShifts, setFilteredWorkShifts] = useState([]);
-
+  const [emergencyContacts, setEmergencyContacts] = useState([]);
 
   // Photo and file states
   const [localPhotoPreview, setLocalPhotoPreview] = useState('');
@@ -365,6 +366,46 @@ const AddEmployee = ({
       return true;
     });
   }, []);
+
+  const addEmergencyContact = () => {
+    if (uiPermissions.isReadOnly) {
+      showPermissionAlert('add emergency contacts for');
+      return;
+    }
+
+    const newContact = {
+      id: Date.now(), // Temporary ID for frontend
+      employee_emergency_contact_name: '',
+      employee_emergency_contact_relationship: 'Others',
+      employee_emergency_contact_no: '',
+      employee_emergency_contact_address: ''
+    };
+    setEmergencyContacts(prev => [...prev, newContact]);
+  };
+
+  const removeEmergencyContact = (contactId) => {
+    if (uiPermissions.isReadOnly) {
+      showPermissionAlert('remove emergency contacts for');
+      return;
+    }
+
+    setEmergencyContacts(prev => prev.filter(contact => contact.id !== contactId));
+  };
+
+  const updateEmergencyContact = (contactId, field, value) => {
+    if (uiPermissions.isReadOnly) {
+      showPermissionAlert('modify emergency contacts for');
+      return;
+    }
+
+    setEmergencyContacts(prev =>
+      prev.map(contact =>
+        contact.id === contactId
+          ? { ...contact, [field]: value }
+          : contact
+      )
+    );
+  };
 
   // Form validation and completion tracking
   const validateTabCompletion = (formData) => {
@@ -836,6 +877,27 @@ const AddEmployee = ({
       };
 
       await createEmployeePoliceCaseInfo(policeCaseData);
+
+      if (emergencyContacts.length > 0) {
+        for (const contact of emergencyContacts) {
+          // Only create contacts that have required fields filled
+          if (contact.employee_emergency_contact_name && contact.employee_emergency_contact_no) {
+            const emergencyContactData = {
+              employee_emergency_contact_name: contact.employee_emergency_contact_name,
+              employee_emergency_contact_relationship: contact.employee_emergency_contact_relationship,
+              employee_emergency_contact_no: contact.employee_emergency_contact_no,
+              employee_emergency_contact_address: contact.employee_emergency_contact_address || ''
+            };
+
+            try {
+              await createEmployeeEmergencyContact(employeeId, emergencyContactData);
+            } catch (error) {
+              console.warn('Failed to create emergency contact:', error.message);
+              // Don't fail the entire employee creation if emergency contact fails
+            }
+          }
+        }
+      }
 
       // Step 10: Create salary structure assignment
       if (data.salary_structure && data.salary_effective_from) {
@@ -1494,6 +1556,112 @@ const AddEmployee = ({
           />
         </div>
       </Col>
+
+      {/* Emergency Contacts Section */}
+      <Col lg={12}>
+        <div className="mb-3 mt-4">
+          <div className="d-flex justify-content-between align-items-center mb-3">
+            <h6 className="mb-0">
+              <IconifyIcon icon="solar:phone-calling-broken" className="me-2" />
+              Emergency Contacts
+            </h6>
+            {!uiPermissions.isReadOnly && (
+              <Button
+                variant="outline-primary"
+                size="sm"
+                onClick={addEmergencyContact}
+              >
+                <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
+                Add Contact
+              </Button>
+            )}
+          </div>
+
+          {emergencyContacts.length === 0 ? (
+            <Alert variant="info" className="py-2">
+              <IconifyIcon icon="solar:info-circle-broken" className="me-2" />
+              No emergency contacts added yet. Click &quot;Add Contact&quot; to add emergency contact information.
+            </Alert>
+          ) : (
+            emergencyContacts.map((contact, index) => (
+              <Card key={contact.id} className="mb-3 border">
+                <CardBody>
+                  <div className="d-flex justify-content-between align-items-center mb-3">
+                    <h6 className="mb-0">Emergency Contact {index + 1}</h6>
+                    {!uiPermissions.isReadOnly && (
+                      <Button
+                        variant="outline-danger"
+                        size="sm"
+                        onClick={() => removeEmergencyContact(contact.id)}
+                      >
+                        <IconifyIcon icon="solar:trash-bin-broken" />
+                      </Button>
+                    )}
+                  </div>
+
+                  <Row>
+                    <Col md={6}>
+                      <div className="mb-3">
+                        <label className="form-label">Contact Name *</label>
+                        <Form.Control
+                          type="text"
+                          placeholder="Emergency contact name"
+                          value={contact.employee_emergency_contact_name}
+                          onChange={(e) => updateEmergencyContact(contact.id, 'employee_emergency_contact_name', e.target.value)}
+                          disabled={uiPermissions.isReadOnly}
+                        />
+                      </div>
+                    </Col>
+                    <Col md={6}>
+                      <div className="mb-3">
+                        <label className="form-label">Relationship *</label>
+                        <Form.Select
+                          value={contact.employee_emergency_contact_relationship}
+                          onChange={(e) => updateEmergencyContact(contact.id, 'employee_emergency_contact_relationship', e.target.value)}
+                          disabled={uiPermissions.isReadOnly}
+                        >
+                          <option value="Father">Father</option>
+                          <option value="Mother">Mother</option>
+                          <option value="Brother">Brother</option>
+                          <option value="Sister">Sister</option>
+                          <option value="Spouse">Spouse</option>
+                          <option value="Friend">Friend</option>
+                          <option value="Others">Others</option>
+                        </Form.Select>
+                      </div>
+                    </Col>
+                    <Col md={6}>
+                      <div className="mb-3">
+                        <label className="form-label">Contact Number *</label>
+                        <Form.Control
+                          type="text"
+                          placeholder="+1234567890"
+                          value={contact.employee_emergency_contact_no}
+                          onChange={(e) => updateEmergencyContact(contact.id, 'employee_emergency_contact_no', e.target.value)}
+                          disabled={uiPermissions.isReadOnly}
+                        />
+                      </div>
+                    </Col>
+                    <Col md={6}>
+                      <div className="mb-3">
+                        <label className="form-label">Address</label>
+                        <Form.Control
+                          as="textarea"
+                          rows={2}
+                          placeholder="Emergency contact address"
+                          value={contact.employee_emergency_contact_address}
+                          onChange={(e) => updateEmergencyContact(contact.id, 'employee_emergency_contact_address', e.target.value)}
+                          disabled={uiPermissions.isReadOnly}
+                        />
+                      </div>
+                    </Col>
+                  </Row>
+                </CardBody>
+              </Card>
+            ))
+          )}
+        </div>
+      </Col>
     </Row>
   );
 
@@ -1539,11 +1707,6 @@ const AddEmployee = ({
       {/* Educational Certificates Upload */}
       <Col lg={12}>
         <h5 className="mb-3 mt-4">Educational Certificates</h5>
-        {uiPermissions.isReadOnly && (
-          <Alert variant="warning" className="py-2 mb-3">
-            <small>File uploads are disabled in read-only mode</small>
-          </Alert>
-        )}
       </Col>
       <Col lg={6}>
         <div className="mb-3">
@@ -1627,12 +1790,6 @@ const AddEmployee = ({
           <Alert variant="info">
             <IconifyIcon icon="solar:info-circle-broken" className="me-2" />
             Work experience information is optional. Fill only if the employee has previous work experience.
-            {uiPermissions.isReadOnly && (
-              <span className="text-warning ms-2">
-                <IconifyIcon icon="solar:eye-broken" className="me-1" />
-                Read-only mode active
-              </span>
-            )}
           </Alert>
         </div>
       </Col>
@@ -1764,11 +1921,6 @@ const AddEmployee = ({
       {/* Identity Documents Upload */}
       <Col lg={12}>
         <h5 className="mb-3 mt-4">Identity Documents</h5>
-        {uiPermissions.isReadOnly && (
-          <Alert variant="warning" className="py-2 mb-3">
-            <small>File uploads are disabled in read-only mode</small>
-          </Alert>
-        )}
       </Col>
       <Col lg={6}>
         <div className="mb-3">
@@ -1816,12 +1968,6 @@ const AddEmployee = ({
           <Alert variant="info">
             <IconifyIcon icon="solar:health-broken" className="me-2" />
             Medical history information is confidential and optional. This information helps in emergency situations.
-            {uiPermissions.isReadOnly && (
-              <span className="text-warning ms-2">
-                <IconifyIcon icon="solar:eye-broken" className="me-1" />
-                Read-only mode active
-              </span>
-            )}
           </Alert>
         </div>
       </Col>
@@ -1958,12 +2104,6 @@ const AddEmployee = ({
           <Alert variant="warning">
             <IconifyIcon icon="solar:shield-broken" className="me-2" />
             Police case information is confidential and optional. This information is required for security clearance purposes.
-            {uiPermissions.isReadOnly && (
-              <span className="text-warning ms-2">
-                <IconifyIcon icon="solar:eye-broken" className="me-1" />
-                Read-only mode active
-              </span>
-            )}
           </Alert>
         </div>
       </Col>
@@ -2011,12 +2151,6 @@ const AddEmployee = ({
           <Alert variant="info">
             <IconifyIcon icon="solar:card-broken" className="me-2" />
             <strong>Bank information is completely optional.</strong> You can skip this section and complete it later if needed.
-            {uiPermissions.isReadOnly && (
-              <span className="text-warning ms-2">
-                <IconifyIcon icon="solar:eye-broken" className="me-1" />
-                Read-only mode active
-              </span>
-            )}
           </Alert>
         </div>
       </Col>

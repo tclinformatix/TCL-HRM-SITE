@@ -2,10 +2,32 @@
 
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { Card, CardBody, CardHeader, CardTitle, Col, Nav, Row, Tab, Alert } from 'react-bootstrap';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { getEmployeeEmergencyContacts } from '@/helpers/employeeData';
 
 const EmployeeInformationTabs = ({ employee }) => {
     const [activeTab, setActiveTab] = useState('personal');
+    const [emergencyContacts, setEmergencyContacts] = useState([]);
+    const [emergencyContactsLoading, setEmergencyContactsLoading] = useState(false);
+
+    useEffect(() => {
+        const fetchEmergencyContacts = async () => {
+            if (employee?.employee_id) {
+                try {
+                    setEmergencyContactsLoading(true);
+                    const contacts = await getEmployeeEmergencyContacts(employee.employee_id);
+                    setEmergencyContacts(contacts);
+                } catch (error) {
+                    console.error('Error fetching emergency contacts:', error);
+                    setEmergencyContacts([]);
+                } finally {
+                    setEmergencyContactsLoading(false);
+                }
+            }
+        };
+
+        fetchEmergencyContacts();
+    }, [employee?.employee_id]);
 
     if (!employee) return null;
 
@@ -158,6 +180,53 @@ const EmployeeInformationTabs = ({ employee }) => {
                         <div className="mb-3">
                             <label className="form-label fw-semibold">Permanent Address</label>
                             <p className="mb-0">{employee.contact_information.employee_permanent_address || 'Not Provided'}</p>
+                        </div>
+                    </Col>
+
+                    {/* Emergency Contacts Section */}
+                    <Col md={12}>
+                        <div className="mb-3 mt-4">
+                            <h6 className="fw-semibold text-primary">
+                                <IconifyIcon icon="solar:phone-calling-broken" className="me-2" />
+                                Emergency Contacts
+                            </h6>
+                            {emergencyContactsLoading ? (
+                                <div className="text-center py-3">
+                                    <div className="spinner-border spinner-border-sm me-2" />
+                                    Loading emergency contacts...
+                                </div>
+                            ) : emergencyContacts && emergencyContacts.length > 0 ? (
+                                <Row>
+                                    {emergencyContacts.map((contact, index) => (
+                                        <Col md={6} key={contact.id || index} className="mb-3">
+                                            <div className="border rounded p-3 bg-light">
+                                                <div className="d-flex justify-content-between align-items-start mb-2">
+                                                    <h6 className="mb-0 text-dark">{contact.employee_emergency_contact_name}</h6>
+                                                    <span className="badge bg-info text-white fs-11">
+                                                        {contact.employee_emergency_contact_relationship}
+                                                    </span>
+                                                </div>
+                                                <p className="mb-1">
+                                                    <strong>Phone:</strong>{' '}
+                                                    <a href={`tel:${contact.employee_emergency_contact_no}`} className="text-primary">
+                                                        {contact.employee_emergency_contact_no}
+                                                    </a>
+                                                </p>
+                                                {contact.employee_emergency_contact_address && (
+                                                    <p className="mb-0 text-muted small">
+                                                        <strong>Address:</strong> {contact.employee_emergency_contact_address}
+                                                    </p>
+                                                )}
+                                            </div>
+                                        </Col>
+                                    ))}
+                                </Row>
+                            ) : (
+                                <Alert variant="info" className="py-2">
+                                    <IconifyIcon icon="solar:info-circle-broken" className="me-2" />
+                                    No emergency contacts have been provided for this employee.
+                                </Alert>
+                            )}
                         </div>
                     </Col>
                 </Row>
