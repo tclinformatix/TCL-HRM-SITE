@@ -729,7 +729,7 @@ const EditEmployee = ({
                 }
             }
         }
-    }, [currentWorkSchedule?.id, originalEmployee?.employee_id, setValue, watch]);
+    }, [currentWorkSchedule, originalEmployee, setValue, watch]);
 
     useEffect(() => {
         const fetchEmergencyContacts = async () => {
