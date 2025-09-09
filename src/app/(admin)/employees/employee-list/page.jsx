@@ -367,6 +367,7 @@ const EmployeeListPage = () => {
     // Add these after the newcomerFilters state (around line 90)
     const [newcomerSearch, setNewcomerSearch] = useState('');
     const [separationSearch, setSeparationSearch] = useState('');
+    const [alert, setAlert] = useState({ show: false, message: '', type: '' });
 
     const [showExportModal, setShowExportModal] = useState(false);
     const [exportFormats, setExportFormats] = useState({});

@@ -116,6 +116,7 @@ const EmployeeDetailsPage = () => {
 
     // ✅ MODAL: State for delete confirmation modal (for sidebar button)
     const [showDeleteModal, setShowDeleteModal] = useState(false);
+    const [alert, setAlert] = useState({ show: false, message: '', type: '' });
 
     // Lookup data states
     const [companies, setCompanies] = useState([]);

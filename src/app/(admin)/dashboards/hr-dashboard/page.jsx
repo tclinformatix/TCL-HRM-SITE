@@ -87,6 +87,7 @@ const HRDashboardPage = () => {
     const [selectedAttendanceExportFormat, setSelectedAttendanceExportFormat] = useState('pdf');
     const [attendanceExportType, setAttendanceExportType] = useState('daily'); // 'daily' or 'monthly'
     const [customRangeType, setCustomRangeType] = useState('employee'); // 'employee' or 'company'
+    const [alert, setAlert] = useState({ show: false, message: '', type: '' });
 
     const [showEmployeeExcelModal, setShowEmployeeExcelModal] = useState(false);
     const [showCompanyExcelModal, setShowCompanyExcelModal] = useState(false);
