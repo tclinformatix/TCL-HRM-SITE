@@ -5,7 +5,7 @@ import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { getAllEmployees, deleteEmployee } from '@/helpers/employeeData';
 import Image from 'next/image';
 import Link from 'next/link';
-import { Spinner, OverlayTrigger, Tooltip } from 'react-bootstrap'; // Add Spinner if not already imported
+import { Spinner, OverlayTrigger, Tooltip, Badge } from 'react-bootstrap'; // Add Spinner if not already imported
 import { Button, Card, CardBody, CardFooter, CardHeader, CardTitle, Col, Row, Form, Modal, InputGroup, Alert, Dropdown } from 'react-bootstrap';
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { usePagePermissions } from '@/hooks/usePermissions';

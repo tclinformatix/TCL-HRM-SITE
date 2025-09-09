@@ -13,7 +13,7 @@ import EmployeeInformationTabs from './components/EmployeeInformationTabs';
 import EmployeeWorkSchedule from './components/EmployeeWorkSchedule';
 import EmployeeDocuments from './components/EmployeeDocuments';
 import DeleteConfirmationModal from './components/DeleteConfirmationModal';
-import { Card, CardBody, Col, Row, Alert, Button, Modal, Form, Spinner, CardHeader } from 'react-bootstrap';
+import { Card, CardBody, Col, Row, Alert, Button, Modal, Form, Spinner, CardHeader, Badge } from 'react-bootstrap';
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
