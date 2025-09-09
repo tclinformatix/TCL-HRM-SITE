@@ -824,7 +824,7 @@ const EmployeeDashboardPage = () => {
     };
 
     loadData();
-  }, [userLoading, profileData, isInitialLoading, fetchEmployeeHierarchy, fetchEmployeeCalendarWithFilters, fetchStatsData]);
+  }, [userLoading, profileData, isInitialLoading, fetchEmployeeHierarchy, fetchEmployeeCalendarWithFilters, fetchStatsData, fetchWorkScheduleData]);
 
   const handleRetry = () => {
     if (profileData?.employee_id && !isInitialLoading) {
