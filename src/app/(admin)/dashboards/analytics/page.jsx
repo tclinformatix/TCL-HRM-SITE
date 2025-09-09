@@ -10,7 +10,7 @@ import BaseURL from '@/components/BaseURL';
 import Image from 'next/image';
 import { useProfileDetails } from '@/hooks/useProfileDetails';
 import { getEmployeeWorkSchedule } from '@/helpers/employeeData';
-import EmployeeWorkSchedule from '../employee-list/[employeeId]/components/EmployeeWorkSchedule';
+import EmployeeWorkSchedule from '../../employees/[employeeId]/components/EmployeeWorkSchedule';
 
 const EmployeeDashboardPage = () => {
   // Use profile details hook like MyProfilePage
