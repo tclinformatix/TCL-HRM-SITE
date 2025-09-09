@@ -1852,14 +1852,13 @@ const EmployeeDetailsPage = () => {
                     </Modal.Body>
                     <Modal.Footer>
                         <Button variant="secondary" onClick={() => {
-                            setShowAttendanceReportModal(false);
-                            setAttendanceReportData(null);
+                            setShowEmployeeAttendanceReportModal(false);
                         }}>
                             Close
                         </Button>
 
                         {/* Export Buttons */}
-                        {attendanceReportData && uiPermissions.canExportAttendance && (
+                        {uiPermissions.canExportAttendance && (
                             <>
                                 {/* PDF Export */}
                                 <Button
@@ -1867,7 +1866,7 @@ const EmployeeDetailsPage = () => {
                                     onClick={() => {
                                         const employeeId = attendanceReportData.employee_info.employee_id;
                                         const date = filters.date || new Date().toISOString().split('T')[0];
-                                        exportEmployeeAttendancePDF(employeeId, attendanceReportData.report_type, date);
+                                        exportEmployeePDF(attendanceReportData.report_type, employeeId, date)
                                     }}
                                     disabled={attendanceExportLoading}
                                 >
@@ -1882,7 +1881,7 @@ const EmployeeDetailsPage = () => {
                                         onClick={() => {
                                             const employeeId = attendanceReportData.employee_info.employee_id;
                                             const date = filters.date || new Date().toISOString().split('T')[0];
-                                            exportEmployeeExcelReport(employeeId, attendanceReportData.report_type, date);
+                                            exportEmployeeExcel(attendanceReportData.report_type, employeeId, date);
                                         }}
                                         disabled={attendanceExportLoading}
                                     >
@@ -1891,28 +1890,6 @@ const EmployeeDetailsPage = () => {
                                     </Button>
                                 )}
                             </>
-                        )}
-
-                        {/* Refresh Button */}
-                        {attendanceReportData && uiPermissions.canViewAttendance && (
-                            <Button
-                                variant="outline-primary"
-                                onClick={() => {
-                                    const employeeId = attendanceReportData.employee_info.employee_id;
-                                    const date = filters.date || new Date().toISOString().split('T')[0];
-                                    if (attendanceReportData.report_type === 'daily') {
-                                        fetchEmployeeAttendanceReport(employeeId, 'daily', date);
-                                    } else if (attendanceReportData.report_type === 'weekly') {
-                                        fetchEmployeeAttendanceReport(employeeId, 'weekly', date);
-                                    } else {
-                                        fetchEmployeeAttendanceReport(employeeId, 'monthly', date);
-                                    }
-                                }}
-                                disabled={attendanceReportLoading}
-                            >
-                                <IconifyIcon icon="solar:refresh-broken" className="me-1" />
-                                Refresh Data
-                            </Button>
                         )}
                     </Modal.Footer>
                 </Modal>
