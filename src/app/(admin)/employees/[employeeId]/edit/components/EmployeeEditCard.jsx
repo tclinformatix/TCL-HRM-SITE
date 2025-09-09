@@ -153,14 +153,22 @@ const EmployeeEditCard = ({
                     combinedData.salary_effective_from ||
                     currentSalaryAssignment?.effective_from);
             case 'work_schedule':
-                return !!(
+                // ✅ FIXED: Handle both direct ID and object format
+                const hasWorkShift = !!(
                     combinedData.employee_workshift ||
-                    currentWorkSchedule?.workshift?.id ||
-                    originalEmployee?.work_schedule?.workshift?.id ||
+                    currentWorkSchedule?.workshift ||  // Direct ID
+                    currentWorkSchedule?.workshift?.id || // Object format
+                    originalEmployee?.work_schedule?.workshift ||  // Direct ID
+                    originalEmployee?.work_schedule?.workshift?.id  // Object format
+                );
+
+                const hasEffectiveDate = !!(
                     combinedData.schedule_effective_from ||
                     currentWorkSchedule?.effective_from ||
                     originalEmployee?.work_schedule?.effective_from
                 );
+
+                return hasWorkShift && hasEffectiveDate;
             default:
                 return false;
         }

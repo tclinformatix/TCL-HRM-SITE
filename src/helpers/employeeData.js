@@ -1006,13 +1006,19 @@ export const createEmployeeEmergencyContact = async (employeeId, emergencyContac
         // ✅ FIX: Get API_TOKEN from localStorage
         const API_TOKEN = localStorage.getItem('access_token') || '';
 
-        const response = await fetch(`${API_BASE_URL}/api/employee/employee-emergency-contacts/${employeeId}/create/`, {
+        // Merge employee_id into the request body
+        const requestBody = {
+            ...emergencyContactData,
+            employee_id: employeeId,
+        };
+
+        const response = await fetch(`${API_BASE_URL}/api/employee/employee-emergency-contacts/create/`, {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
                 'Authorization': `Bearer ${API_TOKEN}`,
             },
-            body: JSON.stringify(emergencyContactData),
+            body: JSON.stringify(requestBody),
         });
 
         if (!response.ok) {
@@ -1026,6 +1032,7 @@ export const createEmployeeEmergencyContact = async (employeeId, emergencyContac
         throw error;
     }
 };
+
 
 export const updateEmployeeEmergencyContact = async (contactId, emergencyContactData) => {
     try {

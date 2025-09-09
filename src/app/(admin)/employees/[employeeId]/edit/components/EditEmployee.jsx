@@ -540,11 +540,53 @@ const EditEmployee = ({
                 salary_remarks: currentSalaryAssignment?.remarks || '',
 
                 // Work Schedule Information
-                employee_workshift: currentWorkSchedule?.workshift?.id ?
-                    currentWorkSchedule.workshift.id.toString() : '',
-                schedule_effective_from: currentWorkSchedule?.effective_from || '',
-                schedule_effective_to: currentWorkSchedule?.effective_to || '',
-                schedule_is_current: currentWorkSchedule?.is_current || true,
+                employee_workshift: (() => {
+                    // ✅ FIX: workshift is stored as direct ID, not as object with id property
+                    if (currentWorkSchedule?.workshift) {
+                        return currentWorkSchedule.workshift.toString();
+                    }
+                    if (originalEmployee?.work_schedule?.workshift) {
+                        return originalEmployee.work_schedule.workshift.toString();
+                    }
+                    // Also check if workshift is stored as object (fallback)
+                    if (currentWorkSchedule?.workshift?.id) {
+                        return currentWorkSchedule.workshift.id.toString();
+                    }
+                    if (originalEmployee?.work_schedule?.workshift?.id) {
+                        return originalEmployee.work_schedule.workshift.id.toString();
+                    }
+                    return '';
+                })(),
+
+                schedule_effective_from: (() => {
+                    if (currentWorkSchedule?.effective_from) {
+                        return currentWorkSchedule.effective_from;
+                    }
+                    if (originalEmployee?.work_schedule?.effective_from) {
+                        return originalEmployee.work_schedule.effective_from;
+                    }
+                    return '';
+                })(),
+
+                schedule_effective_to: (() => {
+                    if (currentWorkSchedule?.effective_to) {
+                        return currentWorkSchedule.effective_to;
+                    }
+                    if (originalEmployee?.work_schedule?.effective_to) {
+                        return originalEmployee.work_schedule.effective_to;
+                    }
+                    return '';
+                })(),
+
+                schedule_is_current: (() => {
+                    if (currentWorkSchedule?.is_current !== undefined) {
+                        return currentWorkSchedule.is_current;
+                    }
+                    if (originalEmployee?.work_schedule?.is_current !== undefined) {
+                        return originalEmployee.work_schedule.is_current;
+                    }
+                    return true;
+                })(),
             };
 
             reset(formData);
@@ -655,6 +697,39 @@ const EditEmployee = ({
             setValue('employee_designation', '');
         }
     }, [selectedWorkingLocation, departments, setValue, originalEmployee]);
+
+    useEffect(() => {
+        if (currentWorkSchedule && originalEmployee) {
+            const workShiftId = currentWorkSchedule?.workshift || currentWorkSchedule?.workshift?.id;
+
+            if (workShiftId) {
+                // ✅ FIX: Get current form values to avoid unnecessary setValue calls
+                const currentFormWorkshift = watch('employee_workshift');
+                const currentFormEffectiveFrom = watch('schedule_effective_from');
+                const currentFormEffectiveTo = watch('schedule_effective_to');
+                const currentFormIsCurrent = watch('schedule_is_current');
+
+                // ✅ FIX: Only call setValue if the values are actually different
+                if (currentFormWorkshift !== workShiftId.toString()) {
+                    console.log('Setting work shift from currentWorkSchedule:', workShiftId);
+                    setValue('employee_workshift', workShiftId.toString());
+                }
+
+                if (currentFormEffectiveFrom !== (currentWorkSchedule.effective_from || '')) {
+                    setValue('schedule_effective_from', currentWorkSchedule.effective_from || '');
+                }
+
+                if (currentFormEffectiveTo !== (currentWorkSchedule.effective_to || '')) {
+                    setValue('schedule_effective_to', currentWorkSchedule.effective_to || '');
+                }
+
+                const targetIsCurrent = currentWorkSchedule.is_current !== undefined ? currentWorkSchedule.is_current : true;
+                if (currentFormIsCurrent !== targetIsCurrent) {
+                    setValue('schedule_is_current', targetIsCurrent);
+                }
+            }
+        }
+    }, [currentWorkSchedule?.id, originalEmployee?.employee_id, setValue, watch]);
 
     useEffect(() => {
         const fetchEmergencyContacts = async () => {
@@ -1098,11 +1173,9 @@ const EditEmployee = ({
                     if (currentSalaryAssignment?.id) {
                         // ✅ Use helper function instead of direct fetch
                         await updateEmployeeSalaryStructureAssignment(currentSalaryAssignment.id, salaryStructureData);
-                        console.log('Salary structure assignment updated successfully');
                     } else {
                         // ✅ Use helper function instead of direct fetch
                         await createEmployeeSalaryStructureAssignment(salaryStructureData);
-                        console.log('Salary structure assignment created successfully');
                     }
                 } catch (salaryError) {
                     console.error('Salary structure assignment failed:', salaryError.message);
@@ -1125,11 +1198,9 @@ const EditEmployee = ({
                     if (currentWorkSchedule?.id) {
                         // ✅ Use helper function instead of direct fetch
                         await updateEmployeeWorkSchedule(employeeId, workScheduleData);
-                        console.log('Work schedule updated successfully');
                     } else {
                         // ✅ Use helper function instead of direct fetch
                         await createEmployeeWorkSchedule(employeeId, workScheduleData);
-                        console.log('Work schedule created successfully');
                     }
                 } catch (scheduleError) {
                     console.error('Work schedule assignment failed:', scheduleError.message);
@@ -2679,9 +2750,6 @@ const EditEmployee = ({
                                     </h6>
                                     <p className="mb-1">
                                         <strong>Shift:</strong> {currentWorkSchedule.workshift_name}
-                                    </p>
-                                    <p className="mb-1">
-                                        <strong>Hours:</strong> {currentWorkSchedule.workshift?.start_time} - {currentWorkSchedule.workshift?.end_time}
                                     </p>
                                     <p className="mb-1">
                                         <strong>Effective From:</strong> {currentWorkSchedule.effective_from ?
