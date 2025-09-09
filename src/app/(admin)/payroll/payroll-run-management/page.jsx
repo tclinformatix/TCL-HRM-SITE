@@ -4766,6 +4766,7 @@ const PayrollRunManagementPage = () => {
                                             <li><IconifyIcon icon="solar:close-circle-broken" className="text-danger me-1" />Designation</li>
                                             <li><IconifyIcon icon="solar:close-circle-broken" className="text-danger me-1" />Pay Period</li>
                                             <li><IconifyIcon icon="solar:close-circle-broken" className="text-danger me-1" />Payroll Run</li>
+                                            <li><IconifyIcon icon="solar:close-circle-broken" className="text-danger me-1" />Any Column Starting with **Paid Outstanding**</li>
                                         </ul>
                                     </div>
                                     <div className="col-md-6">
@@ -4778,7 +4779,8 @@ const PayrollRunManagementPage = () => {
                                             <li><IconifyIcon icon="solar:close-circle-broken" className="text-danger me-1" />Total Working Days</li>
                                             <li><IconifyIcon icon="solar:close-circle-broken" className="text-danger me-1" />Attendance Deduction</li>
                                             <li><IconifyIcon icon="solar:close-circle-broken" className="text-danger me-1" />Overtime Hours</li>
-                                            <li><IconifyIcon icon="solar:close-circle-broken" className="text-danger me-1" />Any Column Starting with **Paid Outstanding**</li>
+                                            <li><IconifyIcon icon="solar:close-circle-broken" className="text-danger me-1" />Weekly Holidays</li>
+                                            <li><IconifyIcon icon="solar:close-circle-broken" className="text-danger me-1" />Special Holidays</li>
                                         </ul>
                                     </div>
                                 </div>
