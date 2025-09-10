@@ -328,7 +328,7 @@ const EditEmployee = ({
             return;
         }
 
-        setEmergencyContacts(prev => prev.filter(contact => contact.id !== contactId));
+        setEmergencyContacts(prev => Array.isArray(prev) ? prev.filter(contact => contact.id !== contactId) : []);
     };
 
     const updateEmergencyContact = (contactId, field, value) => {
@@ -339,11 +339,11 @@ const EditEmployee = ({
         }
 
         setEmergencyContacts(prev =>
-            prev.map(contact =>
+            Array.isArray(prev) ? prev.map(contact =>
                 contact.id === contactId
                     ? { ...contact, [field]: value }
                     : contact
-            )
+            ) : []
         );
     };
 
@@ -737,8 +737,8 @@ const EditEmployee = ({
                 try {
                     setEmergencyContactsLoading(true);
                     const contacts = await getEmployeeEmergencyContacts(originalEmployee.employee_id);
-                    setEmergencyContacts(contacts);
-                    setOriginalEmergencyContacts(contacts);
+                    setEmergencyContacts(Array.isArray(contacts) ? contacts : []);
+                    setOriginalEmergencyContacts(Array.isArray(contacts) ? contacts : []);
                 } catch (error) {
                     console.error('Error fetching emergency contacts:', error);
                     setEmergencyContacts([]);
@@ -1083,25 +1083,28 @@ const EditEmployee = ({
             }
 
             try {
+                const safeEmergencyContacts = Array.isArray(emergencyContacts) ? emergencyContacts : [];
+                const safeOriginalEmergencyContacts = Array.isArray(originalEmergencyContacts) ? originalEmergencyContacts : [];
+
                 // Get current emergency contact IDs
-                const currentContactIds = emergencyContacts.map(contact => contact.id);
-                const originalContactIds = originalEmergencyContacts.map(contact => contact.id);
+                const currentContactIds = safeEmergencyContacts.map(contact => contact.id);
+                const originalContactIds = safeOriginalEmergencyContacts.map(contact => contact.id);
 
                 // Find contacts to delete (existed originally but not in current list)
-                const contactsToDelete = originalEmergencyContacts.filter(
+                const contactsToDelete = safeOriginalEmergencyContacts.filter(
                     originalContact => !currentContactIds.includes(originalContact.id)
                 );
 
                 // Find contacts to create (new contacts)
-                const contactsToCreate = emergencyContacts.filter(
+                const contactsToCreate = safeEmergencyContacts.filter(
                     contact => contact.isNew && contact.employee_emergency_contact_name && contact.employee_emergency_contact_no
                 );
 
                 // Find contacts to update (existing contacts that were modified)
-                const contactsToUpdate = emergencyContacts.filter(contact => {
+                const contactsToUpdate = safeEmergencyContacts.filter(contact => {
                     if (contact.isNew) return false;
 
-                    const originalContact = originalEmergencyContacts.find(orig => orig.id === contact.id);
+                    const originalContact = safeOriginalEmergencyContacts.find(orig => orig.id === contact.id);
                     if (!originalContact) return false;
 
                     // Check if any field has changed
@@ -1763,13 +1766,15 @@ const EditEmployee = ({
                             <div className="spinner-border spinner-border-sm me-2" />
                             Loading emergency contacts...
                         </div>
-                    ) : emergencyContacts.length === 0 ? (
+                    ) : (!Array.isArray(emergencyContacts) || emergencyContacts.length === 0) ? (
+                        // ✅ FIX: Add Array.isArray check
                         <Alert variant="info" className="py-2">
                             <IconifyIcon icon="solar:info-circle-broken" className="me-2" />
-                            No emergency contacts added yet. Click &quot;Add Contact&quot; to add emergency contact information.
+                            No emergency contacts added yet. Click "Add Contact" to add emergency contact information.
                         </Alert>
                     ) : (
-                        emergencyContacts.map((contact, index) => (
+                        // ✅ FIX: Add safety check before mapping
+                        Array.isArray(emergencyContacts) && emergencyContacts.map((contact, index) => (
                             <Card key={contact.id} className="mb-3 border">
                                 <CardBody>
                                     <div className="d-flex justify-content-between align-items-center mb-3">
