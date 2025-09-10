@@ -1770,7 +1770,7 @@ const EditEmployee = ({
                         // ✅ FIX: Add Array.isArray check
                         <Alert variant="info" className="py-2">
                             <IconifyIcon icon="solar:info-circle-broken" className="me-2" />
-                            No emergency contacts added yet. Click "Add Contact" to add emergency contact information.
+                            No emergency contacts added yet. Click &quot;Add Contact&quot; to add emergency contact information.
                         </Alert>
                     ) : (
                         // ✅ FIX: Add safety check before mapping
