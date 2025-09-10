@@ -1103,7 +1103,11 @@ const PayrollRunManagementPage = () => {
                     showAlert(error.error || 'Export failed', 'danger');
                 }
                 else {
-
+                    // Handle file download
+                    const blob = await response.blob();
+                    const url = window.URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
 
                     // Try to get filename from response headers, fallback to generated name
                     const contentDisposition = response.headers.get('content-disposition');
