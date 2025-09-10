@@ -1123,7 +1123,7 @@ const PayrollRunManagementPage = () => {
                     a.download = filename;
                     document.body.appendChild(a);
                     a.click();
-                    window.URL.revokeObjectURL(downloadUrl);
+                    window.URL.revokeObjectURL(url);
                     document.body.removeChild(a);
 
                     showAlert('Export completed successfully', 'success');
