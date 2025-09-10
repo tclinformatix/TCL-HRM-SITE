@@ -1091,26 +1091,41 @@ const PayrollRunManagementPage = () => {
                 }
             } else {
                 // For compare_payroll, the export is already handled above
-                // Try to get filename from response headers, fallback to generated name
-                const contentDisposition = response.headers.get('content-disposition');
-                let filename = `payroll_comparison_${exportPayrollRun.run_name}_${new Date().toISOString().split('T')[0]}.${exportFormat === 'excel' ? 'xlsx' : exportFormat}`;
+                const response = await fetch(url, {
+                    method: 'GET',
+                    headers: {
+                        'Authorization': `Bearer ${API_TOKEN}`,
+                    },
+                });
 
-                if (contentDisposition) {
-                    const filenameMatch = contentDisposition.match(/filename[^;=\n]*=((['"]).*?\2|[^;\n]*)/);
-                    if (filenameMatch && filenameMatch[1]) {
-                        filename = filenameMatch[1].replace(/['"]/g, '');
-                    }
+                if (!response.ok) {
+                    const error = await response.json();
+                    showAlert(error.error || 'Export failed', 'danger');
                 }
+                else {
 
-                a.download = filename;
-                document.body.appendChild(a);
-                a.click();
-                window.URL.revokeObjectURL(downloadUrl);
-                document.body.removeChild(a);
 
-                showAlert('Export completed successfully', 'success');
-                setShowExportModal(false);
-                resetExportModal();
+                    // Try to get filename from response headers, fallback to generated name
+                    const contentDisposition = response.headers.get('content-disposition');
+                    let filename = `payroll_comparison_${exportPayrollRun.run_name}_${new Date().toISOString().split('T')[0]}.${exportFormat === 'excel' ? 'xlsx' : exportFormat}`;
+
+                    if (contentDisposition) {
+                        const filenameMatch = contentDisposition.match(/filename[^;=\n]*=((['"]).*?\2|[^;\n]*)/);
+                        if (filenameMatch && filenameMatch[1]) {
+                            filename = filenameMatch[1].replace(/['"]/g, '');
+                        }
+                    }
+
+                    a.download = filename;
+                    document.body.appendChild(a);
+                    a.click();
+                    window.URL.revokeObjectURL(downloadUrl);
+                    document.body.removeChild(a);
+
+                    showAlert('Export completed successfully', 'success');
+                    setShowExportModal(false);
+                    resetExportModal();
+                }
             }
 
         } catch (error) {
