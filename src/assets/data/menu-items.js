@@ -93,9 +93,9 @@ export const MENU_ITEMS = [
       url: '/employees/add-employee',
       parentKey: 'employees'
     }, {
-      key: 'company-resignation',
-      label: 'Company Resignation',
-      url: '/employees/company-resignation',
+      key: 'company-termination',
+      label: 'Company Termination',
+      url: '/employees/company-termination',
       parentKey: 'employees'
     }, {
       key: 'employee-resignation',

@@ -85,6 +85,11 @@ const AttendanceRegularizationPage = () => {
     const [showDetailsModal, setShowDetailsModal] = useState(false);
     const [showAttendanceModal, setShowAttendanceModal] = useState(false);
 
+    const [leavePolicies, setLeavePolicies] = useState([]);
+    const [loadingLeavePolicies, setLoadingLeavePolicies] = useState(false);
+    const [selectedLeavePolicy, setSelectedLeavePolicy] = useState('');
+    const [leaveBalanceInfo, setLeaveBalanceInfo] = useState(null);
+
     // Form States
     const [selectedRequest, setSelectedRequest] = useState(null);
     const [selectedAttendanceRecord, setSelectedAttendanceRecord] = useState(null);
@@ -111,7 +116,8 @@ const AttendanceRegularizationPage = () => {
         // HR Override fields (only used when approving)
         approved_check_in_time: '',
         approved_check_out_time: '',
-        approved_status: ''
+        approved_status: '',
+        approved_leave_type: '' // NEW: Add this field
     });
 
     // Alert State
@@ -250,6 +256,78 @@ const AttendanceRegularizationPage = () => {
         }
     }, [selectedStatus, dateFrom, dateTo, API_BASE_URL, API_TOKEN]);
 
+    const fetchLeavePolicies = useCallback(async (employeeId) => {
+        if (!employeeId || !selectedCompany) return;
+        
+        try {
+            setLoadingLeavePolicies(true);
+            const params = new URLSearchParams({
+                employee_id: employeeId,
+                company_id: selectedCompany
+            });
+
+            const response = await fetch(
+                `${API_BASE_URL}/api/service_leave_management/policies/fetch-all/?${params}`,
+                {
+                    headers: {
+                        'Authorization': `Bearer ${API_TOKEN}`,
+                        'Content-Type': 'application/json',
+                    },
+                }
+            );
+
+            if (response.ok) {
+                const data = await response.json();
+                setLeavePolicies(data || []);
+                return data || [];
+            } else {
+                showAlert('Failed to fetch leave policies', 'warning');
+                return [];
+            }
+        } catch (error) {
+            showAlert('Error loading leave policies', 'danger');
+            return [];
+        } finally {
+            setLoadingLeavePolicies(false);
+        }
+    }, [selectedCompany, API_BASE_URL, API_TOKEN]);
+
+
+    const fetchLeaveBalance = useCallback(async (employeeId, leavePolicyId) => {
+        if (!employeeId || !leavePolicyId) return;
+        
+        try {
+            const params = new URLSearchParams({
+                employee_id: employeeId,
+                policy_id: leavePolicyId,
+                year: new Date().getFullYear()
+            });
+
+            const response = await fetch(
+                `${API_BASE_URL}/api/service_leave_management/balances/fetch-all/?${params}`,
+                {
+                    headers: {
+                        'Authorization': `Bearer ${API_TOKEN}`,
+                        'Content-Type': 'application/json',
+                    },
+                }
+            );
+
+            if (response.ok) {
+                const data = await response.json();
+                if (data && data.length > 0) {
+                    setLeaveBalanceInfo(data[0]);
+                } else {
+                    setLeaveBalanceInfo(null);
+                }
+            }
+        } catch (error) {
+            console.error('Error fetching leave balance:', error);
+            setLeaveBalanceInfo(null);
+        }
+    }, [API_BASE_URL, API_TOKEN]);
+
+
     const fetchAttendanceRecordsForRegularization = useCallback(async () => {
         if (!selectedCompany || !selectedDate) return;
 
@@ -335,6 +413,47 @@ const AttendanceRegularizationPage = () => {
         }
     }, [permissionsLoading, uiPermissions.canView, uiPermissions.canManagePendingRequests, activeTab]);
 
+
+// Auto-fetch leave policies when creating request with "on leave" status
+    useEffect(() => {
+        if (createFormData.requested_status === 'on leave' && selectedAttendanceRecord) {
+            fetchLeavePolicies(selectedAttendanceRecord.employee);
+        }
+    }, [createFormData.requested_status, selectedAttendanceRecord, fetchLeavePolicies]);
+
+    // Auto-fetch leave balance when leave policy is selected in create modal
+    useEffect(() => {
+        if (selectedLeavePolicy && selectedAttendanceRecord && createFormData.requested_status === 'on leave') {
+            fetchLeaveBalance(selectedAttendanceRecord.employee, selectedLeavePolicy);
+        }
+    }, [selectedLeavePolicy, selectedAttendanceRecord, createFormData.requested_status, fetchLeaveBalance]);
+
+    // Auto-fetch leave policies when editing request with "on leave" status
+    useEffect(() => {
+        if (editFormData.requested_status === 'on leave' && selectedRequest) {
+            fetchLeavePolicies(selectedRequest.employee);
+            // Set existing leave policy if available
+            if (selectedRequest.requested_leave_type) {
+                setSelectedLeavePolicy(selectedRequest.requested_leave_type.id);
+            }
+        }
+    }, [editFormData.requested_status, selectedRequest, fetchLeavePolicies]);
+
+    // Auto-fetch leave policies for HR approval override
+    useEffect(() => {
+        if (showApprovalModal && selectedRequest && 
+            (approvalFormData.approved_status === 'on leave' || selectedRequest.requested_status === 'on leave')) {
+            fetchLeavePolicies(selectedRequest.employee);
+            
+            // Set existing leave policy for HR override initialization
+            if (selectedRequest.requested_leave_type && !approvalFormData.approved_leave_type) {
+                setApprovalFormData(prev => ({
+                    ...prev,
+                    approved_leave_type: selectedRequest.requested_leave_type.id
+                }));
+            }
+        }
+    }, [showApprovalModal, selectedRequest, approvalFormData.approved_status, fetchLeavePolicies]);
     const formatDateTimeForInput = (isoString) => {
         if (!isoString) return '';
         try {
@@ -479,7 +598,6 @@ const AttendanceRegularizationPage = () => {
 
         try {
             setActionLoading(true);
-            // Clear any existing modal alerts
             setCreateModalAlert({ show: false, message: '', type: '' });
 
             // Format the data properly before sending
@@ -491,6 +609,11 @@ const AttendanceRegularizationPage = () => {
                     formatDateTimeForAPI(createFormData.requested_check_out_time) : null,
                 date: createFormData.date || selectedDate
             };
+
+            // Add leave_type if "on leave" is selected
+            if (createFormData.requested_status === 'on leave' && selectedLeavePolicy) {
+                formattedData.leave_type = selectedLeavePolicy;
+            }
 
             const response = await fetch(
                 `${API_BASE_URL}/api/service_attendance/attendance-regularization-requests/request-regularization/`,
@@ -514,8 +637,6 @@ const AttendanceRegularizationPage = () => {
             } else {
                 const errorData = await response.json();
                 const errorMessage = errorData.detail || errorData.message || 'Failed to create request';
-
-                // Show error in modal instead of page-level alert
                 showCreateModalAlert(errorMessage, 'danger');
             }
         } catch (error) {
@@ -543,6 +664,11 @@ const AttendanceRegularizationPage = () => {
                 requested_status: editFormData.requested_status || null,
                 reason: editFormData.reason
             };
+
+            // Add leave_type if "on leave" is selected
+            if (editFormData.requested_status === 'on leave' && selectedLeavePolicy) {
+                formattedData.leave_type = selectedLeavePolicy;
+            }
 
             const response = await fetch(
                 `${API_BASE_URL}/api/service_attendance/attendance-regularization-requests/${selectedRequest.id}/update-request/`,
@@ -596,7 +722,7 @@ const AttendanceRegularizationPage = () => {
                 reviewer_comments: approvalFormData.reviewer_comments
             };
 
-            // ✅ ADD: Include HR override fields only if approving and values are provided
+            // Include HR override fields only if approving and values are provided
             if (isApprove) {
                 if (approvalFormData.approved_check_in_time) {
                     payload.approved_check_in_time = formatDateTimeForAPI(approvalFormData.approved_check_in_time);
@@ -606,6 +732,10 @@ const AttendanceRegularizationPage = () => {
                 }
                 if (approvalFormData.approved_status) {
                     payload.approved_status = approvalFormData.approved_status;
+                }
+                // Add HR leave policy override
+                if (approvalFormData.approved_leave_type) {
+                    payload.leave_type = approvalFormData.approved_leave_type;
                 }
             }
 
@@ -624,7 +754,6 @@ const AttendanceRegularizationPage = () => {
             if (response.ok) {
                 const data = await response.json();
                 
-                // ✅ ENHANCED: Show detailed success message including HR modifications
                 let successMessage = data.message;
                 if (data.hr_modifications && data.action_taken === 'approved') {
                     const overrides = data.hr_modifications.hr_overrides_applied;
@@ -632,6 +761,7 @@ const AttendanceRegularizationPage = () => {
                     if (overrides.check_in_time) overrideList.push('check-in time');
                     if (overrides.check_out_time) overrideList.push('check-out time');  
                     if (overrides.status) overrideList.push('status');
+                    if (overrides.leave_deduction_applied) overrideList.push('leave type');
                     
                     if (overrideList.length > 0) {
                         successMessage += ` HR modified: ${overrideList.join(', ')}.`;
@@ -670,9 +800,10 @@ const AttendanceRegularizationPage = () => {
             requested_status: '',
             reason: ''
         });
+        setSelectedLeavePolicy('');
+        setLeaveBalanceInfo(null);
         setCreateModalAlert({ show: false, message: '', type: '' });
     };
-
     const resetEditForm = () => {
         setEditFormData({
             requested_check_in_time: '',
@@ -680,6 +811,8 @@ const AttendanceRegularizationPage = () => {
             requested_status: '',
             reason: ''
         });
+        setSelectedLeavePolicy('');
+        setLeaveBalanceInfo(null);
     };
 
     // ✅ UPDATED: Enhanced reset approval form
@@ -689,8 +822,11 @@ const AttendanceRegularizationPage = () => {
             reviewer_comments: '',
             approved_check_in_time: '',
             approved_check_out_time: '',
-            approved_status: ''
+            approved_status: '',
+            approved_leave_type: ''
         });
+        setSelectedLeavePolicy('');
+        setLeaveBalanceInfo(null);
     };
 
     const formatDateTime = (dateTimeString) => {
@@ -829,6 +965,16 @@ const AttendanceRegularizationPage = () => {
             requested_status: request.requested_status || '',
             reason: request.reason || ''
         });
+
+        // NEW: Set leave policy if exists
+        if (request.requested_status === 'on leave' && request.requested_leave_type) {
+            setSelectedLeavePolicy(request.requested_leave_type.id);
+            fetchLeaveBalance(request.employee, request.requested_leave_type.id);
+        } else {
+            setSelectedLeavePolicy('');
+            setLeaveBalanceInfo(null);
+        }
+
         setShowEditModal(true);
     };
 
@@ -867,15 +1013,23 @@ const AttendanceRegularizationPage = () => {
 
         setSelectedRequest(request);
         
-        // ✅ UPDATED: Initialize approval form with HR override fields
+        // Initialize approval form with HR override fields
         setApprovalFormData({
             action: action,
             reviewer_comments: '',
             // Initialize HR override fields with originally requested values
             approved_check_in_time: isApprove ? formatDateTimeForInput(request.requested_check_in_time) : '',
             approved_check_out_time: isApprove ? formatDateTimeForInput(request.requested_check_out_time) : '',
-            approved_status: isApprove ? (request.requested_status || '') : ''
+            approved_status: isApprove ? (request.requested_status || '') : '',
+            approved_leave_type: isApprove && request.requested_leave_type ? request.requested_leave_type.id : '' // NEW: Initialize leave type
         });
+
+        // NEW: Set leave policy state for HR override
+        if (isApprove && request.requested_leave_type) {
+            setSelectedLeavePolicy(request.requested_leave_type.id);
+            fetchLeaveBalance(request.employee, request.requested_leave_type.id);
+        }
+
         setShowApprovalModal(true);
     };
 
@@ -1708,14 +1862,26 @@ const AttendanceRegularizationPage = () => {
 
                                     <Row>
                                         <Col md={12}>
-                                           <Form.Group className="mb-3">
-                                                <Form.Label>Requested Attendance Status</Form.Label>
+                                        <Form.Group className="mb-3">
+                                                <Form.Label>Attendance Status</Form.Label>
                                                 <Form.Select
-                                                    value={createFormData.requested_status || selectedRequest?.attendance_record?.status || ""}
-                                                    onChange={(e) => setCreateFormData(prev => ({
-                                                        ...prev,
-                                                        requested_status: e.target.value
-                                                    }))}
+                                                    value={createFormData.requested_status || selectedRequest?.requested_status || ""}
+                                                    onChange={(e) => {
+                                                        const newStatus = e.target.value;
+                                                        setCreateFormData(prev => ({
+                                                            ...prev,
+                                                            requested_status: newStatus
+                                                        }));
+                                                        
+                                                        // Reset leave policy when status changes
+                                                        if (newStatus !== 'on leave') {
+                                                            setSelectedLeavePolicy('');
+                                                            setLeaveBalanceInfo(null);
+                                                        } else {
+                                                            // Fetch leave policies when "on leave" is selected
+                                                            fetchLeavePolicies(selectedAttendanceRecord.employee);
+                                                        }
+                                                    }}
                                                 >
                                                     <option value="">Select status</option>
                                                     {ATTENDANCE_STATUS_OPTIONS.map(option => (
@@ -1725,12 +1891,75 @@ const AttendanceRegularizationPage = () => {
                                                     ))}
                                                 </Form.Select>
                                                 <Form.Text className="text-muted">
-                                                    Current status: <strong>{selectedRequest?.attendance_record?.status || 'Not set'}</strong>. 
-                                                    Choose a new status or leave blank to only request time changes.
+                                                    Current status: <strong>{selectedRequest?.attendance_record?.status || 'Not set'}</strong>.
+                                                    {selectedRequest?.requested_status && (
+                                                        <span> Employee requested: <strong>{selectedRequest.requested_status}</strong>.</span>
+                                                    )}
+                                                    {" "}Choose a new status or leave as shown to approve the employee's request.
                                                 </Form.Text>
                                             </Form.Group>
                                         </Col>
                                     </Row>
+
+                                    {/* NEW: Leave Policy Selection */}
+                                    {createFormData.requested_status === 'on leave' && (
+                                        <Row>
+                                            <Col md={12}>
+                                                <Form.Group className="mb-3">
+                                                    <Form.Label>Leave Type <span className="text-danger">*</span></Form.Label>
+                                                    {loadingLeavePolicies ? (
+                                                        <div className="d-flex align-items-center">
+                                                            <Spinner animation="border" size="sm" className="me-2" />
+                                                            <span>Loading leave policies...</span>
+                                                        </div>
+                                                    ) : (
+                                                        <Form.Select
+                                                            value={selectedLeavePolicy}
+                                                            onChange={(e) => {
+                                                                setSelectedLeavePolicy(e.target.value);
+                                                                if (e.target.value) {
+                                                                    fetchLeaveBalance(selectedAttendanceRecord.employee, e.target.value);
+                                                                } else {
+                                                                    setLeaveBalanceInfo(null);
+                                                                }
+                                                            }}
+                                                            required
+                                                        >
+                                                            <option value="">Select leave type</option>
+                                                            {leavePolicies.map(policy => (
+                                                                <option key={policy.id} value={policy.id}>
+                                                                    {policy.leave_type} ({policy.leave_days_per_year} days/year)
+                                                                </option>
+                                                            ))}
+                                                        </Form.Select>
+                                                    )}
+                                                    <Form.Text className="text-muted">
+                                                        Leave type is required when requesting "on leave" status.
+                                                    </Form.Text>
+                                                </Form.Group>
+
+                                                {/* NEW: Leave Balance Display */}
+                                                {leaveBalanceInfo && (
+                                                    <Alert variant="info" className="mb-3">
+                                                        <div className="d-flex align-items-center mb-2">
+                                                            <IconifyIcon icon="solar:calendar-broken" className="me-2" />
+                                                            <strong>Leave Balance Information</strong>
+                                                        </div>
+                                                        <div className="row">
+                                                            <div className="col-sm-6">
+                                                                <small className="text-muted">Available Balance:</small><br />
+                                                                <strong className="text-success">{leaveBalanceInfo.get_available_balance || (leaveBalanceInfo.leave_balance - leaveBalanceInfo.total_used_days)} days</strong>
+                                                            </div>
+                                                            <div className="col-sm-6">
+                                                                <small className="text-muted">Total Allocated:</small><br />
+                                                                <strong>{leaveBalanceInfo.leave_balance} days</strong>
+                                                            </div>
+                                                        </div>
+                                                    </Alert>
+                                                )}
+                                            </Col>
+                                        </Row>
+                                    )}
 
                                     <Form.Group className="mb-3">
                                         <Form.Label>Reason for Regularization <span className="text-danger">*</span></Form.Label>
@@ -1769,7 +1998,8 @@ const AttendanceRegularizationPage = () => {
                             disabled={
                                 actionLoading ||
                                 !createFormData.reason.trim() ||
-                                !validateDateTimeConsistency(createFormData)
+                                !validateDateTimeConsistency(createFormData) ||
+                                (createFormData.requested_status === 'on leave' && !selectedLeavePolicy)
                             }
                         >
                             {actionLoading ? (
@@ -1788,6 +2018,7 @@ const AttendanceRegularizationPage = () => {
                 </Modal>
 
                 {/* Edit Request Modal */}
+                {/* Edit Request Modal - UPDATED */}
                 <Modal show={showEditModal} onHide={() => setShowEditModal(false)} size="lg" centered>
                     <Modal.Header closeButton>
                         <Modal.Title>
@@ -1876,10 +2107,27 @@ const AttendanceRegularizationPage = () => {
                                                 <Form.Label>Requested Attendance Status</Form.Label>
                                                 <Form.Select
                                                     value={editFormData.requested_status || ''}
-                                                    onChange={(e) => setEditFormData(prev => ({
-                                                        ...prev,
-                                                        requested_status: e.target.value
-                                                    }))}
+                                                    onChange={(e) => {
+                                                        const newStatus = e.target.value;
+                                                        setEditFormData(prev => ({
+                                                            ...prev,
+                                                            requested_status: newStatus
+                                                        }));
+                                                        
+                                                        // Reset leave policy when status changes
+                                                        if (newStatus !== 'on leave') {
+                                                            setSelectedLeavePolicy('');
+                                                            setLeaveBalanceInfo(null);
+                                                        } else {
+                                                            // Fetch leave policies when "on leave" is selected
+                                                            fetchLeavePolicies(selectedRequest.employee);
+                                                            // Set current leave policy if exists
+                                                            if (selectedRequest.requested_leave_type) {
+                                                                setSelectedLeavePolicy(selectedRequest.requested_leave_type.id);
+                                                                fetchLeaveBalance(selectedRequest.employee, selectedRequest.requested_leave_type.id);
+                                                            }
+                                                        }
+                                                    }}
                                                 >
                                                     <option value="">Select status (optional)</option>
                                                     {ATTENDANCE_STATUS_OPTIONS.map(option => (
@@ -1894,6 +2142,66 @@ const AttendanceRegularizationPage = () => {
                                             </Form.Group>
                                         </Col>
                                     </Row>
+
+                                    {/* NEW: Leave Policy Selection for Edit */}
+                                    {editFormData.requested_status === 'on leave' && (
+                                        <Row>
+                                            <Col md={12}>
+                                                <Form.Group className="mb-3">
+                                                    <Form.Label>Leave Type <span className="text-danger">*</span></Form.Label>
+                                                    {loadingLeavePolicies ? (
+                                                        <div className="d-flex align-items-center">
+                                                            <Spinner animation="border" size="sm" className="me-2" />
+                                                            <span>Loading leave policies...</span>
+                                                        </div>
+                                                    ) : (
+                                                        <Form.Select
+                                                            value={selectedLeavePolicy}
+                                                            onChange={(e) => {
+                                                                setSelectedLeavePolicy(e.target.value);
+                                                                if (e.target.value) {
+                                                                    fetchLeaveBalance(selectedRequest.employee, e.target.value);
+                                                                } else {
+                                                                    setLeaveBalanceInfo(null);
+                                                                }
+                                                            }}
+                                                            required
+                                                        >
+                                                            <option value="">Select leave type</option>
+                                                            {leavePolicies.map(policy => (
+                                                                <option key={policy.id} value={policy.id}>
+                                                                    {policy.leave_type} ({policy.leave_days_per_year} days/year)
+                                                                </option>
+                                                            ))}
+                                                        </Form.Select>
+                                                    )}
+                                                    <Form.Text className="text-muted">
+                                                        Leave type is required when requesting "on leave" status.
+                                                    </Form.Text>
+                                                </Form.Group>
+
+                                                {/* Leave Balance Display for Edit */}
+                                                {leaveBalanceInfo && (
+                                                    <Alert variant="info" className="mb-3">
+                                                        <div className="d-flex align-items-center mb-2">
+                                                            <IconifyIcon icon="solar:calendar-broken" className="me-2" />
+                                                            <strong>Leave Balance Information</strong>
+                                                        </div>
+                                                        <div className="row">
+                                                            <div className="col-sm-6">
+                                                                <small className="text-muted">Available Balance:</small><br />
+                                                                <strong className="text-success">{leaveBalanceInfo.get_available_balance || (leaveBalanceInfo.leave_balance - leaveBalanceInfo.total_used_days)} days</strong>
+                                                            </div>
+                                                            <div className="col-sm-6">
+                                                                <small className="text-muted">Total Allocated:</small><br />
+                                                                <strong>{leaveBalanceInfo.leave_balance} days</strong>
+                                                            </div>
+                                                        </div>
+                                                    </Alert>
+                                                )}
+                                            </Col>
+                                        </Row>
+                                    )}
 
                                     <Form.Group className="mb-3">
                                         <Form.Label>Reason for Regularization</Form.Label>
@@ -1919,7 +2227,10 @@ const AttendanceRegularizationPage = () => {
                         <Button
                             variant="primary"
                             onClick={updateRegularizationRequest}
-                            disabled={actionLoading}
+                            disabled={
+                                actionLoading ||
+                                (editFormData.requested_status === 'on leave' && !selectedLeavePolicy)
+                            }
                         >
                             {actionLoading ? (
                                 <>
@@ -1937,6 +2248,7 @@ const AttendanceRegularizationPage = () => {
                 </Modal>
 
                 {/* ✅ ENHANCED: Approval Modal with HR Override Fields */}
+                {/* Enhanced Approval Modal with HR Override Fields and Leave Policy */}
                 <Modal show={showApprovalModal} onHide={() => setShowApprovalModal(false)} size="lg" centered>
                     <Modal.Header closeButton>
                         <Modal.Title className={approvalFormData.action === 'approved' ? 'text-success' : 'text-danger'}>
@@ -1987,6 +2299,19 @@ const AttendanceRegularizationPage = () => {
                                                     </div>
                                                 </>
                                             )}
+                                            {/* NEW: Display requested leave type */}
+                                            {selectedRequest.requested_leave_type && (
+                                                <>
+                                                    <div className="col-6">
+                                                        <strong>Requested Leave Type:</strong>
+                                                    </div>
+                                                    <div className="col-6">
+                                                        <Badge bg="primary" className="fs-12">
+                                                            {selectedRequest.requested_leave_type.leave_type}
+                                                        </Badge>
+                                                    </div>
+                                                </>
+                                            )}
                                             <div className="col-12 mt-2">
                                                 <strong>Reason:</strong>
                                                 <p className="text-muted mb-0 mt-1">{selectedRequest.reason}</p>
@@ -1995,16 +2320,16 @@ const AttendanceRegularizationPage = () => {
                                     </div>
                                 </div>
 
-                                {/* ✅ NEW: HR Override Section - Only shown when approving */}
+                                {/* HR Override Section - Only shown when approving */}
                                 {approvalFormData.action === 'approved' && (
                                     <div className="mb-4">
                                         <div className="d-flex align-items-center mb-3">
-                                            <h6 className="mb-0 me-2">HR Override Options</h6>
+                                            <h6 className="mb-0 me-2">Override Options</h6>
                                             <Badge bg="info" className="fs-12">Optional</Badge>
                                         </div>
                                         <Alert variant="info" className="mb-3">
                                             <IconifyIcon icon="solar:info-circle-broken" className="me-2" />
-                                            <strong>HR Override:</strong> You can modify the requested times and status before approving. 
+                                            You can modify the requested times, status, and leave type before approving. 
                                             Leave fields unchanged to approve the original request as submitted.
                                         </Alert>
                                         
@@ -2052,10 +2377,24 @@ const AttendanceRegularizationPage = () => {
                                                         <Form.Label>Final Attendance Status</Form.Label>
                                                         <Form.Select
                                                             value={approvalFormData.approved_status}
-                                                            onChange={(e) => setApprovalFormData(prev => ({
-                                                                ...prev,
-                                                                approved_status: e.target.value
-                                                            }))}
+                                                            onChange={(e) => {
+                                                                const newStatus = e.target.value;
+                                                                setApprovalFormData(prev => ({
+                                                                    ...prev,
+                                                                    approved_status: newStatus
+                                                                }));
+                                                                
+                                                                // Handle leave policy when status changes
+                                                                if (newStatus !== 'on leave') {
+                                                                    setApprovalFormData(prev => ({
+                                                                        ...prev,
+                                                                        approved_leave_type: ''
+                                                                    }));
+                                                                } else {
+                                                                    // Fetch leave policies for HR override
+                                                                    fetchLeavePolicies(selectedRequest.employee);
+                                                                }
+                                                            }}
                                                         >
                                                             <option value="">Keep original request ({selectedRequest.requested_status ? getAttendanceStatusDisplay(selectedRequest.requested_status) : 'No status change'})</option>
                                                             {ATTENDANCE_STATUS_OPTIONS.map(option => (
@@ -2070,6 +2409,89 @@ const AttendanceRegularizationPage = () => {
                                                     </Form.Group>
                                                 </Col>
                                             </Row>
+
+                                            {/* NEW: HR Leave Policy Override */}
+                                            {(approvalFormData.approved_status === 'on leave' || 
+                                            (selectedRequest.requested_status === 'on leave' && !approvalFormData.approved_status)) && (
+                                                <Row>
+                                                    <Col md={12}>
+                                                        <Form.Group className="mb-3">
+                                                            <Form.Label>
+                                                                Final Leave Type 
+                                                                {approvalFormData.approved_status === 'on leave' && <span className="text-danger">*</span>}
+                                                            </Form.Label>
+                                                            {loadingLeavePolicies ? (
+                                                                <div className="d-flex align-items-center">
+                                                                    <Spinner animation="border" size="sm" className="me-2" />
+                                                                    <span>Loading leave policies...</span>
+                                                                </div>
+                                                            ) : (
+                                                                <Form.Select
+                                                                    value={approvalFormData.approved_leave_type}
+                                                                    onChange={(e) => {
+                                                                        setApprovalFormData(prev => ({
+                                                                            ...prev,
+                                                                            approved_leave_type: e.target.value
+                                                                        }));
+                                                                        
+                                                                        if (e.target.value) {
+                                                                            fetchLeaveBalance(selectedRequest.employee, e.target.value);
+                                                                        }
+                                                                    }}
+                                                                    required={approvalFormData.approved_status === 'on leave'}
+                                                                >
+                                                                    <option value="">
+                                                                        {selectedRequest.requested_leave_type?.leave_type ? 
+                                                                            `Keep original (${selectedRequest.requested_leave_type.leave_type})` : 
+                                                                            'Select leave type'
+                                                                        }
+                                                                    </option>
+                                                                    {leavePolicies.map(policy => (
+                                                                        <option key={policy.id} value={policy.id}>
+                                                                            {policy.leave_type} ({policy.leave_days_per_year} days/year)
+                                                                            {policy.is_paid ? ' - Paid' : ' - Unpaid'}
+                                                                        </option>
+                                                                    ))}
+                                                                </Form.Select>
+                                                            )}
+                                                            <Form.Text className="text-muted">
+                                                                HR can change the leave type from the original request if needed.
+                                                                {selectedRequest.requested_leave_type && 
+                                                                    ` Original: ${selectedRequest.requested_leave_type.leave_type}`
+                                                                }
+                                                            </Form.Text>
+                                                        </Form.Group>
+
+                                                        {/* NEW: Leave Balance Information for HR */}
+                                                        {leaveBalanceInfo && (
+                                                            <Alert variant="warning" className="mb-3">
+                                                                <div className="d-flex align-items-center mb-2">
+                                                                    <IconifyIcon icon="solar:shield-check-broken" className="me-2" />
+                                                                    <strong>Leave Balance Impact</strong>
+                                                                </div>
+                                                                <div className="row">
+                                                                    <div className="col-sm-4">
+                                                                        <small className="text-muted">Current Available:</small><br />
+                                                                        <strong className="text-info">
+                                                                            {leaveBalanceInfo.get_available_balance || (leaveBalanceInfo.leave_balance - leaveBalanceInfo.total_used_days)} days
+                                                                        </strong>
+                                                                    </div>
+                                                                    <div className="col-sm-4">
+                                                                        <small className="text-muted">Will be deducted:</small><br />
+                                                                        <strong className="text-warning">1 day</strong>
+                                                                    </div>
+                                                                    <div className="col-sm-4">
+                                                                        <small className="text-muted">After approval:</small><br />
+                                                                        <strong className="text-success">
+                                                                            {Math.max(0, (leaveBalanceInfo.get_available_balance || (leaveBalanceInfo.leave_balance - leaveBalanceInfo.total_used_days)) - 1)} days
+                                                                        </strong>
+                                                                    </div>
+                                                                </div>
+                                                            </Alert>
+                                                        )}
+                                                    </Col>
+                                                </Row>
+                                            )}
                                         </Form>
                                     </div>
                                 )}
@@ -2096,10 +2518,15 @@ const AttendanceRegularizationPage = () => {
                                     <Alert variant="success">
                                         <IconifyIcon icon="solar:check-circle-broken" className="me-2" />
                                         Approving this request will automatically update the attendance record 
-                                        {approvalFormData.approved_check_in_time || approvalFormData.approved_check_out_time || approvalFormData.approved_status
+                                        {(approvalFormData.approved_check_in_time || approvalFormData.approved_check_out_time || 
+                                        approvalFormData.approved_status || approvalFormData.approved_leave_type)
                                             ? ' with your HR-modified values'
                                             : ' with the requested values'
                                         } and mark it as regularized.
+                                        {(approvalFormData.approved_status === 'on leave' || 
+                                        (selectedRequest.requested_status === 'on leave' && !approvalFormData.approved_status)) &&
+                                            ' One day will be deducted from the employee\'s leave balance.'
+                                        }
                                     </Alert>
                                 )}
                             </div>
@@ -2112,7 +2539,13 @@ const AttendanceRegularizationPage = () => {
                         <Button
                             variant={approvalFormData.action === 'approved' ? 'success' : 'danger'}
                             onClick={approveOrRejectRequest}
-                            disabled={actionLoading}
+                            disabled={
+                                actionLoading ||
+                                (approvalFormData.action === 'approved' && 
+                                approvalFormData.approved_status === 'on leave' && 
+                                !approvalFormData.approved_leave_type &&
+                                !selectedRequest.requested_leave_type)
+                            }
                         >
                             {actionLoading ? (
                                 <>
@@ -2131,7 +2564,6 @@ const AttendanceRegularizationPage = () => {
                         </Button>
                     </Modal.Footer>
                 </Modal>
-
 {/* ✅ ENHANCED: Details Modal with HR Override Information */}
                 <Modal show={showDetailsModal} onHide={() => setShowDetailsModal(false)} size="lg" centered>
                     <Modal.Header closeButton>
@@ -2186,7 +2618,7 @@ const AttendanceRegularizationPage = () => {
                                 <Row>
                                     <Col md={6}>
                                         <div className="mb-3">
-                                            <label className="form-label fw-semibold">Original Requested Check-in</label>
+                                            <label className="form-label fw-semibold">Requested Check-in</label>
                                             <p className="mb-0 text-success">
                                                 <IconifyIcon icon="solar:login-2-broken" className="me-1" />
                                                 {formatDateTime(selectedRequest.requested_check_in_time)}
@@ -2195,7 +2627,7 @@ const AttendanceRegularizationPage = () => {
                                     </Col>
                                     <Col md={6}>
                                         <div className="mb-3">
-                                            <label className="form-label fw-semibold">Original Requested Check-out</label>
+                                            <label className="form-label fw-semibold">Requested Check-out</label>
                                             <p className="mb-0 text-success">
                                                 <IconifyIcon icon="solar:logout-2-broken" className="me-1" />
                                                 {formatDateTime(selectedRequest.requested_check_out_time)}
@@ -2208,7 +2640,7 @@ const AttendanceRegularizationPage = () => {
                                     <Row>
                                         <Col md={12}>
                                             <div className="mb-3">
-                                                <label className="form-label fw-semibold">Original Requested Status</label>
+                                                <label className="form-label fw-semibold">Requested Status</label>
                                                 <p className="mb-0">
                                                     <Badge bg={getAttendanceStatusColor(selectedRequest.requested_status)} className="fs-14">
                                                         {getAttendanceStatusDisplay(selectedRequest.requested_status)}
