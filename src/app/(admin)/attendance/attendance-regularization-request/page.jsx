@@ -108,7 +108,7 @@ const AttendanceRegularizationPage = () => {
         requested_status: '',
         reason: ''
     });
-    
+
     // ✅ UPDATED: Enhanced approval form data to include HR override fields
     const [approvalFormData, setApprovalFormData] = useState({
         action: '',
@@ -258,7 +258,7 @@ const AttendanceRegularizationPage = () => {
 
     const fetchLeavePolicies = useCallback(async (employeeId) => {
         if (!employeeId || !selectedCompany) return;
-        
+
         try {
             setLoadingLeavePolicies(true);
             const params = new URLSearchParams({
@@ -295,7 +295,7 @@ const AttendanceRegularizationPage = () => {
 
     const fetchLeaveBalance = useCallback(async (employeeId, leavePolicyId) => {
         if (!employeeId || !leavePolicyId) return;
-        
+
         try {
             const params = new URLSearchParams({
                 employee_id: employeeId,
@@ -414,7 +414,7 @@ const AttendanceRegularizationPage = () => {
     }, [permissionsLoading, uiPermissions.canView, uiPermissions.canManagePendingRequests, activeTab]);
 
 
-// Auto-fetch leave policies when creating request with "on leave" status
+    // Auto-fetch leave policies when creating request with "on leave" status
     useEffect(() => {
         if (createFormData.requested_status === 'on leave' && selectedAttendanceRecord) {
             fetchLeavePolicies(selectedAttendanceRecord.employee);
@@ -441,10 +441,10 @@ const AttendanceRegularizationPage = () => {
 
     // Auto-fetch leave policies for HR approval override
     useEffect(() => {
-        if (showApprovalModal && selectedRequest && 
+        if (showApprovalModal && selectedRequest &&
             (approvalFormData.approved_status === 'on leave' || selectedRequest.requested_status === 'on leave')) {
             fetchLeavePolicies(selectedRequest.employee);
-            
+
             // Set existing leave policy for HR override initialization
             if (selectedRequest.requested_leave_type && !approvalFormData.approved_leave_type) {
                 setApprovalFormData(prev => ({
@@ -453,7 +453,8 @@ const AttendanceRegularizationPage = () => {
                 }));
             }
         }
-    }, [showApprovalModal, selectedRequest, approvalFormData.approved_status, fetchLeavePolicies]);
+    }, [showApprovalModal, selectedRequest, approvalFormData.approved_status, approvalFormData.approved_leave_type, fetchLeavePolicies]);
+
     const formatDateTimeForInput = (isoString) => {
         if (!isoString) return '';
         try {
@@ -753,21 +754,21 @@ const AttendanceRegularizationPage = () => {
 
             if (response.ok) {
                 const data = await response.json();
-                
+
                 let successMessage = data.message;
                 if (data.hr_modifications && data.action_taken === 'approved') {
                     const overrides = data.hr_modifications.hr_overrides_applied;
                     const overrideList = [];
                     if (overrides.check_in_time) overrideList.push('check-in time');
-                    if (overrides.check_out_time) overrideList.push('check-out time');  
+                    if (overrides.check_out_time) overrideList.push('check-out time');
                     if (overrides.status) overrideList.push('status');
                     if (overrides.leave_deduction_applied) overrideList.push('leave type');
-                    
+
                     if (overrideList.length > 0) {
                         successMessage += ` HR modified: ${overrideList.join(', ')}.`;
                     }
                 }
-                
+
                 showAlert(successMessage, 'success');
                 setShowApprovalModal(false);
                 resetApprovalForm();
@@ -1012,7 +1013,7 @@ const AttendanceRegularizationPage = () => {
         }
 
         setSelectedRequest(request);
-        
+
         // Initialize approval form with HR override fields
         setApprovalFormData({
             action: action,
@@ -1657,21 +1658,21 @@ const AttendanceRegularizationPage = () => {
                                                                             </>
                                                                         )}
 
-                                                                        {activeTab === 'history' && request.status === 'pending' && 
-                                                                        uiPermissions.canUpdate && (
-                                                                            <OverlayTrigger
-                                                                                placement="top"
-                                                                                overlay={<Tooltip>Edit Request</Tooltip>}
-                                                                            >
-                                                                                <Button
-                                                                                    variant="soft-primary"
-                                                                                    size="sm"
-                                                                                    onClick={() => handleEditRequest(request)}
+                                                                        {activeTab === 'history' && request.status === 'pending' &&
+                                                                            uiPermissions.canUpdate && (
+                                                                                <OverlayTrigger
+                                                                                    placement="top"
+                                                                                    overlay={<Tooltip>Edit Request</Tooltip>}
                                                                                 >
-                                                                                    <IconifyIcon icon="solar:pen-2-broken" className="fs-16" />
-                                                                                </Button>
-                                                                            </OverlayTrigger>
-                                                                        )}
+                                                                                    <Button
+                                                                                        variant="soft-primary"
+                                                                                        size="sm"
+                                                                                        onClick={() => handleEditRequest(request)}
+                                                                                    >
+                                                                                        <IconifyIcon icon="solar:pen-2-broken" className="fs-16" />
+                                                                                    </Button>
+                                                                                </OverlayTrigger>
+                                                                            )}
                                                                     </div>
                                                                 </td>
                                                             </tr>
@@ -1862,7 +1863,7 @@ const AttendanceRegularizationPage = () => {
 
                                     <Row>
                                         <Col md={12}>
-                                        <Form.Group className="mb-3">
+                                            <Form.Group className="mb-3">
                                                 <Form.Label>Attendance Status</Form.Label>
                                                 <Form.Select
                                                     value={createFormData.requested_status || selectedRequest?.requested_status || ""}
@@ -1872,7 +1873,7 @@ const AttendanceRegularizationPage = () => {
                                                             ...prev,
                                                             requested_status: newStatus
                                                         }));
-                                                        
+
                                                         // Reset leave policy when status changes
                                                         if (newStatus !== 'on leave') {
                                                             setSelectedLeavePolicy('');
@@ -1895,7 +1896,7 @@ const AttendanceRegularizationPage = () => {
                                                     {selectedRequest?.requested_status && (
                                                         <span> Employee requested: <strong>{selectedRequest.requested_status}</strong>.</span>
                                                     )}
-                                                    {" "}Choose a new status or leave as shown to approve the employee's request.
+                                                    {" "}Choose a new status or leave as shown to approve the employee&apos;s request.
                                                 </Form.Text>
                                             </Form.Group>
                                         </Col>
@@ -1934,7 +1935,7 @@ const AttendanceRegularizationPage = () => {
                                                         </Form.Select>
                                                     )}
                                                     <Form.Text className="text-muted">
-                                                        Leave type is required when requesting "on leave" status.
+                                                        Leave type is required when requesting &quot;on leave&quot; status.
                                                     </Form.Text>
                                                 </Form.Group>
 
@@ -2113,7 +2114,7 @@ const AttendanceRegularizationPage = () => {
                                                             ...prev,
                                                             requested_status: newStatus
                                                         }));
-                                                        
+
                                                         // Reset leave policy when status changes
                                                         if (newStatus !== 'on leave') {
                                                             setSelectedLeavePolicy('');
@@ -2176,7 +2177,7 @@ const AttendanceRegularizationPage = () => {
                                                         </Form.Select>
                                                     )}
                                                     <Form.Text className="text-muted">
-                                                        Leave type is required when requesting "on leave" status.
+                                                        Leave type is required when requesting &quot;on leave&quot; status.
                                                     </Form.Text>
                                                 </Form.Group>
 
@@ -2329,10 +2330,10 @@ const AttendanceRegularizationPage = () => {
                                         </div>
                                         <Alert variant="info" className="mb-3">
                                             <IconifyIcon icon="solar:info-circle-broken" className="me-2" />
-                                            You can modify the requested times, status, and leave type before approving. 
+                                            You can modify the requested times, status, and leave type before approving.
                                             Leave fields unchanged to approve the original request as submitted.
                                         </Alert>
-                                        
+
                                         <Form>
                                             <Row>
                                                 <Col md={6}>
@@ -2347,7 +2348,7 @@ const AttendanceRegularizationPage = () => {
                                                             }))}
                                                         />
                                                         <Form.Text className="text-muted">
-                                                            Override the requested check-in time if needed. 
+                                                            Override the requested check-in time if needed.
                                                             Current: {formatDateTime(selectedRequest.requested_check_in_time)}
                                                         </Form.Text>
                                                     </Form.Group>
@@ -2370,7 +2371,7 @@ const AttendanceRegularizationPage = () => {
                                                     </Form.Group>
                                                 </Col>
                                             </Row>
-                                            
+
                                             <Row>
                                                 <Col md={12}>
                                                     <Form.Group className="mb-3">
@@ -2383,7 +2384,7 @@ const AttendanceRegularizationPage = () => {
                                                                     ...prev,
                                                                     approved_status: newStatus
                                                                 }));
-                                                                
+
                                                                 // Handle leave policy when status changes
                                                                 if (newStatus !== 'on leave') {
                                                                     setApprovalFormData(prev => ({
@@ -2411,87 +2412,87 @@ const AttendanceRegularizationPage = () => {
                                             </Row>
 
                                             {/* NEW: HR Leave Policy Override */}
-                                            {(approvalFormData.approved_status === 'on leave' || 
-                                            (selectedRequest.requested_status === 'on leave' && !approvalFormData.approved_status)) && (
-                                                <Row>
-                                                    <Col md={12}>
-                                                        <Form.Group className="mb-3">
-                                                            <Form.Label>
-                                                                Final Leave Type 
-                                                                {approvalFormData.approved_status === 'on leave' && <span className="text-danger">*</span>}
-                                                            </Form.Label>
-                                                            {loadingLeavePolicies ? (
-                                                                <div className="d-flex align-items-center">
-                                                                    <Spinner animation="border" size="sm" className="me-2" />
-                                                                    <span>Loading leave policies...</span>
-                                                                </div>
-                                                            ) : (
-                                                                <Form.Select
-                                                                    value={approvalFormData.approved_leave_type}
-                                                                    onChange={(e) => {
-                                                                        setApprovalFormData(prev => ({
-                                                                            ...prev,
-                                                                            approved_leave_type: e.target.value
-                                                                        }));
-                                                                        
-                                                                        if (e.target.value) {
-                                                                            fetchLeaveBalance(selectedRequest.employee, e.target.value);
-                                                                        }
-                                                                    }}
-                                                                    required={approvalFormData.approved_status === 'on leave'}
-                                                                >
-                                                                    <option value="">
-                                                                        {selectedRequest.requested_leave_type?.leave_type ? 
-                                                                            `Keep original (${selectedRequest.requested_leave_type.leave_type})` : 
-                                                                            'Select leave type'
-                                                                        }
-                                                                    </option>
-                                                                    {leavePolicies.map(policy => (
-                                                                        <option key={policy.id} value={policy.id}>
-                                                                            {policy.leave_type} ({policy.leave_days_per_year} days/year)
-                                                                            {policy.is_paid ? ' - Paid' : ' - Unpaid'}
-                                                                        </option>
-                                                                    ))}
-                                                                </Form.Select>
-                                                            )}
-                                                            <Form.Text className="text-muted">
-                                                                HR can change the leave type from the original request if needed.
-                                                                {selectedRequest.requested_leave_type && 
-                                                                    ` Original: ${selectedRequest.requested_leave_type.leave_type}`
-                                                                }
-                                                            </Form.Text>
-                                                        </Form.Group>
+                                            {(approvalFormData.approved_status === 'on leave' ||
+                                                (selectedRequest.requested_status === 'on leave' && !approvalFormData.approved_status)) && (
+                                                    <Row>
+                                                        <Col md={12}>
+                                                            <Form.Group className="mb-3">
+                                                                <Form.Label>
+                                                                    Final Leave Type
+                                                                    {approvalFormData.approved_status === 'on leave' && <span className="text-danger">*</span>}
+                                                                </Form.Label>
+                                                                {loadingLeavePolicies ? (
+                                                                    <div className="d-flex align-items-center">
+                                                                        <Spinner animation="border" size="sm" className="me-2" />
+                                                                        <span>Loading leave policies...</span>
+                                                                    </div>
+                                                                ) : (
+                                                                    <Form.Select
+                                                                        value={approvalFormData.approved_leave_type}
+                                                                        onChange={(e) => {
+                                                                            setApprovalFormData(prev => ({
+                                                                                ...prev,
+                                                                                approved_leave_type: e.target.value
+                                                                            }));
 
-                                                        {/* NEW: Leave Balance Information for HR */}
-                                                        {leaveBalanceInfo && (
-                                                            <Alert variant="warning" className="mb-3">
-                                                                <div className="d-flex align-items-center mb-2">
-                                                                    <IconifyIcon icon="solar:shield-check-broken" className="me-2" />
-                                                                    <strong>Leave Balance Impact</strong>
-                                                                </div>
-                                                                <div className="row">
-                                                                    <div className="col-sm-4">
-                                                                        <small className="text-muted">Current Available:</small><br />
-                                                                        <strong className="text-info">
-                                                                            {leaveBalanceInfo.get_available_balance || (leaveBalanceInfo.leave_balance - leaveBalanceInfo.total_used_days)} days
-                                                                        </strong>
+                                                                            if (e.target.value) {
+                                                                                fetchLeaveBalance(selectedRequest.employee, e.target.value);
+                                                                            }
+                                                                        }}
+                                                                        required={approvalFormData.approved_status === 'on leave'}
+                                                                    >
+                                                                        <option value="">
+                                                                            {selectedRequest.requested_leave_type?.leave_type ?
+                                                                                `Keep original (${selectedRequest.requested_leave_type.leave_type})` :
+                                                                                'Select leave type'
+                                                                            }
+                                                                        </option>
+                                                                        {leavePolicies.map(policy => (
+                                                                            <option key={policy.id} value={policy.id}>
+                                                                                {policy.leave_type} ({policy.leave_days_per_year} days/year)
+                                                                                {policy.is_paid ? ' - Paid' : ' - Unpaid'}
+                                                                            </option>
+                                                                        ))}
+                                                                    </Form.Select>
+                                                                )}
+                                                                <Form.Text className="text-muted">
+                                                                    HR can change the leave type from the original request if needed.
+                                                                    {selectedRequest.requested_leave_type &&
+                                                                        ` Original: ${selectedRequest.requested_leave_type.leave_type}`
+                                                                    }
+                                                                </Form.Text>
+                                                            </Form.Group>
+
+                                                            {/* NEW: Leave Balance Information for HR */}
+                                                            {leaveBalanceInfo && (
+                                                                <Alert variant="warning" className="mb-3">
+                                                                    <div className="d-flex align-items-center mb-2">
+                                                                        <IconifyIcon icon="solar:shield-check-broken" className="me-2" />
+                                                                        <strong>Leave Balance Impact</strong>
                                                                     </div>
-                                                                    <div className="col-sm-4">
-                                                                        <small className="text-muted">Will be deducted:</small><br />
-                                                                        <strong className="text-warning">1 day</strong>
+                                                                    <div className="row">
+                                                                        <div className="col-sm-4">
+                                                                            <small className="text-muted">Current Available:</small><br />
+                                                                            <strong className="text-info">
+                                                                                {leaveBalanceInfo.get_available_balance || (leaveBalanceInfo.leave_balance - leaveBalanceInfo.total_used_days)} days
+                                                                            </strong>
+                                                                        </div>
+                                                                        <div className="col-sm-4">
+                                                                            <small className="text-muted">Will be deducted:</small><br />
+                                                                            <strong className="text-warning">1 day</strong>
+                                                                        </div>
+                                                                        <div className="col-sm-4">
+                                                                            <small className="text-muted">After approval:</small><br />
+                                                                            <strong className="text-success">
+                                                                                {Math.max(0, (leaveBalanceInfo.get_available_balance || (leaveBalanceInfo.leave_balance - leaveBalanceInfo.total_used_days)) - 1)} days
+                                                                            </strong>
+                                                                        </div>
                                                                     </div>
-                                                                    <div className="col-sm-4">
-                                                                        <small className="text-muted">After approval:</small><br />
-                                                                        <strong className="text-success">
-                                                                            {Math.max(0, (leaveBalanceInfo.get_available_balance || (leaveBalanceInfo.leave_balance - leaveBalanceInfo.total_used_days)) - 1)} days
-                                                                        </strong>
-                                                                    </div>
-                                                                </div>
-                                                            </Alert>
-                                                        )}
-                                                    </Col>
-                                                </Row>
-                                            )}
+                                                                </Alert>
+                                                            )}
+                                                        </Col>
+                                                    </Row>
+                                                )}
                                         </Form>
                                     </div>
                                 )}
@@ -2517,14 +2518,14 @@ const AttendanceRegularizationPage = () => {
                                 {approvalFormData.action === 'approved' && (
                                     <Alert variant="success">
                                         <IconifyIcon icon="solar:check-circle-broken" className="me-2" />
-                                        Approving this request will automatically update the attendance record 
-                                        {(approvalFormData.approved_check_in_time || approvalFormData.approved_check_out_time || 
-                                        approvalFormData.approved_status || approvalFormData.approved_leave_type)
+                                        Approving this request will automatically update the attendance record
+                                        {(approvalFormData.approved_check_in_time || approvalFormData.approved_check_out_time ||
+                                            approvalFormData.approved_status || approvalFormData.approved_leave_type)
                                             ? ' with your HR-modified values'
                                             : ' with the requested values'
                                         } and mark it as regularized.
-                                        {(approvalFormData.approved_status === 'on leave' || 
-                                        (selectedRequest.requested_status === 'on leave' && !approvalFormData.approved_status)) &&
+                                        {(approvalFormData.approved_status === 'on leave' ||
+                                            (selectedRequest.requested_status === 'on leave' && !approvalFormData.approved_status)) &&
                                             ' One day will be deducted from the employee\'s leave balance.'
                                         }
                                     </Alert>
@@ -2541,10 +2542,10 @@ const AttendanceRegularizationPage = () => {
                             onClick={approveOrRejectRequest}
                             disabled={
                                 actionLoading ||
-                                (approvalFormData.action === 'approved' && 
-                                approvalFormData.approved_status === 'on leave' && 
-                                !approvalFormData.approved_leave_type &&
-                                !selectedRequest.requested_leave_type)
+                                (approvalFormData.action === 'approved' &&
+                                    approvalFormData.approved_status === 'on leave' &&
+                                    !approvalFormData.approved_leave_type &&
+                                    !selectedRequest.requested_leave_type)
                             }
                         >
                             {actionLoading ? (
@@ -2564,7 +2565,7 @@ const AttendanceRegularizationPage = () => {
                         </Button>
                     </Modal.Footer>
                 </Modal>
-{/* ✅ ENHANCED: Details Modal with HR Override Information */}
+                {/* ✅ ENHANCED: Details Modal with HR Override Information */}
                 <Modal show={showDetailsModal} onHide={() => setShowDetailsModal(false)} size="lg" centered>
                     <Modal.Header closeButton>
                         <Modal.Title>
@@ -2653,78 +2654,78 @@ const AttendanceRegularizationPage = () => {
 
                                 {/* Show HR approved values if different from requested */}
                                 {selectedRequest.status === 'approved' && (
-                                    selectedRequest.approved_check_in_time || 
-                                    selectedRequest.approved_check_out_time || 
+                                    selectedRequest.approved_check_in_time ||
+                                    selectedRequest.approved_check_out_time ||
                                     selectedRequest.approved_requested_status
                                 ) && (
-                                    <>
-                                        <hr className="my-4" />
-                                        <div className="mb-3">
-                                            <h6 className="text-primary mb-3">
-                                                <IconifyIcon icon="solar:shield-check-broken" className="me-2" />
-                                                HR Final Approved Values
-                                            </h6>
-                                            <Alert variant="info" className="mb-3">
-                                                <IconifyIcon icon="solar:info-circle-broken" className="me-2" />
-                                                HR modified some values during approval process.
-                                            </Alert>
-                                        </div>
+                                        <>
+                                            <hr className="my-4" />
+                                            <div className="mb-3">
+                                                <h6 className="text-primary mb-3">
+                                                    <IconifyIcon icon="solar:shield-check-broken" className="me-2" />
+                                                    HR Final Approved Values
+                                                </h6>
+                                                <Alert variant="info" className="mb-3">
+                                                    <IconifyIcon icon="solar:info-circle-broken" className="me-2" />
+                                                    HR modified some values during approval process.
+                                                </Alert>
+                                            </div>
 
-                                        <Row>
-                                            <Col md={6}>
-                                                <div className="mb-3">
-                                                    <label className="form-label fw-semibold">Final Approved Check-in</label>
-                                                    <p className="mb-0 text-primary">
-                                                        <IconifyIcon icon="solar:login-2-broken" className="me-1" />
-                                                        {selectedRequest.approved_check_in_time ? 
-                                                            formatDateTime(selectedRequest.approved_check_in_time) : 
-                                                            formatDateTime(selectedRequest.requested_check_in_time)
-                                                        }
-                                                        {selectedRequest.approved_check_in_time && 
-                                                         selectedRequest.approved_check_in_time !== selectedRequest.requested_check_in_time && (
-                                                            <Badge bg="warning" className="ms-2 fs-11">HR Modified</Badge>
-                                                        )}
-                                                    </p>
-                                                </div>
-                                            </Col>
-                                            <Col md={6}>
-                                                <div className="mb-3">
-                                                    <label className="form-label fw-semibold">Final Approved Check-out</label>
-                                                    <p className="mb-0 text-primary">
-                                                        <IconifyIcon icon="solar:logout-2-broken" className="me-1" />
-                                                        {selectedRequest.approved_check_out_time ? 
-                                                            formatDateTime(selectedRequest.approved_check_out_time) : 
-                                                            formatDateTime(selectedRequest.requested_check_out_time)
-                                                        }
-                                                        {selectedRequest.approved_check_out_time && 
-                                                         selectedRequest.approved_check_out_time !== selectedRequest.requested_check_out_time && (
-                                                            <Badge bg="warning" className="ms-2 fs-11">HR Modified</Badge>
-                                                        )}
-                                                    </p>
-                                                </div>
-                                            </Col>
-                                        </Row>
-
-                                        {(selectedRequest.approved_requested_status || selectedRequest.requested_status) && (
                                             <Row>
-                                                <Col md={12}>
+                                                <Col md={6}>
                                                     <div className="mb-3">
-                                                        <label className="form-label fw-semibold">Final Approved Status</label>
-                                                        <p className="mb-0">
-                                                            <Badge bg={getAttendanceStatusColor(selectedRequest.approved_requested_status || selectedRequest.requested_status)} className="fs-14">
-                                                                {getAttendanceStatusDisplay(selectedRequest.approved_requested_status || selectedRequest.requested_status)}
-                                                            </Badge>
-                                                            {selectedRequest.approved_requested_status && 
-                                                             selectedRequest.approved_requested_status !== selectedRequest.requested_status && (
-                                                                <Badge bg="warning" className="ms-2 fs-11">HR Modified</Badge>
-                                                            )}
+                                                        <label className="form-label fw-semibold">Final Approved Check-in</label>
+                                                        <p className="mb-0 text-primary">
+                                                            <IconifyIcon icon="solar:login-2-broken" className="me-1" />
+                                                            {selectedRequest.approved_check_in_time ?
+                                                                formatDateTime(selectedRequest.approved_check_in_time) :
+                                                                formatDateTime(selectedRequest.requested_check_in_time)
+                                                            }
+                                                            {selectedRequest.approved_check_in_time &&
+                                                                selectedRequest.approved_check_in_time !== selectedRequest.requested_check_in_time && (
+                                                                    <Badge bg="warning" className="ms-2 fs-11">HR Modified</Badge>
+                                                                )}
+                                                        </p>
+                                                    </div>
+                                                </Col>
+                                                <Col md={6}>
+                                                    <div className="mb-3">
+                                                        <label className="form-label fw-semibold">Final Approved Check-out</label>
+                                                        <p className="mb-0 text-primary">
+                                                            <IconifyIcon icon="solar:logout-2-broken" className="me-1" />
+                                                            {selectedRequest.approved_check_out_time ?
+                                                                formatDateTime(selectedRequest.approved_check_out_time) :
+                                                                formatDateTime(selectedRequest.requested_check_out_time)
+                                                            }
+                                                            {selectedRequest.approved_check_out_time &&
+                                                                selectedRequest.approved_check_out_time !== selectedRequest.requested_check_out_time && (
+                                                                    <Badge bg="warning" className="ms-2 fs-11">HR Modified</Badge>
+                                                                )}
                                                         </p>
                                                     </div>
                                                 </Col>
                                             </Row>
-                                        )}
-                                    </>
-                                )}
+
+                                            {(selectedRequest.approved_requested_status || selectedRequest.requested_status) && (
+                                                <Row>
+                                                    <Col md={12}>
+                                                        <div className="mb-3">
+                                                            <label className="form-label fw-semibold">Final Approved Status</label>
+                                                            <p className="mb-0">
+                                                                <Badge bg={getAttendanceStatusColor(selectedRequest.approved_requested_status || selectedRequest.requested_status)} className="fs-14">
+                                                                    {getAttendanceStatusDisplay(selectedRequest.approved_requested_status || selectedRequest.requested_status)}
+                                                                </Badge>
+                                                                {selectedRequest.approved_requested_status &&
+                                                                    selectedRequest.approved_requested_status !== selectedRequest.requested_status && (
+                                                                        <Badge bg="warning" className="ms-2 fs-11">HR Modified</Badge>
+                                                                    )}
+                                                            </p>
+                                                        </div>
+                                                    </Col>
+                                                </Row>
+                                            )}
+                                        </>
+                                    )}
 
                                 <div className="mb-3">
                                     <label className="form-label fw-semibold">Reason</label>
@@ -2799,7 +2800,7 @@ const AttendanceRegularizationPage = () => {
                                                 </div>
                                             )}
                                         </div>
-                                        
+
                                         <div className="col-md-4">
                                             <h6 className="text-muted mb-2">Employee Requested</h6>
                                             <div className="mb-2">
@@ -2829,31 +2830,31 @@ const AttendanceRegularizationPage = () => {
                                             <div className="col-md-4">
                                                 <h6 className="text-success mb-2">
                                                     Final Approved
-                                                    {(selectedRequest.approved_check_in_time || 
-                                                      selectedRequest.approved_check_out_time || 
-                                                      selectedRequest.approved_requested_status) && (
-                                                        <Badge bg="info" className="ms-2 fs-11">HR Modified</Badge>
-                                                    )}
+                                                    {(selectedRequest.approved_check_in_time ||
+                                                        selectedRequest.approved_check_out_time ||
+                                                        selectedRequest.approved_requested_status) && (
+                                                            <Badge bg="info" className="ms-2 fs-11">HR Modified</Badge>
+                                                        )}
                                                 </h6>
                                                 <div className="mb-2">
                                                     <small className="text-muted">Check-in:</small><br />
                                                     <span className="text-success">
                                                         {formatDateTime(selectedRequest.approved_check_in_time || selectedRequest.requested_check_in_time)}
                                                     </span>
-                                                    {selectedRequest.approved_check_in_time && 
-                                                     selectedRequest.approved_check_in_time !== selectedRequest.requested_check_in_time && (
-                                                        <div><small className="text-info">↗ HR Override</small></div>
-                                                    )}
+                                                    {selectedRequest.approved_check_in_time &&
+                                                        selectedRequest.approved_check_in_time !== selectedRequest.requested_check_in_time && (
+                                                            <div><small className="text-info">↗ HR Override</small></div>
+                                                        )}
                                                 </div>
                                                 <div className="mb-2">
                                                     <small className="text-muted">Check-out:</small><br />
                                                     <span className="text-success">
                                                         {formatDateTime(selectedRequest.approved_check_out_time || selectedRequest.requested_check_out_time)}
                                                     </span>
-                                                    {selectedRequest.approved_check_out_time && 
-                                                     selectedRequest.approved_check_out_time !== selectedRequest.requested_check_out_time && (
-                                                        <div><small className="text-info">↗ HR Override</small></div>
-                                                    )}
+                                                    {selectedRequest.approved_check_out_time &&
+                                                        selectedRequest.approved_check_out_time !== selectedRequest.requested_check_out_time && (
+                                                            <div><small className="text-info">↗ HR Override</small></div>
+                                                        )}
                                                 </div>
                                                 {(selectedRequest.approved_requested_status || selectedRequest.requested_status) && (
                                                     <div>
@@ -2861,10 +2862,10 @@ const AttendanceRegularizationPage = () => {
                                                         <Badge bg={getAttendanceStatusColor(selectedRequest.approved_requested_status || selectedRequest.requested_status)} className="fs-12">
                                                             {getAttendanceStatusDisplay(selectedRequest.approved_requested_status || selectedRequest.requested_status)}
                                                         </Badge>
-                                                        {selectedRequest.approved_requested_status && 
-                                                         selectedRequest.approved_requested_status !== selectedRequest.requested_status && (
-                                                            <div><small className="text-info">↗ HR Override</small></div>
-                                                        )}
+                                                        {selectedRequest.approved_requested_status &&
+                                                            selectedRequest.approved_requested_status !== selectedRequest.requested_status && (
+                                                                <div><small className="text-info">↗ HR Override</small></div>
+                                                            )}
                                                     </div>
                                                 )}
                                             </div>
