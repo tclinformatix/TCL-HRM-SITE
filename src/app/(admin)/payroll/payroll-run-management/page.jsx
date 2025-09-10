@@ -180,7 +180,7 @@ const PayrollRunManagementPage = () => {
         hasAnyPermission,
         isSuperUser
     } = usePagePermissions('payroll-run-management', [
-        'view', 'create', 'update', 'delete', 'approve', 'generate', 'export', 'finalize', 'mark-as-pay', 'calculate'
+        'view', 'create', 'update', 'delete', 'approve', 'generate', 'export', 'finalize', 'mark-as-pay', 'calculate', 'excel_export', 'export-system-generated'
     ]);
 
     const uiPermissions = useMemo(() => ({
@@ -191,6 +191,8 @@ const PayrollRunManagementPage = () => {
         canApprove: hasPermission('approve'),
         canGenerate: hasPermission('generate'),
         canExport: hasPermission('export'),
+        canExportExcel: hasPermission('excel_export'), // ADD THIS LINE
+        canSystemGenerated: hasPermission('export-system-generated'),
         canCalculate: hasPermission('calculate'),
         canFinalize: hasPermission('finalize'),
         canMarkAsPay: hasPermission('mark-as-pay'),
@@ -207,6 +209,7 @@ const PayrollRunManagementPage = () => {
     const [employees, setEmployees] = useState([]);
     const [cameFromCalculationModal, setCameFromCalculationModal] = useState(false);
     const [searchTerm, setSearchTerm] = useState('');
+    const [loadingExcelView, setLoadingExcelView] = useState(false);
 
     const [showBulkUpdateResultsModal, setShowBulkUpdateResultsModal] = useState(false);
     const [detailedBulkResults, setDetailedBulkResults] = useState(null);
@@ -217,7 +220,7 @@ const PayrollRunManagementPage = () => {
     const [showOutstandingModal, setShowOutstandingModal] = useState(false);
     const [selectedOutstandingItems, setSelectedOutstandingItems] = useState([]);
     const [selectedEmployeeForOutstanding, setSelectedEmployeeForOutstanding] = useState('');
-
+    const [sortConfig, setSortConfig] = useState({ key: null, direction: 'asc' });
     const [systemGenerated, setSystemGenerated] = useState(false);
 
 
@@ -243,6 +246,7 @@ const PayrollRunManagementPage = () => {
     const [confirmAction, setConfirmAction] = useState(null);
     const [selectedPayrollRun, setSelectedPayrollRun] = useState(null);
     const [payrollSummary, setPayrollSummary] = useState(null);
+    const [exportFormat, setExportFormat] = useState('pdf'); // CHANGE from 'excel' to 'pdf'
 
     const [exportType, setExportType] = useState('basic_export');
     const [comparePayrollRuns, setComparePayrollRuns] = useState([]);
@@ -292,7 +296,6 @@ const PayrollRunManagementPage = () => {
     const [showExportModal, setShowExportModal] = useState(false);
     const [exportPayrollRun, setExportPayrollRun] = useState(null);
     const [exportLocations, setExportLocations] = useState([]);
-    const [exportFormat, setExportFormat] = useState('excel');
     const [exporting, setExporting] = useState(false);
 
     const [validationErrors, setValidationErrors] = useState({});
@@ -381,6 +384,54 @@ const PayrollRunManagementPage = () => {
         setShowApprovalStatusModal(false);
         setApprovalStatusData(null);
     };
+
+    // Helper function to check if overtime hours should be shown
+    const shouldShowOvertimeHours = useMemo(() => {
+        return filteredExcelData.some(record => {
+            const hours = parseFloat(record.overtime_hours);
+            return !isNaN(hours) && hours > 0;
+        });
+    }, [filteredExcelData]);
+
+    // Sorting function for employee data
+    const handleSort = (key) => {
+        let direction = 'asc';
+        if (sortConfig.key === key && sortConfig.direction === 'asc') {
+            direction = 'desc';
+        }
+        setSortConfig({ key, direction });
+    };
+
+    // Apply sorting to filtered data
+    const sortedAndFilteredExcelData = useMemo(() => {
+        let sortableData = [...filteredExcelData];
+        if (sortConfig.key) {
+            sortableData.sort((a, b) => {
+                let aValue, bValue;
+
+                if (sortConfig.key === 'employee_id') {
+                    // Extract numeric part from employee ID for proper sorting
+                    aValue = a.employee_id_display || a.employee_id || '';
+                    bValue = b.employee_id_display || b.employee_id || '';
+
+                    // Try to extract numbers for proper numeric sorting
+                    const aNum = parseInt(aValue.replace(/\D/g, '')) || 0;
+                    const bNum = parseInt(bValue.replace(/\D/g, '')) || 0;
+
+                    if (aNum !== bNum) {
+                        return sortConfig.direction === 'asc' ? aNum - bNum : bNum - aNum;
+                    }
+                    // Fallback to string comparison if numbers are same
+                    return sortConfig.direction === 'asc'
+                        ? aValue.localeCompare(bValue)
+                        : bValue.localeCompare(aValue);
+                }
+
+                return 0;
+            });
+        }
+        return sortableData;
+    }, [filteredExcelData, sortConfig]);
 
     const formatComments = useCallback((comments) => {
         if (!comments || typeof comments !== 'object' || Object.keys(comments).length === 0) {
@@ -927,53 +978,50 @@ const PayrollRunManagementPage = () => {
                     params.append('export_format', exportFormat);
                     params.append('system_generated', systemGenerated.toString()); // ADD THIS LINE
                     url = `${API_BASE_URL}/api/service_payroll/payroll-runs/compare-payroll-runs/?${params}`;
-
-                    const response = await fetch(url, {
-                        method: 'GET',
-                        headers: {
-                            'Authorization': `Bearer ${API_TOKEN}`,
-                        },
-                        // Remove body and Content-Type header for GET request
-                    });
-
-                    if (response.ok) {
-                        const blob = await response.blob();
-                        const downloadUrl = window.URL.createObjectURL(blob);
-                        const a = document.createElement('a');
-                        a.href = downloadUrl;
-
-                        // Try to get filename from response headers, fallback to generated name
-                        const contentDisposition = response.headers.get('content-disposition');
-                        let filename = `payroll_comparison_${exportPayrollRun.run_name}_${new Date().toISOString().split('T')[0]}.${exportFormat === 'excel' ? 'xlsx' : exportFormat}`;
-
-                        if (contentDisposition) {
-                            const filenameMatch = contentDisposition.match(/filename[^;=\n]*=((['"]).*?\2|[^;\n]*)/);
-                            if (filenameMatch && filenameMatch[1]) {
-                                filename = filenameMatch[1].replace(/['"]/g, '');
-                            }
-                        }
-
-                        a.download = filename;
-                        document.body.appendChild(a);
-                        a.click();
-                        window.URL.revokeObjectURL(downloadUrl);
-                        document.body.removeChild(a);
-
-                        showAlert('Export completed successfully', 'success');
-                        setShowExportModal(false);
-                        resetExportModal();
-                        return;
-                    } else {
-                        const error = await response.json();
-                        showAlert(error.error || 'Export failed', 'danger');
-                        return;
-                    }
                     break;
-
-                default:
-                    showAlert('Invalid export type selected', 'danger');
-                    return;
             }
+
+            // const response = await fetch(url, {
+            //     method: 'GET',
+            //     headers: {
+            //         'Authorization': `Bearer ${API_TOKEN}`,
+            //     },
+            //     // Remove body and Content-Type header for GET request
+            // });
+
+            // if (response.ok) {
+            //     const blob = await response.blob();
+            //     const downloadUrl = window.URL.createObjectURL(blob);
+            //     const a = document.createElement('a');
+            //     a.href = downloadUrl;
+
+            //     // Try to get filename from response headers, fallback to generated name
+            //     const contentDisposition = response.headers.get('content-disposition');
+            //     let filename = `payroll_comparison_${exportPayrollRun.run_name}_${new Date().toISOString().split('T')[0]}.${exportFormat === 'excel' ? 'xlsx' : exportFormat}`;
+
+            //     if (contentDisposition) {
+            //         const filenameMatch = contentDisposition.match(/filename[^;=\n]*=((['"]).*?\2|[^;\n]*)/);
+            //         if (filenameMatch && filenameMatch[1]) {
+            //             filename = filenameMatch[1].replace(/['"]/g, '');
+            //         }
+            //     }
+
+            //     a.download = filename;
+            //     document.body.appendChild(a);
+            //     a.click();
+            //     window.URL.revokeObjectURL(downloadUrl);
+            //     document.body.removeChild(a);
+
+            //     showAlert('Export completed successfully', 'success');
+            //     setShowExportModal(false);
+            //     resetExportModal();
+            // } else {
+            //     const error = await response.json();
+            //     showAlert(error.error || 'Export failed', 'danger');
+            // }
+
+
+
 
             if (exportType !== 'compare_payroll') {
                 const response = await fetch(url, {
@@ -985,7 +1033,6 @@ const PayrollRunManagementPage = () => {
 
                 if (response.ok) {
                     const contentType = response.headers.get('content-type');
-                    let fileExtension = 'json';
 
                     if (contentType && contentType.includes('application/json')) {
                         // Handle JSON response for reports
@@ -996,7 +1043,7 @@ const PayrollRunManagementPage = () => {
                         a.href = url;
                         // Try to get filename from response headers, fallback to generated name
                         const contentDisposition = response.headers.get('content-disposition');
-                        let filename = `${exportType}_${exportPayrollRun.run_name}_${new Date().toISOString().split('T')[0]}.json`;
+                        let filename = `${exportType}_${exportPayrollRun.run_name}_${new Date().toISOString().split('T')[0]}.${exportFormat === 'excel' ? 'xlsx' : exportFormat}`;
 
                         if (contentDisposition) {
                             const filenameMatch = contentDisposition.match(/filename[^;=\n]*=((['"]).*?\2|[^;\n]*)/);
@@ -1042,7 +1089,30 @@ const PayrollRunManagementPage = () => {
                     const error = await response.json();
                     showAlert(error.error || 'Export failed', 'danger');
                 }
+            } else {
+                // For compare_payroll, the export is already handled above
+                // Try to get filename from response headers, fallback to generated name
+                const contentDisposition = response.headers.get('content-disposition');
+                let filename = `payroll_comparison_${exportPayrollRun.run_name}_${new Date().toISOString().split('T')[0]}.${exportFormat === 'excel' ? 'xlsx' : exportFormat}`;
+
+                if (contentDisposition) {
+                    const filenameMatch = contentDisposition.match(/filename[^;=\n]*=((['"]).*?\2|[^;\n]*)/);
+                    if (filenameMatch && filenameMatch[1]) {
+                        filename = filenameMatch[1].replace(/['"]/g, '');
+                    }
+                }
+
+                a.download = filename;
+                document.body.appendChild(a);
+                a.click();
+                window.URL.revokeObjectURL(downloadUrl);
+                document.body.removeChild(a);
+
+                showAlert('Export completed successfully', 'success');
+                setShowExportModal(false);
+                resetExportModal();
             }
+
         } catch (error) {
             console.error('Error exporting:', error);
             showAlert('Export failed', 'danger');
@@ -1054,11 +1124,11 @@ const PayrollRunManagementPage = () => {
     // Add this reset function
     const resetExportModal = () => {
         setExportLocations([]);
-        setExportFormat('excel');
+        setExportFormat('pdf'); // CHANGE from 'excel' to 'pdf'
         setExportPayrollRun(null);
         setExportType('basic_export');
         setSelectedCompareRuns([]);
-        setSystemGenerated(false); // ADD THIS LINE
+        setSystemGenerated(false);
     };
 
     // Add this function to fetch compare runs
@@ -1299,8 +1369,16 @@ const PayrollRunManagementPage = () => {
             ? parseFloat(updatedData.days_late) || 0
             : parseFloat(record.days_late) || 0;
 
-        // Check equation: total_working_days = days_present + days_half_day + days_late + days_absent + days_on_leave
-        const calculatedTotal = daysOnTime + daysHalfDay + daysLate + daysAbsent + daysOnLeave;
+        const daysWeeklyholiday = updatedData.weekly_holidays !== undefined
+            ? parseFloat(updatedData.weekly_holidays) || 0
+            : parseFloat(record.weekly_holidays) || 0;
+
+        const daysSpecialholiday = updatedData.special_holidays !== undefined
+            ? parseFloat(updatedData.special_holidays) || 0
+            : parseFloat(record.special_holidays) || 0;
+
+        // Check equation: total_working_days = days_present + days_half_day + days_late + days_absent + days_on_leave + weekly_holidays + special_holidays
+        const calculatedTotal = daysOnTime + daysHalfDay + daysLate + daysAbsent + daysOnLeave + daysWeeklyholiday + daysSpecialholiday;
         const isValidWorkingDays = Math.abs(totalWorkingDays - calculatedTotal) < 0.01;
 
         return {
@@ -1334,7 +1412,7 @@ const PayrollRunManagementPage = () => {
             } else {
                 // Add validation errors only for working days equation
                 if (!validation.isValidWorkingDays) {
-                    const errorMessage = `Total Working Days (${validation.totalWorkingDays}) ≠ On Time + Half Day + Late + Absent + Leave (${validation.calculatedTotal})`;
+                    const errorMessage = `Total Working Days (${validation.totalWorkingDays}) ≠ On Time + Half Day + Late + Absent + Leave + Weekly Holiday + Special Holiday (${validation.calculatedTotal})`;
                     newErrors[`${recordId}_days_present`] = errorMessage;
                     newErrors[`${recordId}_days_absent`] = errorMessage;
                     newErrors[`${recordId}_days_on_leave`] = errorMessage;
@@ -1982,9 +2060,6 @@ const PayrollRunManagementPage = () => {
                 return;
             }
 
-            // Log for debugging (remove in production)
-            console.log(`Sending ${changedRecords.length} complete records (with changes) out of ${excelData.length} total records`);
-            console.log('Changed records:', changedRecords.map(r => ({ id: r.id, name: r.employee_name, employee_id: r.employee_id_display })));
 
             const response = await fetch(`${API_BASE_URL}/api/service_payroll/payroll-records/update/`, {
                 method: 'PUT',
@@ -2156,7 +2231,7 @@ const PayrollRunManagementPage = () => {
 
     // Calculate totals for footer
     const calculateTotals = () => {
-        return filteredExcelData.reduce((totals, record) => {
+        return sortedAndFilteredExcelData.reduce((totals, record) => {
             // Calculate subcategory totals dynamically
             const allowancesTotal = Object.values(record.allowances || {}).reduce((sum, val) => sum + (parseFloat(val) || 0), 0);
             const overtimeTotal = Object.values(record.overtime || {}).reduce((sum, val) => sum + (parseFloat(val) || 0), 0);
@@ -2733,8 +2808,24 @@ const PayrollRunManagementPage = () => {
                                                         textAlign: 'center',
                                                         verticalAlign: 'middle',
                                                         backgroundColor: 'var(--bs-light)',
-                                                        minWidth: columnWidths.employee
-                                                    }}>Employee</th>
+                                                        minWidth: columnWidths.employee,
+                                                        cursor: 'pointer',
+                                                        userSelect: 'none'
+                                                    }} onClick={() => handleSort('employee_id')}>
+                                                        <div className="d-flex align-items-center justify-content-center">
+                                                            <span>Employee</span>
+                                                            {sortConfig.key === 'employee_id' && (
+                                                                <IconifyIcon
+                                                                    icon={sortConfig.direction === 'asc' ? 'solar:sort-vertical-broken' : 'solar:sort-vertical-broken'}
+                                                                    className={`ms-1 ${sortConfig.direction === 'asc' ? '' : 'rotate-180'}`}
+                                                                    style={{ fontSize: '14px' }}
+                                                                />
+                                                            )}
+                                                            {sortConfig.key !== 'employee_id' && (
+                                                                <IconifyIcon icon="solar:sort-broken" className="ms-1 text-muted" style={{ fontSize: '12px' }} />
+                                                            )}
+                                                        </div>
+                                                    </th>
 
                                                     <th rowSpan="2" style={{
                                                         width: columnWidths.employee_working_location,
@@ -2808,7 +2899,7 @@ const PayrollRunManagementPage = () => {
                                                     }}>Deductions</th>
 
                                                     {/* Attendance Group */}
-                                                    <th colSpan="7" style={{
+                                                    <th colSpan={shouldShowOvertimeHours ? "9" : "8"} style={{
                                                         backgroundColor: '#fff2e7',
                                                         color: '#cc6600',
                                                         padding: '8px 12px',
@@ -3067,19 +3158,37 @@ const PayrollRunManagementPage = () => {
                                                         textAlign: 'center'
                                                     }}>Leave</th>
                                                     <th style={{
-                                                        width: '90px',
+                                                        width: '100px',
                                                         backgroundColor: '#fef8f0',
                                                         padding: '6px 8px',
                                                         fontSize: '10px',
                                                         fontWeight: '500',
                                                         textAlign: 'center'
-                                                    }}>OT Hours</th>
+                                                    }}>Weekly Holidays</th>
+                                                    <th style={{
+                                                        width: '100px',
+                                                        backgroundColor: '#fef8f0',
+                                                        padding: '6px 8px',
+                                                        fontSize: '10px',
+                                                        fontWeight: '500',
+                                                        textAlign: 'center'
+                                                    }}>Special Holidays</th>
+                                                    {shouldShowOvertimeHours && (
+                                                        <th style={{
+                                                            width: '90px',
+                                                            backgroundColor: '#fef8f0',
+                                                            padding: '6px 8px',
+                                                            fontSize: '10px',
+                                                            fontWeight: '500',
+                                                            textAlign: 'center'
+                                                        }}>OT Hours</th>
+                                                    )}
                                                 </tr>
                                             </thead>
 
                                             {/* Data Rows */}
                                             <tbody>
-                                                {filteredExcelData.map((record, index) => (
+                                                {sortedAndFilteredExcelData.map((record, index) => (
                                                     <tr key={record.id || index} style={{
                                                         height: '60px',
                                                         backgroundColor: index % 2 === 0 ? 'var(--bs-body-bg)' : 'var(--bs-white)'
@@ -3774,19 +3883,49 @@ const PayrollRunManagementPage = () => {
                                                             )}
                                                         </td>
 
-                                                        {/* Overtime Hours with formatted display */}
+                                                        {/* Weekly Holidays (Non-editable) */}
                                                         <td style={{
-                                                            width: '90px',
+                                                            width: '100px',
                                                             border: '1px solid var(--bs-border-color)',
                                                             padding: '12px 8px',
                                                             verticalAlign: 'middle',
                                                             textAlign: 'center',
                                                             backgroundColor: 'var(--bs-secondary-bg)'
                                                         }}>
-                                                            <div style={{ fontSize: '13px', color: 'var(--bs-body-color)' }} title={`${record.overtime_hours || 0} hours`}>
-                                                                {formatOvertimeHours(record.overtime_hours || 0)}
+                                                            <div style={{ fontSize: '13px', color: 'var(--bs-body-color)' }}>
+                                                                {record.weekly_holidays || 0}
                                                             </div>
                                                         </td>
+
+                                                        {/* Special Holidays (Non-editable) */}
+                                                        <td style={{
+                                                            width: '100px',
+                                                            border: '1px solid var(--bs-border-color)',
+                                                            padding: '12px 8px',
+                                                            verticalAlign: 'middle',
+                                                            textAlign: 'center',
+                                                            backgroundColor: 'var(--bs-secondary-bg)'
+                                                        }}>
+                                                            <div style={{ fontSize: '13px', color: 'var(--bs-body-color)' }}>
+                                                                {record.special_holidays || 0}
+                                                            </div>
+                                                        </td>
+
+                                                        {/* Overtime Hours with formatted display */}
+                                                        {shouldShowOvertimeHours && (
+                                                            <td style={{
+                                                                width: '90px',
+                                                                border: '1px solid var(--bs-border-color)',
+                                                                padding: '12px 8px',
+                                                                verticalAlign: 'middle',
+                                                                textAlign: 'center',
+                                                                backgroundColor: 'var(--bs-secondary-bg)'
+                                                            }}>
+                                                                <div style={{ fontSize: '13px', color: 'var(--bs-body-color)' }} title={`${record.overtime_hours || 0} hours`}>
+                                                                    {formatOvertimeHours(record.overtime_hours || 0)}
+                                                                </div>
+                                                            </td>
+                                                        )}
 
                                                         {/* Net Salary (Non-editable) */}
                                                         <td style={{
@@ -3811,27 +3950,45 @@ const PayrollRunManagementPage = () => {
                                                             textAlign: 'center'
                                                         }}>
                                                             <div className="d-flex flex-column align-items-center gap-1">
-                                                                {/* Only show total outstanding amount if it's greater than 0 */}
-                                                                {record.outstanding_items && record.outstanding_items.length > 0 &&
-                                                                    record.outstanding_items.reduce((total, item) => total + (parseFloat(item.total_outstanding) || 0), 0) > 0 && (
-                                                                        <div className="fw-bold text-warning" style={{ fontSize: '12px' }}>
-                                                                            {formatCurrency(
-                                                                                record.outstanding_items.reduce((total, item) =>
-                                                                                    total + (parseFloat(item.total_outstanding) || 0), 0
-                                                                                )
-                                                                            )}
-                                                                        </div>
-                                                                    )}
-                                                                <Button
-                                                                    variant={record.outstanding_items && record.outstanding_items.length > 0 ? "outline-warning" : "outline-secondary"}
-                                                                    size="sm"
-                                                                    onClick={() => handleShowOutstandingItems(record)}
-                                                                    title="View Outstanding Items"
-                                                                    style={{ fontSize: '11px', padding: '4px 8px' }}
-                                                                >
-                                                                    <IconifyIcon icon="solar:clipboard-list-broken" className="me-1" />
-                                                                    {record.outstanding_items ? record.outstanding_items.length : 0}
-                                                                </Button>
+                                                                {/* Calculate total outstanding amount */}
+                                                                {(() => {
+                                                                    const totalOutstanding = record.outstanding_items && record.outstanding_items.length > 0
+                                                                        ? record.outstanding_items.reduce((total, item) => total + (parseFloat(item.total_outstanding) || 0), 0)
+                                                                        : 0;
+
+                                                                    return totalOutstanding > 0 ? (
+                                                                        <>
+                                                                            <div className="fw-bold text-warning" style={{ fontSize: '12px' }}>
+                                                                                {formatCurrency(totalOutstanding)}
+                                                                            </div>
+                                                                            <Button
+                                                                                variant="outline-warning"
+                                                                                size="sm"
+                                                                                onClick={() => handleShowOutstandingItems(record)}
+                                                                                title="View Outstanding Items"
+                                                                                style={{ fontSize: '11px', padding: '4px 8px' }}
+                                                                            >
+                                                                                <IconifyIcon icon="solar:clipboard-list-broken" className="me-1" />
+                                                                                {record.outstanding_items ? record.outstanding_items.length : 0}
+                                                                            </Button>
+                                                                        </>
+                                                                    ) : (
+                                                                        <Button
+                                                                            variant="outline-secondary"
+                                                                            size="sm"
+                                                                            onClick={() => {
+                                                                                setSelectedOutstandingItems([]);
+                                                                                setSelectedEmployeeForOutstanding(record.employee_name);
+                                                                                setShowOutstandingModal(true);
+                                                                            }}
+                                                                            title="View Outstanding Items"
+                                                                            style={{ fontSize: '11px', padding: '4px 8px' }}
+                                                                        >
+                                                                            <IconifyIcon icon="solar:clipboard-broken" className="me-1" />
+                                                                            0
+                                                                        </Button>
+                                                                    );
+                                                                })()}
                                                             </div>
                                                         </td>
 
@@ -3901,8 +4058,8 @@ const PayrollRunManagementPage = () => {
                                         </div>
 
                                         <div className="text-muted">
-                                            • {filteredExcelData.length} employees
-                                            {searchTerm && filteredExcelData.length !== excelData.length && (
+                                            • {sortedAndFilteredExcelData.length} employees
+                                            {searchTerm && sortedAndFilteredExcelData.length !== excelData.length && (
                                                 <span className="text-info ms-1">(filtered from {excelData.length})</span>
                                             )}
                                             {hasExcelChanges && (
@@ -4283,6 +4440,12 @@ const PayrollRunManagementPage = () => {
                                     <IconifyIcon icon="solar:clipboard-broken" className="fs-48 text-muted mb-3" />
                                     <h6 className="text-muted">No Outstanding Items</h6>
                                     <p className="text-muted mb-0">This employee has no outstanding deductions.</p>
+                                    <div className="mt-3 p-3 bg-success bg-opacity-10 rounded">
+                                        <div className="d-flex align-items-center justify-content-center">
+                                            <IconifyIcon icon="solar:check-circle-broken" className="text-success me-2 fs-18" />
+                                            <span className="text-success fw-medium">All clear! No pending deductions found.</span>
+                                        </div>
+                                    </div>
                                 </div>
                             )}
                         </Modal.Body>
@@ -4316,20 +4479,22 @@ const PayrollRunManagementPage = () => {
 
                             <Form>
                                 <Row className="g-3">
-                                    <Col md={12}>
-                                        <Form.Group className="mb-3">
-                                            <Form.Check
-                                                type="checkbox"
-                                                id="system-generated-checkbox"
-                                                label="Use System Generated Records"
-                                                checked={systemGenerated}
-                                                onChange={(e) => setSystemGenerated(e.target.checked)}
-                                            />
-                                            <Form.Text className="text-muted">
-                                                Check this to export system-generated payroll records instead of regular records
-                                            </Form.Text>
-                                        </Form.Group>
-                                    </Col>
+                                    {uiPermissions.canSystemGenerated && (
+                                        <Col md={12}>
+                                            <Form.Group className="mb-3">
+                                                <Form.Check
+                                                    type="checkbox"
+                                                    id="system-generated-checkbox"
+                                                    label="Use System Generated Records"
+                                                    checked={systemGenerated}
+                                                    onChange={(e) => setSystemGenerated(e.target.checked)}
+                                                />
+                                                <Form.Text className="text-muted">
+                                                    Check this to export system-generated payroll records instead of regular records
+                                                </Form.Text>
+                                            </Form.Group>
+                                        </Col>
+                                    )}
                                     <Col md={12}>
                                         <Form.Group>
                                             <Form.Label>Export Type <span className="text-danger">*</span></Form.Label>
@@ -4369,8 +4534,10 @@ const PayrollRunManagementPage = () => {
                                                     onChange={(e) => setExportFormat(e.target.value)}
                                                     required
                                                 >
-                                                    <option value="excel">Excel (.xlsx)</option>
                                                     <option value="pdf">PDF (.pdf)</option>
+                                                    {uiPermissions.canExportExcel && (
+                                                        <option value="excel">Excel (.xlsx)</option>
+                                                    )}
                                                 </Form.Select>
                                             </Form.Group>
                                         </Col>
@@ -4386,7 +4553,10 @@ const PayrollRunManagementPage = () => {
                                                         onChange={(e) => setExportFormat(e.target.value)}
                                                         required
                                                     >
-                                                        <option value="excel">Excel (.xlsx)</option>
+                                                        <option value="pdf">PDF (.pdf)</option>
+                                                        {uiPermissions.canExportExcel && (
+                                                            <option value="excel">Excel (.xlsx)</option>
+                                                        )}
                                                     </Form.Select>
                                                 </Form.Group>
                                             </Col>
@@ -4583,26 +4753,34 @@ const PayrollRunManagementPage = () => {
                             </div>
 
                             <div className="mb-4">
-                                <h6>Allowed Fields for Update:</h6>
+                                <h6>Not Allowed Fields for Update:</h6>
                                 <div className="row g-2">
                                     <div className="col-md-6">
                                         <ul className="list-unstyled small">
-                                            <li><IconifyIcon icon="solar:check-circle-broken" className="text-success me-1" />Total Allowances</li>
-                                            <li><IconifyIcon icon="solar:check-circle-broken" className="text-success me-1" />Total Overtime Amount</li>
-                                            <li><IconifyIcon icon="solar:check-circle-broken" className="text-success me-1" />Total Bonuses</li>
-                                            <li><IconifyIcon icon="solar:check-circle-broken" className="text-success me-1" />Total Deductions</li>
-                                            <li><IconifyIcon icon="solar:check-circle-broken" className="text-success me-1" />Tax Deductions</li>
-                                            <li><IconifyIcon icon="solar:check-circle-broken" className="text-success me-1" />Loan Deductions</li>
+                                            <li><IconifyIcon icon="solar:close-circle-broken" className="text-danger me-1" />PayRoll Record ID</li>
+                                            <li><IconifyIcon icon="solar:close-circle-broken" className="text-danger me-1" />Employee ID</li>
+                                            <li><IconifyIcon icon="solar:close-circle-broken" className="text-danger me-1" />Employee Name</li>
+                                            <li><IconifyIcon icon="solar:close-circle-broken" className="text-danger me-1" />Company</li>
+                                            <li><IconifyIcon icon="solar:close-circle-broken" className="text-danger me-1" />Location</li>
+                                            <li><IconifyIcon icon="solar:close-circle-broken" className="text-danger me-1" />Department</li>
+                                            <li><IconifyIcon icon="solar:close-circle-broken" className="text-danger me-1" />Designation</li>
+                                            <li><IconifyIcon icon="solar:close-circle-broken" className="text-danger me-1" />Pay Period</li>
+                                            <li><IconifyIcon icon="solar:close-circle-broken" className="text-danger me-1" />Payroll Run</li>
+                                            <li><IconifyIcon icon="solar:close-circle-broken" className="text-danger me-1" />Any Column Starting with **Paid Outstanding**</li>
                                         </ul>
                                     </div>
                                     <div className="col-md-6">
                                         <ul className="list-unstyled small">
-                                            <li><IconifyIcon icon="solar:check-circle-broken" className="text-success me-1" />Advance Deductions</li>
-                                            <li><IconifyIcon icon="solar:check-circle-broken" className="text-success me-1" />Overtime Hours</li>
-                                            <li><IconifyIcon icon="solar:check-circle-broken" className="text-success me-1" />Days Worked</li>
-                                            <li><IconifyIcon icon="solar:check-circle-broken" className="text-success me-1" />Days Absent</li>
-                                            <li><IconifyIcon icon="solar:check-circle-broken" className="text-success me-1" />Days on Leave</li>
-                                            <li><IconifyIcon icon="solar:check-circle-broken" className="text-success me-1" />Working Days Totals</li>
+                                            <li><IconifyIcon icon="solar:close-circle-broken" className="text-danger me-1" />Base Salary</li>
+                                            <li><IconifyIcon icon="solar:close-circle-broken" className="text-danger me-1" />Total Allowances</li>
+                                            <li><IconifyIcon icon="solar:close-circle-broken" className="text-danger me-1" />Gross Salary</li>
+                                            <li><IconifyIcon icon="solar:close-circle-broken" className="text-danger me-1" />Total Deductions</li>
+                                            <li><IconifyIcon icon="solar:close-circle-broken" className="text-danger me-1" />Net Salary</li>
+                                            <li><IconifyIcon icon="solar:close-circle-broken" className="text-danger me-1" />Total Working Days</li>
+                                            <li><IconifyIcon icon="solar:close-circle-broken" className="text-danger me-1" />Attendance Deduction</li>
+                                            <li><IconifyIcon icon="solar:close-circle-broken" className="text-danger me-1" />Overtime Hours</li>
+                                            <li><IconifyIcon icon="solar:close-circle-broken" className="text-danger me-1" />Weekly Holidays</li>
+                                            <li><IconifyIcon icon="solar:close-circle-broken" className="text-danger me-1" />Special Holidays</li>
                                         </ul>
                                     </div>
                                 </div>
@@ -5344,15 +5522,28 @@ const PayrollRunManagementPage = () => {
                                                                     {/* View Details Button - Always visible */}
                                                                     <Button
                                                                         variant="soft-primary"
-                                                                        onClick={() => {
-                                                                            loadCalculationResults(run.id).then(() => {
+                                                                        onClick={async () => {
+                                                                            setLoadingExcelView(true);
+                                                                            try {
+                                                                                await loadCalculationResults(run.id);
                                                                                 setCurrentPayrollRun(run);
                                                                                 setCurrentView('excel');
-                                                                            });
+                                                                            } catch (error) {
+                                                                                showAlert('Failed to load payroll details', 'danger');
+                                                                            } finally {
+                                                                                setLoadingExcelView(false);
+                                                                            }
                                                                         }}
+                                                                        disabled={loadingExcelView}
                                                                         title="View Details"
                                                                     >
-                                                                        <IconifyIcon icon="solar:eye-broken" />
+                                                                        {loadingExcelView ? (
+                                                                            <>
+                                                                                <Spinner animation="border" size="sm" />
+                                                                            </>
+                                                                        ) : (
+                                                                            <IconifyIcon icon="solar:eye-broken" />
+                                                                        )}
                                                                     </Button>
 
                                                                     {/* Calculate Button - Only for DRAFT/PROCESSING */}
@@ -5804,7 +5995,7 @@ const PayrollRunManagementPage = () => {
                                         name="overtime_taxable"
                                         checked={calculationData.overtime_taxable}
                                         onChange={handleCalculationChange}
-                                        label="Tax Overtime Pay"
+                                        label="Include Taxable Overtimes"
                                     />
                                 </Col>
                                 <Col md={6}>
@@ -5813,7 +6004,7 @@ const PayrollRunManagementPage = () => {
                                         name="bonus_taxable"
                                         checked={calculationData.bonus_taxable}
                                         onChange={handleCalculationChange}
-                                        label="Tax Bonus Pay"
+                                        label="Include Taxable Bonuses"
                                     />
                                 </Col>
                             </Row>
@@ -6009,20 +6200,22 @@ const PayrollRunManagementPage = () => {
 
                         <Form>
                             <Row className="g-3">
-                                <Col md={12}>
-                                    <Form.Group className="mb-3">
-                                        <Form.Check
-                                            type="checkbox"
-                                            id="system-generated-checkbox"
-                                            label="Use System Generated Records"
-                                            checked={systemGenerated}
-                                            onChange={(e) => setSystemGenerated(e.target.checked)}
-                                        />
-                                        <Form.Text className="text-muted">
-                                            Check this to export system-generated payroll records instead of regular records
-                                        </Form.Text>
-                                    </Form.Group>
-                                </Col>
+                                {uiPermissions.canSystemGenerated && (
+                                    <Col md={12}>
+                                        <Form.Group className="mb-3">
+                                            <Form.Check
+                                                type="checkbox"
+                                                id="system-generated-checkbox"
+                                                label="Use System Generated Records"
+                                                checked={systemGenerated}
+                                                onChange={(e) => setSystemGenerated(e.target.checked)}
+                                            />
+                                            <Form.Text className="text-muted">
+                                                Check this to export system-generated payroll records instead of regular records
+                                            </Form.Text>
+                                        </Form.Group>
+                                    </Col>
+                                )}
                                 <Col md={12}>
                                     <Form.Group>
                                         <Form.Label>Export Type <span className="text-danger">*</span></Form.Label>
@@ -6062,8 +6255,10 @@ const PayrollRunManagementPage = () => {
                                                 onChange={(e) => setExportFormat(e.target.value)}
                                                 required
                                             >
-                                                <option value="excel">Excel (.xlsx)</option>
                                                 <option value="pdf">PDF (.pdf)</option>
+                                                {uiPermissions.canExportExcel && (
+                                                    <option value="excel">Excel (.xlsx)</option>
+                                                )}
                                             </Form.Select>
                                         </Form.Group>
                                     </Col>
@@ -6079,7 +6274,10 @@ const PayrollRunManagementPage = () => {
                                                     onChange={(e) => setExportFormat(e.target.value)}
                                                     required
                                                 >
-                                                    <option value="excel">Excel (.xlsx)</option>
+                                                    <option value="pdf">PDF (.pdf)</option>
+                                                    {uiPermissions.canExportExcel && (
+                                                        <option value="excel">Excel (.xlsx)</option>
+                                                    )}
                                                 </Form.Select>
                                             </Form.Group>
                                         </Col>

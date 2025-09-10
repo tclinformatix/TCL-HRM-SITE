@@ -22,7 +22,15 @@ import {
     createEmployeeMedicalHistory,
     updateEmployeeMedicalHistory,
     createEmployeePoliceCaseInfo,
-    updateEmployeePoliceCaseInfo
+    updateEmployeePoliceCaseInfo,
+    getEmployeeEmergencyContacts,
+    createEmployeeEmergencyContact,
+    updateEmployeeEmergencyContact,
+    deleteEmployeeEmergencyContact,
+    createEmployeeSalaryStructureAssignment,
+    updateEmployeeSalaryStructureAssignment,
+    createEmployeeWorkSchedule,
+    updateEmployeeWorkSchedule
 } from '@/helpers/employeeData';
 import { yupResolver } from '@hookform/resolvers/yup';
 import { Button, Card, CardBody, CardHeader, CardTitle, Col, Row, Nav, Tab, Alert, Form, Badge } from 'react-bootstrap';
@@ -153,8 +161,13 @@ const EditEmployee = ({
     const [filteredSalaryStructures, setFilteredSalaryStructures] = useState([]);
     const [filteredWorkShifts, setFilteredWorkShifts] = useState([]);
 
+    const [emergencyContacts, setEmergencyContacts] = useState([]);
+    const [originalEmergencyContacts, setOriginalEmergencyContacts] = useState([]);
+    const [emergencyContactsLoading, setEmergencyContactsLoading] = useState(false);
+
     // API Configuration
     const API_BASE_URL = BaseURL;
+    const API_TOKEN = localStorage.getItem('access_token') || '';
 
     // Comprehensive validation schema
     const employeeSchema = yup.object({
@@ -289,6 +302,50 @@ const EditEmployee = ({
             schedule_is_current: true,
         }
     });
+
+    const addEmergencyContact = () => {
+        if (uiPermissions.isReadOnly) {
+            setError('You do not have permission to add emergency contacts');
+            setTimeout(() => setError(''), 3000);
+            return;
+        }
+
+        const newContact = {
+            id: Date.now(), // Temporary ID for frontend
+            employee_emergency_contact_name: '',
+            employee_emergency_contact_relationship: 'Others',
+            employee_emergency_contact_no: '',
+            employee_emergency_contact_address: '',
+            isNew: true // Flag to identify new contacts
+        };
+        setEmergencyContacts(prev => [...prev, newContact]);
+    };
+
+    const removeEmergencyContact = (contactId) => {
+        if (uiPermissions.isReadOnly) {
+            setError('You do not have permission to remove emergency contacts');
+            setTimeout(() => setError(''), 3000);
+            return;
+        }
+
+        setEmergencyContacts(prev => Array.isArray(prev) ? prev.filter(contact => contact.id !== contactId) : []);
+    };
+
+    const updateEmergencyContact = (contactId, field, value) => {
+        if (uiPermissions.isReadOnly) {
+            setError('You do not have permission to modify emergency contacts');
+            setTimeout(() => setError(''), 3000);
+            return;
+        }
+
+        setEmergencyContacts(prev =>
+            Array.isArray(prev) ? prev.map(contact =>
+                contact.id === contactId
+                    ? { ...contact, [field]: value }
+                    : contact
+            ) : []
+        );
+    };
 
     // Memoized validation function to prevent unnecessary recalculations
     const validateTabCompletion = useCallback((formData) => {
@@ -483,11 +540,53 @@ const EditEmployee = ({
                 salary_remarks: currentSalaryAssignment?.remarks || '',
 
                 // Work Schedule Information
-                employee_workshift: currentWorkSchedule?.workshift?.id ?
-                    currentWorkSchedule.workshift.id.toString() : '',
-                schedule_effective_from: currentWorkSchedule?.effective_from || '',
-                schedule_effective_to: currentWorkSchedule?.effective_to || '',
-                schedule_is_current: currentWorkSchedule?.is_current || true,
+                employee_workshift: (() => {
+                    // ✅ FIX: workshift is stored as direct ID, not as object with id property
+                    if (currentWorkSchedule?.workshift) {
+                        return currentWorkSchedule.workshift.toString();
+                    }
+                    if (originalEmployee?.work_schedule?.workshift) {
+                        return originalEmployee.work_schedule.workshift.toString();
+                    }
+                    // Also check if workshift is stored as object (fallback)
+                    if (currentWorkSchedule?.workshift?.id) {
+                        return currentWorkSchedule.workshift.id.toString();
+                    }
+                    if (originalEmployee?.work_schedule?.workshift?.id) {
+                        return originalEmployee.work_schedule.workshift.id.toString();
+                    }
+                    return '';
+                })(),
+
+                schedule_effective_from: (() => {
+                    if (currentWorkSchedule?.effective_from) {
+                        return currentWorkSchedule.effective_from;
+                    }
+                    if (originalEmployee?.work_schedule?.effective_from) {
+                        return originalEmployee.work_schedule.effective_from;
+                    }
+                    return '';
+                })(),
+
+                schedule_effective_to: (() => {
+                    if (currentWorkSchedule?.effective_to) {
+                        return currentWorkSchedule.effective_to;
+                    }
+                    if (originalEmployee?.work_schedule?.effective_to) {
+                        return originalEmployee.work_schedule.effective_to;
+                    }
+                    return '';
+                })(),
+
+                schedule_is_current: (() => {
+                    if (currentWorkSchedule?.is_current !== undefined) {
+                        return currentWorkSchedule.is_current;
+                    }
+                    if (originalEmployee?.work_schedule?.is_current !== undefined) {
+                        return originalEmployee.work_schedule.is_current;
+                    }
+                    return true;
+                })(),
             };
 
             reset(formData);
@@ -598,6 +697,62 @@ const EditEmployee = ({
             setValue('employee_designation', '');
         }
     }, [selectedWorkingLocation, departments, setValue, originalEmployee]);
+
+    useEffect(() => {
+        if (currentWorkSchedule && originalEmployee) {
+            const workShiftId = currentWorkSchedule?.workshift || currentWorkSchedule?.workshift?.id;
+
+            if (workShiftId) {
+                // ✅ FIX: Get current form values to avoid unnecessary setValue calls
+                const currentFormWorkshift = watch('employee_workshift');
+                const currentFormEffectiveFrom = watch('schedule_effective_from');
+                const currentFormEffectiveTo = watch('schedule_effective_to');
+                const currentFormIsCurrent = watch('schedule_is_current');
+
+                // ✅ FIX: Only call setValue if the values are actually different
+                if (currentFormWorkshift !== workShiftId.toString()) {
+                    console.log('Setting work shift from currentWorkSchedule:', workShiftId);
+                    setValue('employee_workshift', workShiftId.toString());
+                }
+
+                if (currentFormEffectiveFrom !== (currentWorkSchedule.effective_from || '')) {
+                    setValue('schedule_effective_from', currentWorkSchedule.effective_from || '');
+                }
+
+                if (currentFormEffectiveTo !== (currentWorkSchedule.effective_to || '')) {
+                    setValue('schedule_effective_to', currentWorkSchedule.effective_to || '');
+                }
+
+                const targetIsCurrent = currentWorkSchedule.is_current !== undefined ? currentWorkSchedule.is_current : true;
+                if (currentFormIsCurrent !== targetIsCurrent) {
+                    setValue('schedule_is_current', targetIsCurrent);
+                }
+            }
+        }
+    }, [currentWorkSchedule, originalEmployee, setValue, watch]);
+
+    useEffect(() => {
+        const fetchEmergencyContacts = async () => {
+            if (originalEmployee?.employee_id) {
+                try {
+                    setEmergencyContactsLoading(true);
+                    const contacts = await getEmployeeEmergencyContacts(originalEmployee.employee_id);
+                    setEmergencyContacts(Array.isArray(contacts) ? contacts : []);
+                    setOriginalEmergencyContacts(Array.isArray(contacts) ? contacts : []);
+                } catch (error) {
+                    console.error('Error fetching emergency contacts:', error);
+                    setEmergencyContacts([]);
+                    setOriginalEmergencyContacts([]);
+                } finally {
+                    setEmergencyContactsLoading(false);
+                }
+            }
+        };
+
+        if (originalEmployee) {
+            fetchEmergencyContacts();
+        }
+    }, [originalEmployee]);
 
     // Department selection handler - filters designations
     useEffect(() => {
@@ -927,6 +1082,83 @@ const EditEmployee = ({
                 await createEmployeePoliceCaseInfo(policeCaseData);
             }
 
+            try {
+                const safeEmergencyContacts = Array.isArray(emergencyContacts) ? emergencyContacts : [];
+                const safeOriginalEmergencyContacts = Array.isArray(originalEmergencyContacts) ? originalEmergencyContacts : [];
+
+                // Get current emergency contact IDs
+                const currentContactIds = safeEmergencyContacts.map(contact => contact.id);
+                const originalContactIds = safeOriginalEmergencyContacts.map(contact => contact.id);
+
+                // Find contacts to delete (existed originally but not in current list)
+                const contactsToDelete = safeOriginalEmergencyContacts.filter(
+                    originalContact => !currentContactIds.includes(originalContact.id)
+                );
+
+                // Find contacts to create (new contacts)
+                const contactsToCreate = safeEmergencyContacts.filter(
+                    contact => contact.isNew && contact.employee_emergency_contact_name && contact.employee_emergency_contact_no
+                );
+
+                // Find contacts to update (existing contacts that were modified)
+                const contactsToUpdate = safeEmergencyContacts.filter(contact => {
+                    if (contact.isNew) return false;
+
+                    const originalContact = safeOriginalEmergencyContacts.find(orig => orig.id === contact.id);
+                    if (!originalContact) return false;
+
+                    // Check if any field has changed
+                    return (
+                        originalContact.employee_emergency_contact_name !== contact.employee_emergency_contact_name ||
+                        originalContact.employee_emergency_contact_relationship !== contact.employee_emergency_contact_relationship ||
+                        originalContact.employee_emergency_contact_no !== contact.employee_emergency_contact_no ||
+                        originalContact.employee_emergency_contact_address !== contact.employee_emergency_contact_address
+                    );
+                });
+
+                // Delete removed contacts
+                for (const contact of contactsToDelete) {
+                    try {
+                        await deleteEmployeeEmergencyContact(contact.id);
+                    } catch (error) {
+                        console.warn('Failed to delete emergency contact:', error.message);
+                    }
+                }
+
+                // Create new contacts
+                for (const contact of contactsToCreate) {
+                    try {
+                        const emergencyContactData = {
+                            employee_emergency_contact_name: contact.employee_emergency_contact_name,
+                            employee_emergency_contact_relationship: contact.employee_emergency_contact_relationship,
+                            employee_emergency_contact_no: contact.employee_emergency_contact_no,
+                            employee_emergency_contact_address: contact.employee_emergency_contact_address || ''
+                        };
+                        await createEmployeeEmergencyContact(employeeId, emergencyContactData);
+                    } catch (error) {
+                        console.warn('Failed to create emergency contact:', error.message);
+                    }
+                }
+
+                // Update modified contacts
+                for (const contact of contactsToUpdate) {
+                    try {
+                        const emergencyContactData = {
+                            employee_emergency_contact_name: contact.employee_emergency_contact_name,
+                            employee_emergency_contact_relationship: contact.employee_emergency_contact_relationship,
+                            employee_emergency_contact_no: contact.employee_emergency_contact_no,
+                            employee_emergency_contact_address: contact.employee_emergency_contact_address || ''
+                        };
+                        await updateEmployeeEmergencyContact(contact.id, emergencyContactData);
+                    } catch (error) {
+                        console.warn('Failed to update emergency contact:', error.message);
+                    }
+                }
+            } catch (error) {
+                console.warn('Emergency contacts update failed:', error.message);
+                // Don't fail the entire update if emergency contacts fail
+            }
+
             // Step 10: Create or update salary structure assignment
             if (data.salary_structure && data.salary_effective_from) {
                 const salaryStructureData = {
@@ -941,50 +1173,24 @@ const EditEmployee = ({
                 };
 
                 try {
-                    if (currentSalaryAssignment?.id) { // ✅ Use currentSalaryAssignment instead of originalEmployee.salary_assignment
-                        // Update existing salary structure assignment
-                        const updateResponse = await fetch(`${API_BASE_URL}/api/service_payroll/employee-salary-structures/${currentSalaryAssignment.id}/update/`, {
-                            method: 'PUT',
-                            headers: {
-                                'Content-Type': 'application/json',
-                                'Authorization': `Bearer ${API_TOKEN}`,
-                            },
-                            body: JSON.stringify(salaryStructureData),
-                        });
-
-                        if (!updateResponse.ok) {
-                            const errorData = await updateResponse.json();
-                            throw new Error(errorData.error || 'Failed to update salary structure');
-                        }
+                    if (currentSalaryAssignment?.id) {
+                        // ✅ Use helper function instead of direct fetch
+                        await updateEmployeeSalaryStructureAssignment(currentSalaryAssignment.id, salaryStructureData);
                     } else {
-                        // Create new salary structure assignment
-                        const createResponse = await fetch(`${API_BASE_URL}/api/service_payroll/employee-salary-structures/create/`, {
-                            method: 'POST',
-                            headers: {
-                                'Content-Type': 'application/json',
-                                'Authorization': `Bearer ${API_TOKEN}`,
-                            },
-                            body: JSON.stringify(salaryStructureData),
-                        });
-
-                        if (!createResponse.ok) {
-                            const errorData = await createResponse.json();
-                            throw new Error(errorData.error || 'Failed to create salary structure assignment');
-                        }
+                        // ✅ Use helper function instead of direct fetch
+                        await createEmployeeSalaryStructureAssignment(salaryStructureData);
                     }
                 } catch (salaryError) {
-                    console.warn('Salary structure assignment failed:', salaryError.message);
-                    // Don't fail the entire update if salary structure fails
+                    console.error('Salary structure assignment failed:', salaryError.message);
+                    throw new Error(`Failed to save salary structure: ${salaryError.message}`);
                 }
             } else {
-                // Since it's now required, this should not happen due to validation
                 throw new Error('Salary structure and effective date are required');
             }
 
             // Step 11: Create or update work schedule assignment
             if (data.employee_workshift && data.schedule_effective_from) {
                 const workScheduleData = {
-                    employee: employeeId,
                     workshift: data.employee_workshift,
                     effective_from: formatDate(data.schedule_effective_from),
                     effective_to: formatDate(data.schedule_effective_to),
@@ -993,40 +1199,18 @@ const EditEmployee = ({
 
                 try {
                     if (currentWorkSchedule?.id) {
-                        // Update existing work schedule
-                        const updateResponse = await fetch(`${API_BASE_URL}/api/employee/employee-work-schedule/${employeeId}/update/`, {
-                            method: 'PATCH',
-                            headers: {
-                                'Content-Type': 'application/json',
-                                'Authorization': `Bearer ${API_TOKEN}`,
-                            },
-                            body: JSON.stringify(workScheduleData),
-                        });
-
-                        if (!updateResponse.ok) {
-                            const errorData = await updateResponse.json();
-                            throw new Error(errorData.detail || 'Failed to update work schedule');
-                        }
+                        // ✅ Use helper function instead of direct fetch
+                        await updateEmployeeWorkSchedule(employeeId, workScheduleData);
                     } else {
-                        // Create new work schedule
-                        const createResponse = await fetch(`${API_BASE_URL}/api/employee/employee-work-schedule/${employeeId}/create/`, {
-                            method: 'POST',
-                            headers: {
-                                'Content-Type': 'application/json',
-                                'Authorization': `Bearer ${API_TOKEN}`,
-                            },
-                            body: JSON.stringify(workScheduleData),
-                        });
-
-                        if (!createResponse.ok) {
-                            const errorData = await createResponse.json();
-                            throw new Error(errorData.detail || 'Failed to create work schedule');
-                        }
+                        // ✅ Use helper function instead of direct fetch
+                        await createEmployeeWorkSchedule(employeeId, workScheduleData);
                     }
                 } catch (scheduleError) {
-                    console.warn('Work schedule assignment failed:', scheduleError.message);
-                    // Don't fail the entire update if work schedule fails
+                    console.error('Work schedule assignment failed:', scheduleError.message);
+                    throw new Error(`Failed to save work schedule: ${scheduleError.message}`);
                 }
+            } else {
+                throw new Error('Work shift and effective date are required');
             }
 
             setSuccess('Employee updated successfully!');
@@ -1478,6 +1662,7 @@ const EditEmployee = ({
                         placeholder="+1234567890"
                         label="Personal Contact *"
                         error={errors.employee_personal_contact_no?.message}
+                        disabled={uiPermissions.isReadOnly}
                     />
                 </div>
             </Col>
@@ -1488,6 +1673,7 @@ const EditEmployee = ({
                         name="employee_alternative_contact_no"
                         placeholder="+1234567890"
                         label="Alternative Contact"
+                        disabled={uiPermissions.isReadOnly}
                     />
                 </div>
             </Col>
@@ -1498,6 +1684,7 @@ const EditEmployee = ({
                         name="employee_office_contact_no"
                         placeholder="+1234567890"
                         label="Office Contact"
+                        disabled={uiPermissions.isReadOnly}
                     />
                 </div>
             </Col>
@@ -1510,6 +1697,7 @@ const EditEmployee = ({
                         placeholder="john@example.com"
                         label="Personal Email *"
                         error={errors.employee_personal_email?.message}
+                        disabled={uiPermissions.isReadOnly}
                     />
                 </div>
             </Col>
@@ -1522,6 +1710,7 @@ const EditEmployee = ({
                         placeholder="john@company.com"
                         label="Office Email"
                         error={errors.employee_office_email?.message}
+                        disabled={uiPermissions.isReadOnly}
                     />
                 </div>
             </Col>
@@ -1534,6 +1723,7 @@ const EditEmployee = ({
                         rows={3}
                         placeholder="Enter present address"
                         error={errors.employee_present_address?.message}
+                        disabled={uiPermissions.isReadOnly}
                     />
                 </div>
             </Col>
@@ -1546,7 +1736,124 @@ const EditEmployee = ({
                         rows={3}
                         placeholder="Enter permanent address"
                         error={errors.employee_permanent_address?.message}
+                        disabled={uiPermissions.isReadOnly}
                     />
+                </div>
+            </Col>
+
+            {/* Emergency Contacts Section */}
+            <Col lg={12}>
+                <div className="mb-3 mt-4">
+                    <div className="d-flex justify-content-between align-items-center mb-3">
+                        <h6 className="mb-0">
+                            <IconifyIcon icon="solar:phone-calling-broken" className="me-2" />
+                            Emergency Contacts
+                        </h6>
+                        {!uiPermissions.isReadOnly && (
+                            <Button
+                                variant="outline-primary"
+                                size="sm"
+                                onClick={addEmergencyContact}
+                            >
+                                <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
+                                Add Contact
+                            </Button>
+                        )}
+                    </div>
+
+                    {emergencyContactsLoading ? (
+                        <div className="text-center py-3">
+                            <div className="spinner-border spinner-border-sm me-2" />
+                            Loading emergency contacts...
+                        </div>
+                    ) : (!Array.isArray(emergencyContacts) || emergencyContacts.length === 0) ? (
+                        // ✅ FIX: Add Array.isArray check
+                        <Alert variant="info" className="py-2">
+                            <IconifyIcon icon="solar:info-circle-broken" className="me-2" />
+                            No emergency contacts added yet. Click &quot;Add Contact&quot; to add emergency contact information.
+                        </Alert>
+                    ) : (
+                        // ✅ FIX: Add safety check before mapping
+                        Array.isArray(emergencyContacts) && emergencyContacts.map((contact, index) => (
+                            <Card key={contact.id} className="mb-3 border">
+                                <CardBody>
+                                    <div className="d-flex justify-content-between align-items-center mb-3">
+                                        <h6 className="mb-0">
+                                            Emergency Contact {index + 1}
+                                            {contact.isNew && <Badge bg="success" className="ms-2 fs-11">New</Badge>}
+                                        </h6>
+                                        {!uiPermissions.isReadOnly && (
+                                            <Button
+                                                variant="outline-danger"
+                                                size="sm"
+                                                onClick={() => removeEmergencyContact(contact.id)}
+                                            >
+                                                <IconifyIcon icon="solar:trash-bin-trash-broken" />
+                                            </Button>
+                                        )}
+                                    </div>
+
+                                    <Row>
+                                        <Col md={6}>
+                                            <div className="mb-3">
+                                                <label className="form-label">Contact Name *</label>
+                                                <Form.Control
+                                                    type="text"
+                                                    placeholder="Emergency contact name"
+                                                    value={contact.employee_emergency_contact_name || ''}
+                                                    onChange={(e) => updateEmergencyContact(contact.id, 'employee_emergency_contact_name', e.target.value)}
+                                                    disabled={uiPermissions.isReadOnly}
+                                                />
+                                            </div>
+                                        </Col>
+                                        <Col md={6}>
+                                            <div className="mb-3">
+                                                <label className="form-label">Relationship *</label>
+                                                <Form.Select
+                                                    value={contact.employee_emergency_contact_relationship || 'Others'}
+                                                    onChange={(e) => updateEmergencyContact(contact.id, 'employee_emergency_contact_relationship', e.target.value)}
+                                                    disabled={uiPermissions.isReadOnly}
+                                                >
+                                                    <option value="Father">Father</option>
+                                                    <option value="Mother">Mother</option>
+                                                    <option value="Brother">Brother</option>
+                                                    <option value="Sister">Sister</option>
+                                                    <option value="Spouse">Spouse</option>
+                                                    <option value="Friend">Friend</option>
+                                                    <option value="Others">Others</option>
+                                                </Form.Select>
+                                            </div>
+                                        </Col>
+                                        <Col md={6}>
+                                            <div className="mb-3">
+                                                <label className="form-label">Contact Number *</label>
+                                                <Form.Control
+                                                    type="text"
+                                                    placeholder="+1234567890"
+                                                    value={contact.employee_emergency_contact_no || ''}
+                                                    onChange={(e) => updateEmergencyContact(contact.id, 'employee_emergency_contact_no', e.target.value)}
+                                                    disabled={uiPermissions.isReadOnly}
+                                                />
+                                            </div>
+                                        </Col>
+                                        <Col md={6}>
+                                            <div className="mb-3">
+                                                <label className="form-label">Address</label>
+                                                <Form.Control
+                                                    as="textarea"
+                                                    rows={2}
+                                                    placeholder="Emergency contact address"
+                                                    value={contact.employee_emergency_contact_address || ''}
+                                                    onChange={(e) => updateEmergencyContact(contact.id, 'employee_emergency_contact_address', e.target.value)}
+                                                    disabled={uiPermissions.isReadOnly}
+                                                />
+                                            </div>
+                                        </Col>
+                                    </Row>
+                                </CardBody>
+                            </Card>
+                        ))
+                    )}
                 </div>
             </Col>
         </Row>
@@ -2448,9 +2755,6 @@ const EditEmployee = ({
                                     </h6>
                                     <p className="mb-1">
                                         <strong>Shift:</strong> {currentWorkSchedule.workshift_name}
-                                    </p>
-                                    <p className="mb-1">
-                                        <strong>Hours:</strong> {currentWorkSchedule.workshift?.start_time} - {currentWorkSchedule.workshift?.end_time}
                                     </p>
                                     <p className="mb-1">
                                         <strong>Effective From:</strong> {currentWorkSchedule.effective_from ?

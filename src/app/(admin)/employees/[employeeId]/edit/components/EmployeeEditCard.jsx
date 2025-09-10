@@ -14,7 +14,8 @@ const EmployeeEditCard = ({
     departments = [],
     designations = [],
     locations = [],
-    currentSalaryAssignment = null, // ✅ Changed from salaryStructureData
+    currentSalaryAssignment = null,
+    currentWorkSchedule = null, // ✅ ADD THIS LINE
     uiPermissions = { canView: false, canUpdate: false, canDelete: false, isReadOnly: true }
 }) => {
     // Build full name from form data or fallback to original employee data
@@ -148,14 +149,26 @@ const EmployeeEditCard = ({
                     combinedData.bank_information?.bank_name);
             case 'salary_structure':
                 return !!(combinedData.salary_structure ||
-                    currentSalaryAssignment?.salary_structure?.id || // ✅ Use currentSalaryAssignment
+                    currentSalaryAssignment?.salary_structure?.id ||
                     combinedData.salary_effective_from ||
-                    currentSalaryAssignment?.effective_from); // ✅ Use currentSalaryAssignment
+                    currentSalaryAssignment?.effective_from);
             case 'work_schedule':
-                return !!(combinedData.employee_workshift ||
-                    originalEmployee?.work_schedule?.workshift?.id ||
+                // ✅ FIXED: Handle both direct ID and object format
+                const hasWorkShift = !!(
+                    combinedData.employee_workshift ||
+                    currentWorkSchedule?.workshift ||  // Direct ID
+                    currentWorkSchedule?.workshift?.id || // Object format
+                    originalEmployee?.work_schedule?.workshift ||  // Direct ID
+                    originalEmployee?.work_schedule?.workshift?.id  // Object format
+                );
+
+                const hasEffectiveDate = !!(
                     combinedData.schedule_effective_from ||
-                    originalEmployee?.work_schedule?.effective_from);
+                    currentWorkSchedule?.effective_from ||
+                    originalEmployee?.work_schedule?.effective_from
+                );
+
+                return hasWorkShift && hasEffectiveDate;
             default:
                 return false;
         }

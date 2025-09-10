@@ -970,3 +970,117 @@ export const getAllWorkShifts = async () => {
         return [];
     }
 };
+
+
+// Emergency Contact API Functions
+export const getEmployeeEmergencyContacts = async (employeeId) => {
+    try {
+        // ✅ FIX: Get API_TOKEN from localStorage instead of using undefined variable
+        const API_TOKEN = localStorage.getItem('access_token') || '';
+
+        const response = await fetch(`${API_BASE_URL}/api/employee/employee-emergency-contacts/fetch-all/?employee_id=${employeeId}`, {
+            method: 'GET',
+            headers: {
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${API_TOKEN}`,
+            },
+        });
+
+        if (!response.ok) {
+            if (response.status === 404) {
+                return []; // Return empty array if no emergency contacts found
+            }
+            const errorData = await response.json();
+            throw new Error(errorData.error || 'Failed to fetch emergency contacts');
+        }
+
+        return await response.json();
+    } catch (error) {
+        console.error('Error fetching emergency contacts:', error);
+        throw error;
+    }
+};
+
+export const createEmployeeEmergencyContact = async (employeeId, emergencyContactData) => {
+    try {
+        // ✅ FIX: Get API_TOKEN from localStorage
+        const API_TOKEN = localStorage.getItem('access_token') || '';
+
+        // Merge employee_id into the request body
+        const requestBody = {
+            ...emergencyContactData,
+            employee_id: employeeId,
+        };
+
+        const response = await fetch(`${API_BASE_URL}/api/employee/employee-emergency-contacts/create/`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${API_TOKEN}`,
+            },
+            body: JSON.stringify(requestBody),
+        });
+
+        if (!response.ok) {
+            const errorData = await response.json();
+            throw new Error(errorData.error || 'Failed to create emergency contact');
+        }
+
+        return await response.json();
+    } catch (error) {
+        console.error('Error creating emergency contact:', error);
+        throw error;
+    }
+};
+
+
+export const updateEmployeeEmergencyContact = async (contactId, emergencyContactData) => {
+    try {
+        // ✅ FIX: Get API_TOKEN from localStorage
+        const API_TOKEN = localStorage.getItem('access_token') || '';
+
+        const response = await fetch(`${API_BASE_URL}/api/employee/employee-emergency-contacts/${contactId}/update/`, {
+            method: 'PUT',
+            headers: {
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${API_TOKEN}`,
+            },
+            body: JSON.stringify(emergencyContactData),
+        });
+
+        if (!response.ok) {
+            const errorData = await response.json();
+            throw new Error(errorData.error || 'Failed to update emergency contact');
+        }
+
+        return await response.json();
+    } catch (error) {
+        console.error('Error updating emergency contact:', error);
+        throw error;
+    }
+};
+
+export const deleteEmployeeEmergencyContact = async (contactId) => {
+    try {
+        // ✅ FIX: Get API_TOKEN from localStorage
+        const API_TOKEN = localStorage.getItem('access_token') || '';
+
+        const response = await fetch(`${API_BASE_URL}/api/employee/employee-emergency-contacts/${contactId}/delete/`, {
+            method: 'DELETE',
+            headers: {
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${API_TOKEN}`,
+            },
+        });
+
+        if (!response.ok) {
+            const errorData = await response.json();
+            throw new Error(errorData.error || 'Failed to delete emergency contact');
+        }
+
+        return true;
+    } catch (error) {
+        console.error('Error deleting emergency contact:', error);
+        throw error;
+    }
+};
