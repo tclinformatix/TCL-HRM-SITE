@@ -278,32 +278,6 @@ const AttendanceRecordPage = () => {
         holiday_info: null
     });
 
-    const [modalFilters, setModalFilters] = useState({
-        date: '',
-        startDate: '',
-        endDate: '',
-        location: '',
-        department: '',
-        status: ''
-    });
-
-    const resetModalFilters = useCallback(() => {
-        setModalFilters({
-            date: selectedDate,
-            startDate: '',
-            endDate: '',
-            location: selectedLocation,
-            department: selectedDepartment,
-            status: selectedStatus
-        });
-    }, [selectedDate, selectedLocation, selectedDepartment, selectedStatus]);
-
-    useEffect(() => {
-        if (showCompanyExportModal) {
-            resetModalFilters();
-        }
-    }, [showCompanyExportModal, resetModalFilters]);
-
     // Optimized loading state setter
     const updateLoadingState = useCallback((key, value) => {
         setLoadingStates(prev => ({ ...prev, [key]: value }));
