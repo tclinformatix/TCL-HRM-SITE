@@ -13,6 +13,7 @@ const BonusRecordPage = () => {
     const API_TOKEN = localStorage.getItem('access_token') || '';
 
     // States
+    const [employeeLoading, setEmployeeLoading] = useState(false);
     const [bonusRecords, setBonusRecords] = useState([]);
     const [employees, setEmployees] = useState([]);
     const [bonusTypes, setBonusTypes] = useState([]);
@@ -267,6 +268,25 @@ const BonusRecordPage = () => {
         }
     }, [permissionsLoading, uiPermissions.canView, fetchBonusRecords, fetchRelatedData, fetchCompanies]);
 
+    useEffect(() => {
+        // If employee loading is true but we don't have a company selected, turn it off
+        if (employeeLoading && !formData.company) {
+            setEmployeeLoading(false);
+        }
+
+        // If employee loading is true but employees are loaded and company is set, turn it off
+        if (employeeLoading && formData.company && employees.length > 0) {
+            const hasEmployeesForCompany = employees.some(emp => emp.employee_company === parseInt(formData.company));
+            if (hasEmployeesForCompany || employees.length === 0) {
+                // Small delay to prevent flashing
+                const timer = setTimeout(() => {
+                    setEmployeeLoading(false);
+                }, 50);
+                return () => clearTimeout(timer);
+            }
+        }
+    }, [employeeLoading, formData.company, employees]);
+
     const createBonusRecord = async (recordData) => {
         const response = await fetch(`${API_BASE_URL}/api/service_payroll/bonus-records/create/`, {
             method: 'POST',
@@ -399,6 +419,22 @@ const BonusRecordPage = () => {
     const getEmployeeNameForFilter = (employeeId) => {
         const employee = employees.find(emp => emp.employee_id === employeeId);
         return employee ? `${employee.employee_first_name} ${employee.employee_last_name} (${employee.employee_id})` : '';
+    };
+
+    const getEmployeeIdByEmployeeId = (employeeId) => {
+        const employee = employees.find(emp => emp.employee_id === employeeId);
+        return employee ? employee.employee_id : null;
+    };
+
+    const getBonusTypeIdByName = (bonusTypeName) => {
+        const bonusType = bonusTypes.find(bt => bt.bonus_name === bonusTypeName);
+        return bonusType ? bonusType.id : null;
+    };
+
+    const getPayPeriodIdByName = (payPeriodName) => {
+        if (!payPeriodName) return null;
+        const payPeriod = payPeriods.find(pp => pp.period_name === payPeriodName);
+        return payPeriod ? payPeriod.id : null;
     };
 
     const handleEmployeeSelectForFilter = (employeeId) => {
@@ -623,7 +659,7 @@ const BonusRecordPage = () => {
 
     const resetForm = () => {
         setFormData({
-            company: '', // ADD THIS LINE
+            company: '',
             employee: '',
             bonus_type: '',
             pay_period: '',
@@ -636,6 +672,7 @@ const BonusRecordPage = () => {
         setCreateEmployeeSearchTerm('');
         setEditEmployeeSearchTerm('');
         setBonusAmountFetched(false);
+        setEmployeeLoading(false); // ADD THIS LINE
     };
 
     const validateForm = () => {
@@ -678,12 +715,20 @@ const BonusRecordPage = () => {
             return;
         }
 
+        // Find company ID by matching company name
+        const companyId = getCompanyIdByName(bonusRecord.company_name);
+
+        // Find other IDs by matching names
+        const employeeId = getEmployeeIdByEmployeeId(bonusRecord.employee_id);
+        const bonusTypeId = getBonusTypeIdByName(bonusRecord.bonus_type_name);
+        const payPeriodId = getPayPeriodIdByName(bonusRecord.pay_period_name);
+
         setSelectedBonusRecord(bonusRecord);
         setFormData({
-            company: bonusRecord.company, // ADD THIS LINE
-            employee: bonusRecord.employee,
-            bonus_type: bonusRecord.bonus_type,
-            pay_period: bonusRecord.pay_period || '',
+            company: companyId || '',
+            employee: employeeId || '',
+            bonus_type: bonusTypeId || '',
+            pay_period: payPeriodId || '',
             bonus_amount: bonusRecord.bonus_amount,
             bonus_date: bonusRecord.bonus_date,
             remarks: bonusRecord.remarks || ''
@@ -691,6 +736,17 @@ const BonusRecordPage = () => {
         setFormErrors({});
         setEditEmployeeSearchTerm('');
         setBonusAmountFetched(true);
+
+        // Only show loading if we have company and data to process
+        if (companyId && employees.length > 0) {
+            setEmployeeLoading(true);
+            setTimeout(() => {
+                setEmployeeLoading(false);
+            }, 100);
+        } else {
+            setEmployeeLoading(false);
+        }
+
         setShowEditModal(true);
     };
 
@@ -736,52 +792,10 @@ const BonusRecordPage = () => {
         }
     };
 
-    // Form handlers
-    const handleInputChange = (e) => {
-        const { name, value } = e.target;
-        const newFormData = {
-            ...formData,
-            [name]: value
-        };
-
-        // ADD THIS BLOCK - Reset dependent fields when company changes
-        if (name === 'company') {
-            newFormData.employee = '';
-            newFormData.bonus_type = '';
-            newFormData.bonus_amount = '';
-            setBonusAmountFetched(false);
-            setCreateEmployeeSearchTerm('');
-            setEditEmployeeSearchTerm('');
-        }
-
-        setFormData(newFormData);
-
-        // Fetch bonus amount when both employee and bonus_type are selected
-        if ((name === 'employee' || name === 'bonus_type') && newFormData.employee && newFormData.bonus_type) {
-            fetchBonusAmount(newFormData.employee, newFormData.bonus_type);
-        }
-
-        // Reset bonus amount if either employee or bonus_type is cleared
-        if ((name === 'employee' && !value) || (name === 'bonus_type' && !value)) {
-            setFormData(prev => ({ ...prev, bonus_amount: '' }));
-            setBonusAmountFetched(false);
-        }
-
-        if (formErrors[name]) {
-            setFormErrors(prev => ({
-                ...prev,
-                [name]: ''
-            }));
-        }
-    };
-
     const getFilteredEmployeesByCompany = (searchTerm) => {
-        let filteredEmployees = employees;
+        if (!formData.company) return [];
 
-        // Filter by company if selected
-        if (formData.company) {
-            filteredEmployees = employees.filter(emp => emp.company === parseInt(formData.company));
-        }
+        let filteredEmployees = employees.filter(emp => emp.employee_company === parseInt(formData.company));
 
         // Filter by search term
         if (searchTerm && searchTerm.trim()) {
@@ -803,6 +817,62 @@ const BonusRecordPage = () => {
     const getFilteredPayPeriodsByCompany = () => {
         if (!formData.company) return [];
         return payPeriods.filter(period => period.company === parseInt(formData.company));
+    };
+
+    const getCompanyIdByName = (companyName) => {
+        const company = companies.find(comp => comp.name === companyName);
+        return company ? company.id : null;
+    };
+
+    // Form handlers
+    const handleInputChange = (e) => {
+        const { name, value } = e.target;
+        const newFormData = {
+            ...formData,
+            [name]: value
+        };
+
+        // When company changes, reset dependent fields and show loading
+        if (name === 'company') {
+            newFormData.employee = '';
+            newFormData.bonus_type = '';
+            newFormData.bonus_amount = '';
+            setBonusAmountFetched(false);
+            setCreateEmployeeSearchTerm('');
+            setEditEmployeeSearchTerm('');
+
+            // Show loading only if company is selected and we have data to filter
+            if (value && employees.length > 0) {
+                setEmployeeLoading(true);
+                // Use setTimeout to allow UI to update, then check if data is ready
+                setTimeout(() => {
+                    const hasEmployeesForCompany = employees.some(emp => emp.employee_company === parseInt(value));
+                    setEmployeeLoading(false);
+                }, 100); // Short delay just for UI smoothness
+            } else {
+                setEmployeeLoading(false);
+            }
+        }
+
+        setFormData(newFormData);
+
+        // Fetch bonus amount when both employee and bonus_type are selected
+        if ((name === 'employee' || name === 'bonus_type') && newFormData.employee && newFormData.bonus_type) {
+            fetchBonusAmount(newFormData.employee, newFormData.bonus_type);
+        }
+
+        // Reset bonus amount if either employee or bonus_type is cleared
+        if ((name === 'employee' && !value) || (name === 'bonus_type' && !value)) {
+            setFormData(prev => ({ ...prev, bonus_amount: '' }));
+            setBonusAmountFetched(false);
+        }
+
+        if (formErrors[name]) {
+            setFormErrors(prev => ({
+                ...prev,
+                [name]: ''
+            }));
+        }
     };
 
 
@@ -1443,7 +1513,13 @@ const BonusRecordPage = () => {
                                         <InputGroup>
                                             <Form.Control
                                                 type="text"
-                                                placeholder={formData.company ? "Search and select employee..." : "Select company first"}
+                                                placeholder={
+                                                    !formData.company
+                                                        ? "Select company first"
+                                                        : employeeLoading
+                                                            ? "Loading employees..."
+                                                            : "Search and select employee..."
+                                                }
                                                 value={formData.employee ? getEmployeeNameForForm(formData.employee) : createEmployeeSearchTerm}
                                                 onChange={(e) => {
                                                     setCreateEmployeeSearchTerm(e.target.value);
@@ -1451,16 +1527,20 @@ const BonusRecordPage = () => {
                                                         setFormData(prev => ({ ...prev, employee: '' }));
                                                     }
                                                 }}
-                                                onFocus={() => formData.company && setShowCreateEmployeeDropdown(true)}
+                                                onFocus={() => formData.company && !employeeLoading && setShowCreateEmployeeDropdown(true)}
                                                 onBlur={() => setTimeout(() => setShowCreateEmployeeDropdown(false), 200)}
                                                 className={formErrors.employee ? 'is-invalid' : ''}
-                                                disabled={!formData.company}
+                                                disabled={!formData.company || employeeLoading}
                                             />
                                             <InputGroup.Text>
-                                                <IconifyIcon icon="solar:magnifer-broken" />
+                                                {employeeLoading ? (
+                                                    <Spinner animation="border" size="sm" />
+                                                ) : (
+                                                    <IconifyIcon icon="solar:magnifer-broken" />
+                                                )}
                                             </InputGroup.Text>
                                         </InputGroup>
-                                        {showCreateEmployeeDropdown && formData.company && (
+                                        {showCreateEmployeeDropdown && formData.company && !employeeLoading && (
                                             <div className="position-absolute w-100 bg-white border rounded shadow-sm mt-1" style={{ zIndex: 1050, maxHeight: '200px', overflowY: 'auto' }}>
                                                 <div className="p-2">
                                                     {getFilteredEmployeesByCompany(createEmployeeSearchTerm).map(employee => (
@@ -1609,13 +1689,13 @@ const BonusRecordPage = () => {
                         </Row>
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={() => setShowCreateModal(false)} disabled={submitLoading}>
+                        <Button variant="secondary" onClick={() => setShowCreateModal(false)} disabled={submitLoading || employeeLoading}>
                             Cancel
                         </Button>
                         <Button
                             variant="primary"
                             onClick={handleCreateSubmit}
-                            disabled={submitLoading}
+                            disabled={submitLoading || employeeLoading || fetchingBonusAmount}
                         >
                             {submitLoading ? (
                                 <>
@@ -1642,6 +1722,30 @@ const BonusRecordPage = () => {
                     </Modal.Header>
                     <Modal.Body>
                         <Row>
+                            <Col md={12}>
+                                <Form.Group className="mb-3">
+                                    <Form.Label>Company <span className="text-danger">*</span></Form.Label>
+                                    <Form.Select
+                                        name="company"
+                                        value={formData.company}
+                                        onChange={handleInputChange}
+                                        isInvalid={!!formErrors.company}
+                                    >
+                                        <option value="">Select Company</option>
+                                        {companies.map(company => (
+                                            <option key={company.id} value={company.id}>
+                                                {company.name}
+                                            </option>
+                                        ))}
+                                    </Form.Select>
+                                    <Form.Control.Feedback type="invalid">
+                                        {formErrors.company}
+                                    </Form.Control.Feedback>
+                                </Form.Group>
+                            </Col>
+                        </Row>
+
+                        <Row>
                             <Col md={6}>
                                 <Form.Group className="mb-3">
                                     <Form.Label>Employee <span className="text-danger">*</span></Form.Label>
@@ -1649,7 +1753,13 @@ const BonusRecordPage = () => {
                                         <InputGroup>
                                             <Form.Control
                                                 type="text"
-                                                placeholder="Search and select employee..."
+                                                placeholder={
+                                                    !formData.company
+                                                        ? "Select company first"
+                                                        : employeeLoading
+                                                            ? "Loading employees..."
+                                                            : "Search and select employee..."
+                                                }
                                                 value={formData.employee ? getEmployeeNameForForm(formData.employee) : editEmployeeSearchTerm}
                                                 onChange={(e) => {
                                                     setEditEmployeeSearchTerm(e.target.value);
@@ -1657,18 +1767,23 @@ const BonusRecordPage = () => {
                                                         setFormData(prev => ({ ...prev, employee: '' }));
                                                     }
                                                 }}
-                                                onFocus={() => setShowEditEmployeeDropdown(true)}
+                                                onFocus={() => formData.company && !employeeLoading && setShowEditEmployeeDropdown(true)}
                                                 onBlur={() => setTimeout(() => setShowEditEmployeeDropdown(false), 200)}
                                                 className={formErrors.employee ? 'is-invalid' : ''}
+                                                disabled={!formData.company || employeeLoading}
                                             />
                                             <InputGroup.Text>
-                                                <IconifyIcon icon="solar:magnifer-broken" />
+                                                {employeeLoading ? (
+                                                    <Spinner animation="border" size="sm" />
+                                                ) : (
+                                                    <IconifyIcon icon="solar:magnifer-broken" />
+                                                )}
                                             </InputGroup.Text>
                                         </InputGroup>
-                                        {showEditEmployeeDropdown && (
+                                        {showEditEmployeeDropdown && formData.company && !employeeLoading && (
                                             <div className="position-absolute w-100 bg-white border rounded shadow-sm mt-1" style={{ zIndex: 1050, maxHeight: '200px', overflowY: 'auto' }}>
                                                 <div className="p-2">
-                                                    {getFilteredEmployeesForForm(editEmployeeSearchTerm).map(employee => (
+                                                    {getFilteredEmployeesByCompany(editEmployeeSearchTerm).map(employee => (
                                                         <div
                                                             key={employee.employee_id}
                                                             className="py-2 px-3 cursor-pointer hover-bg-light"
@@ -1677,9 +1792,9 @@ const BonusRecordPage = () => {
                                                             {employee.employee_first_name} {employee.employee_last_name} ({employee.employee_id})
                                                         </div>
                                                     ))}
-                                                    {getFilteredEmployeesForForm(editEmployeeSearchTerm).length === 0 && (
+                                                    {getFilteredEmployeesByCompany(editEmployeeSearchTerm).length === 0 && (
                                                         <div className="py-2 px-3 text-muted">
-                                                            <em>No employees found</em>
+                                                            <em>No employees found for selected company</em>
                                                         </div>
                                                     )}
                                                 </div>
@@ -1701,9 +1816,10 @@ const BonusRecordPage = () => {
                                         value={formData.bonus_type}
                                         onChange={handleInputChange}
                                         isInvalid={!!formErrors.bonus_type}
+                                        disabled={!formData.company}
                                     >
-                                        <option value="">Select Bonus Type</option>
-                                        {bonusTypes.map(bonusType => (
+                                        <option value="">{formData.company ? "Select Bonus Type" : "Select company first"}</option>
+                                        {getFilteredBonusTypesByCompany().map(bonusType => (
                                             <option key={bonusType.id} value={bonusType.id}>
                                                 {bonusType.bonus_name}
                                             </option>
@@ -1724,11 +1840,12 @@ const BonusRecordPage = () => {
                                         name="pay_period"
                                         value={formData.pay_period}
                                         onChange={handleInputChange}
+                                        disabled={!formData.company}
                                     >
-                                        <option value="">Select Pay Period (Optional)</option>
-                                        {payPeriods.map(period => (
+                                        <option value="">{formData.company ? "Select Pay Period (Optional)" : "Select company first"}</option>
+                                        {getFilteredPayPeriodsByCompany().map(period => (
                                             <option key={period.id} value={period.id}>
-                                                {period.period_name} - {period.company_name}
+                                                {period.period_name}
                                             </option>
                                         ))}
                                     </Form.Select>
@@ -1755,7 +1872,12 @@ const BonusRecordPage = () => {
                                             </div>
                                         )}
                                     </div>
-                                    {(!formData.employee || !formData.bonus_type) && (
+                                    {(!formData.company) && (
+                                        <Form.Text className="text-muted">
+                                            Please select company first
+                                        </Form.Text>
+                                    )}
+                                    {formData.company && (!formData.employee || !formData.bonus_type) && (
                                         <Form.Text className="text-muted">
                                             Please select both employee and bonus type to enable this field
                                         </Form.Text>
@@ -1807,13 +1929,13 @@ const BonusRecordPage = () => {
                         </Row>
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={() => setShowEditModal(false)} disabled={submitLoading}>
+                        <Button variant="secondary" onClick={() => setShowEditModal(false)} disabled={submitLoading || employeeLoading}>
                             Cancel
                         </Button>
                         <Button
                             variant="primary"
                             onClick={handleEditSubmit}
-                            disabled={submitLoading}
+                            disabled={submitLoading || employeeLoading || fetchingBonusAmount}
                         >
                             {submitLoading ? (
                                 <>
@@ -1895,18 +2017,6 @@ const BonusRecordPage = () => {
                                         </div>
                                     </Col>
                                 )}
-                                <Col md={6}>
-                                    <div className="mb-3">
-                                        <label className="form-label text-muted">Created At</label>
-                                        <div>{new Date(selectedBonusRecord.created_at).toLocaleString()}</div>
-                                    </div>
-                                </Col>
-                                <Col md={6}>
-                                    <div className="mb-3">
-                                        <label className="form-label text-muted">Updated At</label>
-                                        <div>{new Date(selectedBonusRecord.updated_at).toLocaleString()}</div>
-                                    </div>
-                                </Col>
                             </Row>
                         )}
                     </Modal.Body>

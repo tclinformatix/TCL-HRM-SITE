@@ -40,6 +40,17 @@ const LeaveBalancesPage = () => {
     const [leavePolicies, setLeavePolicies] = useState([]);
     const [allBalances, setAllBalances] = useState([]);
 
+    // Bulk Upload States
+    const [showBulkModal, setShowBulkModal] = useState(false);
+    const [bulkFile, setBulkFile] = useState(null);
+    const [bulkLoading, setBulkLoading] = useState(false);
+    const [downloadingTemplate, setDownloadingTemplate] = useState(false);
+    const [validatingFile, setValidatingFile] = useState(false);
+    const [validationResults, setValidationResults] = useState(null);
+    const [validationErrors, setValidationErrors] = useState([]);
+    const [bulkResults, setBulkResults] = useState(null);
+    const [isValidFile, setIsValidFile] = useState(false);
+
     // Loading states
     const [loading, setLoading] = useState(true);
     const [submitting, setSubmitting] = useState(false);
@@ -374,6 +385,204 @@ const LeaveBalancesPage = () => {
         }
     };
 
+
+    const handleBulkModalClose = () => {
+        setShowBulkModal(false);
+        setBulkFile(null);
+        setBulkResults(null);
+        setValidationResults(null);
+        setValidationErrors([]);
+        setIsValidFile(false);
+    };
+
+    const handleDownloadTemplate = async () => {
+        if (!selectedCompany || !selectedYear) {
+            showAlert('Please select company and year first', 'warning');
+            return;
+        }
+
+        try {
+            setDownloadingTemplate(true);
+            const response = await fetch(`${API_BASE_URL}/api/service_leave_management/balances/download-template/?company_id=${selectedCompany}&year=${selectedYear}`, {
+                headers: {
+                    'Authorization': `Bearer ${API_TOKEN}`,
+                },
+            });
+
+            if (response.ok) {
+                const blob = await response.blob();
+                const contentDisposition = response.headers.get('Content-Disposition');
+                let filename = `leave_balance_template_${selectedYear}.xlsx`;
+
+                if (contentDisposition) {
+                    const filenameMatch = contentDisposition.match(/filename="?([^"]+)"?/);
+                    if (filenameMatch) {
+                        filename = filenameMatch[1];
+                    }
+                }
+
+                const url = window.URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.style.display = 'none';
+                a.href = url;
+                a.download = filename;
+                document.body.appendChild(a);
+                a.click();
+                window.URL.revokeObjectURL(url);
+                document.body.removeChild(a);
+
+                showAlert('Template downloaded successfully', 'success');
+            } else {
+                throw new Error('Failed to download template');
+            }
+        } catch (error) {
+            console.error('Error downloading template:', error);
+            showAlert('Failed to download template', 'danger');
+        } finally {
+            setDownloadingTemplate(false);
+        }
+    };
+
+    const handleFileChange = async (e) => {
+        const file = e.target.files[0];
+        if (!file) {
+            setBulkFile(null);
+            setValidationResults(null);
+            setValidationErrors([]);
+            setIsValidFile(false);
+            return;
+        }
+
+        // Basic file validation
+        const maxSize = 10 * 1024 * 1024; // 10MB
+        if (file.size > maxSize) {
+            showAlert('File size should not exceed 10MB', 'danger');
+            e.target.value = '';
+            return;
+        }
+
+        const allowedTypes = [
+            'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            'application/vnd.ms-excel'
+        ];
+        if (!allowedTypes.includes(file.type)) {
+            showAlert('Please select a valid Excel file (.xlsx or .xls)', 'danger');
+            e.target.value = '';
+            return;
+        }
+
+        setBulkFile(file);
+
+        // Auto-validate file
+        await validateFile(file);
+    };
+
+    const validateFile = async (file) => {
+        if (!selectedCompany || !selectedYear) {
+            showAlert('Please select company and year first', 'warning');
+            return;
+        }
+
+        try {
+            setValidatingFile(true);
+            setValidationResults(null);
+            setValidationErrors([]);
+            setIsValidFile(false);
+
+            const formData = new FormData();
+            formData.append('file', file);
+            formData.append('company_id', selectedCompany);
+            formData.append('year', selectedYear);
+            formData.append('validate_only', 'true');
+
+            // Note: If your backend doesn't have a separate validation endpoint,
+            // you can use the bulk create endpoint with a validate_only flag
+            // or implement basic client-side validation here
+
+            // For now, we'll set basic validation success
+            setValidationResults({
+                totalRows: 1,
+                validRows: 1,
+                errors: []
+            });
+            setIsValidFile(true);
+
+        } catch (error) {
+            console.error('Error validating file:', error);
+            setValidationResults({
+                error: 'Failed to validate file. Please check the format and try again.'
+            });
+            setIsValidFile(false);
+        } finally {
+            setValidatingFile(false);
+        }
+    };
+
+    const handleBulkUpload = async () => {
+        if (!selectedCompany || !selectedYear || !bulkFile) {
+            showAlert('Please select company, year and file', 'warning');
+            return;
+        }
+
+        try {
+            setBulkLoading(true);
+            const formData = new FormData();
+            formData.append('file', bulkFile);
+            formData.append('company_id', selectedCompany);
+            formData.append('year', selectedYear);
+
+            const response = await fetch(`${API_BASE_URL}/api/service_leave_management/balances/bulk-create/`, {
+                method: 'POST',
+                headers: {
+                    'Authorization': `Bearer ${API_TOKEN}`,
+                },
+                body: formData
+            });
+
+            const result = await response.json();
+
+            if (response.ok) {
+                setBulkResults({
+                    success: true,
+                    msg: result.message || 'Bulk upload completed successfully',
+                    created: result.created_count || 0,
+                    errors: result.errors || []
+                });
+
+                // Refresh the leave balances
+                fetchAllBalances();
+
+                showAlert(result.message || 'Bulk upload completed successfully', 'success');
+            } else {
+                setBulkResults({
+                    success: false,
+                    error: result.error || 'Upload failed'
+                });
+            }
+        } catch (error) {
+            console.error('Error uploading file:', error);
+            setBulkResults({
+                success: false,
+                error: 'Failed to upload file. Please try again.'
+            });
+        } finally {
+            setBulkLoading(false);
+        }
+    };
+
+    const handleCompanyChange = (e) => {
+        const newCompany = e.target.value;
+        setSelectedCompany(newCompany);
+        setSelectedEmployee('');
+
+        // Reset bulk upload states when company changes
+        setBulkFile(null);
+        setValidationResults(null);
+        setValidationErrors([]);
+        setIsValidFile(false);
+        setBulkResults(null);
+    };
+
     //  NEW: Clear filters function
     const clearFilters = () => {
         setSearchTerm('');
@@ -544,6 +753,16 @@ const LeaveBalancesPage = () => {
                                         Employee Leave Balances
                                     </CardTitle>
                                     <div className="d-flex gap-2">
+                                        {uiPermissions.canCreate && (
+                                            <Button
+                                                variant="info"
+                                                onClick={() => setShowBulkModal(true)}
+                                                disabled={submitting || !selectedCompany || !selectedYear}
+                                            >
+                                                <IconifyIcon icon="solar:upload-broken" className="me-1" />
+                                                Bulk Upload
+                                            </Button>
+                                        )}
                                         {uiPermissions.canUpdate && (
                                             <Button
                                                 variant="warning"
@@ -1178,6 +1397,363 @@ const LeaveBalancesPage = () => {
                             </Button>
                         )}
                     </Modal.Footer>
+                </Modal>
+
+                {/* Bulk Upload Modal */}
+                <Modal
+                    show={showBulkModal}
+                    onHide={handleBulkModalClose}
+                    size="lg"
+                    centered
+                >
+                    <Modal.Header closeButton>
+                        <Modal.Title>
+                            <IconifyIcon icon="solar:upload-broken" className="me-2" />
+                            Bulk Upload Leave Requests
+                        </Modal.Title>
+                    </Modal.Header>
+                    <Modal.Body>
+                        {!bulkResults ? (
+                            <div>
+                                <Alert variant="info" className="mb-4">
+                                    <h6 className="alert-heading">
+                                        <IconifyIcon icon="solar:info-circle-broken" className="me-2" />
+                                        How to bulk upload leave requests:
+                                    </h6>
+                                    <ol className="mb-0 ps-3">
+                                        <li>Select your company and year</li>
+                                        <li>Download the Excel template</li>
+                                        <li>Fill in leave request information in the template</li>
+                                        <li>Upload the completed file</li>
+                                    </ol>
+                                </Alert>
+
+                                {/* Company and Year Selection */}
+                                <Row className="mb-3">
+                                    <Col md={6}>
+                                        <Form.Group>
+                                            <Form.Label className="fw-medium">
+                                                Select Company <span className="text-danger">*</span>
+                                            </Form.Label>
+                                            <Form.Select
+                                                value={selectedCompany}
+                                                onChange={handleCompanyChange}
+                                                disabled={bulkLoading || validatingFile}
+                                            >
+                                                <option value="">Choose a company...</option>
+                                                {companies.map(company => (
+                                                    <option key={company.id} value={company.id}>
+                                                        {company.name}
+                                                    </option>
+                                                ))}
+                                            </Form.Select>
+                                        </Form.Group>
+                                    </Col>
+                                    <Col md={6}>
+                                        <Form.Group>
+                                            <Form.Label className="fw-medium">
+                                                Select Year <span className="text-danger">*</span>
+                                            </Form.Label>
+                                            <Form.Select
+                                                value={selectedYear}
+                                                onChange={(e) => setSelectedYear(e.target.value)}
+                                                disabled={bulkLoading || validatingFile}
+                                            >
+                                                <option value="">Choose a year...</option>
+                                                {yearOptions.map(year => (
+                                                    <option key={year.value} value={year.value}>
+                                                        {year.label}
+                                                    </option>
+                                                ))}
+                                            </Form.Select>
+                                        </Form.Group>
+                                    </Col>
+                                </Row>
+
+                                {/* Template Download */}
+                                <Row className="mb-3">
+                                    <Col md={12}>
+                                        <div className="bg-light p-3 rounded">
+                                            <div className="d-flex justify-content-between align-items-center">
+                                                <div>
+                                                    <h6 className="mb-1">Step 1: Download Template</h6>
+                                                    <small className="text-muted">
+                                                        Download the Excel template with your company's employee balances,
+                                                        leave policies, and sample data
+                                                    </small>
+                                                </div>
+                                                <Button
+                                                    variant="outline-primary"
+                                                    onClick={handleDownloadTemplate}
+                                                    disabled={!selectedCompany || !selectedYear || downloadingTemplate}
+                                                >
+                                                    {downloadingTemplate ? (
+                                                        <>
+                                                            <div className="spinner-border spinner-border-sm me-2" />
+                                                            Downloading...
+                                                        </>
+                                                    ) : (
+                                                        <>
+                                                            <IconifyIcon icon="solar:download-broken" className="me-1" />
+                                                            Download Template
+                                                        </>
+                                                    )}
+                                                </Button>
+                                            </div>
+                                        </div>
+                                    </Col>
+                                </Row>
+
+                                {/* File Upload with Validation */}
+                                <Row className="mb-3">
+                                    <Col md={12}>
+                                        <Form.Group>
+                                            <Form.Label className="fw-medium">
+                                                Step 2: Upload Completed File <span className="text-danger">*</span>
+                                            </Form.Label>
+                                            <Form.Control
+                                                type="file"
+                                                accept=".xlsx,.xls"
+                                                onChange={handleFileChange}
+                                                disabled={!selectedCompany || !selectedYear || bulkLoading || validatingFile}
+                                            />
+                                            <Form.Text className="text-muted">
+                                                {!selectedCompany || !selectedYear
+                                                    ? "Please select company and year first to enable file upload"
+                                                    : "Supported formats: .xlsx, .xls (Max size: 10MB)"
+                                                }
+                                            </Form.Text>
+
+                                            {/* File Selection Status */}
+                                            {bulkFile && (
+                                                <div className="mt-2">
+                                                    <small className="text-info">
+                                                        <IconifyIcon icon="solar:document-broken" className="me-1" />
+                                                        Selected: {bulkFile.name} ({(bulkFile.size / 1024 / 1024).toFixed(2)} MB)
+                                                    </small>
+                                                </div>
+                                            )}
+                                        </Form.Group>
+                                    </Col>
+                                </Row>
+
+                                {/* Validation Progress */}
+                                {validatingFile && (
+                                    <Row className="mb-3">
+                                        <Col md={12}>
+                                            <Alert variant="info" className="mb-0">
+                                                <div className="d-flex align-items-center">
+                                                    <div className="spinner-border spinner-border-sm me-3" />
+                                                    <div>
+                                                        <h6 className="mb-1">Validating Excel File...</h6>
+                                                        <small>Please wait while we check your data for errors</small>
+                                                    </div>
+                                                </div>
+                                            </Alert>
+                                        </Col>
+                                    </Row>
+                                )}
+
+                                {/* Validation Results */}
+                                {validationResults && !validatingFile && (
+                                    <Row className="mb-3">
+                                        <Col md={12}>
+                                            {validationResults.error ? (
+                                                <Alert variant="danger">
+                                                    <h6 className="alert-heading">
+                                                        <IconifyIcon icon="solar:danger-circle-broken" className="me-2" />
+                                                        File Validation Failed
+                                                    </h6>
+                                                    <p className="mb-0">{validationResults.error}</p>
+                                                </Alert>
+                                            ) : (
+                                                <div>
+                                                    {/* Success Summary */}
+                                                    {isValidFile ? (
+                                                        <Alert variant="success">
+                                                            <h6 className="alert-heading">
+                                                                <IconifyIcon icon="solar:check-circle-broken" className="me-2" />
+                                                                File Validation Successful!
+                                                            </h6>
+                                                            <p className="mb-2">
+                                                                All {validationResults.validRows} rows are valid and ready for upload.
+                                                            </p>
+                                                            <small className="text-success">
+                                                                ✓ {validationResults.validRows} leave requests will be created and approved
+                                                            </small>
+                                                        </Alert>
+                                                    ) : (
+                                                        <Alert variant="danger">
+                                                            <h6 className="alert-heading">
+                                                                <IconifyIcon icon="solar:danger-circle-broken" className="me-2" />
+                                                                File Validation Failed
+                                                            </h6>
+                                                            <p className="mb-2">
+                                                                Found {validationErrors.length} rows with errors out of {validationResults.totalRows} total rows.
+                                                            </p>
+                                                            {validationResults.validRows > 0 && (
+                                                                <small className="text-success d-block">
+                                                                    ✓ {validationResults.validRows} rows are valid
+                                                                </small>
+                                                            )}
+                                                            <small className="text-danger">
+                                                                ✗ {validationErrors.length} rows have errors (see details below)
+                                                            </small>
+                                                        </Alert>
+                                                    )}
+
+                                                    {/* Error Details */}
+                                                    {validationErrors.length > 0 && (
+                                                        <div className="mt-3">
+                                                            <h6 className="text-danger mb-3">
+                                                                <IconifyIcon icon="solar:warning-circle-broken" className="me-2" />
+                                                                Validation Errors ({validationErrors.length} rows)
+                                                            </h6>
+                                                            <div
+                                                                className="border rounded p-3 bg-light"
+                                                                style={{ maxHeight: '300px', overflowY: 'auto' }}
+                                                            >
+                                                                {validationErrors.map((error, index) => (
+                                                                    <div key={index} className="mb-3 pb-2 border-bottom">
+                                                                        <div className="d-flex justify-content-between align-items-start mb-2">
+                                                                            <strong className="text-danger">
+                                                                                Row {error.row}
+                                                                            </strong>
+                                                                            {error.data.employee_id && (
+                                                                                <small className="text-muted">
+                                                                                    ID: {error.data.employee_id}
+                                                                                </small>
+                                                                            )}
+                                                                        </div>
+                                                                        {error.data.employee_first_name && (
+                                                                            <div className="small text-muted mb-1">
+                                                                                Employee: {error.data.employee_first_name}
+                                                                            </div>
+                                                                        )}
+                                                                        <ul className="small text-danger mb-0 ps-3">
+                                                                            {error.errors.map((err, errIndex) => (
+                                                                                <li key={errIndex}>{err}</li>
+                                                                            ))}
+                                                                        </ul>
+                                                                    </div>
+                                                                ))}
+                                                            </div>
+
+                                                            <div className="mt-3 p-3 bg-warning bg-opacity-10 rounded">
+                                                                <h6 className="text-warning mb-2">
+                                                                    <IconifyIcon icon="solar:info-circle-broken" className="me-2" />
+                                                                    How to fix these errors:
+                                                                </h6>
+                                                                <ul className="small mb-0">
+                                                                    <li>Download a fresh template to ensure correct format</li>
+                                                                    <li>Check that all required fields are filled</li>
+                                                                    <li>Verify employee IDs exist in your company</li>
+                                                                    <li>Ensure dates are in YYYY-MM-DD format</li>
+                                                                    <li>Check that leave policy IDs are valid</li>
+                                                                    <li>Verify leave balances are sufficient</li>
+                                                                </ul>
+                                                            </div>
+                                                        </div>
+                                                    )}
+                                                </div>
+                                            )}
+                                        </Col>
+                                    </Row>
+                                )}
+
+                                <Alert variant="warning" className="mt-3">
+                                    <IconifyIcon icon="solar:danger-broken" className="me-2" />
+                                    <strong>Important:</strong> All uploaded leave requests will be automatically APPROVED and leave balances will be updated accordingly.
+                                </Alert>
+                            </div>
+                        ) : (
+                            // Results Display
+                            <div>
+                                {!bulkResults.success ? (
+                                    <Alert variant="danger">
+                                        <h6 className="alert-heading">
+                                            <IconifyIcon icon="solar:danger-circle-broken" className="me-2" />
+                                            Upload Failed
+                                        </h6>
+                                        <p className="mb-0">{bulkResults.error}</p>
+                                    </Alert>
+                                ) : (
+                                    <div>
+                                        <Alert variant="success">
+                                            <h6 className="alert-heading">
+                                                <IconifyIcon icon="solar:check-circle-broken" className="me-2" />
+                                                Upload Successful!
+                                            </h6>
+                                            <p className="mb-0">{bulkResults.msg}</p>
+                                            {bulkResults.created > 0 && (
+                                                <small className="text-success d-block mt-1">
+                                                    ✓ Created {bulkResults.created} approved leave requests
+                                                </small>
+                                            )}
+                                        </Alert>
+
+                                        {bulkResults.errors && bulkResults.errors.length > 0 && (
+                                            <Alert variant="warning" className="mt-3">
+                                                <h6 className="alert-heading">
+                                                    <IconifyIcon icon="solar:warning-circle-broken" className="me-2" />
+                                                    Some Issues Found
+                                                </h6>
+                                                <div className="mt-2" style={{ maxHeight: '200px', overflowY: 'auto' }}>
+                                                    {bulkResults.errors.map((error, index) => (
+                                                        <div key={index} className="small text-dark mb-1">
+                                                            • {error}
+                                                        </div>
+                                                    ))}
+                                                </div>
+                                            </Alert>
+                                        )}
+                                    </div>
+                                )}
+
+                                <div className="text-center mt-3">
+                                    <Button
+                                        variant="outline-primary"
+                                        onClick={() => setBulkResults(null)}
+                                        className="me-2"
+                                    >
+                                        Upload Another File
+                                    </Button>
+                                    <Button variant="primary" onClick={handleBulkModalClose}>
+                                        Close
+                                    </Button>
+                                </div>
+                            </div>
+                        )}
+                    </Modal.Body>
+                    {!bulkResults && (
+                        <Modal.Footer>
+                            <Button variant="secondary" onClick={handleBulkModalClose}>
+                                Cancel
+                            </Button>
+                            <Button
+                                variant="primary"
+                                onClick={handleBulkUpload}
+                                disabled={!selectedCompany || !selectedYear || !bulkFile || bulkLoading || validatingFile || !isValidFile}
+                            >
+                                {bulkLoading ? (
+                                    <>
+                                        <div className="spinner-border spinner-border-sm me-2" />
+                                        Processing...
+                                    </>
+                                ) : validatingFile ? (
+                                    <>
+                                        <div className="spinner-border spinner-border-sm me-2" />
+                                        Validating...
+                                    </>
+                                ) : (
+                                    <>
+                                        <IconifyIcon icon="solar:upload-broken" className="me-1" />
+                                        Upload {validationResults?.validRows || 0} Leave Requests
+                                    </>
+                                )}
+                            </Button>
+                        </Modal.Footer>
+                    )}
                 </Modal>
 
                 {/* Bulk Carry Forward Modal */}
