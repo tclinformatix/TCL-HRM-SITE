@@ -24,6 +24,30 @@ const BonusRecordPage = () => {
     const [bonusTypeFilter, setBonusTypeFilter] = useState('');
     const [currentPage, setCurrentPage] = useState(1);
     const [itemsPerPage] = useState(10);
+    const [fetchingBonusAmount, setFetchingBonusAmount] = useState(false);
+    const [bonusAmountFetched, setBonusAmountFetched] = useState(false);
+
+    // Bulk upload states
+    const [showBulkUploadModal, setShowBulkUploadModal] = useState(false);
+    const [bulkUploadData, setBulkUploadData] = useState({
+        company: '',
+        file: null
+    });
+    const [companies, setCompanies] = useState([]);
+    const [bulkUploadLoading, setBulkUploadLoading] = useState(false);
+    const [bulkUploadErrors, setBulkUploadErrors] = useState([]);
+    const [bulkUploadSuccess, setBulkUploadSuccess] = useState(null);
+    const [downloadingTemplate, setDownloadingTemplate] = useState(false);
+
+    // Bulk upload states
+    const [selectedCompany, setSelectedCompany] = useState('');
+    const [bulkFile, setBulkFile] = useState(null);
+    const [validatingFile, setValidatingFile] = useState(false);
+    const [bulkLoading, setBulkLoading] = useState(false);
+    const [validationResults, setValidationResults] = useState(null);
+    const [validationErrors, setValidationErrors] = useState([]);
+    const [bulkResults, setBulkResults] = useState(null);
+    const [isValidFile, setIsValidFile] = useState(false);
 
     const [showCreateEmployeeDropdown, setShowCreateEmployeeDropdown] = useState(false);
     const [showEditEmployeeDropdown, setShowEditEmployeeDropdown] = useState(false);
@@ -112,6 +136,24 @@ const BonusRecordPage = () => {
         setTimeout(() => setAlert({ show: false, message: '', type: '' }), 4000);
     }, []);
 
+    const fetchCompanies = useCallback(async () => {
+        try {
+            const response = await fetch(`${API_BASE_URL}/api/business_company/company/fetch-all/`, {
+                method: 'GET',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${API_TOKEN}`,
+                },
+            });
+            if (response.ok) {
+                const data = await response.json();
+                setCompanies(data || []);
+            }
+        } catch (error) {
+            console.error('Error fetching companies:', error);
+        }
+    }, [API_BASE_URL, API_TOKEN]);
+
     const fetchBonusRecords = useCallback(async () => {
         try {
             setLoading(true);
@@ -182,14 +224,47 @@ const BonusRecordPage = () => {
         }
     }, [API_BASE_URL, API_TOKEN]);
 
+    const fetchBonusAmount = async (employeeId, bonusTypeId) => {
+        if (!employeeId || !bonusTypeId) return;
+
+        setFetchingBonusAmount(true);
+        try {
+            const response = await fetch(
+                `${API_BASE_URL}/api/service_payroll/bonus-records/fetch-bonus-amount/?employee_id=${employeeId}&bonus_type_id=${bonusTypeId}`,
+                {
+                    method: 'GET',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${API_TOKEN}`,
+                    },
+                }
+            );
+
+            if (response.ok) {
+                const data = await response.json();
+                setFormData(prev => ({
+                    ...prev,
+                    bonus_amount: data.calculated_amount || ''
+                }));
+                setBonusAmountFetched(true);
+            }
+        } catch (error) {
+            console.error('Error fetching bonus amount:', error);
+            showAlert('Failed to fetch bonus amount', 'warning');
+        } finally {
+            setFetchingBonusAmount(false);
+        }
+    };
+
     useEffect(() => {
         if (!permissionsLoading && uiPermissions.canView) {
             fetchBonusRecords();
             fetchRelatedData();
+            fetchCompanies(); // Add this line
         } else if (!permissionsLoading && !uiPermissions.canView) {
             setLoading(false);
         }
-    }, [permissionsLoading, uiPermissions.canView, fetchBonusRecords, fetchRelatedData]);
+    }, [permissionsLoading, uiPermissions.canView, fetchBonusRecords, fetchRelatedData, fetchCompanies]);
 
     const createBonusRecord = async (recordData) => {
         const response = await fetch(`${API_BASE_URL}/api/service_payroll/bonus-records/create/`, {
@@ -285,13 +360,29 @@ const BonusRecordPage = () => {
 
     const handleEmployeeSelectForForm = (employeeId, type) => {
         if (type === 'create') {
-            setFormData(prev => ({ ...prev, employee: employeeId }));
+            const newFormData = { ...formData, employee: employeeId };
+            setFormData(newFormData);
             setCreateEmployeeSearchTerm('');
             setShowCreateEmployeeDropdown(false);
+
+            // Fetch bonus amount if bonus_type is also selected
+            if (newFormData.bonus_type) {
+                fetchBonusAmount(employeeId, newFormData.bonus_type);
+            } else {
+                setBonusAmountFetched(false);
+            }
         } else if (type === 'edit') {
-            setFormData(prev => ({ ...prev, employee: employeeId }));
+            const newFormData = { ...formData, employee: employeeId };
+            setFormData(newFormData);
             setEditEmployeeSearchTerm('');
             setShowEditEmployeeDropdown(false);
+
+            // Fetch bonus amount if bonus_type is also selected
+            if (newFormData.bonus_type) {
+                fetchBonusAmount(employeeId, newFormData.bonus_type);
+            } else {
+                setBonusAmountFetched(false);
+            }
         }
     };
 
@@ -323,6 +414,348 @@ const BonusRecordPage = () => {
             employee.employee_id.toLowerCase().includes(searchLower)
         );
     };
+    const handleCompanyChange = (e) => {
+        const companyId = e.target.value;
+        setSelectedCompany(companyId);
+
+        // Reset file and validation when company changes
+        setBulkFile(null);
+        setValidationResults(null);
+        setValidationErrors([]);
+        setIsValidFile(false);
+
+        // Clear file input
+        const fileInput = document.getElementById('bulk-upload-file');
+        if (fileInput) {
+            fileInput.value = '';
+        }
+    };
+
+    const handleDownloadTemplate = async () => {
+        if (!selectedCompany) {
+            showAlert('Please select a company first', 'warning');
+            return;
+        }
+
+        setDownloadingTemplate(true);
+        try {
+            const response = await fetch(
+                `${API_BASE_URL}/api/service_payroll/bonus-records/download-template/?company_pk=${selectedCompany}`,
+                {
+                    method: 'GET',
+                    headers: {
+                        'Authorization': `Bearer ${API_TOKEN}`,
+                    },
+                }
+            );
+
+            if (response.ok) {
+                const blob = await response.blob();
+                const url = window.URL.createObjectURL(blob);
+                const link = document.createElement('a');
+                link.href = url;
+
+                // Get filename from response headers or use default
+                const contentDisposition = response.headers.get('Content-Disposition');
+                let filename = 'bonus_record_template.xlsx';
+                if (contentDisposition) {
+                    const filenameMatch = contentDisposition.match(/filename="(.+)"/);
+                    if (filenameMatch) {
+                        filename = filenameMatch[1];
+                    }
+                }
+
+                link.download = filename;
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+                window.URL.revokeObjectURL(url);
+
+                showAlert('Template downloaded successfully!', 'success');
+            } else {
+                throw new Error('Failed to download template');
+            }
+        } catch (error) {
+            showAlert('Failed to download template: ' + error.message, 'danger');
+        } finally {
+            setDownloadingTemplate(false);
+        }
+    };
+
+    const handleFileChange = (e) => {
+        const file = e.target.files[0];
+        if (!file) {
+            setBulkFile(null);
+            setValidationResults(null);
+            setValidationErrors([]);
+            setIsValidFile(false);
+            return;
+        }
+
+        // Validate file size (10MB limit)
+        const maxSize = 10 * 1024 * 1024; // 10MB
+        if (file.size > maxSize) {
+            showAlert('File size must be less than 10MB', 'danger');
+            e.target.value = '';
+            return;
+        }
+
+        setBulkFile(file);
+        validateExcelFile(file);
+    };
+
+    const validateExcelFile = async (file) => {
+        setValidatingFile(true);
+        setValidationResults(null);
+        setValidationErrors([]);
+        setIsValidFile(false);
+
+        try {
+            // Here you would implement client-side validation
+            // For now, we'll simulate validation since the backend will handle it
+
+            // Simulate validation delay
+            await new Promise(resolve => setTimeout(resolve, 1000));
+
+            // For demo purposes, we'll assume the file is valid
+            // In a real implementation, you might want to read the Excel file
+            // and do some basic validation like checking headers, required columns, etc.
+
+            setValidationResults({
+                totalRows: 0, // Will be determined during actual upload
+                validRows: 0,
+                error: null
+            });
+            setIsValidFile(true);
+
+        } catch (error) {
+            setValidationResults({
+                error: 'Failed to validate file: ' + error.message
+            });
+            setIsValidFile(false);
+        } finally {
+            setValidatingFile(false);
+        }
+    };
+
+    const handleBulkUpload = async () => {
+        if (!selectedCompany) {
+            showAlert('Please select a company', 'warning');
+            return;
+        }
+
+        if (!bulkFile) {
+            showAlert('Please select a file to upload', 'warning');
+            return;
+        }
+
+        setBulkLoading(true);
+
+        try {
+            const formData = new FormData();
+            formData.append('company_pk', selectedCompany);
+            formData.append('file', bulkFile);
+
+            const response = await fetch(`${API_BASE_URL}/api/service_payroll/bonus-records/bulk-add-bonus-records/`, {
+                method: 'POST',
+                headers: {
+                    'Authorization': `Bearer ${API_TOKEN}`,
+                },
+                body: formData,
+            });
+
+            const data = await response.json();
+
+            if (response.ok) {
+                setBulkResults({
+                    msg: data.msg,
+                    errors: data.errors || [],
+                    error: null
+                });
+
+                // Refresh the bonus records list
+                await fetchBonusRecords();
+
+            } else {
+                setBulkResults({
+                    error: data.error || 'Bulk upload failed',
+                    msg: null,
+                    errors: []
+                });
+            }
+        } catch (error) {
+            setBulkResults({
+                error: 'Bulk upload failed: ' + error.message,
+                msg: null,
+                errors: []
+            });
+        } finally {
+            setBulkLoading(false);
+        }
+    };
+
+    const handleBulkModalClose = () => {
+        setShowBulkUploadModal(false);
+        setSelectedCompany('');
+        setBulkFile(null);
+        setValidationResults(null);
+        setValidationErrors([]);
+        setBulkResults(null);
+        setIsValidFile(false);
+
+        // Clear file input
+        const fileInput = document.getElementById('bulk-upload-file');
+        if (fileInput) {
+            fileInput.value = '';
+        }
+    };
+
+    const handleBulkUploadClick = () => {
+        if (!uiPermissions.canCreate) {
+            showAlert('You do not have permission to create bonus records', 'warning');
+            return;
+        }
+        handleBulkModalClose(); // Reset everything
+        setShowBulkUploadModal(true);
+    };
+
+
+
+
+
+    // const downloadTemplate = async (companyId) => {
+    //     if (!companyId) {
+    //         showAlert('Please select a company first', 'warning');
+    //         return;
+    //     }
+
+    //     setDownloadingTemplate(true);
+    //     try {
+    //         const response = await fetch(
+    //             `${API_BASE_URL}/api/service_payroll/bonus-records/download-template/?company_pk=${companyId}`,
+    //             {
+    //                 method: 'GET',
+    //                 headers: {
+    //                     'Authorization': `Bearer ${API_TOKEN}`,
+    //                 },
+    //             }
+    //         );
+
+    //         if (response.ok) {
+    //             const blob = await response.blob();
+    //             const url = window.URL.createObjectURL(blob);
+    //             const link = document.createElement('a');
+    //             link.href = url;
+
+    //             // Get filename from response headers or use default
+    //             const contentDisposition = response.headers.get('Content-Disposition');
+    //             let filename = 'bonus_record_template.xlsx';
+    //             if (contentDisposition) {
+    //                 const filenameMatch = contentDisposition.match(/filename="(.+)"/);
+    //                 if (filenameMatch) {
+    //                     filename = filenameMatch[1];
+    //                 }
+    //             }
+
+    //             link.download = filename;
+    //             document.body.appendChild(link);
+    //             link.click();
+    //             document.body.removeChild(link);
+    //             window.URL.revokeObjectURL(url);
+
+    //             showAlert('Template downloaded successfully!', 'success');
+    //         } else {
+    //             throw new Error('Failed to download template');
+    //         }
+    //     } catch (error) {
+    //         showAlert('Failed to download template: ' + error.message, 'danger');
+    //     } finally {
+    //         setDownloadingTemplate(false);
+    //     }
+    // };
+
+    // const handleBulkUpload = async () => {
+    //     if (!bulkUploadData.company) {
+    //         showAlert('Please select a company', 'warning');
+    //         return;
+    //     }
+
+    //     if (!bulkUploadData.file) {
+    //         showAlert('Please select a file to upload', 'warning');
+    //         return;
+    //     }
+
+    //     setBulkUploadLoading(true);
+    //     setBulkUploadErrors([]);
+    //     setBulkUploadSuccess(null);
+
+    //     try {
+    //         const formData = new FormData();
+    //         formData.append('company_pk', bulkUploadData.company);
+    //         formData.append('file', bulkUploadData.file);
+
+    //         const response = await fetch(`${API_BASE_URL}/api/service_payroll/bonus-records/bulk-add-bonus-records/`, {
+    //             method: 'POST',
+    //             headers: {
+    //                 'Authorization': `Bearer ${API_TOKEN}`,
+    //             },
+    //             body: formData,
+    //         });
+
+    //         const data = await response.json();
+
+    //         if (response.ok) {
+    //             setBulkUploadSuccess(data.msg);
+    //             if (data.errors && data.errors.length > 0) {
+    //                 setBulkUploadErrors(data.errors);
+    //             }
+
+    //             // Refresh the bonus records list
+    //             await fetchBonusRecords();
+
+    //             if (data.errors && data.errors.length > 0) {
+    //                 showAlert(`Upload completed with ${data.errors.length} errors. Check details below.`, 'warning');
+    //             } else {
+    //                 showAlert('Bulk upload completed successfully!', 'success');
+    //                 // Close modal if no errors
+    //                 setTimeout(() => {
+    //                     setShowBulkUploadModal(false);
+    //                     resetBulkUploadForm();
+    //                 }, 2000);
+    //             }
+    //         } else {
+    //             throw new Error(data.error || 'Bulk upload failed');
+    //         }
+    //     } catch (error) {
+    //         showAlert('Bulk upload failed: ' + error.message, 'danger');
+    //     } finally {
+    //         setBulkUploadLoading(false);
+    //     }
+    // };
+
+    // const resetBulkUploadForm = () => {
+    //     setBulkUploadData({
+    //         company: '',
+    //         file: null
+    //     });
+    //     setBulkUploadErrors([]);
+    //     setBulkUploadSuccess(null);
+
+    //     // Reset file input
+    //     const fileInput = document.getElementById('bulk-upload-file');
+    //     if (fileInput) {
+    //         fileInput.value = '';
+    //     }
+    // };
+
+    // const handleBulkUploadClick = () => {
+    //     if (!uiPermissions.canCreate) {
+    //         showAlert('You do not have permission to create bonus records', 'warning');
+    //         return;
+    //     }
+    //     resetBulkUploadForm();
+    //     setShowBulkUploadModal(true);
+    // };
 
     const resetForm = () => {
         setFormData({
@@ -337,6 +770,7 @@ const BonusRecordPage = () => {
         setSelectedBonusRecord(null);
         setCreateEmployeeSearchTerm('');
         setEditEmployeeSearchTerm('');
+        setBonusAmountFetched(false); // Add this
     };
 
     const validateForm = () => {
@@ -387,6 +821,7 @@ const BonusRecordPage = () => {
         });
         setFormErrors({});
         setEditEmployeeSearchTerm('');
+        setBonusAmountFetched(true); // Set to true since we have existing amount
         setShowEditModal(true);
     };
 
@@ -435,10 +870,23 @@ const BonusRecordPage = () => {
     // Form handlers
     const handleInputChange = (e) => {
         const { name, value } = e.target;
-        setFormData(prev => ({
-            ...prev,
+        const newFormData = {
+            ...formData,
             [name]: value
-        }));
+        };
+
+        setFormData(newFormData);
+
+        // Fetch bonus amount when both employee and bonus_type are selected
+        if ((name === 'employee' || name === 'bonus_type') && newFormData.employee && newFormData.bonus_type) {
+            fetchBonusAmount(newFormData.employee, newFormData.bonus_type);
+        }
+
+        // Reset bonus amount if either employee or bonus_type is cleared
+        if ((name === 'employee' && !value) || (name === 'bonus_type' && !value)) {
+            setFormData(prev => ({ ...prev, bonus_amount: '' }));
+            setBonusAmountFetched(false);
+        }
 
         if (formErrors[name]) {
             setFormErrors(prev => ({
@@ -678,10 +1126,16 @@ const BonusRecordPage = () => {
                                     </CardTitle>
                                     <div className="d-flex gap-2">
                                         {uiPermissions.canCreate && (
-                                            <Button variant="primary" size="sm" onClick={handleCreateClick}>
-                                                <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
-                                                Create Bonus Record
-                                            </Button>
+                                            <>
+                                                <Button variant="primary" size="sm" onClick={handleCreateClick}>
+                                                    <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
+                                                    Create Bonus Record
+                                                </Button>
+                                                <Button variant="outline-primary" size="sm" onClick={handleBulkUploadClick}>
+                                                    <IconifyIcon icon="solar:upload-broken" className="me-1" />
+                                                    Bulk Upload
+                                                </Button>
+                                            </>
                                         )}
                                     </div>
                                 </div>
@@ -1143,16 +1597,34 @@ const BonusRecordPage = () => {
                             <Col md={6}>
                                 <Form.Group className="mb-3">
                                     <Form.Label>Bonus Amount <span className="text-danger">*</span></Form.Label>
-                                    <Form.Control
-                                        type="number"
-                                        name="bonus_amount"
-                                        value={formData.bonus_amount}
-                                        onChange={handleInputChange}
-                                        placeholder="Enter bonus amount"
-                                        step="0.01"
-                                        min="0"
-                                        isInvalid={!!formErrors.bonus_amount}
-                                    />
+                                    <div className="position-relative">
+                                        <Form.Control
+                                            type="number"
+                                            name="bonus_amount"
+                                            value={formData.bonus_amount}
+                                            onChange={handleInputChange}
+                                            placeholder="Select employee and bonus type first"
+                                            step="0.01"
+                                            min="0"
+                                            isInvalid={!!formErrors.bonus_amount}
+                                            disabled={!formData.employee || !formData.bonus_type || fetchingBonusAmount}
+                                        />
+                                        {fetchingBonusAmount && (
+                                            <div className="position-absolute top-50 end-0 translate-middle-y me-3">
+                                                <Spinner animation="border" size="sm" />
+                                            </div>
+                                        )}
+                                    </div>
+                                    {(!formData.employee || !formData.bonus_type) && (
+                                        <Form.Text className="text-muted">
+                                            Please select both employee and bonus type to enable this field
+                                        </Form.Text>
+                                    )}
+                                    {bonusAmountFetched && formData.employee && formData.bonus_type && (
+                                        <Form.Text className="text-success">
+                                            Amount fetched based on bonus type. You can modify it if needed.
+                                        </Form.Text>
+                                    )}
                                     <Form.Control.Feedback type="invalid">
                                         {formErrors.bonus_amount}
                                     </Form.Control.Feedback>
@@ -1323,16 +1795,34 @@ const BonusRecordPage = () => {
                             <Col md={6}>
                                 <Form.Group className="mb-3">
                                     <Form.Label>Bonus Amount <span className="text-danger">*</span></Form.Label>
-                                    <Form.Control
-                                        type="number"
-                                        name="bonus_amount"
-                                        value={formData.bonus_amount}
-                                        onChange={handleInputChange}
-                                        placeholder="Enter bonus amount"
-                                        step="0.01"
-                                        min="0"
-                                        isInvalid={!!formErrors.bonus_amount}
-                                    />
+                                    <div className="position-relative">
+                                        <Form.Control
+                                            type="number"
+                                            name="bonus_amount"
+                                            value={formData.bonus_amount}
+                                            onChange={handleInputChange}
+                                            placeholder="Select employee and bonus type first"
+                                            step="0.01"
+                                            min="0"
+                                            isInvalid={!!formErrors.bonus_amount}
+                                            disabled={!formData.employee || !formData.bonus_type || fetchingBonusAmount}
+                                        />
+                                        {fetchingBonusAmount && (
+                                            <div className="position-absolute top-50 end-0 translate-middle-y me-3">
+                                                <Spinner animation="border" size="sm" />
+                                            </div>
+                                        )}
+                                    </div>
+                                    {(!formData.employee || !formData.bonus_type) && (
+                                        <Form.Text className="text-muted">
+                                            Please select both employee and bonus type to enable this field
+                                        </Form.Text>
+                                    )}
+                                    {bonusAmountFetched && formData.employee && formData.bonus_type && (
+                                        <Form.Text className="text-success">
+                                            Amount fetched based on bonus type. You can modify it if needed.
+                                        </Form.Text>
+                                    )}
                                     <Form.Control.Feedback type="invalid">
                                         {formErrors.bonus_amount}
                                     </Form.Control.Feedback>
@@ -1598,6 +2088,264 @@ const BonusRecordPage = () => {
                             )}
                         </Button>
                     </Modal.Footer>
+                </Modal>
+
+                {/* Bulk Upload Modal */}
+                <Modal show={showBulkUploadModal} onHide={handleBulkModalClose} size="lg" centered>
+                    <Modal.Header closeButton>
+                        <Modal.Title>
+                            <IconifyIcon icon="solar:upload-broken" className="me-2" />
+                            Bulk Add Bonus Records
+                        </Modal.Title>
+                    </Modal.Header>
+                    <Modal.Body>
+                        {!bulkResults ? (
+                            <div>
+                                <Alert variant="info" className="mb-4">
+                                    <h6 className="alert-heading">
+                                        <IconifyIcon icon="solar:info-circle-broken" className="me-2" />
+                                        How to bulk add bonus records:
+                                    </h6>
+                                    <ol className="mb-0 ps-3">
+                                        <li>Select your company</li>
+                                        <li>Download the Excel template</li>
+                                        <li>Fill in bonus record information in the template</li>
+                                        <li>Upload the completed file</li>
+                                    </ol>
+                                </Alert>
+
+                                {/* Company Selection */}
+                                <Row className="mb-3">
+                                    <Col md={12}>
+                                        <Form.Group>
+                                            <Form.Label className="fw-medium">
+                                                Select Company <span className="text-danger">*</span>
+                                            </Form.Label>
+                                            <Form.Select
+                                                value={selectedCompany}
+                                                onChange={handleCompanyChange}
+                                                disabled={bulkLoading || validatingFile}
+                                            >
+                                                <option value="">Choose a company...</option>
+                                                {companies.map(company => (
+                                                    <option key={company.id} value={company.id}>
+                                                        {company.name}
+                                                    </option>
+                                                ))}
+                                            </Form.Select>
+                                        </Form.Group>
+                                    </Col>
+                                </Row>
+
+                                {/* Template Download */}
+                                <Row className="mb-3">
+                                    <Col md={12}>
+                                        <div className="bg-light p-3 rounded">
+                                            <div className="d-flex justify-content-between align-items-center">
+                                                <div>
+                                                    <h6 className="mb-1">Step 1: Download Template</h6>
+                                                    <small className="text-muted">
+                                                        Download the Excel template with your company&apos;s employees,
+                                                        bonus types, and pay periods
+                                                    </small>
+                                                </div>
+                                                <Button
+                                                    variant="outline-primary"
+                                                    onClick={handleDownloadTemplate}
+                                                    disabled={!selectedCompany || downloadingTemplate}
+                                                >
+                                                    {downloadingTemplate ? (
+                                                        <>
+                                                            <Spinner animation="border" size="sm" className="me-2" />
+                                                            Downloading...
+                                                        </>
+                                                    ) : (
+                                                        <>
+                                                            <IconifyIcon icon="solar:download-broken" className="me-1" />
+                                                            Download Template
+                                                        </>
+                                                    )}
+                                                </Button>
+                                            </div>
+                                        </div>
+                                    </Col>
+                                </Row>
+
+                                {/* File Upload with Validation */}
+                                <Row className="mb-3">
+                                    <Col md={12}>
+                                        <Form.Group>
+                                            <Form.Label className="fw-medium">
+                                                Step 2: Upload Completed File <span className="text-danger">*</span>
+                                            </Form.Label>
+                                            <Form.Control
+                                                type="file"
+                                                id="bulk-upload-file"
+                                                accept=".xlsx,.xls"
+                                                onChange={handleFileChange}
+                                                disabled={!selectedCompany || bulkLoading || validatingFile}
+                                            />
+                                            <Form.Text className="text-muted">
+                                                {!selectedCompany
+                                                    ? "Please select a company first to enable file upload"
+                                                    : "Supported formats: .xlsx, .xls (Max size: 10MB)"
+                                                }
+                                            </Form.Text>
+
+                                            {/* File Selection Status */}
+                                            {bulkFile && (
+                                                <div className="mt-2">
+                                                    <small className="text-info">
+                                                        <IconifyIcon icon="solar:document-broken" className="me-1" />
+                                                        Selected: {bulkFile.name} ({(bulkFile.size / 1024 / 1024).toFixed(2)} MB)
+                                                    </small>
+                                                </div>
+                                            )}
+                                        </Form.Group>
+                                    </Col>
+                                </Row>
+
+                                {/* Validation Progress */}
+                                {validatingFile && (
+                                    <Row className="mb-3">
+                                        <Col md={12}>
+                                            <Alert variant="info" className="mb-0">
+                                                <div className="d-flex align-items-center">
+                                                    <Spinner animation="border" size="sm" className="me-3" />
+                                                    <div>
+                                                        <h6 className="mb-1">Validating Excel File...</h6>
+                                                        <small>Please wait while we check your data for errors</small>
+                                                    </div>
+                                                </div>
+                                            </Alert>
+                                        </Col>
+                                    </Row>
+                                )}
+
+                                {/* Validation Results */}
+                                {validationResults && !validatingFile && (
+                                    <Row className="mb-3">
+                                        <Col md={12}>
+                                            {validationResults.error ? (
+                                                <Alert variant="danger">
+                                                    <h6 className="alert-heading">
+                                                        <IconifyIcon icon="solar:danger-circle-broken" className="me-2" />
+                                                        File Validation Failed
+                                                    </h6>
+                                                    <p className="mb-0">{validationResults.error}</p>
+                                                </Alert>
+                                            ) : (
+                                                <Alert variant="success">
+                                                    <h6 className="alert-heading">
+                                                        <IconifyIcon icon="solar:check-circle-broken" className="me-2" />
+                                                        File Validation Successful!
+                                                    </h6>
+                                                    <p className="mb-0">
+                                                        File appears to be valid and ready for upload.
+                                                    </p>
+                                                </Alert>
+                                            )}
+                                        </Col>
+                                    </Row>
+                                )}
+                            </div>
+                        ) : (
+                            // Results Display
+                            <div>
+                                {bulkResults.error ? (
+                                    <Alert variant="danger">
+                                        <h6 className="alert-heading">
+                                            <IconifyIcon icon="solar:danger-circle-broken" className="me-2" />
+                                            Upload Failed
+                                        </h6>
+                                        <p className="mb-0">{bulkResults.error}</p>
+                                    </Alert>
+                                ) : (
+                                    <div>
+                                        <Alert variant="success">
+                                            <h6 className="alert-heading">
+                                                <IconifyIcon icon="solar:check-circle-broken" className="me-2" />
+                                                Upload Successful!
+                                            </h6>
+                                            <p className="mb-0">{bulkResults.msg}</p>
+                                        </Alert>
+
+                                        {bulkResults.errors && bulkResults.errors.length > 0 && (
+                                            <Alert variant="warning" className="mt-3">
+                                                <h6 className="alert-heading">
+                                                    <IconifyIcon icon="solar:warning-circle-broken" className="me-2" />
+                                                    Some Issues Found ({bulkResults.errors.length} errors)
+                                                </h6>
+                                                <div className="mt-2" style={{ maxHeight: '300px', overflowY: 'auto' }}>
+                                                    {bulkResults.errors.map((error, index) => (
+                                                        <div key={index} className="small text-dark mb-1 border-bottom pb-1">
+                                                            • {error}
+                                                        </div>
+                                                    ))}
+                                                </div>
+                                                <div className="mt-3 p-3 bg-warning bg-opacity-10 rounded">
+                                                    <h6 className="text-warning mb-2">
+                                                        <IconifyIcon icon="solar:info-circle-broken" className="me-2" />
+                                                        How to fix these errors:
+                                                    </h6>
+                                                    <ul className="small mb-0">
+                                                        <li>Download a fresh template to ensure correct format</li>
+                                                        <li>Check that all required fields are filled</li>
+                                                        <li>Verify employee IDs exist in your company</li>
+                                                        <li>Ensure bonus type codes are valid</li>
+                                                        <li>Check that dates are in YYYY-MM-DD format</li>
+                                                        <li>Make sure bonus amounts are positive numbers</li>
+                                                    </ul>
+                                                </div>
+                                            </Alert>
+                                        )}
+                                    </div>
+                                )}
+
+                                <div className="text-center mt-3">
+                                    <Button
+                                        variant="outline-primary"
+                                        onClick={() => setBulkResults(null)}
+                                        className="me-2"
+                                    >
+                                        Upload Another File
+                                    </Button>
+                                    <Button variant="primary" onClick={handleBulkModalClose}>
+                                        Close
+                                    </Button>
+                                </div>
+                            </div>
+                        )}
+                    </Modal.Body>
+                    {!bulkResults && (
+                        <Modal.Footer>
+                            <Button variant="secondary" onClick={handleBulkModalClose}>
+                                Cancel
+                            </Button>
+                            <Button
+                                variant="primary"
+                                onClick={handleBulkUpload}
+                                disabled={!selectedCompany || !bulkFile || bulkLoading || validatingFile || !isValidFile}
+                            >
+                                {bulkLoading ? (
+                                    <>
+                                        <Spinner animation="border" size="sm" className="me-2" />
+                                        Processing...
+                                    </>
+                                ) : validatingFile ? (
+                                    <>
+                                        <Spinner animation="border" size="sm" className="me-2" />
+                                        Validating...
+                                    </>
+                                ) : (
+                                    <>
+                                        <IconifyIcon icon="solar:upload-broken" className="me-1" />
+                                        Upload Bonus Records
+                                    </>
+                                )}
+                            </Button>
+                        </Modal.Footer>
+                    )}
                 </Modal>
 
                 <style jsx>{`

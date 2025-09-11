@@ -37,6 +37,7 @@ const BonusTypePage = () => {
         bonus_code: '',
         calculation_type: 'FIXED',
         default_amount: '',
+        percentage: '', // Add this field
         is_taxable: true,
         is_active: true,
         is_recurring: false,
@@ -213,6 +214,7 @@ const BonusTypePage = () => {
             bonus_code: '',
             calculation_type: 'FIXED',
             default_amount: '',
+            percentage: '', // Add this
             is_taxable: true,
             is_active: true,
             is_recurring: false,
@@ -234,8 +236,19 @@ const BonusTypePage = () => {
         if (!formData.bonus_code.trim()) {
             errors.bonus_code = 'Bonus code is required';
         }
-        if (!formData.default_amount || formData.default_amount <= 0) {
-            errors.default_amount = 'Default amount must be greater than zero';
+
+        // Validate based on calculation type
+        if (formData.calculation_type === 'PERCENTAGE') {
+            if (!formData.percentage || formData.percentage <= 0) {
+                errors.percentage = 'Percentage must be greater than zero';
+            }
+            if (formData.percentage > 100) {
+                errors.percentage = 'Percentage cannot exceed 100%';
+            }
+        } else {
+            if (!formData.default_amount || formData.default_amount <= 0) {
+                errors.default_amount = 'Default amount must be greater than zero';
+            }
         }
 
         setFormErrors(errors);
@@ -265,7 +278,8 @@ const BonusTypePage = () => {
             bonus_name: bonusType.bonus_name,
             bonus_code: bonusType.bonus_code,
             calculation_type: bonusType.calculation_type,
-            default_amount: bonusType.default_amount,
+            default_amount: bonusType.default_amount || '',
+            percentage: bonusType.percentage || '', // Add this
             is_taxable: bonusType.is_taxable,
             is_active: bonusType.is_active,
             is_recurring: bonusType.is_recurring,
@@ -307,10 +321,21 @@ const BonusTypePage = () => {
     // Form handlers
     const handleInputChange = (e) => {
         const { name, value, type, checked } = e.target;
-        setFormData(prev => ({
-            ...prev,
+        let newFormData = {
+            ...formData,
             [name]: type === 'checkbox' ? checked : value
-        }));
+        };
+
+        // Clear opposite field when calculation type changes
+        if (name === 'calculation_type') {
+            if (value === 'PERCENTAGE') {
+                newFormData.default_amount = '';
+            } else {
+                newFormData.percentage = '';
+            }
+        }
+
+        setFormData(newFormData);
 
         if (formErrors[name]) {
             setFormErrors(prev => ({
@@ -917,19 +942,36 @@ const BonusTypePage = () => {
                         <Row>
                             <Col md={6}>
                                 <Form.Group className="mb-3">
-                                    <Form.Label>Default Amount <span className="text-danger">*</span></Form.Label>
-                                    <Form.Control
-                                        type="number"
-                                        name="default_amount"
-                                        value={formData.default_amount}
-                                        onChange={handleInputChange}
-                                        placeholder="Enter default amount"
-                                        step="0.01"
-                                        min="0"
-                                        isInvalid={!!formErrors.default_amount}
-                                    />
+                                    <Form.Label>
+                                        {formData.calculation_type === 'PERCENTAGE' ? 'Percentage' : 'Default Amount'}
+                                        <span className="text-danger">*</span>
+                                    </Form.Label>
+                                    {formData.calculation_type === 'PERCENTAGE' ? (
+                                        <Form.Control
+                                            type="number"
+                                            name="percentage"
+                                            value={formData.percentage}
+                                            onChange={handleInputChange}
+                                            placeholder="Enter percentage (0-100)"
+                                            step="0.01"
+                                            min="0"
+                                            max="100"
+                                            isInvalid={!!formErrors.percentage}
+                                        />
+                                    ) : (
+                                        <Form.Control
+                                            type="number"
+                                            name="default_amount"
+                                            value={formData.default_amount}
+                                            onChange={handleInputChange}
+                                            placeholder="Enter default amount"
+                                            step="0.01"
+                                            min="0"
+                                            isInvalid={!!formErrors.default_amount}
+                                        />
+                                    )}
                                     <Form.Control.Feedback type="invalid">
-                                        {formErrors.default_amount}
+                                        {formErrors.percentage || formErrors.default_amount}
                                     </Form.Control.Feedback>
                                 </Form.Group>
                             </Col>
@@ -1091,19 +1133,36 @@ const BonusTypePage = () => {
                         <Row>
                             <Col md={6}>
                                 <Form.Group className="mb-3">
-                                    <Form.Label>Default Amount <span className="text-danger">*</span></Form.Label>
-                                    <Form.Control
-                                        type="number"
-                                        name="default_amount"
-                                        value={formData.default_amount}
-                                        onChange={handleInputChange}
-                                        placeholder="Enter default amount"
-                                        step="0.01"
-                                        min="0"
-                                        isInvalid={!!formErrors.default_amount}
-                                    />
+                                    <Form.Label>
+                                        {formData.calculation_type === 'PERCENTAGE' ? 'Percentage' : 'Default Amount'}
+                                        <span className="text-danger">*</span>
+                                    </Form.Label>
+                                    {formData.calculation_type === 'PERCENTAGE' ? (
+                                        <Form.Control
+                                            type="number"
+                                            name="percentage"
+                                            value={formData.percentage}
+                                            onChange={handleInputChange}
+                                            placeholder="Enter percentage (0-100)"
+                                            step="0.01"
+                                            min="0"
+                                            max="100"
+                                            isInvalid={!!formErrors.percentage}
+                                        />
+                                    ) : (
+                                        <Form.Control
+                                            type="number"
+                                            name="default_amount"
+                                            value={formData.default_amount}
+                                            onChange={handleInputChange}
+                                            placeholder="Enter default amount"
+                                            step="0.01"
+                                            min="0"
+                                            isInvalid={!!formErrors.default_amount}
+                                        />
+                                    )}
                                     <Form.Control.Feedback type="invalid">
-                                        {formErrors.default_amount}
+                                        {formErrors.percentage || formErrors.default_amount}
                                     </Form.Control.Feedback>
                                 </Form.Group>
                             </Col>
