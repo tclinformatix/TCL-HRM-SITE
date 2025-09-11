@@ -66,6 +66,7 @@ const BonusRecordPage = () => {
     // Form states
     const [selectedBonusRecord, setSelectedBonusRecord] = useState(null);
     const [formData, setFormData] = useState({
+        company: '', // ADD THIS LINE
         employee: '',
         bonus_type: '',
         pay_period: '',
@@ -620,145 +621,9 @@ const BonusRecordPage = () => {
     };
 
 
-
-
-
-    // const downloadTemplate = async (companyId) => {
-    //     if (!companyId) {
-    //         showAlert('Please select a company first', 'warning');
-    //         return;
-    //     }
-
-    //     setDownloadingTemplate(true);
-    //     try {
-    //         const response = await fetch(
-    //             `${API_BASE_URL}/api/service_payroll/bonus-records/download-template/?company_pk=${companyId}`,
-    //             {
-    //                 method: 'GET',
-    //                 headers: {
-    //                     'Authorization': `Bearer ${API_TOKEN}`,
-    //                 },
-    //             }
-    //         );
-
-    //         if (response.ok) {
-    //             const blob = await response.blob();
-    //             const url = window.URL.createObjectURL(blob);
-    //             const link = document.createElement('a');
-    //             link.href = url;
-
-    //             // Get filename from response headers or use default
-    //             const contentDisposition = response.headers.get('Content-Disposition');
-    //             let filename = 'bonus_record_template.xlsx';
-    //             if (contentDisposition) {
-    //                 const filenameMatch = contentDisposition.match(/filename="(.+)"/);
-    //                 if (filenameMatch) {
-    //                     filename = filenameMatch[1];
-    //                 }
-    //             }
-
-    //             link.download = filename;
-    //             document.body.appendChild(link);
-    //             link.click();
-    //             document.body.removeChild(link);
-    //             window.URL.revokeObjectURL(url);
-
-    //             showAlert('Template downloaded successfully!', 'success');
-    //         } else {
-    //             throw new Error('Failed to download template');
-    //         }
-    //     } catch (error) {
-    //         showAlert('Failed to download template: ' + error.message, 'danger');
-    //     } finally {
-    //         setDownloadingTemplate(false);
-    //     }
-    // };
-
-    // const handleBulkUpload = async () => {
-    //     if (!bulkUploadData.company) {
-    //         showAlert('Please select a company', 'warning');
-    //         return;
-    //     }
-
-    //     if (!bulkUploadData.file) {
-    //         showAlert('Please select a file to upload', 'warning');
-    //         return;
-    //     }
-
-    //     setBulkUploadLoading(true);
-    //     setBulkUploadErrors([]);
-    //     setBulkUploadSuccess(null);
-
-    //     try {
-    //         const formData = new FormData();
-    //         formData.append('company_pk', bulkUploadData.company);
-    //         formData.append('file', bulkUploadData.file);
-
-    //         const response = await fetch(`${API_BASE_URL}/api/service_payroll/bonus-records/bulk-add-bonus-records/`, {
-    //             method: 'POST',
-    //             headers: {
-    //                 'Authorization': `Bearer ${API_TOKEN}`,
-    //             },
-    //             body: formData,
-    //         });
-
-    //         const data = await response.json();
-
-    //         if (response.ok) {
-    //             setBulkUploadSuccess(data.msg);
-    //             if (data.errors && data.errors.length > 0) {
-    //                 setBulkUploadErrors(data.errors);
-    //             }
-
-    //             // Refresh the bonus records list
-    //             await fetchBonusRecords();
-
-    //             if (data.errors && data.errors.length > 0) {
-    //                 showAlert(`Upload completed with ${data.errors.length} errors. Check details below.`, 'warning');
-    //             } else {
-    //                 showAlert('Bulk upload completed successfully!', 'success');
-    //                 // Close modal if no errors
-    //                 setTimeout(() => {
-    //                     setShowBulkUploadModal(false);
-    //                     resetBulkUploadForm();
-    //                 }, 2000);
-    //             }
-    //         } else {
-    //             throw new Error(data.error || 'Bulk upload failed');
-    //         }
-    //     } catch (error) {
-    //         showAlert('Bulk upload failed: ' + error.message, 'danger');
-    //     } finally {
-    //         setBulkUploadLoading(false);
-    //     }
-    // };
-
-    // const resetBulkUploadForm = () => {
-    //     setBulkUploadData({
-    //         company: '',
-    //         file: null
-    //     });
-    //     setBulkUploadErrors([]);
-    //     setBulkUploadSuccess(null);
-
-    //     // Reset file input
-    //     const fileInput = document.getElementById('bulk-upload-file');
-    //     if (fileInput) {
-    //         fileInput.value = '';
-    //     }
-    // };
-
-    // const handleBulkUploadClick = () => {
-    //     if (!uiPermissions.canCreate) {
-    //         showAlert('You do not have permission to create bonus records', 'warning');
-    //         return;
-    //     }
-    //     resetBulkUploadForm();
-    //     setShowBulkUploadModal(true);
-    // };
-
     const resetForm = () => {
         setFormData({
+            company: '', // ADD THIS LINE
             employee: '',
             bonus_type: '',
             pay_period: '',
@@ -770,12 +635,15 @@ const BonusRecordPage = () => {
         setSelectedBonusRecord(null);
         setCreateEmployeeSearchTerm('');
         setEditEmployeeSearchTerm('');
-        setBonusAmountFetched(false); // Add this
+        setBonusAmountFetched(false);
     };
 
     const validateForm = () => {
         const errors = {};
 
+        if (!formData.company) { // ADD THIS BLOCK
+            errors.company = 'Company is required';
+        }
         if (!formData.employee) {
             errors.employee = 'Employee is required';
         }
@@ -812,6 +680,7 @@ const BonusRecordPage = () => {
 
         setSelectedBonusRecord(bonusRecord);
         setFormData({
+            company: bonusRecord.company, // ADD THIS LINE
             employee: bonusRecord.employee,
             bonus_type: bonusRecord.bonus_type,
             pay_period: bonusRecord.pay_period || '',
@@ -821,7 +690,7 @@ const BonusRecordPage = () => {
         });
         setFormErrors({});
         setEditEmployeeSearchTerm('');
-        setBonusAmountFetched(true); // Set to true since we have existing amount
+        setBonusAmountFetched(true);
         setShowEditModal(true);
     };
 
@@ -875,6 +744,16 @@ const BonusRecordPage = () => {
             [name]: value
         };
 
+        // ADD THIS BLOCK - Reset dependent fields when company changes
+        if (name === 'company') {
+            newFormData.employee = '';
+            newFormData.bonus_type = '';
+            newFormData.bonus_amount = '';
+            setBonusAmountFetched(false);
+            setCreateEmployeeSearchTerm('');
+            setEditEmployeeSearchTerm('');
+        }
+
         setFormData(newFormData);
 
         // Fetch bonus amount when both employee and bonus_type are selected
@@ -895,6 +774,37 @@ const BonusRecordPage = () => {
             }));
         }
     };
+
+    const getFilteredEmployeesByCompany = (searchTerm) => {
+        let filteredEmployees = employees;
+
+        // Filter by company if selected
+        if (formData.company) {
+            filteredEmployees = employees.filter(emp => emp.company === parseInt(formData.company));
+        }
+
+        // Filter by search term
+        if (searchTerm && searchTerm.trim()) {
+            const searchLower = searchTerm.toLowerCase();
+            filteredEmployees = filteredEmployees.filter(employee =>
+                `${employee.employee_first_name} ${employee.employee_last_name}`.toLowerCase().includes(searchLower) ||
+                employee.employee_id.toLowerCase().includes(searchLower)
+            );
+        }
+
+        return filteredEmployees;
+    };
+
+    const getFilteredBonusTypesByCompany = () => {
+        if (!formData.company) return [];
+        return bonusTypes.filter(bonusType => bonusType.company === parseInt(formData.company));
+    };
+
+    const getFilteredPayPeriodsByCompany = () => {
+        if (!formData.company) return [];
+        return payPeriods.filter(period => period.company === parseInt(formData.company));
+    };
+
 
     const handleCreateSubmit = async () => {
         if (!validateForm()) return;
@@ -1502,6 +1412,30 @@ const BonusRecordPage = () => {
                     </Modal.Header>
                     <Modal.Body>
                         <Row>
+                            <Col md={12}>
+                                <Form.Group className="mb-3">
+                                    <Form.Label>Company <span className="text-danger">*</span></Form.Label>
+                                    <Form.Select
+                                        name="company"
+                                        value={formData.company}
+                                        onChange={handleInputChange}
+                                        isInvalid={!!formErrors.company}
+                                    >
+                                        <option value="">Select Company</option>
+                                        {companies.map(company => (
+                                            <option key={company.id} value={company.id}>
+                                                {company.name}
+                                            </option>
+                                        ))}
+                                    </Form.Select>
+                                    <Form.Control.Feedback type="invalid">
+                                        {formErrors.company}
+                                    </Form.Control.Feedback>
+                                </Form.Group>
+                            </Col>
+                        </Row>
+
+                        <Row>
                             <Col md={6}>
                                 <Form.Group className="mb-3">
                                     <Form.Label>Employee <span className="text-danger">*</span></Form.Label>
@@ -1509,7 +1443,7 @@ const BonusRecordPage = () => {
                                         <InputGroup>
                                             <Form.Control
                                                 type="text"
-                                                placeholder="Search and select employee..."
+                                                placeholder={formData.company ? "Search and select employee..." : "Select company first"}
                                                 value={formData.employee ? getEmployeeNameForForm(formData.employee) : createEmployeeSearchTerm}
                                                 onChange={(e) => {
                                                     setCreateEmployeeSearchTerm(e.target.value);
@@ -1517,18 +1451,19 @@ const BonusRecordPage = () => {
                                                         setFormData(prev => ({ ...prev, employee: '' }));
                                                     }
                                                 }}
-                                                onFocus={() => setShowCreateEmployeeDropdown(true)}
+                                                onFocus={() => formData.company && setShowCreateEmployeeDropdown(true)}
                                                 onBlur={() => setTimeout(() => setShowCreateEmployeeDropdown(false), 200)}
                                                 className={formErrors.employee ? 'is-invalid' : ''}
+                                                disabled={!formData.company}
                                             />
                                             <InputGroup.Text>
                                                 <IconifyIcon icon="solar:magnifer-broken" />
                                             </InputGroup.Text>
                                         </InputGroup>
-                                        {showCreateEmployeeDropdown && (
+                                        {showCreateEmployeeDropdown && formData.company && (
                                             <div className="position-absolute w-100 bg-white border rounded shadow-sm mt-1" style={{ zIndex: 1050, maxHeight: '200px', overflowY: 'auto' }}>
                                                 <div className="p-2">
-                                                    {getFilteredEmployeesForForm(createEmployeeSearchTerm).map(employee => (
+                                                    {getFilteredEmployeesByCompany(createEmployeeSearchTerm).map(employee => (
                                                         <div
                                                             key={employee.employee_id}
                                                             className="py-2 px-3 cursor-pointer hover-bg-light"
@@ -1537,9 +1472,9 @@ const BonusRecordPage = () => {
                                                             {employee.employee_first_name} {employee.employee_last_name} ({employee.employee_id})
                                                         </div>
                                                     ))}
-                                                    {getFilteredEmployeesForForm(createEmployeeSearchTerm).length === 0 && (
+                                                    {getFilteredEmployeesByCompany(createEmployeeSearchTerm).length === 0 && (
                                                         <div className="py-2 px-3 text-muted">
-                                                            <em>No employees found</em>
+                                                            <em>No employees found for selected company</em>
                                                         </div>
                                                     )}
                                                 </div>
@@ -1561,9 +1496,10 @@ const BonusRecordPage = () => {
                                         value={formData.bonus_type}
                                         onChange={handleInputChange}
                                         isInvalid={!!formErrors.bonus_type}
+                                        disabled={!formData.company}
                                     >
-                                        <option value="">Select Bonus Type</option>
-                                        {bonusTypes.map(bonusType => (
+                                        <option value="">{formData.company ? "Select Bonus Type" : "Select company first"}</option>
+                                        {getFilteredBonusTypesByCompany().map(bonusType => (
                                             <option key={bonusType.id} value={bonusType.id}>
                                                 {bonusType.bonus_name}
                                             </option>
@@ -1584,11 +1520,12 @@ const BonusRecordPage = () => {
                                         name="pay_period"
                                         value={formData.pay_period}
                                         onChange={handleInputChange}
+                                        disabled={!formData.company}
                                     >
-                                        <option value="">Select Pay Period (Optional)</option>
-                                        {payPeriods.map(period => (
+                                        <option value="">{formData.company ? "Select Pay Period (Optional)" : "Select company first"}</option>
+                                        {getFilteredPayPeriodsByCompany().map(period => (
                                             <option key={period.id} value={period.id}>
-                                                {period.period_name} - {period.company_name}
+                                                {period.period_name}
                                             </option>
                                         ))}
                                     </Form.Select>
@@ -1615,7 +1552,12 @@ const BonusRecordPage = () => {
                                             </div>
                                         )}
                                     </div>
-                                    {(!formData.employee || !formData.bonus_type) && (
+                                    {(!formData.company) && (
+                                        <Form.Text className="text-muted">
+                                            Please select company first
+                                        </Form.Text>
+                                    )}
+                                    {formData.company && (!formData.employee || !formData.bonus_type) && (
                                         <Form.Text className="text-muted">
                                             Please select both employee and bonus type to enable this field
                                         </Form.Text>
@@ -1899,6 +1841,12 @@ const BonusRecordPage = () => {
                     <Modal.Body>
                         {selectedBonusRecord && (
                             <Row>
+                                <Col md={6}>
+                                    <div className="mb-3">
+                                        <label className="form-label text-muted">Company</label>
+                                        <div className="fw-medium">{selectedBonusRecord.company_name}</div>
+                                    </div>
+                                </Col>
                                 <Col md={6}>
                                     <div className="mb-3">
                                         <label className="form-label text-muted">Employee</label>

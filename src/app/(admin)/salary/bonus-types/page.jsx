@@ -52,8 +52,7 @@ const BonusTypePage = () => {
     const CALCULATION_TYPE_CHOICES = [
         { value: 'FIXED', label: 'Fixed Amount' },
         { value: 'PERCENTAGE', label: 'Percentage of Salary' },
-        { value: 'PERFORMANCE', label: 'Performance Based' },
-        { value: 'VARIABLE', label: 'Variable Amount' }
+        { value: 'PERFORMANCE', label: 'Performance Based' }
     ];
 
     // ✅ PERMISSIONS
@@ -722,7 +721,7 @@ const BonusTypePage = () => {
                                                         <td>
                                                             <div className="fw-medium text-dark">
                                                                 {bonusType.calculation_type === 'PERCENTAGE' ?
-                                                                    `${formatCurrency(bonusType.default_amount)}%` :
+                                                                    `${formatCurrency(bonusType.percentage)}%` :
                                                                     `৳${formatCurrency(bonusType.default_amount)}`
                                                                 }
                                                             </div>
@@ -1276,7 +1275,7 @@ const BonusTypePage = () => {
                                         <label className="form-label text-muted">Default Amount</label>
                                         <div className="fw-medium">
                                             {selectedBonusType.calculation_type === 'PERCENTAGE' ?
-                                                `${formatCurrency(selectedBonusType.default_amount)}%` :
+                                                `${formatCurrency(selectedBonusType.percentage)}%` :
                                                 `৳${formatCurrency(selectedBonusType.default_amount)}`
                                             }
                                         </div>
