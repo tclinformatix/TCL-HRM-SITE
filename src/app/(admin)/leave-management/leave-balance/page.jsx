@@ -1478,7 +1478,7 @@ const LeaveBalancesPage = () => {
                                                 <div>
                                                     <h6 className="mb-1">Step 1: Download Template</h6>
                                                     <small className="text-muted">
-                                                        Download the Excel template with your company's employee balances,
+                                                        Download the Excel template with your company&apos;s employee balances,
                                                         leave policies, and sample data
                                                     </small>
                                                 </div>
