@@ -65,6 +65,7 @@ const LeavePoliciesPage = () => {
         max_carry_forward_days: '',
         is_paid: true,
         requires_approval: true,
+        include_holidays: false,
         terms_and_conditions: ''
     });
 
@@ -238,6 +239,7 @@ const LeavePoliciesPage = () => {
                 max_carry_forward_days: '',
                 is_paid: true,
                 requires_approval: true,
+                include_holidays: false,
                 terms_and_conditions: ''
             });
         } else if (policy) {
@@ -249,6 +251,7 @@ const LeavePoliciesPage = () => {
                 max_carry_forward_days: policy.max_carry_forward_days,
                 is_paid: policy.is_paid,
                 requires_approval: policy.requires_approval,
+                include_holidays: policy.include_holidays,
                 terms_and_conditions: policy.terms_and_conditions || ''
             });
         }
@@ -283,6 +286,7 @@ const LeavePoliciesPage = () => {
             max_carry_forward_days: '',
             is_paid: true,
             requires_approval: true,
+            include_holidays: false,
             terms_and_conditions: ''
         });
     };
@@ -748,7 +752,7 @@ const LeavePoliciesPage = () => {
                             </Row>
 
                             <Row>
-                                <Col md={12}>
+                                <Col md={6}>
                                     <Form.Group className="mb-3">
                                         <Form.Check
                                             type="checkbox"
@@ -758,6 +762,17 @@ const LeavePoliciesPage = () => {
                                             onChange={(e) => setFormData({ ...formData, is_department_lead_first_signatory: e.target.checked })}
                                             disabled={submitting}
                                         />
+                                    </Form.Group>
+                                </Col>
+                                <Col md={6}>
+                                    <Form.Group className="mb-3">
+                                        <Form.Check
+                                            type="checkbox"
+                                            id="include_holidays"
+                                            label="Include Holidays"
+                                            checked={formData.include_holidays}
+                                            onChange={(e) => setFormData({ ...formData, include_holidays: e.target.checked })}
+                                            disabled={submitting} />
                                     </Form.Group>
                                 </Col>
                             </Row>
@@ -845,7 +860,7 @@ const LeavePoliciesPage = () => {
                                     </Col>
                                 </Row>
                                 <Row>
-                                    <Col md={4}>
+                                    <Col md={6}>
                                         <div className="mb-3">
                                             <label className="form-label fw-semibold">Leave Type</label>
                                             <p className="mb-0">
@@ -855,7 +870,7 @@ const LeavePoliciesPage = () => {
                                             </p>
                                         </div>
                                     </Col>
-                                    <Col md={4}>
+                                    <Col md={6}>
                                         <div className="mb-3">
                                             <label className="form-label fw-semibold">Requires Approval</label>
                                             <p className="mb-0">
@@ -865,12 +880,24 @@ const LeavePoliciesPage = () => {
                                             </p>
                                         </div>
                                     </Col>
-                                    <Col md={4}>
+                                </Row>
+                                <Row>
+                                    <Col md={6}>
                                         <div className="mb-3">
                                             <label className="form-label fw-semibold">Department Lead First</label>
                                             <p className="mb-0">
                                                 <Badge bg={selectedPolicy.is_department_lead_first_signatory ? 'primary' : 'secondary'}>
                                                     {selectedPolicy.is_department_lead_first_signatory ? 'Yes' : 'No'}
+                                                </Badge>
+                                            </p>
+                                        </div>
+                                    </Col>
+                                    <Col md={6}>
+                                        <div className="mb-3">
+                                            <label className="form-label fw-semibold">Holidays Included</label>
+                                            <p className="mb-0">
+                                                <Badge bg={selectedPolicy.include_holidays ? 'primary' : 'secondary'}>
+                                                    {selectedPolicy.include_holidays ? 'Yes' : 'No'}
                                                 </Badge>
                                             </p>
                                         </div>

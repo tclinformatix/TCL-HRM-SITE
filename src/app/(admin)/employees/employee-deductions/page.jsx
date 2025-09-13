@@ -27,6 +27,14 @@ const EmployeeDeductionPage = () => {
     const [currentPage, setCurrentPage] = useState(1);
     const [itemsPerPage] = useState(10);
 
+    // Updated states for bulk upload
+    const [showBulkUploadModal, setShowBulkUploadModal] = useState(false);
+    const [bulkFile, setBulkFile] = useState(null);
+    const [bulkResults, setBulkResults] = useState(null);
+    const [bulkLoading, setBulkLoading] = useState(false);
+    const [downloadingTemplate, setDownloadingTemplate] = useState(false);
+    const [selectedCompanyForBulk, setSelectedCompanyForBulk] = useState('');
+
     // Modal states
     const [showAddModal, setShowAddModal] = useState(false);
     const [showEditModal, setShowEditModal] = useState(false);
@@ -164,12 +172,6 @@ const EmployeeDeductionPage = () => {
             if (companiesResponse.ok) {
                 const companiesData = await companiesResponse.json();
                 setCompanies(companiesData);
-
-                // Set default company if available
-                if (companiesData.length > 0) {
-                    setCompanyFilter(companiesData[0].id.toString());
-                    await fetchDeductionTypes(companiesData[0].id);
-                }
             }
 
             // Fetch employees
@@ -362,6 +364,152 @@ const EmployeeDeductionPage = () => {
             `${employee.employee_first_name} ${employee.employee_last_name}`.toLowerCase().includes(searchLower) ||
             employee.employee_id.toLowerCase().includes(searchLower)
         );
+    };
+
+    // Bulk upload functions
+    const handleBulkUploadClick = () => {
+        if (!uiPermissions.canCreate) {
+            showAlert('You do not have permission to add deductions', 'warning');
+            return;
+        }
+        setShowBulkUploadModal(true);
+        setSelectedCompanyForBulk('');
+        setBulkFile(null);
+        setBulkResults(null);
+    };
+
+    const handleBulkUploadModalClose = () => {
+        setShowBulkUploadModal(false);
+        setBulkFile(null);
+        setBulkResults(null);
+        setSelectedCompanyForBulk('');
+        if (bulkResults && bulkResults.success) {
+            fetchDeductions(); // Refresh the main list
+        }
+    };
+
+    const handleCompanyChangeForBulk = (e) => {
+        setSelectedCompanyForBulk(e.target.value);
+        setBulkFile(null);
+        setBulkResults(null);
+    };
+
+    const handleDownloadTemplate = async () => {
+        if (!selectedCompanyForBulk) {
+            showAlert('Please select a company first', 'warning');
+            return;
+        }
+
+        setDownloadingTemplate(true);
+        try {
+            const response = await fetch(
+                `${API_BASE_URL}/api/service_payroll/employee-deductions/download-template/?company_pk=${selectedCompanyForBulk}`,
+                {
+                    method: 'GET',
+                    headers: {
+                        'Authorization': `Bearer ${API_TOKEN}`,
+                    },
+                }
+            );
+
+            if (response.ok) {
+                const blob = await response.blob();
+                const contentDisposition = response.headers.get('Content-Disposition');
+                let filename = 'deduction_template.xlsx';
+
+                if (contentDisposition) {
+                    const filenameMatch = contentDisposition.match(/filename="(.+)"/);
+                    if (filenameMatch) {
+                        filename = filenameMatch[1];
+                    }
+                }
+
+                const url = window.URL.createObjectURL(blob);
+                const link = document.createElement('a');
+                link.href = url;
+                link.download = filename;
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+                window.URL.revokeObjectURL(url);
+
+                showAlert('Template downloaded successfully!', 'success');
+            } else {
+                const errorData = await response.json();
+                throw new Error(errorData.error || 'Failed to download template');
+            }
+        } catch (error) {
+            showAlert(`Error downloading template: ${error.message}`, 'danger');
+        } finally {
+            setDownloadingTemplate(false);
+        }
+    };
+
+    const handleFileChange = (e) => {
+        const file = e.target.files[0];
+        if (!file) {
+            setBulkFile(null);
+            return;
+        }
+
+        if (!selectedCompanyForBulk) {
+            showAlert('Please select a company first', 'warning');
+            e.target.value = '';
+            return;
+        }
+
+        setBulkFile(file);
+        setBulkResults(null);
+    };
+
+    const handleBulkUpload = async () => {
+        if (!bulkFile || !selectedCompanyForBulk) {
+            showAlert('Please select company and file first', 'warning');
+            return;
+        }
+
+        setBulkLoading(true);
+        try {
+            const formData = new FormData();
+            formData.append('file', bulkFile);
+            formData.append('company_pk', selectedCompanyForBulk);
+
+            const response = await fetch(
+                `${API_BASE_URL}/api/service_payroll/employee-deductions/bulk-create-from-excel/`,
+                {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': `Bearer ${API_TOKEN}`,
+                    },
+                    body: formData,
+                }
+            );
+
+            const data = await response.json();
+
+            if (response.ok) {
+                setBulkResults({
+                    success: true,
+                    msg: data.message,
+                    created: data.created_count,
+                    errors: data.errors || []
+                });
+            } else {
+                setBulkResults({
+                    success: false,
+                    error: data.error || 'Upload failed',
+                    errors: data.errors || []
+                });
+            }
+        } catch (error) {
+            setBulkResults({
+                success: false,
+                error: `Upload failed: ${error.message}`,
+                errors: []
+            });
+        } finally {
+            setBulkLoading(false);
+        }
     };
 
     const resetForm = () => {
@@ -818,6 +966,10 @@ const EmployeeDeductionPage = () => {
                                     <div className="d-flex gap-2">
                                         {uiPermissions.canCreate && (
                                             <>
+                                                <Button variant="outline-primary" size="sm" onClick={handleBulkUploadClick}>
+                                                    <IconifyIcon icon="solar:upload-broken" className="me-1" />
+                                                    Bulk Upload
+                                                </Button>
                                                 <Button variant="outline-primary" size="sm" onClick={handleBulkAddClick}>
                                                     <IconifyIcon icon="solar:list-arrow-up-broken" className="me-1" />
                                                     Bulk Add
@@ -1182,6 +1334,237 @@ const EmployeeDeductionPage = () => {
                         </Card>
                     </Col>
                 </Row>
+
+                {/* Bulk Upload Deductions Modal */}
+                <Modal show={showBulkUploadModal} onHide={handleBulkUploadModalClose} size="lg" centered>
+                    <Modal.Header closeButton>
+                        <Modal.Title>
+                            <IconifyIcon icon="solar:upload-broken" className="me-2" />
+                            Bulk Upload Employee Deductions
+                        </Modal.Title>
+                    </Modal.Header>
+                    <Modal.Body>
+                        {!bulkResults ? (
+                            <div>
+                                <Alert variant="info" className="mb-4">
+                                    <h6 className="alert-heading">
+                                        <IconifyIcon icon="solar:info-circle-broken" className="me-2" />
+                                        How to bulk upload deductions:
+                                    </h6>
+                                    <ol className="mb-0 ps-3">
+                                        <li>Select your company</li>
+                                        <li>Download the Excel template</li>
+                                        <li>Fill in deduction information in the template</li>
+                                        <li>Upload the completed file</li>
+                                    </ol>
+                                </Alert>
+
+                                {/* Company Selection */}
+                                <Row className="mb-3">
+                                    <Col md={12}>
+                                        <Form.Group>
+                                            <Form.Label className="fw-medium">
+                                                Select Company <span className="text-danger">*</span>
+                                            </Form.Label>
+                                            <Form.Select
+                                                value={selectedCompanyForBulk}
+                                                onChange={handleCompanyChangeForBulk}
+                                                disabled={bulkLoading}
+                                            >
+                                                <option value="">Choose a company...</option>
+                                                {companies.map(company => (
+                                                    <option key={company.id} value={company.id}>
+                                                        {company.name}
+                                                    </option>
+                                                ))}
+                                            </Form.Select>
+                                        </Form.Group>
+                                    </Col>
+                                </Row>
+
+                                {/* Template Download */}
+                                <Row className="mb-3">
+                                    <Col md={12}>
+                                        <div className="bg-light p-3 rounded">
+                                            <div className="d-flex justify-content-between align-items-center">
+                                                <div>
+                                                    <h6 className="mb-1">Step 1: Download Template</h6>
+                                                    <small className="text-muted">
+                                                        Download the Excel template with your company's employees,
+                                                        deduction types, and sample data
+                                                    </small>
+                                                </div>
+                                                <Button
+                                                    variant="outline-primary"
+                                                    onClick={handleDownloadTemplate}
+                                                    disabled={!selectedCompanyForBulk || downloadingTemplate}
+                                                >
+                                                    {downloadingTemplate ? (
+                                                        <>
+                                                            <div className="spinner-border spinner-border-sm me-2" />
+                                                            Downloading...
+                                                        </>
+                                                    ) : (
+                                                        <>
+                                                            <IconifyIcon icon="solar:download-broken" className="me-1" />
+                                                            Download Template
+                                                        </>
+                                                    )}
+                                                </Button>
+                                            </div>
+                                        </div>
+                                    </Col>
+                                </Row>
+
+                                {/* File Upload */}
+                                <Row className="mb-3">
+                                    <Col md={12}>
+                                        <Form.Group>
+                                            <Form.Label className="fw-medium">
+                                                Step 2: Upload Completed File <span className="text-danger">*</span>
+                                            </Form.Label>
+                                            <Form.Control
+                                                type="file"
+                                                accept=".xlsx,.xls"
+                                                onChange={handleFileChange}
+                                                disabled={!selectedCompanyForBulk || bulkLoading}
+                                            />
+                                            <Form.Text className="text-muted">
+                                                {!selectedCompanyForBulk
+                                                    ? "Please select company first to enable file upload"
+                                                    : "Supported formats: .xlsx, .xls (Max size: 10MB)"
+                                                }
+                                            </Form.Text>
+
+                                            {bulkFile && (
+                                                <div className="mt-2">
+                                                    <small className="text-info">
+                                                        <IconifyIcon icon="solar:document-broken" className="me-1" />
+                                                        Selected: {bulkFile.name} ({(bulkFile.size / 1024 / 1024).toFixed(2)} MB)
+                                                    </small>
+                                                </div>
+                                            )}
+                                        </Form.Group>
+                                    </Col>
+                                </Row>
+                            </div>
+                        ) : (
+                            // Results Display
+                            <div>
+                                {!bulkResults.success ? (
+                                    <div>
+                                        <Alert variant="danger">
+                                            <h6 className="alert-heading">
+                                                <IconifyIcon icon="solar:danger-circle-broken" className="me-2" />
+                                                Upload Failed
+                                            </h6>
+                                            <p className="mb-0">{bulkResults.error}</p>
+                                        </Alert>
+
+                                        {/* Show detailed errors if available */}
+                                        {bulkResults.errors && bulkResults.errors.length > 0 && (
+                                            <Alert variant="warning" className="mt-3">
+                                                <h6 className="alert-heading">
+                                                    <IconifyIcon icon="solar:warning-circle-broken" className="me-2" />
+                                                    Validation Errors ({bulkResults.errors.length} errors)
+                                                </h6>
+                                                <div className="mt-2" style={{ maxHeight: '300px', overflowY: 'auto' }}>
+                                                    {bulkResults.errors.map((error, index) => (
+                                                        <div key={index} className="small text-danger mb-1">
+                                                            • {error}
+                                                        </div>
+                                                    ))}
+                                                </div>
+                                                <div className="mt-3 p-3 bg-warning bg-opacity-10 rounded">
+                                                    <h6 className="text-warning mb-2">
+                                                        <IconifyIcon icon="solar:info-circle-broken" className="me-2" />
+                                                        How to fix these errors:
+                                                    </h6>
+                                                    <ul className="small mb-0">
+                                                        <li>Download a fresh template to ensure correct format</li>
+                                                        <li>Check that all required fields are filled</li>
+                                                        <li>Verify employee IDs exist in your company</li>
+                                                        <li>Ensure dates are in YYYY-MM-DD format</li>
+                                                        <li>Check that deduction type codes are valid</li>
+                                                        <li>Verify max deduction amounts if specified</li>
+                                                    </ul>
+                                                </div>
+                                            </Alert>
+                                        )}
+                                    </div>
+                                ) : (
+                                    <div>
+                                        <Alert variant="success">
+                                            <h6 className="alert-heading">
+                                                <IconifyIcon icon="solar:check-circle-broken" className="me-2" />
+                                                Upload Successful!
+                                            </h6>
+                                            <p className="mb-0">{bulkResults.msg}</p>
+                                            {bulkResults.created > 0 && (
+                                                <small className="text-success d-block mt-1">
+                                                    ✓ Created {bulkResults.created} deductions
+                                                </small>
+                                            )}
+                                        </Alert>
+
+                                        {bulkResults.errors && bulkResults.errors.length > 0 && (
+                                            <Alert variant="warning" className="mt-3">
+                                                <h6 className="alert-heading">
+                                                    <IconifyIcon icon="solar:warning-circle-broken" className="me-2" />
+                                                    Some Issues Found
+                                                </h6>
+                                                <div className="mt-2" style={{ maxHeight: '200px', overflowY: 'auto' }}>
+                                                    {bulkResults.errors.map((error, index) => (
+                                                        <div key={index} className="small text-dark mb-1">
+                                                            • {error}
+                                                        </div>
+                                                    ))}
+                                                </div>
+                                            </Alert>
+                                        )}
+                                    </div>
+                                )}
+
+                                <div className="text-center mt-3">
+                                    <Button
+                                        variant="outline-primary"
+                                        onClick={() => setBulkResults(null)}
+                                        className="me-2"
+                                    >
+                                        Upload Another File
+                                    </Button>
+                                    <Button variant="primary" onClick={handleBulkUploadModalClose}>
+                                        Close
+                                    </Button>
+                                </div>
+                            </div>
+                        )}
+                    </Modal.Body>
+                    {!bulkResults && (
+                        <Modal.Footer>
+                            <Button variant="secondary" onClick={handleBulkUploadModalClose}>
+                                Cancel
+                            </Button>
+                            <Button
+                                variant="primary"
+                                onClick={handleBulkUpload}
+                                disabled={!selectedCompanyForBulk || !bulkFile || bulkLoading}
+                            >
+                                {bulkLoading ? (
+                                    <>
+                                        <div className="spinner-border spinner-border-sm me-2" />
+                                        Processing...
+                                    </>
+                                ) : (
+                                    <>
+                                        <IconifyIcon icon="solar:upload-broken" className="me-1" />
+                                        Upload Deductions
+                                    </>
+                                )}
+                            </Button>
+                        </Modal.Footer>
+                    )}
+                </Modal>
 
                 {/* Add Deduction Modal */}
                 <Modal show={showAddModal} onHide={() => setShowAddModal(false)} size="lg" centered>
