@@ -55,8 +55,7 @@ const splashScreenStyles = `
     opacity: 0;
     visibility: hidden;
   }
-}
-`;
+}`;
 
 export default function RootLayout({ children }) {
   return (
