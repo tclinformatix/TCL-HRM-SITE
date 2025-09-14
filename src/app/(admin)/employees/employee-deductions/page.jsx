@@ -188,7 +188,7 @@ const EmployeeDeductionPage = () => {
         } catch (error) {
             // console.error('Error fetching related data:', error);
         }
-    }, [API_BASE_URL, API_TOKEN, fetchDeductionTypes]);
+    }, [API_BASE_URL, API_TOKEN]);
 
     useEffect(() => {
         if (!permissionsLoading && uiPermissions.canView) {
@@ -1390,7 +1390,7 @@ const EmployeeDeductionPage = () => {
                                                 <div>
                                                     <h6 className="mb-1">Step 1: Download Template</h6>
                                                     <small className="text-muted">
-                                                        Download the Excel template with your company's employees,
+                                                        Download the Excel template with your company&apos;s employees,
                                                         deduction types, and sample data
                                                     </small>
                                                 </div>

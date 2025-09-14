@@ -834,7 +834,7 @@ const MyLoanRequestPage = () => {
                                         <div className="text-center py-5">
                                             <IconifyIcon icon="solar:wallet-money-broken" className="fs-48 text-muted mb-3" />
                                             <h5 className="text-muted">No Loan Details Found</h5>
-                                            <p className="text-muted mb-3">You don't have any loan records yet</p>
+                                            <p className="text-muted mb-3">You don&apos;t have any loan records yet</p>
                                         </div>
                                     ) : (
                                         <>

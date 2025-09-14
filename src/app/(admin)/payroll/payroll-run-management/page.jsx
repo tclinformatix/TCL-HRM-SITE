@@ -1431,7 +1431,7 @@ const PayrollRunManagementPage = () => {
             } else {
                 // Add validation errors only for working days equation
                 if (!validation.isValidWorkingDays) {
-                    const errorMessage = `Total Working Days (${validation.totalWorkingDays}) ≠ On Time + Half Day + Late + Absent + Leave + Weekly Holiday + Special Holiday (${validation.calculatedTotal})`;
+                    const errorMessage = `Total Working Days (${validation.totalWorkingDays}) ≠ On Time + Half Day + Late + Absent + Leave + Weekly Holiday + Government Holiday (${validation.calculatedTotal})`;
                     newErrors[`${recordId}_days_present`] = errorMessage;
                     newErrors[`${recordId}_days_absent`] = errorMessage;
                     newErrors[`${recordId}_days_on_leave`] = errorMessage;
@@ -3191,7 +3191,7 @@ const PayrollRunManagementPage = () => {
                                                         fontSize: '10px',
                                                         fontWeight: '500',
                                                         textAlign: 'center'
-                                                    }}>Special Holidays</th>
+                                                    }}>Government Holidays</th>
                                                     {shouldShowOvertimeHours && (
                                                         <th style={{
                                                             width: '90px',
@@ -3916,7 +3916,7 @@ const PayrollRunManagementPage = () => {
                                                             </div>
                                                         </td>
 
-                                                        {/* Special Holidays (Non-editable) */}
+                                                        {/* Government Holidays (Non-editable) */}
                                                         <td style={{
                                                             width: '100px',
                                                             border: '1px solid var(--bs-border-color)',
@@ -4799,7 +4799,7 @@ const PayrollRunManagementPage = () => {
                                             <li><IconifyIcon icon="solar:close-circle-broken" className="text-danger me-1" />Attendance Deduction</li>
                                             <li><IconifyIcon icon="solar:close-circle-broken" className="text-danger me-1" />Overtime Hours</li>
                                             <li><IconifyIcon icon="solar:close-circle-broken" className="text-danger me-1" />Weekly Holidays</li>
-                                            <li><IconifyIcon icon="solar:close-circle-broken" className="text-danger me-1" />Special Holidays</li>
+                                            <li><IconifyIcon icon="solar:close-circle-broken" className="text-danger me-1" />Government Holidays</li>
                                         </ul>
                                     </div>
                                 </div>
