@@ -51,6 +51,10 @@ const LoanAnalyticsPage = () => {
     const [companies, setCompanies] = useState([]);
     const [employees, setEmployees] = useState([]);
     const [showEmployeeFilterDropdown, setShowEmployeeFilterDropdown] = useState(false);
+    const [employeeLoanSummary, setEmployeeLoanSummary] = useState(null);
+    const [isViewingIndividualEmployee, setIsViewingIndividualEmployee] = useState(false);
+    const [individualEmployeeData, setIndividualEmployeeData] = useState(null);
+
     const [employeeFilterSearchTerm, setEmployeeFilterSearchTerm] = useState('');
     const [filters, setFilters] = useState({
         companyId: '',
@@ -137,6 +141,43 @@ const LoanAnalyticsPage = () => {
             // console.error('Error fetching disbursement trend:', error);
         }
     }, [filters.companyId, filters.employeeId, filters.months, API_BASE_URL, API_TOKEN]);
+
+    const fetchEmployeeLoanSummary = useCallback(async () => {
+        try {
+            const params = new URLSearchParams();
+            if (filters.companyId) params.append('company_id', filters.companyId);
+            if (filters.employeeId) params.append('employee_id', filters.employeeId);
+
+            const response = await fetch(
+                `${API_BASE_URL}/api/service_payroll/analytics/employee-summary/?${params}`,
+                {
+                    method: 'GET',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${API_TOKEN}`,
+                    },
+                }
+            );
+
+            if (response.ok) {
+                const data = await response.json();
+                setEmployeeLoanSummary(data);
+
+                // If viewing individual employee, store the data
+                if (filters.employeeId) {
+                    setIndividualEmployeeData(data);
+                    setIsViewingIndividualEmployee(true);
+                } else {
+                    setIsViewingIndividualEmployee(false);
+                    setIndividualEmployeeData(null);
+                }
+            }
+        } catch (error) {
+            // console.error('Error fetching employee loan summary:', error);
+        }
+    }, [filters.companyId, filters.employeeId, API_BASE_URL, API_TOKEN]);
+
+
 
     const fetchRepaymentPerformance = useCallback(async () => {
         try {
@@ -290,7 +331,8 @@ const LoanAnalyticsPage = () => {
                 fetchRepaymentPerformance(),
                 fetchLoanTypeAnalysis(),
                 fetchOverduePayments(),
-                fetchMonthlyCollections()
+                fetchMonthlyCollections(),
+                fetchEmployeeLoanSummary()
             ]);
         } catch (error) {
             // console.error('Error fetching analytics:', error);
@@ -298,7 +340,8 @@ const LoanAnalyticsPage = () => {
         } finally {
             setLoading(false);
         }
-    }, [fetchPortfolioSummary, fetchDisbursementTrend, fetchRepaymentPerformance, fetchLoanTypeAnalysis, fetchOverduePayments, fetchMonthlyCollections, showAlert]);
+    }, [fetchPortfolioSummary, fetchDisbursementTrend, fetchRepaymentPerformance, fetchLoanTypeAnalysis, fetchOverduePayments, fetchMonthlyCollections, fetchEmployeeLoanSummary, showAlert]);
+
 
     useEffect(() => {
         if (!permissionsLoading && uiPermissions.canView) {
@@ -330,6 +373,50 @@ const LoanAnalyticsPage = () => {
         // Use employee_company field which matches the company ID
         return employees.filter(employee => employee.employee_company?.toString() === filters.companyId.toString());
     }, [employees, filters.companyId]);
+
+    const clearEmployeeFilter = () => {
+        setFilters(prev => ({ ...prev, employeeId: '' }));
+        setEmployeeFilterSearchTerm('');
+        fetchEmployeeLoanSummary();
+    };
+
+    const viewIndividualEmployee = async (employeeId) => {
+        try {
+            const params = new URLSearchParams();
+            if (filters.companyId) params.append('company_id', filters.companyId);
+            params.append('employee_id', employeeId);
+
+            const response = await fetch(
+                `${API_BASE_URL}/api/service_payroll/analytics/employee-summary/?${params}`,
+                {
+                    method: 'GET',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${API_TOKEN}`,
+                    },
+                }
+            );
+
+            if (response.ok) {
+                const data = await response.json();
+                setIndividualEmployeeData(data);
+                setIsViewingIndividualEmployee(true);
+                setFilters(prev => ({ ...prev, employeeId }));
+                setEmployeeFilterSearchTerm('');
+            }
+        } catch (error) {
+            console.error('Error fetching individual employee data:', error);
+            showAlert('Failed to fetch employee details', 'danger');
+        }
+    };
+
+    // 4. Add function to go back to all employees view
+    const goBackToAllEmployees = () => {
+        setIsViewingIndividualEmployee(false);
+        setIndividualEmployeeData(null);
+        setFilters(prev => ({ ...prev, employeeId: '' }));
+        setEmployeeFilterSearchTerm('');
+    };
 
 
     useEffect(() => {
@@ -752,6 +839,16 @@ const LoanAnalyticsPage = () => {
                                             Overdue Analysis
                                         </Nav.Link>
                                     </Nav.Item>
+                                    <Nav.Item>
+                                        <Nav.Link
+                                            active={activeTab === 'employee-summary'}
+                                            onClick={() => setActiveTab('employee-summary')}
+                                            className="cursor-pointer"
+                                        >
+                                            <IconifyIcon icon="solar:users-group-two-rounded-broken" className="me-1" />
+                                            Employee Summary
+                                        </Nav.Link>
+                                    </Nav.Item>
                                 </Nav>
                             </CardBody>
                         </Card>
@@ -945,6 +1042,316 @@ const LoanAnalyticsPage = () => {
                             </Card>
                         </Col>
                     </Row>
+                )}
+
+
+                {/* Employee Summary Tab */}
+                {activeTab === 'employee-summary' && (
+                    <>
+                        {employeeLoanSummary && (
+                            <>
+                                {/* Back Button (show when viewing individual employee) */}
+                                {isViewingIndividualEmployee && (
+                                    <Row className="mb-3">
+                                        <Col xl={12}>
+                                            <Button
+                                                variant="outline-secondary"
+                                                onClick={goBackToAllEmployees}
+                                                className="d-flex align-items-center"
+                                            >
+                                                <IconifyIcon icon="solar:arrow-left-broken" className="me-2" />
+                                                Back to All Employees
+                                            </Button>
+                                        </Col>
+                                    </Row>
+                                )}
+
+                                {/* Overall Summary Cards (only show when viewing all employees) */}
+                                {!isViewingIndividualEmployee && employeeLoanSummary.summary && (
+                                    <Row className="mb-4">
+                                        <Col md={3}>
+                                            <Card className="border-0 bg-primary bg-opacity-10">
+                                                <CardBody className="text-center">
+                                                    <IconifyIcon icon="solar:users-group-rounded-broken" className="text-primary fs-24 mb-2" />
+                                                    <h4 className="mb-1 text-primary">{employeeLoanSummary.summary.employees_with_loans || 0}</h4>
+                                                    <p className="text-muted mb-0 fs-12">Employees with Loans</p>
+                                                    <small className="text-muted">of {employeeLoanSummary.summary.total_employees_in_scope} total</small>
+                                                </CardBody>
+                                            </Card>
+                                        </Col>
+                                        <Col md={3}>
+                                            <Card className="border-0 bg-success bg-opacity-10">
+                                                <CardBody className="text-center">
+                                                    <IconifyIcon icon="solar:banknote-2-broken" className="text-success fs-24 mb-2" />
+                                                    <h4 className="mb-1 text-success">{employeeLoanSummary.summary.total_loans || 0}</h4>
+                                                    <p className="text-muted mb-0 fs-12">Total Loans</p>
+                                                    <small className="text-muted">Active: {employeeLoanSummary.summary.total_active_loans}</small>
+                                                </CardBody>
+                                            </Card>
+                                        </Col>
+                                        <Col md={3}>
+                                            <Card className="border-0 bg-warning bg-opacity-10">
+                                                <CardBody className="text-center">
+                                                    <IconifyIcon icon="solar:dollar-minimalistic-broken" className="text-warning fs-24 mb-2" />
+                                                    <h4 className="mb-1 text-warning">৳{formatCurrency(employeeLoanSummary.summary.total_borrowed || 0)}</h4>
+                                                    <p className="text-muted mb-0 fs-12">Total Borrowed</p>
+                                                </CardBody>
+                                            </Card>
+                                        </Col>
+                                        <Col md={3}>
+                                            <Card className="border-0 bg-info bg-opacity-10">
+                                                <CardBody className="text-center">
+                                                    <IconifyIcon icon="solar:card-broken" className="text-info fs-24 mb-2" />
+                                                    <h4 className="mb-1 text-info">৳{formatCurrency(employeeLoanSummary.summary.total_outstanding || 0)}</h4>
+                                                    <p className="text-muted mb-0 fs-12">Total Outstanding</p>
+                                                </CardBody>
+                                            </Card>
+                                        </Col>
+                                    </Row>
+                                )}
+
+                                {/* Single Employee Details */}
+                                {isViewingIndividualEmployee && individualEmployeeData && individualEmployeeData.employee_id && (
+                                    <>
+                                        <Row className="mb-4">
+                                            <Col xl={12}>
+                                                <Card className="border-0">
+                                                    <CardBody>
+                                                        <Row className="align-items-center">
+                                                            <Col md={6}>
+                                                                <div className="d-flex align-items-center">
+                                                                    <div className="p-3 rounded-circle me-3">
+                                                                        <IconifyIcon icon="solar:user-broken" className="fs-24" />
+                                                                    </div>
+                                                                    <div>
+                                                                        <h4 className="mb-1">{individualEmployeeData.employee_name}</h4>
+                                                                        <p className="mb-0 opacity-75">ID: {individualEmployeeData.employee_id}</p>
+                                                                        <p className="mb-0 opacity-75">
+                                                                            {individualEmployeeData.department} • {individualEmployeeData.location}
+                                                                        </p>
+                                                                    </div>
+                                                                </div>
+                                                            </Col>
+                                                            <Col md={6}>
+                                                                <Row className="text-center">
+                                                                    <Col md={4}>
+                                                                        <h5 className="mb-0">{individualEmployeeData.total_loans || 0}</h5>
+                                                                        <small className="opacity-75">Total Loans</small>
+                                                                    </Col>
+                                                                    <Col md={4}>
+                                                                        <h5 className="mb-0">{individualEmployeeData.active_loans || 0}</h5>
+                                                                        <small className="opacity-75">Active</small>
+                                                                    </Col>
+                                                                    <Col md={4}>
+                                                                        <h5 className="mb-0">{individualEmployeeData.completed_loans || 0}</h5>
+                                                                        <small className="opacity-75">Completed</small>
+                                                                    </Col>
+                                                                </Row>
+                                                            </Col>
+                                                        </Row>
+                                                    </CardBody>
+                                                </Card>
+                                            </Col>
+                                        </Row>
+
+                                        {/* Single Employee Loan Details Table */}
+                                        <Row>
+                                            <Col xl={12}>
+                                                <Card>
+                                                    <CardHeader>
+                                                        <CardTitle as={'h5'}>Loan Details</CardTitle>
+                                                    </CardHeader>
+                                                    <CardBody>
+                                                        {individualEmployeeData.loans && individualEmployeeData.loans.length > 0 ? (
+                                                            <div className="table-responsive">
+                                                                <Table striped hover>
+                                                                    <thead>
+                                                                        <tr>
+                                                                            <th>#</th>
+                                                                            <th>Loan Type</th>
+                                                                            <th>Loan Amount</th>
+                                                                            <th>Remaining Balance</th>
+                                                                            <th>Total Paid</th>
+                                                                            <th>Progress</th>
+                                                                            <th>Installment</th>
+                                                                            <th>Status</th>
+                                                                            <th>Loan Date</th>
+                                                                        </tr>
+                                                                    </thead>
+                                                                    <tbody>
+                                                                        {individualEmployeeData.loans.map((loan, index) => (
+                                                                            <tr key={loan.id}>
+                                                                                <td>{index + 1}</td>
+                                                                                <td>{loan.loan_type}</td>
+                                                                                <td>৳{formatCurrency(loan.loan_amount)}</td>
+                                                                                <td>৳{formatCurrency(loan.remaining_balance)}</td>
+                                                                                <td>৳{formatCurrency(loan.total_paid)}</td>
+                                                                                <td>
+                                                                                    <div className="d-flex align-items-center">
+                                                                                        <ProgressBar
+                                                                                            now={(loan.total_paid / loan.loan_amount) * 100}
+                                                                                            style={{ width: '60px', height: '8px' }}
+                                                                                            className="me-2"
+                                                                                            variant={loan.status === 'COMPLETED' ? 'success' : 'primary'}
+                                                                                        />
+                                                                                        <span className="fs-12">
+                                                                                            {((loan.total_paid / loan.loan_amount) * 100).toFixed(1)}%
+                                                                                        </span>
+                                                                                    </div>
+                                                                                    <small className="text-muted d-block">
+                                                                                        {loan.repayments_made}/{loan.total_installments} paid
+                                                                                    </small>
+                                                                                </td>
+                                                                                <td>৳{formatCurrency(loan.installment_amount)}</td>
+                                                                                <td>
+                                                                                    <Badge bg={
+                                                                                        loan.status === 'ACTIVE' ? 'success' :
+                                                                                            loan.status === 'COMPLETED' ? 'primary' :
+                                                                                                loan.status === 'PENDING' ? 'warning' :
+                                                                                                    loan.status === 'APPROVED' ? 'info' : 'secondary'
+                                                                                    }>
+                                                                                        {loan.status}
+                                                                                    </Badge>
+                                                                                </td>
+                                                                                <td>{new Date(loan.loan_date).toLocaleDateString()}</td>
+                                                                            </tr>
+                                                                        ))}
+                                                                    </tbody>
+                                                                </Table>
+                                                            </div>
+                                                        ) : (
+                                                            <div className="text-center py-5">
+                                                                <IconifyIcon icon="solar:wallet-money-broken" className="fs-48 text-muted mb-3" />
+                                                                <h5 className="text-muted">No Loan Records</h5>
+                                                                <p className="text-muted">This employee has no loan history.</p>
+                                                            </div>
+                                                        )}
+                                                    </CardBody>
+                                                </Card>
+                                            </Col>
+                                        </Row>
+                                    </>
+                                )}
+
+                                {/* All Employees Summary Table */}
+                                {!isViewingIndividualEmployee && employeeLoanSummary.employee_details && (
+                                    <Row>
+                                        <Col xl={12}>
+                                            <Card>
+                                                <CardHeader>
+                                                    <div className="d-flex justify-content-between align-items-center">
+                                                        <CardTitle as={'h5'}>Employee Loan Summary</CardTitle>
+                                                        <div className="text-muted">
+                                                            <small>
+                                                                Showing {employeeLoanSummary.employee_details.length} employees with loans
+                                                                {filters.companyId && (
+                                                                    <span> in {companies.find(c => c.id?.toString() === filters.companyId?.toString())?.name}</span>
+                                                                )}
+                                                            </small>
+                                                        </div>
+                                                    </div>
+                                                </CardHeader>
+                                                <CardBody>
+                                                    {employeeLoanSummary.employee_details.length > 0 ? (
+                                                        <div className="table-responsive">
+                                                            <Table striped hover>
+                                                                <thead>
+                                                                    <tr>
+                                                                        <th>#</th>
+                                                                        <th>Employee</th>
+                                                                        <th>Department</th>
+                                                                        <th>Total Loans</th>
+                                                                        <th>Total Borrowed</th>
+                                                                        <th>Outstanding</th>
+                                                                        <th>Total Paid</th>
+                                                                        <th>Active</th>
+                                                                        <th>Completed</th>
+                                                                        <th>Pending</th>
+                                                                        <th>Actions</th>
+                                                                    </tr>
+                                                                </thead>
+                                                                <tbody>
+                                                                    {employeeLoanSummary.employee_details.map((employee, index) => (
+                                                                        <tr key={employee.employee_id}>
+                                                                            <td>{index + 1}</td>
+                                                                            <td>
+                                                                                <div>
+                                                                                    <div className="fw-medium">{employee.employee_name}</div>
+                                                                                    <small className="text-muted">{employee.employee_id}</small>
+                                                                                </div>
+                                                                            </td>
+                                                                            <td>
+                                                                                <div>
+                                                                                    <span>{employee.department || 'N/A'}</span>
+                                                                                    {employee.location && (
+                                                                                        <>
+                                                                                            <br />
+                                                                                            <small className="text-muted">{employee.location}</small>
+                                                                                        </>
+                                                                                    )}
+                                                                                </div>
+                                                                            </td>
+                                                                            <td>
+                                                                                <Badge bg="primary" className="fs-12">
+                                                                                    {employee.total_loans}
+                                                                                </Badge>
+                                                                            </td>
+                                                                            <td>৳{formatCurrency(employee.total_borrowed)}</td>
+                                                                            <td>
+                                                                                <span className="text-warning fw-medium">
+                                                                                    ৳{formatCurrency(employee.total_outstanding)}
+                                                                                </span>
+                                                                            </td>
+                                                                            <td>
+                                                                                <span className="text-success fw-medium">
+                                                                                    ৳{formatCurrency(employee.total_paid)}
+                                                                                </span>
+                                                                            </td>
+                                                                            <td>
+                                                                                <Badge bg="success" className="fs-12">
+                                                                                    {employee.active_loans}
+                                                                                </Badge>
+                                                                            </td>
+                                                                            <td>
+                                                                                <Badge bg="info" className="fs-12">
+                                                                                    {employee.completed_loans}
+                                                                                </Badge>
+                                                                            </td>
+                                                                            <td>
+                                                                                <Badge bg="warning" className="fs-12">
+                                                                                    {employee.pending_loans}
+                                                                                </Badge>
+                                                                            </td>
+                                                                            <td>
+                                                                                <Button
+                                                                                    variant="soft-primary"
+                                                                                    size="sm"
+                                                                                    onClick={() => viewIndividualEmployee(employee.employee_id)}
+                                                                                    title="View employee details"
+                                                                                >
+                                                                                    <IconifyIcon icon="solar:eye-broken" />
+                                                                                </Button>
+                                                                            </td>
+                                                                        </tr>
+                                                                    ))}
+                                                                </tbody>
+                                                            </Table>
+                                                        </div>
+                                                    ) : (
+                                                        <div className="text-center py-5">
+                                                            <IconifyIcon icon="solar:users-group-rounded-broken" className="fs-48 text-muted mb-3" />
+                                                            <h5 className="text-muted">No Employee Data</h5>
+                                                            <p className="text-muted">No employees found with loan records for the selected criteria.</p>
+                                                        </div>
+                                                    )}
+                                                </CardBody>
+                                            </Card>
+                                        </Col>
+                                    </Row>
+                                )}
+                            </>
+                        )}
+                    </>
                 )}
 
                 <style jsx>{`

@@ -45,7 +45,9 @@ const SalaryAdvanceManagementPage = () => {
     const [companies, setCompanies] = useState([]);
     const [payPeriods, setPayPeriods] = useState([]);
     const [statistics, setStatistics] = useState({});
-
+    const [showTableModal, setShowTableModal] = useState(false);
+    const [tableData, setTableData] = useState(null);
+    const [tableLoading, setTableLoading] = useState(false);
 
     // Filter states
     const [filters, setFilters] = useState({
@@ -191,6 +193,48 @@ const SalaryAdvanceManagementPage = () => {
             // console.error('Error fetching pay periods:', error);
         }
     }, [API_BASE_URL, API_TOKEN]);
+
+    const fetchAdvanceTable = async (employeeId = null) => {
+        try {
+            setTableLoading(true);
+
+            // Get company ID from local storage or user data
+            const companyId = filters.companyId;
+
+            if (!companyId) {
+                showAlert('Select Company from filter', 'danger');
+                return;
+            }
+
+            let url = `${API_BASE_URL}/api/service_payroll/salary-advances/salary-table/?company_id=${companyId}`;
+
+            if (employeeId) {
+                url += `&employee_id=${employeeId}`;
+            }
+
+            const response = await fetch(url, {
+                method: 'GET',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${API_TOKEN}`,
+                },
+            });
+
+            if (response.ok) {
+                const data = await response.json();
+                setTableData(data);
+                setShowTableModal(true);
+            } else {
+                const error = await response.json();
+                showAlert(error.error || 'Failed to fetch advance table data', 'danger');
+            }
+        } catch (error) {
+            console.error('Error fetching advance table:', error);
+            showAlert('Failed to fetch advance table data', 'danger');
+        } finally {
+            setTableLoading(false);
+        }
+    };
 
     const fetchStatistics = useCallback(async () => {
         try {
@@ -521,13 +565,25 @@ const SalaryAdvanceManagementPage = () => {
 
     // 6. Add filtered employees functions
     const getFilteredEmployees = (searchTerm) => {
-        if (!searchTerm.trim()) return employees;
-        const searchLower = searchTerm.toLowerCase();
-        return employees.filter(employee =>
-            `${employee.employee_first_name} ${employee.employee_last_name}`.toLowerCase().includes(searchLower) ||
-            employee.employee_id.toLowerCase().includes(searchLower)
-        );
+        let filtered = employees;
+
+        // ✅ Filter employees by selected company
+        if (filters.companyId) {
+            filtered = filtered.filter(emp => String(emp.employee_company) === String(filters.companyId));
+        }
+
+        // ✅ Apply search if provided
+        if (searchTerm.trim()) {
+            const searchLower = searchTerm.toLowerCase();
+            filtered = filtered.filter(employee =>
+                `${employee.employee_first_name} ${employee.employee_last_name}`.toLowerCase().includes(searchLower) ||
+                employee.employee_id.toLowerCase().includes(searchLower)
+            );
+        }
+
+        return filtered;
     };
+
 
     // ==================== HELPER FUNCTIONS ====================
 
@@ -559,11 +615,22 @@ const SalaryAdvanceManagementPage = () => {
 
     const handleFilterChange = (e) => {
         const { name, value } = e.target;
-        setFilters(prev => ({
-            ...prev,
-            [name]: value
-        }));
+
+        if (name === "companyId") {
+            setFilters(prev => ({
+                ...prev,
+                companyId: value,
+                employeeId: ""   // ✅ reset employee when company changes
+            }));
+            setEmployeeSearchTerm(""); // ✅ reset search box
+        } else {
+            setFilters(prev => ({
+                ...prev,
+                [name]: value
+            }));
+        }
     };
+
 
     const handleFormChange = (e) => {
         const { name, value } = e.target;
@@ -774,19 +841,37 @@ const SalaryAdvanceManagementPage = () => {
                                 <div className="d-flex justify-content-between align-items-center">
                                     <CardTitle as={'h4'} className="mb-0">
                                         Salary Advances
-                                        {uiPermissions.isReadOnly && (
-                                            <Badge bg="secondary" className="ms-2">Read Only</Badge>
-                                        )}
                                     </CardTitle>
-                                    {uiPermissions.canCreate && (
-                                        <Button
-                                            variant="primary"
-                                            onClick={() => setShowCreateModal(true)}
-                                        >
-                                            <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
-                                            Create Salary Advance
-                                        </Button>
-                                    )}
+                                    <div className="d-flex gap-2">
+
+                                        <Dropdown>
+                                            <Dropdown.Toggle variant="outline-primary" id="table-dropdown">
+                                                <IconifyIcon icon="solar:document-text-broken" className="me-1" />
+                                                Advance Table
+                                            </Dropdown.Toggle>
+                                            <Dropdown.Menu>
+                                                <Dropdown.Item onClick={() => fetchAdvanceTable()}>
+                                                    <IconifyIcon icon="solar:users-group-two-rounded-broken" className="me-2" />
+                                                    All Employees Table
+                                                </Dropdown.Item>
+                                                {filters.employeeId && (
+                                                    <Dropdown.Item onClick={() => fetchAdvanceTable(filters.employeeId)}>
+                                                        <IconifyIcon icon="solar:user-broken" className="me-2" />
+                                                        Selected Employee Table
+                                                    </Dropdown.Item>
+                                                )}
+                                            </Dropdown.Menu>
+                                        </Dropdown>
+                                        {uiPermissions.canCreate && (
+                                            <Button
+                                                variant="primary"
+                                                onClick={() => setShowCreateModal(true)}
+                                            >
+                                                <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
+                                                Create Salary Advance
+                                            </Button>
+                                        )}
+                                    </div>
                                 </div>
 
                                 {/* Filters */}
@@ -809,7 +894,25 @@ const SalaryAdvanceManagementPage = () => {
                                             </Form.Select>
                                         </Form.Group>
                                     </Col>
-                                    <Col md={3}>
+                                    <Col md={2}>
+                                        <Form.Group>
+                                            <Form.Label>Company</Form.Label>
+                                            <Form.Select
+                                                name="companyId"
+                                                value={filters.companyId}
+                                                onChange={handleFilterChange}
+                                            >
+                                                <option value="">All Companies</option>
+                                                {companies.map((company) => (
+                                                    <option key={company.id} value={company.id}>
+                                                        {company.name}
+                                                    </option>
+                                                ))}
+                                            </Form.Select>
+                                        </Form.Group>
+                                    </Col>
+
+                                    <Col md={2}>
                                         <Form.Group>
                                             <Form.Label>Employee</Form.Label>
                                             <div className="position-relative">
@@ -818,10 +921,17 @@ const SalaryAdvanceManagementPage = () => {
                                                         type="text"
                                                         placeholder="Search and select employee..."
                                                         value={filters.employeeId ? getEmployeeName(filters.employeeId) : employeeSearchTerm}
-                                                        onChange={handleFilterChange}
+                                                        onChange={(e) => {
+                                                            setEmployeeSearchTerm(e.target.value);   // ✅ update search term while typing
+                                                            if (filters.employeeId) {
+                                                                // ✅ clear employeeId if user starts typing again
+                                                                setFilters(prev => ({ ...prev, employeeId: "" }));
+                                                            }
+                                                        }}
                                                         onFocus={() => setShowEmployeeDropdown(true)}
                                                         onBlur={() => setTimeout(() => setShowEmployeeDropdown(false), 200)}
                                                     />
+
                                                     <InputGroup.Text>
                                                         <IconifyIcon icon="solar:magnifer-broken" />
                                                     </InputGroup.Text>
@@ -877,7 +987,7 @@ const SalaryAdvanceManagementPage = () => {
                                             </InputGroup>
                                         </Form.Group>
                                     </Col>
-                                    <Col md={2}>
+                                    <Col md={1}>
                                         <Form.Group>
                                             <Form.Label>&nbsp;</Form.Label>
                                             <div className="d-grid">
@@ -1491,6 +1601,201 @@ const SalaryAdvanceManagementPage = () => {
                                     Approve Advance
                                 </>
                             )}
+                        </Button>
+                    </Modal.Footer>
+                </Modal>
+
+                {/* Salary Advance Table Modal */}
+                <Modal show={showTableModal} onHide={() => setShowTableModal(false)} size="xl" centered>
+                    <Modal.Header closeButton>
+                        <Modal.Title>
+                            <IconifyIcon icon="solar:document-text-broken" className="me-2" />
+                            Salary Advance Report
+                            {tableData?.filters?.employee_id && (
+                                <Badge bg="info" className="ms-2">Single Employee</Badge>
+                            )}
+                        </Modal.Title>
+                    </Modal.Header>
+                    <Modal.Body>
+                        {tableLoading ? (
+                            <div className="text-center py-5">
+                                <Spinner animation="border" variant="primary" />
+                                <p className="mt-2">Loading advance table data...</p>
+                            </div>
+                        ) : tableData ? (
+                            <>
+                                {/* Summary Statistics */}
+                                <Row className="mb-4">
+                                    <Col md={12}>
+                                        <Card className="border-0 bg-light">
+                                            <CardBody>
+                                                <h6 className="mb-3">Summary Statistics</h6>
+                                                <Row className='mt-3'>
+                                                    <Col md={2}>
+                                                        <div className="text-center">
+                                                            <h5 className="text-primary mb-1">{tableData.summary?.total_advances}</h5>
+                                                            <small className="text-muted">Total Advances</small>
+                                                        </div>
+                                                    </Col>
+                                                    <Col md={2}>
+                                                        <div className="text-center">
+                                                            <h5 className="text-success mb-1">{formatCurrency(tableData.summary?.total_amount_taken)}</h5>
+                                                            <small className="text-muted">Total Amount</small>
+                                                        </div>
+                                                    </Col>
+                                                    <Col md={2}>
+                                                        <div className="text-center">
+                                                            <h5 className="text-info mb-1">{formatCurrency(tableData.summary?.total_recovered)}</h5>
+                                                            <small className="text-muted">Total Recovered</small>
+                                                        </div>
+                                                    </Col>
+                                                    <Col md={2}>
+                                                        <div className="text-center">
+                                                            <h5 className="text-warning mb-1">{formatCurrency(tableData.summary?.total_outstanding)}</h5>
+                                                            <small className="text-muted">Outstanding</small>
+                                                        </div>
+                                                    </Col>
+                                                    <Col md={2}>
+                                                        <div className="text-center">
+                                                            <h5 className="text-secondary mb-1">{tableData.summary?.recovery_rate}%</h5>
+                                                            <small className="text-muted">Recovery Rate</small>
+                                                        </div>
+                                                    </Col>
+
+                                                </Row>
+                                            </CardBody>
+                                        </Card>
+                                    </Col>
+                                </Row>
+
+                                {/* Status Breakdown */}
+                                <Row className="mb-4">
+                                    <Col md={12}>
+                                        <Card className="border-0 bg-light">
+                                            <CardBody>
+                                                <h6 className="mb-3">Status Breakdown</h6>
+                                                <Row>
+                                                    {tableData.summary?.status_breakdown && Object.entries(tableData.summary.status_breakdown).map(([key, value]) => (
+                                                        <Col md={2} key={key}>
+                                                            <div className="text-center">
+                                                                <Badge bg={getStatusColor(key)} className="p-2 mb-2">
+                                                                    {value.count}
+                                                                </Badge>
+                                                                <div>
+                                                                    <small className="text-muted">{value.name}</small>
+                                                                </div>
+                                                            </div>
+                                                        </Col>
+                                                    ))}
+                                                    {(!tableData.summary?.status_breakdown || Object.keys(tableData.summary.status_breakdown).length === 0) && (
+                                                        <Col md={12}>
+                                                            <div className="text-center text-muted">
+                                                                <em>No status breakdown data available</em>
+                                                            </div>
+                                                        </Col>
+                                                    )}
+                                                </Row>
+                                            </CardBody>
+                                        </Card>
+                                    </Col>
+                                </Row>
+
+                                {/* Detailed Table */}
+                                {tableData.advance_data.length > 0 ? (
+                                    <div className="table-responsive" style={{ maxHeight: '500px', overflowY: 'auto' }}>
+                                        <Table striped hover size="sm">
+                                            <thead className="bg-light sticky-top">
+                                                <tr>
+                                                    <th>Employee</th>
+                                                    <th>Department</th>
+                                                    <th>Amount Taken</th>
+                                                    <th>Date</th>
+                                                    <th>Status</th>
+                                                    <th>Recovery Status</th>
+                                                    <th>Recovery %</th>
+                                                    <th>Installments</th>
+                                                    <th>Reason</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                {tableData.advance_data.map((advance) => (
+                                                    <tr key={advance.advance_id}>
+                                                        <td>
+                                                            <div>
+                                                                <div className="fw-medium">{advance.employee_name}</div>
+                                                                <small className="text-muted">ID: {advance.employee_id}</small>
+                                                            </div>
+                                                        </td>
+                                                        <td>
+                                                            <small className="text-muted">{advance.department || 'N/A'}</small>
+                                                        </td>
+                                                        <td className="fw-bold text-primary">
+                                                            {formatCurrency(advance.amount_taken)}
+                                                        </td>
+                                                        <td>
+                                                            <small>{new Date(advance.advance_date).toLocaleDateString()}</small>
+                                                        </td>
+                                                        <td>
+                                                            <Badge bg={getStatusColor(advance.status)} size="sm">
+                                                                {advance.status_display}
+                                                            </Badge>
+                                                        </td>
+                                                        <td>
+                                                            <div>
+                                                                <small className="text-muted">{advance.repayment_status}</small>
+                                                                <div className="mt-1">
+                                                                    <ProgressBar
+                                                                        now={advance.recovery_percentage}
+                                                                        style={{ height: '4px' }}
+                                                                        variant={advance.recovery_percentage === 100 ? 'success' : 'info'}
+                                                                    />
+                                                                </div>
+                                                            </div>
+                                                        </td>
+                                                        <td>
+                                                            <span className={`fw-bold ${advance.recovery_percentage === 100 ? 'text-success' : 'text-info'}`}>
+                                                                {advance.recovery_percentage}%
+                                                            </span>
+                                                        </td>
+                                                        <td>
+                                                            <div>
+                                                                <small className="text-muted">
+                                                                    {advance.recovery_installments} × {formatCurrency(advance.installment_amount)}
+                                                                </small>
+                                                            </div>
+                                                        </td>
+                                                        <td>
+                                                            <small className="text-muted">
+                                                                {advance.reason ? (
+                                                                    advance.reason.length > 50
+                                                                        ? `${advance.reason.substring(0, 50)}...`
+                                                                        : advance.reason
+                                                                ) : 'N/A'}
+                                                            </small>
+                                                        </td>
+                                                    </tr>
+                                                ))}
+                                            </tbody>
+                                        </Table>
+                                    </div>
+                                ) : (
+                                    <div className="text-center py-5">
+                                        <IconifyIcon icon="solar:document-text-broken" className="fs-48 text-muted mb-3" />
+                                        <h5 className="text-muted">No Advance Data Found</h5>
+                                        <p className="text-muted">{tableData.message}</p>
+                                    </div>
+                                )}
+                            </>
+                        ) : (
+                            <div className="text-center py-5">
+                                <IconifyIcon icon="solar:close-circle-broken" className="fs-48 text-muted mb-3" />
+                                <h5 className="text-muted">Failed to Load Data</h5>
+                            </div>
+                        )}
+                    </Modal.Body>
+                    <Modal.Footer>
+                        <Button variant="secondary" onClick={() => setShowTableModal(false)}>
+                            Close
                         </Button>
                     </Modal.Footer>
                 </Modal>
