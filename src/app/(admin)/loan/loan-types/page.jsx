@@ -35,7 +35,9 @@ const LoanTypePage = () => {
         company: '',
         loan_name: '',
         loan_code: '',
+        max_loan_calculation_type: 'FIXED', // Add this
         max_loan_amount: '',
+        max_loan_percentage: '', // Add this
         interest_rate: '',
         max_repayment_period_months: '',
         repayment_type: 'MONTHLY',
@@ -53,6 +55,11 @@ const LoanTypePage = () => {
         { value: 'QUARTERLY', label: 'Quarterly Installments' },
         { value: 'LUMP_SUM', label: 'Lump Sum' },
         { value: 'DEDUCTION', label: 'Salary Deduction' }
+    ];
+
+    const MAX_LOAN_CALCULATION_CHOICES = [
+        { value: 'FIXED', label: 'Fixed Amount' },
+        { value: 'PERCENTAGE', label: 'Percentage of Salary' }
     ];
 
     // ✅ PERMISSIONS
@@ -195,7 +202,9 @@ const LoanTypePage = () => {
             company: '',
             loan_name: '',
             loan_code: '',
+            max_loan_calculation_type: 'FIXED', // Add this
             max_loan_amount: '',
+            max_loan_percentage: '', // Add this
             interest_rate: '',
             max_repayment_period_months: '',
             repayment_type: 'MONTHLY',
@@ -218,9 +227,18 @@ const LoanTypePage = () => {
         if (!formData.loan_code.trim()) {
             errors.loan_code = 'Loan code is required';
         }
-        if (!formData.max_loan_amount || formData.max_loan_amount <= 0) {
-            errors.max_loan_amount = 'Maximum loan amount must be greater than zero';
+
+        // Updated validation logic for loan amount/percentage
+        if (formData.max_loan_calculation_type === 'FIXED') {
+            if (!formData.max_loan_amount || formData.max_loan_amount <= 0) {
+                errors.max_loan_amount = 'Maximum loan amount must be greater than zero';
+            }
+        } else if (formData.max_loan_calculation_type === 'PERCENTAGE') {
+            if (!formData.max_loan_percentage || formData.max_loan_percentage <= 0) {
+                errors.max_loan_percentage = 'Maximum loan percentage must be greater than zero';
+            }
         }
+
         if (!formData.interest_rate || formData.interest_rate < 0 || formData.interest_rate > 100) {
             errors.interest_rate = 'Interest rate must be between 0 and 100';
         }
@@ -254,7 +272,9 @@ const LoanTypePage = () => {
             company: loanType.company,
             loan_name: loanType.loan_name,
             loan_code: loanType.loan_code,
-            max_loan_amount: loanType.max_loan_amount,
+            max_loan_calculation_type: loanType.max_loan_calculation_type || 'FIXED', // Add this
+            max_loan_amount: loanType.max_loan_amount || '',
+            max_loan_percentage: loanType.max_loan_percentage || '', // Add this
             interest_rate: loanType.interest_rate,
             max_repayment_period_months: loanType.max_repayment_period_months,
             repayment_type: loanType.repayment_type,
@@ -673,8 +693,15 @@ const LoanTypePage = () => {
                                                         </td>
                                                         <td>
                                                             <div className="fw-medium text-dark">
-                                                                ৳{formatCurrency(loanType.max_loan_amount)}
+                                                                {loanType.max_loan_calculation_type === 'PERCENTAGE' ? (
+                                                                    `${loanType.max_loan_percentage}% of salary`
+                                                                ) : (
+                                                                    `৳${formatCurrency(loanType.max_loan_amount)}`
+                                                                )}
                                                             </div>
+                                                            <small className="text-muted d-block">
+                                                                {loanType.max_loan_calculation_type === 'PERCENTAGE' ? 'Percentage Based' : 'Fixed Amount'}
+                                                            </small>
                                                         </td>
                                                         <td>
                                                             <div className="fw-medium text-dark">
@@ -695,47 +722,36 @@ const LoanTypePage = () => {
                                                         <td>
                                                             <div className="d-flex gap-1 flex-wrap align-items-center">
                                                                 <Button
-                                                                    variant="outline-primary"
-                                                                    size="sm"
+                                                                    variant="soft-primary"
                                                                     onClick={() => handleViewClick(loanType)}
                                                                     className="d-flex align-items-center"
                                                                     title="View loan type details"
                                                                 >
-                                                                    <IconifyIcon icon="solar:eye-broken" className="me-1" />
-                                                                    <span className="d-none d-xl-inline">View</span>
+                                                                    <IconifyIcon icon="solar:eye-broken" />
                                                                 </Button>
+                                                                {uiPermissions.canUpdate && (
+                                                                    <>
+                                                                        <Button
+                                                                            variant="soft-success"
+                                                                            onClick={() => handleEditClick(loanType)}
+                                                                            className="d-flex align-items-center"
+                                                                            title="Edit Loan Type"
+                                                                        >
+                                                                            <IconifyIcon icon="solar:pen-2-broken" />
+                                                                        </Button>
+                                                                    </>
+                                                                )}
+                                                                {uiPermissions.canDelete && (
 
-                                                                <Dropdown>
-                                                                    <Dropdown.Toggle
-                                                                        variant="outline-secondary"
-                                                                        size="sm"
+                                                                    <Button
+                                                                        variant="soft-danger"
+                                                                        onClick={() => handleDeleteClick(loanType)}
                                                                         className="d-flex align-items-center"
+                                                                        title="Delete Loan Type"
                                                                     >
-                                                                        <IconifyIcon icon="solar:menu-dots-broken" className="me-1" />
-                                                                        <span className="d-none d-xl-inline">More</span>
-                                                                    </Dropdown.Toggle>
-
-                                                                    <Dropdown.Menu align="end">
-                                                                        {uiPermissions.canUpdate && (
-                                                                            <>
-                                                                                <Dropdown.Item onClick={() => handleEditClick(loanType)}>
-                                                                                    <IconifyIcon icon="solar:pen-2-broken" className="me-2 text-primary" />
-                                                                                    Edit Loan Type
-                                                                                </Dropdown.Item>
-                                                                                <Dropdown.Divider />
-                                                                            </>
-                                                                        )}
-                                                                        {uiPermissions.canDelete && (
-                                                                            <Dropdown.Item
-                                                                                onClick={() => handleDeleteClick(loanType)}
-                                                                                className="text-danger"
-                                                                            >
-                                                                                <IconifyIcon icon="solar:trash-bin-minimalistic-2-broken" className="me-2" />
-                                                                                Delete Loan Type
-                                                                            </Dropdown.Item>
-                                                                        )}
-                                                                    </Dropdown.Menu>
-                                                                </Dropdown>
+                                                                        <IconifyIcon icon="solar:trash-bin-minimalistic-2-broken" />
+                                                                    </Button>
+                                                                )}
                                                             </div>
                                                         </td>
                                                     </tr>
@@ -860,7 +876,7 @@ const LoanTypePage = () => {
                         </Row>
 
                         <Row>
-                            <Col md={6}>
+                            <Col md={12}>
                                 <Form.Group className="mb-3">
                                     <Form.Label>Loan Code <span className="text-danger">*</span></Form.Label>
                                     <Form.Control
@@ -876,23 +892,61 @@ const LoanTypePage = () => {
                                     </Form.Control.Feedback>
                                 </Form.Group>
                             </Col>
+                        </Row>
+
+                        <Row>
                             <Col md={6}>
                                 <Form.Group className="mb-3">
-                                    <Form.Label>Maximum Loan Amount <span className="text-danger">*</span></Form.Label>
-                                    <Form.Control
-                                        type="number"
-                                        name="max_loan_amount"
-                                        value={formData.max_loan_amount}
+                                    <Form.Label>Calculation Type <span className="text-danger">*</span></Form.Label>
+                                    <Form.Select
+                                        name="max_loan_calculation_type"
+                                        value={formData.max_loan_calculation_type}
                                         onChange={handleInputChange}
-                                        placeholder="Enter maximum loan amount"
-                                        step="0.01"
-                                        min="0"
-                                        isInvalid={!!formErrors.max_loan_amount}
-                                    />
-                                    <Form.Control.Feedback type="invalid">
-                                        {formErrors.max_loan_amount}
-                                    </Form.Control.Feedback>
+                                    >
+                                        <option value="FIXED">Fixed Amount</option>
+                                        <option value="PERCENTAGE">Percentage of Salary</option>
+                                    </Form.Select>
                                 </Form.Group>
+                            </Col>
+                            <Col md={6}>
+                                {formData.max_loan_calculation_type === 'FIXED' ? (
+                                    <Form.Group className="mb-3">
+                                        <Form.Label>Maximum Loan Amount <span className="text-danger">*</span></Form.Label>
+                                        <Form.Control
+                                            type="number"
+                                            name="max_loan_amount"
+                                            value={formData.max_loan_amount}
+                                            onChange={handleInputChange}
+                                            placeholder="Enter maximum loan amount"
+                                            step="0.01"
+                                            min="0"
+                                            isInvalid={!!formErrors.max_loan_amount}
+                                        />
+                                        <Form.Control.Feedback type="invalid">
+                                            {formErrors.max_loan_amount}
+                                        </Form.Control.Feedback>
+                                    </Form.Group>
+                                ) : (
+                                    <Form.Group className="mb-3">
+                                        <Form.Label>Maximum Loan Percentage <span className="text-danger">*</span></Form.Label>
+                                        <Form.Control
+                                            type="number"
+                                            name="max_loan_percentage"
+                                            value={formData.max_loan_percentage}
+                                            onChange={handleInputChange}
+                                            placeholder="Enter percentage (e.g., 200 for 200%)"
+                                            step="0.01"
+                                            min="0"
+                                            isInvalid={!!formErrors.max_loan_percentage}
+                                        />
+                                        <Form.Text className="text-muted">
+                                            Percentage of employee salary (e.g., 200 for 200%)
+                                        </Form.Text>
+                                        <Form.Control.Feedback type="invalid">
+                                            {formErrors.max_loan_percentage}
+                                        </Form.Control.Feedback>
+                                    </Form.Group>
+                                )}
                             </Col>
                         </Row>
 
@@ -1056,7 +1110,7 @@ const LoanTypePage = () => {
                         </Row>
 
                         <Row>
-                            <Col md={6}>
+                            <Col md={12}>
                                 <Form.Group className="mb-3">
                                     <Form.Label>Loan Code <span className="text-danger">*</span></Form.Label>
                                     <Form.Control
@@ -1072,23 +1126,61 @@ const LoanTypePage = () => {
                                     </Form.Control.Feedback>
                                 </Form.Group>
                             </Col>
+                        </Row>
+
+                        <Row>
                             <Col md={6}>
                                 <Form.Group className="mb-3">
-                                    <Form.Label>Maximum Loan Amount <span className="text-danger">*</span></Form.Label>
-                                    <Form.Control
-                                        type="number"
-                                        name="max_loan_amount"
-                                        value={formData.max_loan_amount}
+                                    <Form.Label>Calculation Type <span className="text-danger">*</span></Form.Label>
+                                    <Form.Select
+                                        name="max_loan_calculation_type"
+                                        value={formData.max_loan_calculation_type}
                                         onChange={handleInputChange}
-                                        placeholder="Enter maximum loan amount"
-                                        step="0.01"
-                                        min="0"
-                                        isInvalid={!!formErrors.max_loan_amount}
-                                    />
-                                    <Form.Control.Feedback type="invalid">
-                                        {formErrors.max_loan_amount}
-                                    </Form.Control.Feedback>
+                                    >
+                                        <option value="FIXED">Fixed Amount</option>
+                                        <option value="PERCENTAGE">Percentage of Salary</option>
+                                    </Form.Select>
                                 </Form.Group>
+                            </Col>
+                            <Col md={6}>
+                                {formData.max_loan_calculation_type === 'FIXED' ? (
+                                    <Form.Group className="mb-3">
+                                        <Form.Label>Maximum Loan Amount <span className="text-danger">*</span></Form.Label>
+                                        <Form.Control
+                                            type="number"
+                                            name="max_loan_amount"
+                                            value={formData.max_loan_amount}
+                                            onChange={handleInputChange}
+                                            placeholder="Enter maximum loan amount"
+                                            step="0.01"
+                                            min="0"
+                                            isInvalid={!!formErrors.max_loan_amount}
+                                        />
+                                        <Form.Control.Feedback type="invalid">
+                                            {formErrors.max_loan_amount}
+                                        </Form.Control.Feedback>
+                                    </Form.Group>
+                                ) : (
+                                    <Form.Group className="mb-3">
+                                        <Form.Label>Maximum Loan Percentage <span className="text-danger">*</span></Form.Label>
+                                        <Form.Control
+                                            type="number"
+                                            name="max_loan_percentage"
+                                            value={formData.max_loan_percentage}
+                                            onChange={handleInputChange}
+                                            placeholder="Enter percentage (e.g., 200 for 200%)"
+                                            step="0.01"
+                                            min="0"
+                                            isInvalid={!!formErrors.max_loan_percentage}
+                                        />
+                                        <Form.Text className="text-muted">
+                                            Percentage of employee salary (e.g., 200 for 200%)
+                                        </Form.Text>
+                                        <Form.Control.Feedback type="invalid">
+                                            {formErrors.max_loan_percentage}
+                                        </Form.Control.Feedback>
+                                    </Form.Group>
+                                )}
                             </Col>
                         </Row>
 
@@ -1235,8 +1327,23 @@ const LoanTypePage = () => {
                                 </Col>
                                 <Col md={6}>
                                     <div className="mb-3">
-                                        <label className="form-label text-muted">Maximum Loan Amount</label>
-                                        <div className="fw-medium">৳{formatCurrency(selectedLoanType.max_loan_amount)}</div>
+                                        <label className="form-label text-muted">Calculation Type</label>
+                                        <div className="fw-medium">
+                                            {selectedLoanType.max_loan_calculation_type === 'FIXED' ? 'Fixed Amount' : 'Percentage of Salary'}
+                                        </div>
+                                    </div>
+                                </Col>
+                                <Col md={6}>
+                                    <div className="mb-3">
+                                        <label className="form-label text-muted">
+                                            {selectedLoanType.max_loan_calculation_type === 'FIXED' ? 'Maximum Loan Amount' : 'Maximum Loan Percentage'}
+                                        </label>
+                                        <div className="fw-medium">
+                                            {selectedLoanType.max_loan_calculation_type === 'FIXED' ?
+                                                `৳${formatCurrency(selectedLoanType.max_loan_amount)}` :
+                                                `${selectedLoanType.max_loan_percentage}% of salary`
+                                            }
+                                        </div>
                                     </div>
                                 </Col>
                                 <Col md={6}>

@@ -26,6 +26,9 @@ const EmployeeLoanPage = () => {
     const [currentPage, setCurrentPage] = useState(1);
     const [itemsPerPage] = useState(10);
 
+    const [employeeSpecificLoanAmounts, setEmployeeSpecificLoanAmounts] = useState({});
+
+
     // Modal states
     const [showAddModal, setShowAddModal] = useState(false);
     const [showEditModal, setShowEditModal] = useState(false);
@@ -201,6 +204,45 @@ const EmployeeLoanPage = () => {
             // console.error('Error fetching summary:', error);
         }
     }, [API_BASE_URL, API_TOKEN]);
+
+    // Add this function after the existing API functions
+    const fetchEmployeeSpecificLoanAmounts = useCallback(async (employeeId) => {
+        if (!employeeId || loanTypes.length === 0) return;
+
+        try {
+            const amounts = {};
+
+            // For each loan type, check eligibility to get employee-specific max amount
+            for (const loanType of loanTypes) {
+                try {
+                    const response = await fetch(`${API_BASE_URL}/api/service_payroll/calculator/check-eligibility/`, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Authorization': `Bearer ${API_TOKEN}`,
+                        },
+                        body: JSON.stringify({
+                            employee_id: employeeId,
+                            loan_type_id: String(loanType.id),
+                            requested_amount: 1 // Minimal amount just to get the max limit
+                        }),
+                    });
+
+                    if (response.ok) {
+                        const data = await response.json();
+                        amounts[loanType.id] = data.details?.max_loan_amount || loanType.max_loan_amount;
+                    }
+                } catch (error) {
+                    // Fallback to original amount if API fails
+                    amounts[loanType.id] = loanType.max_loan_amount;
+                }
+            }
+
+            setEmployeeSpecificLoanAmounts(amounts);
+        } catch (error) {
+            console.error('Error fetching employee-specific loan amounts:', error);
+        }
+    }, [API_BASE_URL, API_TOKEN, loanTypes]);
 
     const checkEligibility = async (employeeId, loanTypeId, requestedAmount) => {
         try {
@@ -389,19 +431,28 @@ const EmployeeLoanPage = () => {
         return employee ? `${employee.employee_first_name} ${employee.employee_last_name} (${employee.employee_id})` : '';
     };
 
+    // Update the handleEmployeeSelect function
     const handleEmployeeSelect = (employeeId, type) => {
         if (type === 'filter') {
             setEmployeeFilter(employeeId);
             setEmployeeSearchTerm('');
             setShowEmployeeDropdown(false);
         } else if (type === 'create') {
-            setFormData(prev => ({ ...prev, employee: employeeId }));
+            setFormData(prev => ({ ...prev, employee: employeeId, loan_type: '' })); // Reset loan type
             setCreateEmployeeSearchTerm('');
             setShowCreateEmployeeDropdown(false);
+            // Fetch employee-specific loan amounts
+            if (employeeId) {
+                fetchEmployeeSpecificLoanAmounts(employeeId);
+            }
         } else if (type === 'edit') {
-            setFormData(prev => ({ ...prev, employee: employeeId }));
+            setFormData(prev => ({ ...prev, employee: employeeId, loan_type: '' })); // Reset loan type
             setEditEmployeeSearchTerm('');
             setShowEditEmployeeDropdown(false);
+            // Fetch employee-specific loan amounts
+            if (employeeId) {
+                fetchEmployeeSpecificLoanAmounts(employeeId);
+            }
         }
     };
 
@@ -443,7 +494,7 @@ const EmployeeLoanPage = () => {
         });
     };
 
-    // Updated validation to match backend fields
+    // Update the validateForm function
     const validateForm = () => {
         const errors = {};
 
@@ -458,6 +509,12 @@ const EmployeeLoanPage = () => {
         }
         if (!formData.loan_amount || formData.loan_amount <= 0) {
             errors.loan_amount = 'Loan amount must be greater than zero';
+        } else if (formData.loan_type && formData.employee) {
+            // Check against employee-specific max amount
+            const maxAmount = employeeSpecificLoanAmounts[formData.loan_type];
+            if (maxAmount && parseFloat(formData.loan_amount) > parseFloat(maxAmount)) {
+                errors.loan_amount = `Loan amount cannot exceed ৳${formatCurrency(maxAmount)} for this employee`;
+            }
         }
         if (!formData.interest_rate || formData.interest_rate < 0) {
             errors.interest_rate = 'Interest rate must be zero or greater';

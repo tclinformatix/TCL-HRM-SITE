@@ -27,6 +27,10 @@ const MyLoanRequestPage = () => {
     const [editModalError, setEditModalError] = useState('');
     const [cancelModalError, setCancelModalError] = useState('');
 
+    // Add this new state after the existing states
+    const [employeeSpecificLoanAmounts, setEmployeeSpecificLoanAmounts] = useState({});
+    const [eligibilityLoading, setEligibilityLoading] = useState(false);
+
     // Modal states
     const [showRequestModal, setShowRequestModal] = useState(false);
     const [showEditModal, setShowEditModal] = useState(false);
@@ -138,6 +142,55 @@ const MyLoanRequestPage = () => {
         }
     }, [API_BASE_URL, API_TOKEN]);
 
+    // Add this function after the existing API functions
+    const fetchLoanTypeEligibility = useCallback(async (loanTypeId) => {
+        try {
+            const response = await fetch(`${API_BASE_URL}/api/service_payroll/employee-loans/loan-type-eligibility/?loan_type_id=${loanTypeId}`, {
+                headers: {
+                    'Authorization': `Bearer ${API_TOKEN}`,
+                    'Content-Type': 'application/json',
+                },
+            });
+
+            if (response.ok) {
+                const data = await response.json();
+                return data;
+            }
+            return null;
+        } catch (error) {
+            console.error('Error fetching loan type eligibility:', error);
+            return null;
+        }
+    }, [API_BASE_URL, API_TOKEN]);
+
+    const fetchAllLoanEligibility = useCallback(async () => {
+        if (loanTypes.length === 0) return;
+
+        setEligibilityLoading(true);
+        try {
+            const eligibilityData = {};
+
+            // Fetch eligibility for each loan type
+            for (const loanType of loanTypes) {
+                const eligibility = await fetchLoanTypeEligibility(loanType.id);
+                if (eligibility) {
+                    eligibilityData[loanType.id] = {
+                        max_eligible_amount: eligibility.max_eligible_amount,
+                        has_active_loan: eligibility.has_active_loan,
+                        can_apply: eligibility.can_apply
+                    };
+                }
+            }
+
+            setEmployeeSpecificLoanAmounts(eligibilityData);
+        } catch (error) {
+            console.error('Error fetching loan eligibility:', error);
+        } finally {
+            setEligibilityLoading(false);
+        }
+    }, [loanTypes, fetchLoanTypeEligibility]);
+
+    // Replace the existing useEffect
     useEffect(() => {
         if (!permissionsLoading && uiPermissions.canView) {
             const loadData = async () => {
@@ -150,6 +203,13 @@ const MyLoanRequestPage = () => {
             setLoading(false);
         }
     }, [permissionsLoading, uiPermissions.canView, fetchAvailableLoanTypes, fetchMyLoans, fetchPendingRequests]);
+
+    // Add new useEffect for fetching eligibility data
+    useEffect(() => {
+        if (loanTypes.length > 0) {
+            fetchAllLoanEligibility();
+        }
+    }, [loanTypes, fetchAllLoanEligibility]);
 
     const requestLoan = async (loanData) => {
         const response = await fetch(`${API_BASE_URL}/api/service_payroll/employee-loans/request-loan/`, {
@@ -234,8 +294,24 @@ const MyLoanRequestPage = () => {
             errors.loan_date = 'Loan date is required';
         }
 
-        if (selectedLoanType && parseFloat(formData.loan_amount) > parseFloat(selectedLoanType.max_loan_amount)) {
-            errors.loan_amount = `Loan amount cannot exceed maximum limit of ৳${formatCurrency(selectedLoanType.max_loan_amount)}`;
+        // Check against employee-specific max amount
+        if (formData.loan_type && formData.loan_amount) {
+            const eligibilityData = employeeSpecificLoanAmounts[formData.loan_type];
+            const maxAmount = eligibilityData?.max_eligible_amount || selectedLoanType?.max_loan_amount;
+
+            if (maxAmount && parseFloat(formData.loan_amount) > parseFloat(maxAmount)) {
+                errors.loan_amount = `Loan amount cannot exceed your eligible limit of ৳${formatCurrency(maxAmount)}`;
+            }
+
+            // Check if employee has active loan of this type
+            if (eligibilityData?.has_active_loan) {
+                errors.loan_type = 'You already have an active loan of this type';
+            }
+
+            // Check if employee can apply for this loan type
+            if (eligibilityData && !eligibilityData.can_apply) {
+                errors.loan_type = 'You are not eligible to apply for this loan type';
+            }
         }
 
         if (formData.loan_amount && formData.loan_amount.includes('.')) {
@@ -255,8 +331,18 @@ const MyLoanRequestPage = () => {
         setSelectedLoanType(loanType);
         setFormData(prev => ({
             ...prev,
-            loan_type: loanTypeId
+            loan_type: loanTypeId,
+            loan_amount: '' // Clear amount when loan type changes
         }));
+
+        // Clear loan amount error when loan type changes
+        if (formErrors.loan_amount || formErrors.loan_type) {
+            setFormErrors(prev => ({
+                ...prev,
+                loan_amount: '',
+                loan_type: ''
+            }));
+        }
     };
 
     // ==================== MODAL HANDLERS ====================
@@ -581,9 +667,22 @@ const MyLoanRequestPage = () => {
                                     </CardTitle>
                                     <div className="d-flex gap-2">
                                         {uiPermissions.canCreate && (
-                                            <Button variant="primary" onClick={handleRequestClick}>
-                                                <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
-                                                Request Loan
+                                            <Button
+                                                variant="primary"
+                                                onClick={handleRequestClick}
+                                                disabled={eligibilityLoading}
+                                            >
+                                                {eligibilityLoading ? (
+                                                    <>
+                                                        <Spinner animation="border" size="sm" className="me-1" />
+                                                        Checking Eligibility...
+                                                    </>
+                                                ) : (
+                                                    <>
+                                                        <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
+                                                        Request Loan
+                                                    </>
+                                                )}
                                             </Button>
                                         )}
                                     </div>
@@ -697,9 +796,22 @@ const MyLoanRequestPage = () => {
                                         ) : (
                                             <>
                                                 {uiPermissions.canCreate && (
-                                                    <Button variant="primary" onClick={handleRequestClick}>
-                                                        <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
-                                                        Request Loan
+                                                    <Button
+                                                        variant="primary"
+                                                        onClick={handleRequestClick}
+                                                        disabled={eligibilityLoading}
+                                                    >
+                                                        {eligibilityLoading ? (
+                                                            <>
+                                                                <Spinner animation="border" size="sm" className="me-1" />
+                                                                Checking Eligibility...
+                                                            </>
+                                                        ) : (
+                                                            <>
+                                                                <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
+                                                                Request Loan
+                                                            </>
+                                                        )}
                                                     </Button>
                                                 )}
                                             </>
@@ -921,17 +1033,39 @@ const MyLoanRequestPage = () => {
                                         value={formData.loan_type}
                                         onChange={(e) => handleLoanTypeChange(e.target.value)}
                                         isInvalid={!!formErrors.loan_type}
+                                        disabled={eligibilityLoading}
                                     >
-                                        <option value="">Select Loan Type</option>
-                                        {loanTypes.map(type => (
-                                            <option key={type.id} value={type.id}>
-                                                {type.loan_name} (Max: ৳{formatCurrency(type.max_loan_amount)})
-                                            </option>
-                                        ))}
+                                        <option value="">
+                                            {eligibilityLoading ? 'Loading eligibility...' : 'Select Loan Type'}
+                                        </option>
+                                        {loanTypes.map(type => {
+                                            const eligibilityData = employeeSpecificLoanAmounts[type.id];
+                                            const maxAmount = eligibilityData?.max_eligible_amount || type.max_loan_amount;
+                                            const canApply = eligibilityData?.can_apply !== false; // Default to true if not loaded yet
+                                            const hasActiveLoan = eligibilityData?.has_active_loan || false;
+
+                                            return (
+                                                <option
+                                                    key={type.id}
+                                                    value={type.id}
+                                                    disabled={!canApply}
+                                                >
+                                                    {type.loan_name} (Max: ৳{formatCurrency(maxAmount)})
+                                                    {hasActiveLoan ? ' - Active loan exists' : ''}
+                                                    {!canApply && !hasActiveLoan ? ' - Not eligible' : ''}
+                                                </option>
+                                            );
+                                        })}
                                     </Form.Select>
                                     <Form.Control.Feedback type="invalid">
                                         {formErrors.loan_type}
                                     </Form.Control.Feedback>
+                                    {eligibilityLoading && (
+                                        <Form.Text className="text-muted">
+                                            <Spinner animation="border" size="sm" className="me-1" />
+                                            Checking your eligibility for each loan type...
+                                        </Form.Text>
+                                    )}
                                 </Form.Group>
                             </Col>
                             <Col md={6}>
@@ -980,7 +1114,11 @@ const MyLoanRequestPage = () => {
                                     </Form.Control.Feedback>
                                     {selectedLoanType && (
                                         <Form.Text className="text-muted">
-                                            Maximum allowed: ৳{formatCurrency(selectedLoanType.max_loan_amount)}
+                                            {(() => {
+                                                const eligibilityData = employeeSpecificLoanAmounts[selectedLoanType.id];
+                                                const maxAmount = eligibilityData?.max_eligible_amount || selectedLoanType.max_loan_amount;
+                                                return `Your maximum eligible amount: ৳${formatCurrency(maxAmount)}`;
+                                            })()}
                                         </Form.Text>
                                     )}
                                 </Form.Group>
@@ -1095,17 +1233,39 @@ const MyLoanRequestPage = () => {
                                         value={formData.loan_type}
                                         onChange={(e) => handleLoanTypeChange(e.target.value)}
                                         isInvalid={!!formErrors.loan_type}
+                                        disabled={eligibilityLoading}
                                     >
-                                        <option value="">Select Loan Type</option>
-                                        {loanTypes.map(type => (
-                                            <option key={type.id} value={type.id}>
-                                                {type.loan_name} (Max: ৳{formatCurrency(type.max_loan_amount)})
-                                            </option>
-                                        ))}
+                                        <option value="">
+                                            {eligibilityLoading ? 'Loading eligibility...' : 'Select Loan Type'}
+                                        </option>
+                                        {loanTypes.map(type => {
+                                            const eligibilityData = employeeSpecificLoanAmounts[type.id];
+                                            const maxAmount = eligibilityData?.max_eligible_amount || type.max_loan_amount;
+                                            const canApply = eligibilityData?.can_apply !== false; // Default to true if not loaded yet
+                                            const hasActiveLoan = eligibilityData?.has_active_loan || false;
+
+                                            return (
+                                                <option
+                                                    key={type.id}
+                                                    value={type.id}
+                                                    disabled={!canApply}
+                                                >
+                                                    {type.loan_name} (Max: ৳{formatCurrency(maxAmount)})
+                                                    {hasActiveLoan ? ' - Active loan exists' : ''}
+                                                    {!canApply && !hasActiveLoan ? ' - Not eligible' : ''}
+                                                </option>
+                                            );
+                                        })}
                                     </Form.Select>
                                     <Form.Control.Feedback type="invalid">
                                         {formErrors.loan_type}
                                     </Form.Control.Feedback>
+                                    {eligibilityLoading && (
+                                        <Form.Text className="text-muted">
+                                            <Spinner animation="border" size="sm" className="me-1" />
+                                            Checking your eligibility for each loan type...
+                                        </Form.Text>
+                                    )}
                                 </Form.Group>
                             </Col>
                             <Col md={6}>
@@ -1144,7 +1304,11 @@ const MyLoanRequestPage = () => {
                                     </Form.Control.Feedback>
                                     {selectedLoanType && (
                                         <Form.Text className="text-muted">
-                                            Maximum allowed: ৳{formatCurrency(selectedLoanType.max_loan_amount)}
+                                            {(() => {
+                                                const eligibilityData = employeeSpecificLoanAmounts[selectedLoanType.id];
+                                                const maxAmount = eligibilityData?.max_eligible_amount || selectedLoanType.max_loan_amount;
+                                                return `Your maximum eligible amount: ৳${formatCurrency(maxAmount)}`;
+                                            })()}
                                         </Form.Text>
                                     )}
                                 </Form.Group>

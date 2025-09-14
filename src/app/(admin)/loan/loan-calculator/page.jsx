@@ -43,6 +43,7 @@ const LoanCalculatorPage = () => {
     const [loans, setLoans] = useState([]);
     const [employees, setEmployees] = useState([]);
     const [loanTypes, setLoanTypes] = useState([]);
+    const [employeeSpecificLoanAmounts, setEmployeeSpecificLoanAmounts] = useState({});
 
     const [showEligibilityEmployeeDropdown, setShowEligibilityEmployeeDropdown] = useState(false);
     const [eligibilityEmployeeSearchTerm, setEligibilityEmployeeSearchTerm] = useState('');
@@ -179,6 +180,45 @@ const LoanCalculatorPage = () => {
             // console.error('Error fetching loan types:', error);
         }
     }, [API_BASE_URL, API_TOKEN]);
+
+    // Add this function after the existing API functions
+    const fetchEmployeeSpecificLoanAmounts = useCallback(async (employeeId) => {
+        if (!employeeId || loanTypes.length === 0) return;
+
+        try {
+            const amounts = {};
+
+            // For each loan type, check eligibility to get employee-specific max amount
+            for (const loanType of loanTypes) {
+                try {
+                    const response = await fetch(`${API_BASE_URL}/api/service_payroll/calculator/check-eligibility/`, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Authorization': `Bearer ${API_TOKEN}`,
+                        },
+                        body: JSON.stringify({
+                            employee_id: employeeId,
+                            loan_type_id: String(loanType.id),
+                            requested_amount: 1 // Minimal amount just to get the max limit
+                        }),
+                    });
+
+                    if (response.ok) {
+                        const data = await response.json();
+                        amounts[loanType.id] = data.details?.max_loan_amount || loanType.max_loan_amount;
+                    }
+                } catch (error) {
+                    // Fallback to original amount if API fails
+                    amounts[loanType.id] = loanType.max_loan_amount;
+                }
+            }
+
+            setEmployeeSpecificLoanAmounts(amounts);
+        } catch (error) {
+            console.error('Error fetching employee-specific loan amounts:', error);
+        }
+    }, [API_BASE_URL, API_TOKEN, loanTypes]);
 
     useEffect(() => {
         if (!permissionsLoading && uiPermissions.canView) {
@@ -391,6 +431,7 @@ const LoanCalculatorPage = () => {
         return Object.keys(errors).length === 0;
     };
 
+    // Update the validateEligibilityForm function
     const validateEligibilityForm = () => {
         const errors = {};
 
@@ -404,6 +445,12 @@ const LoanCalculatorPage = () => {
 
         if (!eligibilityData.requested_amount || parseFloat(eligibilityData.requested_amount) <= 0) {
             errors.requested_amount = 'Requested amount is required and must be greater than 0';
+        } else if (eligibilityData.loan_type_id && eligibilityData.employee_id) {
+            // Check against employee-specific max amount
+            const maxAmount = employeeSpecificLoanAmounts[eligibilityData.loan_type_id];
+            if (maxAmount && parseFloat(eligibilityData.requested_amount) > parseFloat(maxAmount)) {
+                errors.requested_amount = `Requested amount cannot exceed ৳${formatCurrency(maxAmount)} for this employee`;
+            }
         }
 
         setValidationErrors(prev => ({ ...prev, eligibility: errors }));
@@ -433,9 +480,13 @@ const LoanCalculatorPage = () => {
     };
 
     const handleEmployeeSelectForEligibility = (employeeId) => {
-        setEligibilityData(prev => ({ ...prev, employee_id: employeeId }));
+        setEligibilityData(prev => ({ ...prev, employee_id: employeeId, loan_type_id: '', requested_amount: '' })); // Reset dependent fields
         setEligibilityEmployeeSearchTerm('');
         setShowEligibilityEmployeeDropdown(false);
+        // Fetch employee-specific loan amounts
+        if (employeeId) {
+            fetchEmployeeSpecificLoanAmounts(employeeId);
+        }
     };
 
     const getFilteredEmployeesForEligibility = (searchTerm) => {
@@ -520,6 +571,7 @@ const LoanCalculatorPage = () => {
                 });
                 setEligibilityResult(null);
                 setEligibilityEmployeeSearchTerm('');
+                setEmployeeSpecificLoanAmounts({}); // Clear cached amounts
                 setValidationErrors(prev => ({ ...prev, eligibility: {} }));
                 break;
             case 'settlement':
@@ -1260,11 +1312,17 @@ const LoanCalculatorPage = () => {
                                             isInvalid={!!validationErrors.eligibility?.loan_type_id}
                                         >
                                             <option value="">Select Loan Type</option>
-                                            {loanTypes.map(loanType => (
-                                                <option key={loanType.id} value={loanType.id}>
-                                                    {loanType.loan_name} (Max: ৳{formatCurrency(loanType.max_loan_amount)})
-                                                </option>
-                                            ))}
+                                            {loanTypes.map(loanType => {
+                                                const maxAmount = eligibilityData.employee_id && employeeSpecificLoanAmounts[loanType.id]
+                                                    ? employeeSpecificLoanAmounts[loanType.id]
+                                                    : loanType.max_loan_amount;
+
+                                                return (
+                                                    <option key={loanType.id} value={loanType.id}>
+                                                        {loanType.loan_name} (Max: ৳{formatCurrency(maxAmount)})
+                                                    </option>
+                                                );
+                                            })}
                                         </Form.Select>
                                         {validationErrors.eligibility?.loan_type_id && (
                                             <Form.Control.Feedback type="invalid">
