@@ -142,7 +142,7 @@ const LoanCalculatorPage = () => {
                 fetchEmployeeSpecificLoanAmounts(loggedInUser.employee_id);
             }
         }
-    }, [employees, isAdmin]);
+    }, [employees, isAdmin, eligibilityData.employee_id, fetchEmployeeSpecificLoanAmounts]);
 
     // ==================== API FUNCTIONS ====================
 

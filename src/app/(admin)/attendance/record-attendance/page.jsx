@@ -676,6 +676,21 @@ const AttendanceRecordPage = () => {
         }
     }, []);
 
+    const formatTimeHours = (decimalHours) => {
+        if (!decimalHours || decimalHours === 0) return '0 hours';
+
+        const hours = Math.floor(decimalHours);
+        const minutes = Math.round((decimalHours - hours) * 60);
+
+        if (hours === 0) {
+            return `${minutes} minutes`;
+        } else if (minutes === 0) {
+            return `${hours} hour${hours > 1 ? 's' : ''}`;
+        } else {
+            return `${hours} hour${hours > 1 ? 's' : ''} ${minutes} minutes`;
+        }
+    };
+
     // UPDATED: Client-side filtering with memoization - NO PAGINATION
     const filteredAndSearchedRecords = useMemo(() => {
         if (!rawAttendanceRecords.length) return [];
@@ -2679,12 +2694,16 @@ const AttendanceRecordPage = () => {
                                                             </td>
                                                             <td>
                                                                 <Badge bg="info" className="fs-12">
-                                                                    {record.workhours ? `${parseFloat(record.workhours).toFixed(1)}h` : '--'}
+                                                                    {formatTimeHours(record.workhours || 0)}
+
+                                                                    {/* {record.workhours ? `${parseFloat(record.workhours).toFixed(1)}h` : '--'} */}
                                                                 </Badge>
                                                             </td>
                                                             <td>
                                                                 <Badge bg="warning" className="fs-12">
-                                                                    {record.overtime_hours ? `${parseFloat(record.overtime_hours).toFixed(1)}h` : '--'}
+                                                                    {formatTimeHours(record.overtime_hours || 0)}
+
+                                                                    {/* {record.overtime_hours ? `${parseFloat(record.overtime_hours).toFixed(1)}h` : '--'} */}
                                                                 </Badge>
                                                             </td>
                                                             <td>

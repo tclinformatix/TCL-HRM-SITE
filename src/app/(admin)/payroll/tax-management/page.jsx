@@ -339,7 +339,7 @@ const TaxManagementPage = () => {
                 setLoading(false);
             }
         }
-    }, [permissionsLoading, uiPermissions.canView, selectedFiscalPeriod]);
+    }, [permissionsLoading, uiPermissions.canView, selectedFiscalPeriod, fetchPayrollRuns, fetchCompanies]);
 
 
     const handleFiscalPeriodSubmit = () => {
@@ -629,7 +629,7 @@ const TaxManagementPage = () => {
 
                                         {/* Search and Filters */}
                                         <Row className="g-3">
-                                            <Col md={2}>
+                                            <Col md={6}>
                                                 <InputGroup>
                                                     <InputGroup.Text>
                                                         <IconifyIcon icon="solar:magnifer-broken" />
@@ -642,7 +642,7 @@ const TaxManagementPage = () => {
                                                     />
                                                 </InputGroup>
                                             </Col>
-                                            <Col md={2}>
+                                            <Col md={4}>
                                                 <Form.Select
                                                     value={companyFilter}
                                                     onChange={(e) => setCompanyFilter(e.target.value)}
@@ -673,7 +673,7 @@ const TaxManagementPage = () => {
                                             <div className="mt-3">
                                                 <small className="text-muted">
                                                     Showing {filteredPayrollRuns.length} of {payrollRuns.length} payroll runs
-                                                    {searchTerm && <span className="ms-1">• Search: "{searchTerm}"</span>}
+                                                    {searchTerm && <span className="ms-1">• Search: &quot;{searchTerm}&quot;</span>}
                                                     {companyFilter && <span className="ms-1">• Company: {companies.find(c => c.id.toString() === companyFilter)?.name}</span>}
                                                     {fiscalYearStart && <span className="ms-1">• Fiscal Start: {fiscalYearStart}</span>}
                                                     {fiscalYearEnd && <span className="ms-1">• Fiscal End: {fiscalYearEnd}</span>}

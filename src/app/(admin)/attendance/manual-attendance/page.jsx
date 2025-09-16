@@ -411,6 +411,21 @@ const ManualAttendancePage = () => {
         }
     }, [selectedCompany, selectedLocation, selectedDate, selectedDepartment, departments, API_BASE_URL, API_TOKEN, showAlert]);
 
+    const formatTimeHours = (decimalHours) => {
+        if (!decimalHours || decimalHours === 0) return '0 hours';
+
+        const hours = Math.floor(decimalHours);
+        const minutes = Math.round((decimalHours - hours) * 60);
+
+        if (hours === 0) {
+            return `${minutes} minutes`;
+        } else if (minutes === 0) {
+            return `${hours} hour${hours > 1 ? 's' : ''}`;
+        } else {
+            return `${hours} hour${hours > 1 ? 's' : ''} ${minutes} minutes`;
+        }
+    };
+
     const createManualAttendance = async () => {
         // PERMISSIONS: Check permissions based on operation mode
         const requiredPermission = operationMode === 'create' ? 'create' : 'update';
@@ -1344,12 +1359,15 @@ const ManualAttendancePage = () => {
                                                         </td>
                                                         <td>
                                                             <Badge bg="info" className="fs-12">
-                                                                {employee.workhours ? `${employee.workhours.toFixed(1)}h` : '--'}
+                                                                {formatTimeHours(employee.workhours || 0)}
+
+                                                                {/* {employee.workhours ? `${employee.workhours.toFixed(1)}h` : '--'} */}
                                                             </Badge>
                                                         </td>
                                                         <td>
                                                             <Badge bg={employee.overtime_hours > 0 ? "warning" : "secondary"} className="fs-12">
-                                                                {employee.overtime_hours ? `${employee.overtime_hours.toFixed(1)}h` : '0h'}
+                                                                {formatTimeHours(employee.overtime_hours || 0)}
+                                                                {/* {employee.overtime_hours ? `${employee.overtime_hours.toFixed(1)}h` : '0h'} */}
                                                             </Badge>
                                                         </td>
 

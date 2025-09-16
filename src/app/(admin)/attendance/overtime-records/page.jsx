@@ -16,7 +16,6 @@ const OvertimeRecordPage = () => {
     const [selectedCompanyForFilter, setSelectedCompanyForFilter] = useState('');
     const [employeeSearch, setEmployeeSearch] = useState('');
     const [showEmployeeDropdown, setShowEmployeeDropdown] = useState(false);
-    const [allDataLoaded, setAllDataLoaded] = useState(false);
     const [overtimeRecords, setOvertimeRecords] = useState([]);
     const [employees, setEmployees] = useState([]);
     const [overtimeTypes, setOvertimeTypes] = useState([]);
@@ -141,7 +140,6 @@ const OvertimeRecordPage = () => {
 
     const fetchRelatedData = useCallback(async () => {
         try {
-            setAllDataLoaded(false); // Start loading
 
             const promises = [];
 
@@ -223,11 +221,9 @@ const OvertimeRecordPage = () => {
 
             // Wait for all promises to complete
             await Promise.all(promises);
-            setAllDataLoaded(true); // All data loaded
 
         } catch (error) {
             console.error('Error in fetchRelatedData:', error);
-            setAllDataLoaded(true); // Still set to true to show page
         }
     }, [API_BASE_URL, API_TOKEN]);
 
@@ -242,20 +238,8 @@ const OvertimeRecordPage = () => {
             loadData();
         } else if (!permissionsLoading && !uiPermissions.canView) {
             setLoading(false);
-            setAllDataLoaded(true);
         }
     }, [permissionsLoading, uiPermissions.canView, fetchOvertimeRecords, fetchRelatedData]);
-
-    // Debugging useEffect
-    useEffect(() => {
-        console.log('=== DATA DEBUGGING ===');
-        console.log('Overtime Records:', overtimeRecords.slice(0, 2));
-        console.log('Employees:', employees.slice(0, 2));
-        console.log('Overtime Types:', overtimeTypes.slice(0, 2));
-        console.log('Pay Periods:', payPeriods.slice(0, 2));
-        console.log('Companies:', companies.slice(0, 2));
-        console.log('All data loaded:', allDataLoaded);
-    }, [overtimeRecords, employees, overtimeTypes, payPeriods, companies, allDataLoaded]);
 
     const createOvertimeRecord = async (recordData) => {
         console.log('Creating overtime record with data:', recordData);
@@ -348,6 +332,21 @@ const OvertimeRecordPage = () => {
     const showAlert = (message, type) => {
         setAlert({ show: true, message, type });
         setTimeout(() => setAlert({ show: false, message: '', type: '' }), 5000);
+    };
+
+    const formatTimeHours = (decimalHours) => {
+        if (!decimalHours || decimalHours === 0) return '0 hours';
+
+        const hours = Math.floor(decimalHours);
+        const minutes = Math.round((decimalHours - hours) * 60);
+
+        if (hours === 0) {
+            return `${minutes} minutes`;
+        } else if (minutes === 0) {
+            return `${hours} hour${hours > 1 ? 's' : ''}`;
+        } else {
+            return `${hours} hour${hours > 1 ? 's' : ''} ${minutes} minutes`;
+        }
     };
 
     const resetForm = () => {
@@ -731,7 +730,7 @@ const OvertimeRecordPage = () => {
     };
 
     // Loading states
-    if (permissionsLoading || loading || !allDataLoaded) {
+    if (permissionsLoading || loading) {
         return (
             <>
                 <PageTitle subName="Payroll Management" title="Overtime Records Management" />
@@ -743,8 +742,7 @@ const OvertimeRecordPage = () => {
                                     <Spinner animation="border" variant="primary" />
                                     <span className="ms-2">
                                         {permissionsLoading ? 'Checking permissions...' :
-                                            loading ? 'Loading overtime records...' :
-                                                'Loading related data...'}
+                                            loading && 'Loading overtime records...'}
                                     </span>
                                 </div>
                             </CardBody>
@@ -1018,7 +1016,9 @@ const OvertimeRecordPage = () => {
                                                         </td>
                                                         <td>
                                                             <div className="fw-medium text-dark">
-                                                                {record.hours_worked}h
+                                                                {/* {record.hours_worked}h */}
+                                                                {formatTimeHours(record.hours_worked || 0)}
+
                                                             </div>
                                                         </td>
                                                         <td>

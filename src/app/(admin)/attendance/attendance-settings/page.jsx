@@ -197,6 +197,21 @@ const AttendanceSettingsPage = () => {
         }
     };
 
+    const formatTimeHours = (decimalHours) => {
+        if (!decimalHours || decimalHours === 0) return '0 hours';
+
+        const hours = Math.floor(decimalHours);
+        const minutes = Math.round((decimalHours - hours) * 60);
+
+        if (hours === 0) {
+            return `${minutes} minutes`;
+        } else if (minutes === 0) {
+            return `${hours} hour${hours > 1 ? 's' : ''}`;
+        } else {
+            return `${hours} hour${hours > 1 ? 's' : ''} ${minutes} minutes`;
+        }
+    };
+
     // Helper Functions
     const showAlert = (message, type) => {
         setAlert({ show: true, message, type });
@@ -634,7 +649,9 @@ const AttendanceSettingsPage = () => {
                                                         </td>
                                                         <td>
                                                             <Badge bg="info" className="fs-12">
-                                                                {setting.standard_work_hours || 8} hrs
+                                                                {formatTimeHours(setting.standard_work_hours || 0)}
+
+                                                                {/* {setting.standard_work_hours || 8} hrs */}
                                                             </Badge>
                                                         </td>
                                                         <td>
