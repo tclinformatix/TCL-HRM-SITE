@@ -56,13 +56,13 @@ const TaxManagementPage = () => {
         hasAnyPermission,
         isSuperUser
     } = usePagePermissions('tax-management', [
-        'view', 'export_excel'
+        'view', 'excel_export'
     ]);
 
     const uiPermissions = useMemo(() => ({
         canView: hasPermission('view'),
-        canExportExcel: hasPermission('export_excel'),
-        isReadOnly: hasPermission('view') && !hasAnyPermission(['export_excel']),
+        canExportExcel: hasPermission('excel_export'),
+        isReadOnly: hasPermission('view') && !hasAnyPermission(['excel_export']),
         isSuperUser: isSuperUser
     }), [hasPermission, hasAnyPermission, isSuperUser]);
 
