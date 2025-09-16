@@ -268,7 +268,13 @@ export const MENU_ITEMS = [
       label: 'Payroll Record',
       url: '/payroll/payroll-record-management',
       parentKey: 'payroll'
+    }, {
+      key: 'tax-management',
+      label: 'Tax Management',
+      url: '/payroll/tax-management',
+      parentKey: 'payroll'
     }
+      // Payment Method module is temporarily removed
       // , {
       //   key: 'payment-method-management',
       //   label: 'Payment Method',

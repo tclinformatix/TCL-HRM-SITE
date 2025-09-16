@@ -44,7 +44,8 @@ const LoanCalculatorPage = () => {
     const [employees, setEmployees] = useState([]);
     const [loanTypes, setLoanTypes] = useState([]);
     const [employeeSpecificLoanAmounts, setEmployeeSpecificLoanAmounts] = useState({});
-
+    const [currentUser, setCurrentUser] = useState(null);
+    const [isAdmin, setIsAdmin] = useState(false);
     const [showEligibilityEmployeeDropdown, setShowEligibilityEmployeeDropdown] = useState(false);
     const [eligibilityEmployeeSearchTerm, setEligibilityEmployeeSearchTerm] = useState('');
 
@@ -121,6 +122,27 @@ const LoanCalculatorPage = () => {
             document.removeEventListener('mousedown', handleClickOutside);
         };
     }, []);
+
+    useEffect(() => {
+        const username = localStorage.getItem('username');
+        const isUserAdmin = username === 'admin';
+        setIsAdmin(isUserAdmin);
+
+        // If not admin, find and auto-select current user
+        if (!isUserAdmin && employees.length > 0 && username) {
+            const loggedInUser = employees.find(emp =>
+                emp.employee_id === username ||
+                emp.username === username // adjust this based on your user identification logic
+            );
+
+            if (loggedInUser && !eligibilityData.employee_id) {
+                setCurrentUser(loggedInUser);
+                setEligibilityData(prev => ({ ...prev, employee_id: loggedInUser.employee_id }));
+                // Fetch employee-specific loan amounts for the current user
+                fetchEmployeeSpecificLoanAmounts(loggedInUser.employee_id);
+            }
+        }
+    }, [employees, isAdmin]);
 
     // ==================== API FUNCTIONS ====================
 
@@ -490,9 +512,16 @@ const LoanCalculatorPage = () => {
     };
 
     const getFilteredEmployeesForEligibility = (searchTerm) => {
-        if (!searchTerm.trim()) return employees;
+        let availableEmployees = employees;
+
+        // If not admin, only show current user
+        if (!isAdmin && currentUser) {
+            availableEmployees = [currentUser];
+        }
+
+        if (!searchTerm.trim()) return availableEmployees;
         const searchLower = searchTerm.toLowerCase();
-        return employees.filter(employee =>
+        return availableEmployees.filter(employee =>
             `${employee.employee_first_name} ${employee.employee_last_name}`.toLowerCase().includes(searchLower) ||
             employee.employee_id.toLowerCase().includes(searchLower)
         );
@@ -564,14 +593,23 @@ const LoanCalculatorPage = () => {
                 setValidationErrors(prev => ({ ...prev, schedule: {} }));
                 break;
             case 'eligibility':
-                setEligibilityData({
-                    employee_id: '',
-                    loan_type_id: '',
-                    requested_amount: ''
-                });
+                if (isAdmin) {
+                    setEligibilityData({
+                        employee_id: '',
+                        loan_type_id: '',
+                        requested_amount: ''
+                    });
+                    setEligibilityEmployeeSearchTerm('');
+                } else {
+                    // For non-admin, keep the current user selected but clear other fields
+                    setEligibilityData(prev => ({
+                        employee_id: prev.employee_id, // Keep current user
+                        loan_type_id: '',
+                        requested_amount: ''
+                    }));
+                }
                 setEligibilityResult(null);
-                setEligibilityEmployeeSearchTerm('');
-                setEmployeeSpecificLoanAmounts({}); // Clear cached amounts
+                setEmployeeSpecificLoanAmounts({});
                 setValidationErrors(prev => ({ ...prev, eligibility: {} }));
                 break;
             case 'settlement':
@@ -1234,62 +1272,73 @@ const LoanCalculatorPage = () => {
                                 <CardBody>
                                     <Form.Group className="mb-3">
                                         <Form.Label>Employee <span className="text-danger">*</span></Form.Label>
-                                        <div className="position-relative">
-                                            <InputGroup>
-                                                <Form.Control
-                                                    type="text"
-                                                    placeholder="Search and select employee..."
-                                                    value={eligibilityData.employee_id ? getEmployeeNameForEligibility(eligibilityData.employee_id) : eligibilityEmployeeSearchTerm}
-                                                    onChange={(e) => {
-                                                        setEligibilityEmployeeSearchTerm(e.target.value);
-                                                        if (eligibilityData.employee_id) {
-                                                            setEligibilityData(prev => ({ ...prev, employee_id: '' }));
-                                                        }
-                                                        // Clear validation error when user starts typing
-                                                        if (validationErrors.eligibility?.employee_id) {
-                                                            setValidationErrors(prev => ({
-                                                                ...prev,
-                                                                eligibility: {
-                                                                    ...prev.eligibility,
-                                                                    employee_id: ''
-                                                                }
-                                                            }));
-                                                        }
-                                                    }}
-                                                    onFocus={() => setShowEligibilityEmployeeDropdown(true)}
-                                                    onBlur={() => setTimeout(() => setShowEligibilityEmployeeDropdown(false), 200)}
-                                                    className={validationErrors.eligibility?.employee_id ? 'is-invalid' : ''}
-                                                />
-                                                <InputGroup.Text>
-                                                    <IconifyIcon icon="solar:magnifer-broken" />
-                                                </InputGroup.Text>
-                                            </InputGroup>
-                                            {showEligibilityEmployeeDropdown && (
-                                                <div className="position-absolute w-100 bg-white border rounded shadow-sm mt-1" style={{ zIndex: 1050, maxHeight: '200px', overflowY: 'auto' }}>
-                                                    <div className="p-2">
-                                                        {getFilteredEmployeesForEligibility(eligibilityEmployeeSearchTerm).map(employee => (
-                                                            <div
-                                                                key={employee.employee_id}
-                                                                className="py-2 px-3 cursor-pointer hover-bg-light"
-                                                                onClick={() => handleEmployeeSelectForEligibility(employee.employee_id)}
-                                                            >
-                                                                {employee.employee_first_name} {employee.employee_last_name} ({employee.employee_id})
-                                                            </div>
-                                                        ))}
-                                                        {getFilteredEmployeesForEligibility(eligibilityEmployeeSearchTerm).length === 0 && (
-                                                            <div className="py-2 px-3 text-muted">
-                                                                <em>No employees found</em>
-                                                            </div>
-                                                        )}
+                                        {isAdmin ? (
+                                            // Admin view - show dropdown as before
+                                            <div className="position-relative">
+                                                <InputGroup>
+                                                    <Form.Control
+                                                        type="text"
+                                                        placeholder="Search and select employee..."
+                                                        value={eligibilityData.employee_id ? getEmployeeNameForEligibility(eligibilityData.employee_id) : eligibilityEmployeeSearchTerm}
+                                                        onChange={(e) => {
+                                                            setEligibilityEmployeeSearchTerm(e.target.value);
+                                                            if (eligibilityData.employee_id) {
+                                                                setEligibilityData(prev => ({ ...prev, employee_id: '' }));
+                                                            }
+                                                            // Clear validation error when user starts typing
+                                                            if (validationErrors.eligibility?.employee_id) {
+                                                                setValidationErrors(prev => ({
+                                                                    ...prev,
+                                                                    eligibility: {
+                                                                        ...prev.eligibility,
+                                                                        employee_id: ''
+                                                                    }
+                                                                }));
+                                                            }
+                                                        }}
+                                                        onFocus={() => setShowEligibilityEmployeeDropdown(true)}
+                                                        onBlur={() => setTimeout(() => setShowEligibilityEmployeeDropdown(false), 200)}
+                                                        className={validationErrors.eligibility?.employee_id ? 'is-invalid' : ''}
+                                                    />
+                                                    <InputGroup.Text>
+                                                        <IconifyIcon icon="solar:magnifer-broken" />
+                                                    </InputGroup.Text>
+                                                </InputGroup>
+                                                {showEligibilityEmployeeDropdown && (
+                                                    <div className="position-absolute w-100 bg-white border rounded shadow-sm mt-1" style={{ zIndex: 1050, maxHeight: '200px', overflowY: 'auto' }}>
+                                                        <div className="p-2">
+                                                            {getFilteredEmployeesForEligibility(eligibilityEmployeeSearchTerm).map(employee => (
+                                                                <div
+                                                                    key={employee.employee_id}
+                                                                    className="py-2 px-3 cursor-pointer hover-bg-light"
+                                                                    onClick={() => handleEmployeeSelectForEligibility(employee.employee_id)}
+                                                                >
+                                                                    {employee.employee_first_name} {employee.employee_last_name} ({employee.employee_id})
+                                                                </div>
+                                                            ))}
+                                                            {getFilteredEmployeesForEligibility(eligibilityEmployeeSearchTerm).length === 0 && (
+                                                                <div className="py-2 px-3 text-muted">
+                                                                    <em>No employees found</em>
+                                                                </div>
+                                                            )}
+                                                        </div>
                                                     </div>
-                                                </div>
-                                            )}
-                                            {validationErrors.eligibility?.employee_id && (
-                                                <div className="invalid-feedback d-block">
-                                                    {validationErrors.eligibility.employee_id}
-                                                </div>
-                                            )}
-                                        </div>
+                                                )}
+                                                {validationErrors.eligibility?.employee_id && (
+                                                    <div className="invalid-feedback d-block">
+                                                        {validationErrors.eligibility.employee_id}
+                                                    </div>
+                                                )}
+                                            </div>
+                                        ) : (
+                                            // Non-admin view - show read-only current user
+                                            <Form.Control
+                                                type="text"
+                                                value={currentUser ? `${currentUser.employee_first_name} ${currentUser.employee_last_name} (${currentUser.employee_id})` : 'Loading...'}
+                                                readOnly
+                                                className="bg-light"
+                                            />
+                                        )}
                                     </Form.Group>
 
                                     <Form.Group className="mb-3">
