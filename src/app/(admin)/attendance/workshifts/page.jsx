@@ -379,26 +379,58 @@ const WorkShiftsManagementPage = () => {
         if (companyFilter) {
             const selectedCompanyObj = companies.find(c => c.name === companyFilter);
             if (selectedCompanyObj) {
-                // Filter departments that belong to the selected company
-                const filtered_departments = departments.filter(dept => dept.company === selectedCompanyObj.id);
                 // Filter locations that belong to the selected company
                 const filtered_locations = locations.filter(loc => loc.company === selectedCompanyObj.id);
-
-                setFilteredFilterDepartments(filtered_departments);
                 setFilteredFilterLocations(filtered_locations);
+
+                // Filter departments based on company and location
+                let filtered_departments = [];
+                if (locationFilter) {
+                    // If location is also selected, filter departments by both company and location
+                    const selectedLocationObj = locations.find(l => l.name === locationFilter);
+                    if (selectedLocationObj) {
+                        filtered_departments = departments.filter(dept =>
+                            dept.company === selectedCompanyObj.id &&
+                            dept.location === selectedLocationObj.id
+                        );
+                    }
+                } else {
+                    // If no location selected, show all departments for the company
+                    filtered_departments = departments.filter(dept => dept.company === selectedCompanyObj.id);
+                }
+                setFilteredFilterDepartments(filtered_departments);
             }
         } else {
-            // Show all departments and locations when no company is selected
+            // No company selected, show all
             setFilteredFilterDepartments(departments);
             setFilteredFilterLocations(locations);
         }
 
         // Reset department and location filters when company changes
-        if (companyFilter !== '') {
+        if (companyFilter !== '' && !companyFilter) {
             setDepartmentFilter('');
             setLocationFilter('');
         }
-    }, [companyFilter, departments, locations, companies]);
+    }, [companyFilter, locationFilter, departments, locations, companies]);
+
+    // Handle location filter changes to update department options
+    useEffect(() => {
+        if (companyFilter && locationFilter) {
+            const selectedCompanyObj = companies.find(c => c.name === companyFilter);
+            const selectedLocationObj = locations.find(l => l.name === locationFilter);
+
+            if (selectedCompanyObj && selectedLocationObj) {
+                const filtered_departments = departments.filter(dept =>
+                    dept.company === selectedCompanyObj.id &&
+                    dept.location === selectedLocationObj.id
+                );
+                setFilteredFilterDepartments(filtered_departments);
+            }
+
+            // Reset department filter when location changes
+            setDepartmentFilter('');
+        }
+    }, [locationFilter, companyFilter, departments, locations, companies]);
 
     // Form filtering logic for modal
     useEffect(() => {
@@ -1259,6 +1291,10 @@ const WorkShiftsManagementPage = () => {
         setDepartmentFilter('');
         setLocationFilter('');
         setCurrentPage(1);
+
+        // Reset filtered options to show all
+        setFilteredFilterDepartments(departments);
+        setFilteredFilterLocations(locations);
     };
 
     // Get unique values for filters from actual workshift data
@@ -1456,42 +1492,30 @@ const WorkShiftsManagementPage = () => {
                                     </Col>
                                     <Col md={2}>
                                         <Form.Select
-                                            value={departmentFilter}
-                                            onChange={(e) => setDepartmentFilter(e.target.value)}
-                                            disabled={!companyFilter}
-                                        >
-                                            <option value="">All Departments</option>
-                                            {companyFilter ? (
-                                                filteredFilterDepartments.map(dept => (
-                                                    <option key={`dept-filter-${dept.id}`} value={dept.name}>
-                                                        {dept.name}
-                                                    </option>
-                                                ))
-                                            ) : (
-                                                filterOptions.departmentNames.map(dept => (
-                                                    <option key={dept} value={dept}>{dept}</option>
-                                                ))
-                                            )}
-                                        </Form.Select>
-                                    </Col>
-                                    <Col md={2}>
-                                        <Form.Select
                                             value={locationFilter}
                                             onChange={(e) => setLocationFilter(e.target.value)}
                                             disabled={!companyFilter}
                                         >
                                             <option value="">All Locations</option>
-                                            {companyFilter ? (
-                                                filteredFilterLocations.map(loc => (
-                                                    <option key={`loc-filter-${loc.id}`} value={loc.name}>
-                                                        {loc.name}
-                                                    </option>
-                                                ))
-                                            ) : (
-                                                filterOptions.locationNames.map(loc => (
-                                                    <option key={loc} value={loc}>{loc}</option>
-                                                ))
-                                            )}
+                                            {filteredFilterLocations.map(loc => (
+                                                <option key={`loc-filter-${loc.id}`} value={loc.name}>
+                                                    {loc.name}
+                                                </option>
+                                            ))}
+                                        </Form.Select>
+                                    </Col>
+                                    <Col md={2}>
+                                        <Form.Select
+                                            value={departmentFilter}
+                                            onChange={(e) => setDepartmentFilter(e.target.value)}
+                                            disabled={!companyFilter}
+                                        >
+                                            <option value="">All Departments</option>
+                                            {filteredFilterDepartments.map(dept => (
+                                                <option key={`dept-filter-${dept.id}`} value={dept.name}>
+                                                    {dept.name}
+                                                </option>
+                                            ))}
                                         </Form.Select>
                                     </Col>
                                     <Col md={2}>

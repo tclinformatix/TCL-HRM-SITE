@@ -123,26 +123,6 @@ const LoanCalculatorPage = () => {
         };
     }, []);
 
-    useEffect(() => {
-        const username = localStorage.getItem('username');
-        const isUserAdmin = username === 'admin';
-        setIsAdmin(isUserAdmin);
-
-        // If not admin, find and auto-select current user
-        if (!isUserAdmin && employees.length > 0 && username) {
-            const loggedInUser = employees.find(emp =>
-                emp.employee_id === username ||
-                emp.username === username // adjust this based on your user identification logic
-            );
-
-            if (loggedInUser && !eligibilityData.employee_id) {
-                setCurrentUser(loggedInUser);
-                setEligibilityData(prev => ({ ...prev, employee_id: loggedInUser.employee_id }));
-                // Fetch employee-specific loan amounts for the current user
-                fetchEmployeeSpecificLoanAmounts(loggedInUser.employee_id);
-            }
-        }
-    }, [employees, isAdmin, eligibilityData.employee_id, fetchEmployeeSpecificLoanAmounts]);
 
     // ==================== API FUNCTIONS ====================
 
@@ -251,6 +231,27 @@ const LoanCalculatorPage = () => {
             setLoading(false);
         }
     }, [permissionsLoading, uiPermissions.canView, fetchLoans, fetchEmployees, fetchLoanTypes]);
+
+    useEffect(() => {
+        const username = localStorage.getItem('username');
+        const isUserAdmin = username === 'admin';
+        setIsAdmin(isUserAdmin);
+
+        // If not admin, find and auto-select current user
+        if (!isUserAdmin && employees.length > 0 && username) {
+            const loggedInUser = employees.find(emp =>
+                emp.employee_id === username ||
+                emp.username === username // adjust this based on your user identification logic
+            );
+
+            if (loggedInUser && !eligibilityData.employee_id) {
+                setCurrentUser(loggedInUser);
+                setEligibilityData(prev => ({ ...prev, employee_id: loggedInUser.employee_id }));
+                // Fetch employee-specific loan amounts for the current user
+                fetchEmployeeSpecificLoanAmounts(loggedInUser.employee_id);
+            }
+        }
+    }, [employees, isAdmin, eligibilityData.employee_id, fetchEmployeeSpecificLoanAmounts]);
 
     const calculateInstallment = async () => {
         if (!uiPermissions.canCalculate) {

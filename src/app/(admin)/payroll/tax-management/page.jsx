@@ -24,6 +24,8 @@ const TaxManagementPage = () => {
     const [currentPage, setCurrentPage] = useState(1);
     const [itemsPerPage] = useState(10);
     const [selectedCompany, setSelectedCompany] = useState('');
+    const [selectedCompanyForFiscal, setSelectedCompanyForFiscal] = useState('');
+    const [fetchingPayrollSettings, setFetchingPayrollSettings] = useState(false);
 
 
     // Add these new state variables
@@ -137,6 +139,48 @@ const TaxManagementPage = () => {
             showAlert('Failed to fetch companies', 'danger');
         }
     }, [API_BASE_URL, API_TOKEN, showAlert]);
+
+    const fetchPayrollSettingsByCompany = async (companyId) => {
+        if (!companyId) return;
+
+        try {
+            setFetchingPayrollSettings(true);
+            const response = await fetch(
+                `${API_BASE_URL}/api/service_payroll/payroll-settings/fetch-by-company/?company_id=${companyId}`,
+                {
+                    method: 'GET',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${API_TOKEN}`,
+                    },
+                }
+            );
+
+            if (response.ok) {
+                const data = await response.json();
+                // Use the correct field names from the API response
+                if (data.fiscal_start) {
+                    setFiscalYearStart(data.fiscal_start);
+                }
+                if (data.fiscal_end) {
+                    setFiscalYearEnd(data.fiscal_end);
+                }
+            } else {
+                // If no settings found, clear the dates
+                setFiscalYearStart('');
+                setFiscalYearEnd('');
+                showAlert('No payroll settings found for this company. Please set fiscal dates manually.', 'info');
+            }
+        } catch (error) {
+            console.error('Error fetching payroll settings:', error);
+            showAlert('Failed to fetch payroll settings for this company', 'warning');
+            // Clear dates on error
+            setFiscalYearStart('');
+            setFiscalYearEnd('');
+        } finally {
+            setFetchingPayrollSettings(false);
+        }
+    };
 
     const fetchFiscalYearSummary = async () => {
         if (!fiscalYearStart || !fiscalYearEnd) {
@@ -322,6 +366,200 @@ const TaxManagementPage = () => {
         }
     };
 
+    // Add these new export functions after the existing handleExport function
+
+    const handleExportFiscalYearSummary = async (format) => {
+        if (!fiscalYearStart || !fiscalYearEnd) {
+            showAlert('Fiscal year dates are required for export', 'warning');
+            return;
+        }
+
+        try {
+            setSubmitLoading(true);
+
+            const params = new URLSearchParams();
+            params.append('fiscal_start_year', fiscalYearStart);
+            params.append('fiscal_end_year', fiscalYearEnd);
+            params.append('format', format);
+
+            const response = await fetch(
+                `${API_BASE_URL}/api/service_payroll/tax/export-fiscal-year-summary/?${params.toString()}`,
+                {
+                    method: 'GET',
+                    headers: {
+                        'Authorization': `Bearer ${API_TOKEN}`,
+                    },
+                }
+            );
+
+            if (response.ok) {
+                const blob = await response.blob();
+                const url = window.URL.createObjectURL(blob);
+                const link = document.createElement('a');
+                link.href = url;
+
+                const contentDisposition = response.headers.get('content-disposition');
+                let filename = `fiscal_year_tax_summary_${new Date().toISOString().slice(0, 19).replace(/:/g, '-')}.${format}`;
+
+                if (contentDisposition && contentDisposition.indexOf('filename=') !== -1) {
+                    const filenameMatch = contentDisposition.match(/filename="(.+)"/);
+                    if (filenameMatch) {
+                        filename = filenameMatch[1];
+                    }
+                }
+
+                link.download = filename;
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+                window.URL.revokeObjectURL(url);
+
+                showAlert(`Fiscal year summary exported successfully as ${format.toUpperCase()}`, 'success');
+            } else {
+                const errorData = await response.json().catch(() => ({ error: 'Unknown error occurred' }));
+                throw new Error(errorData.error || 'Failed to export fiscal year summary');
+            }
+        } catch (error) {
+            showAlert(`Failed to export fiscal year summary: ${error.message}`, 'danger');
+        } finally {
+            setSubmitLoading(false);
+        }
+    };
+
+    const handleCompanySelect = (companyId) => {
+        setSelectedCompanyForFiscal(companyId);
+        if (companyId) {
+            fetchPayrollSettingsByCompany(companyId);
+        } else {
+            // Clear fiscal dates if no company selected
+            setFiscalYearStart('');
+            setFiscalYearEnd('');
+        }
+    };
+
+    const handleExportPayrollRunSummary = async (format, includeEmployees = false) => {
+        if (!selectedPayrollRunForDetails) {
+            showAlert('No payroll run selected for export', 'warning');
+            return;
+        }
+
+        try {
+            setSubmitLoading(true);
+
+            const params = new URLSearchParams();
+            params.append('format', format);
+            params.append('include_employees', includeEmployees.toString());
+
+            const response = await fetch(
+                `${API_BASE_URL}/api/service_payroll/tax/${selectedPayrollRunForDetails.id}/export-payroll-run-summary/?${params.toString()}`,
+                {
+                    method: 'GET',
+                    headers: {
+                        'Authorization': `Bearer ${API_TOKEN}`,
+                    },
+                }
+            );
+
+            if (response.ok) {
+                const blob = await response.blob();
+                const url = window.URL.createObjectURL(blob);
+                const link = document.createElement('a');
+                link.href = url;
+
+                const contentDisposition = response.headers.get('content-disposition');
+                let filename = `payroll_run_tax_summary_${selectedPayrollRunForDetails.id}_${new Date().toISOString().slice(0, 19).replace(/:/g, '-')}.${format}`;
+
+                if (contentDisposition && contentDisposition.indexOf('filename=') !== -1) {
+                    const filenameMatch = contentDisposition.match(/filename="(.+)"/);
+                    if (filenameMatch) {
+                        filename = filenameMatch[1];
+                    }
+                }
+
+                link.download = filename;
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+                window.URL.revokeObjectURL(url);
+
+                showAlert(`Payroll run summary exported successfully as ${format.toUpperCase()}`, 'success');
+            } else {
+                const errorData = await response.json().catch(() => ({ error: 'Unknown error occurred' }));
+                throw new Error(errorData.error || 'Failed to export payroll run summary');
+            }
+        } catch (error) {
+            showAlert(`Failed to export payroll run summary: ${error.message}`, 'danger');
+        } finally {
+            setSubmitLoading(false);
+        }
+    };
+
+    const handleExportEmployeeTaxDetails = async (format) => {
+        if (!selectedEmployeeTaxDetails || !selectedPayrollRunForDetails) {
+            showAlert('Employee tax details not available for export', 'warning');
+            return;
+        }
+
+        try {
+            setSubmitLoading(true);
+
+            const params = new URLSearchParams();
+            params.append('payroll_run_id', selectedPayrollRunForDetails.id);
+            params.append('employee_id', selectedEmployeeTaxDetails.employee.employee_id);
+            params.append('format', format);
+
+            const response = await fetch(
+                `${API_BASE_URL}/api/service_payroll/tax/export-employee-tax-details/?${params.toString()}`,
+                {
+                    method: 'GET',
+                    headers: {
+                        'Authorization': `Bearer ${API_TOKEN}`,
+                    },
+                }
+            );
+
+            if (response.ok) {
+                const blob = await response.blob();
+                const url = window.URL.createObjectURL(blob);
+                const link = document.createElement('a');
+                link.href = url;
+
+                const contentDisposition = response.headers.get('content-disposition');
+                let filename = `employee_tax_details_${selectedEmployeeTaxDetails.employee.employee_id}_${new Date().toISOString().slice(0, 19).replace(/:/g, '-')}.${format}`;
+
+                if (contentDisposition && contentDisposition.indexOf('filename=') !== -1) {
+                    const filenameMatch = contentDisposition.match(/filename="(.+)"/);
+                    if (filenameMatch) {
+                        filename = filenameMatch[1];
+                    }
+                }
+
+                link.download = filename;
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+                window.URL.revokeObjectURL(url);
+
+                showAlert(`Employee tax details exported successfully as ${format.toUpperCase()}`, 'success');
+            } else {
+                const errorData = await response.json().catch(() => ({ error: 'Unknown error occurred' }));
+                throw new Error(errorData.error || 'Failed to export employee tax details');
+            }
+        } catch (error) {
+            showAlert(`Failed to export employee tax details: ${error.message}`, 'danger');
+        } finally {
+            setSubmitLoading(false);
+        }
+    };
+
+    // Fetch companies when component loads (only once)
+    useEffect(() => {
+        if (!permissionsLoading && uiPermissions.canView) {
+            fetchCompanies();
+        }
+    }, [permissionsLoading, uiPermissions.canView, fetchCompanies]);
+
+    // Handle payroll runs fetching based on fiscal period
     useEffect(() => {
         if (!permissionsLoading) {
             if (uiPermissions.canView) {
@@ -329,7 +567,6 @@ const TaxManagementPage = () => {
                     // User has permissions and fiscal period is selected
                     setLoading(true);
                     fetchPayrollRuns();
-                    fetchCompanies();
                 } else {
                     // User has permissions but no fiscal period selected - show selection form
                     setLoading(false);
@@ -339,7 +576,7 @@ const TaxManagementPage = () => {
                 setLoading(false);
             }
         }
-    }, [permissionsLoading, uiPermissions.canView, selectedFiscalPeriod, fetchPayrollRuns, fetchCompanies]);
+    }, [permissionsLoading, uiPermissions.canView, selectedFiscalPeriod, fetchPayrollRuns]);
 
 
     const handleFiscalPeriodSubmit = () => {
@@ -355,10 +592,41 @@ const TaxManagementPage = () => {
         setShowFiscalSelection(false);
     };
 
+    const parseProgressiveTaxBreakdown = (description) => {
+        try {
+            if (!description || typeof description !== 'string') return null;
+
+            // Split by newlines and find the line with "Total breakdown :"
+            const lines = description.split('\n');
+            const breakdownLine = lines.find(line => line.includes('Total breakdown :'));
+
+            if (!breakdownLine) return null;
+
+            // Extract the part after "Total breakdown : "
+            const jsonPart = breakdownLine.split('Total breakdown : ')[1];
+            if (!jsonPart) return null;
+
+            // Replace Python Decimal('value') with just 'value' for JSON parsing
+            const cleanJsonString = jsonPart
+                .replace(/Decimal\('([^']+)'\)/g, '"$1"')
+                .replace(/'/g, '"'); // Replace single quotes with double quotes
+
+            // Parse the JSON
+            const brackets = JSON.parse(cleanJsonString);
+            return brackets;
+        } catch (error) {
+            console.error('Error parsing progressive tax breakdown:', error);
+            return null;
+        }
+    };
+
     const handleReselectFiscalPeriod = () => {
         setSelectedFiscalPeriod(null);
         setShowFiscalSelection(true);
         setPayrollRuns([]);
+        setSelectedCompanyForFiscal(''); // Reset company selection
+        setFiscalYearStart(''); // Reset fiscal dates
+        setFiscalYearEnd('');
     };
 
     // Add this computed value with your other useMemo hooks
@@ -483,51 +751,88 @@ const TaxManagementPage = () => {
                 )}
 
                 {showFiscalSelection ? (
-                    // Fiscal Year Selection Card
                     <Row>
                         <Col xl={12}>
                             <Card>
                                 <CardHeader>
-                                    <CardTitle as={'h4'}>Select Fiscal Year Period</CardTitle>
+                                    <CardTitle as={'h4'}>Select Company & Fiscal Year Period</CardTitle>
                                 </CardHeader>
                                 <CardBody>
                                     <div className="text-center mb-4">
-                                        <IconifyIcon icon="solar:calendar-broken" className="fs-48 text-primary mb-3" />
-                                        <h5>Select Fiscal Year Range</h5>
-                                        <p className="text-muted">Choose the fiscal year period to view tax management data</p>
+                                        <IconifyIcon icon="solar:buildings-2-broken" className="fs-48 text-primary mb-3" />
+                                        <h5>Select Company & Fiscal Year Range</h5>
+                                        <p className="text-muted">First select a company to auto-populate fiscal year dates from payroll settings</p>
                                     </div>
 
                                     <Row className="justify-content-center">
-                                        <Col md={4}>
+                                        {/* Company Selection */}
+                                        <Col md={8} className="mb-4">
                                             <Form.Group className="mb-3">
-                                                <Form.Label>Fiscal Year Start Date</Form.Label>
-                                                <Form.Control
-                                                    type="date"
-                                                    value={fiscalYearStart}
-                                                    onChange={(e) => setFiscalYearStart(e.target.value)}
-                                                />
-                                            </Form.Group>
-                                        </Col>
-                                        <Col md={4}>
-                                            <Form.Group className="mb-3">
-                                                <Form.Label>Fiscal Year End Date</Form.Label>
-                                                <Form.Control
-                                                    type="date"
-                                                    value={fiscalYearEnd}
-                                                    onChange={(e) => setFiscalYearEnd(e.target.value)}
-                                                />
+                                                <Form.Label className="fw-medium">
+                                                    Select Company <span className="text-danger">*</span>
+                                                </Form.Label>
+                                                <Form.Select
+                                                    value={selectedCompanyForFiscal}
+                                                    onChange={(e) => handleCompanySelect(e.target.value)}
+                                                    disabled={fetchingPayrollSettings}
+                                                >
+                                                    <option value="">Choose Company...</option>
+                                                    {companies.map(company => (
+                                                        <option key={company.id} value={company.id}>
+                                                            {company.name}
+                                                        </option>
+                                                    ))}
+                                                </Form.Select>
+                                                {fetchingPayrollSettings && (
+                                                    <small className="text-info mt-1 d-block">
+                                                        <Spinner animation="border" size="sm" className="me-2" />
+                                                        Fetching payroll settings...
+                                                    </small>
+                                                )}
                                             </Form.Group>
                                         </Col>
                                     </Row>
+
+                                    {/* Fiscal Year Date Selection - Only show if company is selected */}
+                                    {selectedCompanyForFiscal && (
+                                        <Row className="justify-content-center">
+                                            <Col md={4}>
+                                                <Form.Group className="mb-3">
+                                                    <Form.Label className="fw-medium">Fiscal Year Start Date</Form.Label>
+                                                    <Form.Control
+                                                        type="date"
+                                                        value={fiscalYearStart}
+                                                        onChange={(e) => setFiscalYearStart(e.target.value)}
+                                                    />
+                                                    <Form.Text className="text-muted">
+                                                        Auto-populated from payroll settings. You can modify if needed.
+                                                    </Form.Text>
+                                                </Form.Group>
+                                            </Col>
+                                            <Col md={4}>
+                                                <Form.Group className="mb-3">
+                                                    <Form.Label className="fw-medium">Fiscal Year End Date</Form.Label>
+                                                    <Form.Control
+                                                        type="date"
+                                                        value={fiscalYearEnd}
+                                                        onChange={(e) => setFiscalYearEnd(e.target.value)}
+                                                    />
+                                                    <Form.Text className="text-muted">
+                                                        Auto-populated from payroll settings. You can modify if needed.
+                                                    </Form.Text>
+                                                </Form.Group>
+                                            </Col>
+                                        </Row>
+                                    )}
 
                                     <div className="text-center">
                                         <Button
                                             variant="primary"
                                             onClick={handleFiscalPeriodSubmit}
-                                            disabled={!fiscalYearStart || !fiscalYearEnd}
+                                            disabled={!selectedCompanyForFiscal || !fiscalYearStart || !fiscalYearEnd || fetchingPayrollSettings}
                                         >
                                             <IconifyIcon icon="solar:check-circle-broken" className="me-1" />
-                                            Submit & View Data
+                                            Submit & View Tax Data
                                         </Button>
                                     </div>
                                 </CardBody>
@@ -536,15 +841,16 @@ const TaxManagementPage = () => {
                     </Row>
                 ) : (
                     <>
-
-
                         {/* Selected Fiscal Period Info */}
                         <Row className="mb-3">
                             <Col xl={12}>
                                 <Alert variant="info" className="d-flex justify-content-between align-items-center">
                                     <span>
+                                        <IconifyIcon icon="solar:buildings-2-broken" className="me-2" />
+                                        Company: <strong>{companies.find(c => c.id.toString() === selectedCompanyForFiscal)?.name}</strong>
+                                        <span className="mx-2">|</span>
                                         <IconifyIcon icon="solar:calendar-broken" className="me-2" />
-                                        Selected Fiscal Period: <strong>{selectedFiscalPeriod.start}</strong> to <strong>{selectedFiscalPeriod.end}</strong>
+                                        Fiscal Period: <strong>{selectedFiscalPeriod.start}</strong> to <strong>{selectedFiscalPeriod.end}</strong>
                                     </span>
                                     <Button
                                         variant="outline-primary"
@@ -552,7 +858,7 @@ const TaxManagementPage = () => {
                                         onClick={handleReselectFiscalPeriod}
                                     >
                                         <IconifyIcon icon="solar:calendar-broken" className="me-1" />
-                                        Reselect Period
+                                        Reselect Company & Period
                                     </Button>
                                 </Alert>
                             </Col>
@@ -774,7 +1080,6 @@ const TaxManagementPage = () => {
                                                                     <div className="d-flex gap-1 flex-wrap align-items-center">
                                                                         <Button
                                                                             variant="soft-info"
-                                                                            size="sm"
                                                                             onClick={() => fetchPayrollRunSummary(run.id)}
                                                                             className="d-flex align-items-center"
                                                                             title="View tax summary"
@@ -784,7 +1089,6 @@ const TaxManagementPage = () => {
                                                                         </Button>
                                                                         <Button
                                                                             variant="soft-primary"
-                                                                            size="sm"
                                                                             onClick={() => fetchEmployeesWithTax(run.id)}
                                                                             className="d-flex align-items-center"
                                                                             title="View employees with tax"
@@ -947,9 +1251,31 @@ const TaxManagementPage = () => {
                         )}
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={() => setShowFiscalSummaryModal(false)}>
-                            Close
-                        </Button>
+                        <div className="d-flex justify-content-between w-100">
+                            <div className="d-flex gap-2">
+                                <Button
+                                    variant="outline-danger"
+                                    onClick={() => handleExportFiscalYearSummary('pdf')}
+                                    disabled={submitLoading}
+                                >
+                                    <IconifyIcon icon="solar:file-text-broken" className="me-1" />
+                                    Export PDF
+                                </Button>
+                                {uiPermissions.canExportExcel && (
+                                    <Button
+                                        variant="outline-success"
+                                        onClick={() => handleExportFiscalYearSummary('excel')}
+                                        disabled={submitLoading}
+                                    >
+                                        <IconifyIcon icon="solar:file-download-broken" className="me-1" />
+                                        Export Excel
+                                    </Button>
+                                )}
+                            </div>
+                            <Button variant="secondary" onClick={() => setShowFiscalSummaryModal(false)}>
+                                Close
+                            </Button>
+                        </div>
                     </Modal.Footer>
                 </Modal>
 
@@ -1006,21 +1332,70 @@ const TaxManagementPage = () => {
                         )}
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={() => setShowPayrollRunSummaryModal(false)}>
-                            Close
-                        </Button>
-                        {selectedPayrollRunForDetails && (
-                            <Button
-                                variant="primary"
-                                onClick={() => {
-                                    setShowPayrollRunSummaryModal(false);
-                                    fetchEmployeesWithTax(selectedPayrollRunForDetails.id);
-                                }}
-                            >
-                                <IconifyIcon icon="solar:users-group-two-rounded-broken" className="me-1" />
-                                View Employees
-                            </Button>
-                        )}
+                        <div className="d-flex justify-content-between w-100">
+                            <div className="d-flex gap-2">
+                                <Button
+                                    variant="outline-danger"
+                                    onClick={() => handleExportPayrollRunSummary('pdf', false)}
+                                    disabled={submitLoading}
+                                >
+                                    <IconifyIcon icon="solar:file-text-broken" className="me-1" />
+                                    Export PDF
+                                </Button>
+                                {uiPermissions.canExportExcel && (
+                                    <Button
+                                        variant="outline-success"
+                                        onClick={() => handleExportPayrollRunSummary('excel', false)}
+                                        disabled={submitLoading}
+                                    >
+                                        <IconifyIcon icon="solar:file-download-broken" className="me-1" />
+                                        Export Excel
+                                    </Button>
+                                )}
+                                {/* Export with Employees - Dropdown */}
+                                <Dropdown>
+                                    <Dropdown.Toggle variant="outline-info" disabled={submitLoading}>
+                                        <IconifyIcon icon="solar:users-group-two-rounded-broken" className="me-1" />
+                                        Export with Employees
+                                    </Dropdown.Toggle>
+                                    <Dropdown.Menu>
+                                        <Dropdown.Item
+                                            onClick={() => handleExportPayrollRunSummary('pdf', true)}
+                                            disabled={submitLoading}
+                                        >
+                                            <IconifyIcon icon="solar:file-text-broken" className="me-2" />
+                                            PDF with Employees
+                                        </Dropdown.Item>
+                                        {uiPermissions.canExportExcel && (
+                                            <Dropdown.Item
+                                                onClick={() => handleExportPayrollRunSummary('excel', true)}
+                                                disabled={submitLoading}
+                                            >
+                                                <IconifyIcon icon="solar:file-download-broken" className="me-2" />
+                                                Excel with Employees
+                                            </Dropdown.Item>
+                                        )}
+                                    </Dropdown.Menu>
+                                </Dropdown>
+                            </div>
+                            <div className="d-flex gap-2">
+                                <Button variant="secondary" onClick={() => setShowPayrollRunSummaryModal(false)}>
+                                    Close
+                                </Button>
+                                {selectedPayrollRunForDetails && (
+                                    <Button
+                                        variant="primary"
+                                        onClick={() => {
+                                            setShowPayrollRunSummaryModal(false);
+                                            fetchEmployeesWithTax(selectedPayrollRunForDetails.id);
+                                        }}
+                                    >
+                                        <IconifyIcon icon="solar:users-group-two-rounded-broken" className="me-1" />
+                                        View Employees
+                                    </Button>
+                                )}
+                            </div>
+                        </div>
                     </Modal.Footer>
                 </Modal>
 
@@ -1204,7 +1579,13 @@ const TaxManagementPage = () => {
                                                                     {taxInfo.line_item_type}
                                                                 </Badge>
                                                             </td>
-                                                            <td>{taxInfo.description}</td>
+                                                            <td>
+                                                                {taxInfo.line_item_type === 'PROGRESSIVE TAX' ? (
+                                                                    <span className="text-success fw-medium">Progressive Tax Calculation</span>
+                                                                ) : (
+                                                                    taxInfo.description
+                                                                )}
+                                                            </td>
                                                             <td className="fw-medium">৳{formatCurrency(taxInfo.amount)}</td>
                                                             <td>
                                                                 <code className="fs-12">{taxInfo.formula}</code>
@@ -1222,19 +1603,129 @@ const TaxManagementPage = () => {
                                                 </tbody>
                                             </table>
                                         </div>
+
+                                        {/* Progressive Tax Breakdown Table */}
+                                        {selectedEmployeeTaxDetails.detailed_tax_information
+                                            .filter(taxInfo => taxInfo.line_item_type === 'PROGRESSIVE TAX')
+                                            .map((taxInfo, index) => {
+                                                const brackets = parseProgressiveTaxBreakdown(taxInfo.description);
+                                                return brackets ? (
+                                                    <div key={index} className="mt-4">
+                                                        <h6 className="mb-3">
+                                                            <IconifyIcon icon="solar:calculator-broken" className="me-2 text-success" />
+                                                            Progressive Tax Breakdown
+                                                        </h6>
+                                                        <div className="table-responsive">
+                                                            <table className="table table-sm table-bordered">
+                                                                <thead className="bg-success bg-opacity-10">
+                                                                    <tr>
+                                                                        <th>Tax Bracket</th>
+                                                                        <th>Income Range</th>
+                                                                        <th className="text-center">Tax Rate (%)</th>
+                                                                        <th className="text-end">Taxable Amount</th>
+                                                                        <th className="text-end">Tax Amount</th>
+                                                                    </tr>
+                                                                </thead>
+                                                                <tbody>
+                                                                    {brackets.map((bracket, bracketIndex) => (
+                                                                        <tr key={bracketIndex}>
+                                                                            <td>
+                                                                                <span className="fw-medium text-primary">
+                                                                                    {bracket.bracket_name}
+                                                                                </span>
+                                                                            </td>
+                                                                            <td>
+                                                                                <small className="text-muted">
+                                                                                    ৳{formatCurrency(bracket.min_amount)} - ৳{formatCurrency(bracket.max_amount)}
+                                                                                </small>
+                                                                            </td>
+                                                                            <td className="text-center">
+                                                                                <Badge
+                                                                                    bg={parseFloat(bracket.tax_rate) === 0 ? 'secondary' : 'warning'}
+                                                                                    className="fs-12"
+                                                                                >
+                                                                                    {bracket.tax_rate}%
+                                                                                </Badge>
+                                                                            </td>
+                                                                            <td className="text-end">
+                                                                                <span className="fw-medium">
+                                                                                    ৳{formatCurrency(bracket.taxable_amount)}
+                                                                                </span>
+                                                                            </td>
+                                                                            <td className="text-end">
+                                                                                <span className={`fw-bold ${parseFloat(bracket.tax_amount) > 0 ? 'text-danger' : 'text-muted'}`}>
+                                                                                    ৳{formatCurrency(bracket.tax_amount)}
+                                                                                </span>
+                                                                            </td>
+                                                                        </tr>
+                                                                    ))}
+                                                                </tbody>
+                                                                <tfoot className="bg-light">
+                                                                    <tr>
+                                                                        <td colSpan="4" className="text-end fw-bold text-success">
+                                                                            <IconifyIcon icon="solar:calculator-broken" className="me-1" />
+                                                                            Total Progressive Tax:
+                                                                        </td>
+                                                                        <td className="text-end fw-bold text-success fs-5">
+                                                                            ৳{formatCurrency(
+                                                                                brackets.reduce((sum, bracket) =>
+                                                                                    sum + parseFloat(bracket.tax_amount || 0), 0
+                                                                                )
+                                                                            )}
+                                                                        </td>
+                                                                    </tr>
+                                                                </tfoot>
+                                                            </table>
+                                                        </div>
+                                                        <div className="mt-2">
+                                                            <small className="text-muted">
+                                                                <IconifyIcon icon="solar:info-circle-broken" className="me-1" />
+                                                                Progressive tax is calculated based on income brackets with different tax rates applied to each bracket.
+                                                            </small>
+                                                        </div>
+                                                    </div>
+                                                ) : null;
+                                            })
+                                        }
                                     </div>
                                 )}
                             </div>
                         )}
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="outline-secondary" onClick={handleBackToEmployeesList}>
-                            <IconifyIcon icon="solar:arrow-left-broken" className="me-1" />
-                            Back to Employee List
-                        </Button>
-                        <Button variant="secondary" onClick={() => setShowEmployeeTaxDetailsModal(false)}>
-                            Close
-                        </Button>
+                        <div className="d-flex justify-content-between w-100">
+                            <div className="d-flex gap-2">
+                                <Button
+                                    variant="outline-danger"
+                                    size="sm"
+                                    onClick={() => handleExportEmployeeTaxDetails('pdf')}
+                                    disabled={submitLoading}
+                                >
+                                    <IconifyIcon icon="solar:file-text-broken" className="me-1" />
+                                    Export PDF
+                                </Button>
+                                {uiPermissions.canExportExcel && (
+                                    <Button
+                                        variant="outline-success"
+                                        size="sm"
+                                        onClick={() => handleExportEmployeeTaxDetails('excel')}
+                                        disabled={submitLoading}
+                                    >
+                                        <IconifyIcon icon="solar:file-download-broken" className="me-1" />
+                                        Export Excel
+                                    </Button>
+                                )}
+                            </div>
+                            <div className="d-flex gap-2">
+                                <Button variant="outline-secondary" onClick={handleBackToEmployeesList}>
+                                    <IconifyIcon icon="solar:arrow-left-broken" className="me-1" />
+                                    Back to Employee List
+                                </Button>
+                                <Button variant="secondary" onClick={() => setShowEmployeeTaxDetailsModal(false)}>
+                                    Close
+                                </Button>
+                            </div>
+                        </div>
                     </Modal.Footer>
                 </Modal>
 
@@ -1359,6 +1850,15 @@ const TaxManagementPage = () => {
 
                     .fs-48 {
                         font-size: 3rem;
+                    }
+
+                    .form-text {
+                        font-size: 0.75rem;
+                        margin-top: 0.25rem;
+                    }
+
+                    .fw-medium {
+                        font-weight: 500;
                     }
                 `}</style>
             </>

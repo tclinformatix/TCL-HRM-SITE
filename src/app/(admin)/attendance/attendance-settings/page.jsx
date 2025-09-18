@@ -277,13 +277,14 @@ const AttendanceSettingsPage = () => {
             showAlert('You do not have permission to edit attendance settings', 'warning');
             return;
         }
-        // console.log('✏️ Opening edit modal for setting:', setting.id);
+
         setSelectedSettings(setting);
         setFormData({
             company: setting.company || '',
             tracking_methods: setting.tracking_methods || [],
-            working_days: setting.working_days || [],
-            standard_work_hours: setting.standard_work_hours || 8,
+            // Convert working days to lowercase to match workingDayOptions values
+            working_days: setting.working_days?.map(day => day.toLowerCase()) || [],
+            standard_work_hours: parseFloat(setting.standard_work_hours) || 8,
             overtime_enabled: setting.overtime_enabled || false,
             geolocation_required: setting.geolocation_required || false,
             strict_attendance: setting.strict_attendance || false,
@@ -1090,7 +1091,6 @@ const AttendanceSettingsPage = () => {
                                 </Form>
                             </Tab>
 
-                            {/* Same other tabs as Add modal */}
                             <Tab eventKey="tracking" title="Tracking Methods">
                                 <div className="mb-3">
                                     <Form.Label>Select Tracking Methods <span className="text-danger">*</span></Form.Label>
@@ -1125,9 +1125,18 @@ const AttendanceSettingsPage = () => {
                                         </Col>
                                     ))}
                                 </Row>
+
+                                {formErrors.tracking_methods && (
+                                    <div className="text-danger fs-13 mt-2">{formErrors.tracking_methods}</div>
+                                )}
                             </Tab>
 
                             <Tab eventKey="schedule" title="Working Days">
+                                <div className="mb-3">
+                                    <Form.Label>Select Working Days <span className="text-danger">*</span></Form.Label>
+                                    <p className="text-muted mb-3">Choose the days when employees are expected to work</p>
+                                </div>
+
                                 <Row>
                                     {workingDayOptions.map((day) => (
                                         <Col md={3} key={day.value} className="mb-3">
@@ -1151,6 +1160,10 @@ const AttendanceSettingsPage = () => {
                                         </Col>
                                     ))}
                                 </Row>
+
+                                {formErrors.working_days && (
+                                    <div className="text-danger fs-13 mt-2">{formErrors.working_days}</div>
+                                )}
                             </Tab>
 
                             <Tab eventKey="autolock" title="Auto-Lock Settings">
@@ -1174,8 +1187,15 @@ const AttendanceSettingsPage = () => {
                                                 onChange={handleInputChange}
                                                 min="1"
                                                 max="31"
+                                                isInvalid={!!formErrors.lock_day_of_month}
                                                 style={{ width: '150px' }}
                                             />
+                                            <Form.Control.Feedback type="invalid">
+                                                {formErrors.lock_day_of_month}
+                                            </Form.Control.Feedback>
+                                            <Form.Text className="text-muted">
+                                                Previous month&apos;s attendance will be locked on this day each month
+                                            </Form.Text>
                                         </Form.Group>
                                     </div>
                                 )}

@@ -22,12 +22,13 @@ const LeaveBalancesPage = () => {
         hasPermission,
         hasAnyPermission,
         isSuperUser
-    } = usePagePermissions('leave-balance', ['view', 'create', 'update']);
+    } = usePagePermissions('leave-balance', ['view', 'create', 'update', 'bulk_upload']);
 
     //  PERMISSIONS: UI permissions object
     const uiPermissions = useMemo(() => ({
         canView: hasPermission('view'),
         canCreate: hasPermission('create'),
+        canBulkUpload: hasPermission('bulk_upload'),
         canUpdate: hasPermission('update'),
         canManage: hasAnyPermission(['create', 'update']),
         isReadOnly: hasPermission('view') && !hasAnyPermission(['create', 'update']),
@@ -753,7 +754,7 @@ const LeaveBalancesPage = () => {
                                         Employee Leave Balances
                                     </CardTitle>
                                     <div className="d-flex gap-2">
-                                        {uiPermissions.canCreate && (
+                                        {uiPermissions.canBulkUpload && (
                                             <Button
                                                 variant="info"
                                                 onClick={() => setShowBulkModal(true)}
