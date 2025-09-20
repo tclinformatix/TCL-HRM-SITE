@@ -1969,10 +1969,10 @@ const PayrollRunManagementPage = () => {
                         const totalAllowances = parseFloat(updatedRecord.total_allowances) || 0;
                         const totalDeductions = parseFloat(updatedRecord.total_deductions) || 0;
 
-                        // Calculate gross salary (base salary + total allowances)
+                        // Calculate Gross Pay (Gross Salary + total allowances)
                         updatedRecord.gross_salary = baseSalary + totalAllowances;
 
-                        // Calculate net salary
+                        // Calculate Net Wages
                         updatedRecord.net_salary = updatedRecord.gross_salary - totalDeductions;
 
                         // Round to 2 decimal places
@@ -2867,7 +2867,7 @@ const PayrollRunManagementPage = () => {
                                                         textAlign: 'center',
                                                         verticalAlign: 'middle',
                                                         minWidth: columnWidths.baseSalary
-                                                    }}>Base Salary</th>
+                                                    }}>Gross Salary</th>
 
                                                     {/* Allowances Group - Dynamic colspan */}
                                                     <th colSpan={
@@ -2896,7 +2896,7 @@ const PayrollRunManagementPage = () => {
                                                         textAlign: 'center',
                                                         verticalAlign: 'middle',
                                                         minWidth: columnWidths.grossSalary
-                                                    }}>Gross Salary</th>
+                                                    }}>Gross Pay</th>
 
                                                     {/* Deductions Group - Dynamic colspan */}
                                                     <th colSpan={
@@ -2938,7 +2938,7 @@ const PayrollRunManagementPage = () => {
                                                         textAlign: 'center',
                                                         verticalAlign: 'middle',
                                                         minWidth: columnWidths.netSalary
-                                                    }}>Net Salary</th>
+                                                    }}>Net Wages</th>
 
                                                     <th rowSpan="2" style={{
                                                         width: columnWidths.totalOutstanding,
@@ -3029,7 +3029,7 @@ const PayrollRunManagementPage = () => {
                                                         fontWeight: '600',
                                                         textAlign: 'center',
                                                         minWidth: columnWidths.totalAllowances
-                                                    }}>Total</th>
+                                                    }}>Benefit</th>
 
                                                     {/* Deductions sub-columns */}
                                                     {getSubcategoryKeys(excelData, 'regular_deductions').map(key => (
@@ -3249,7 +3249,7 @@ const PayrollRunManagementPage = () => {
                                                             </div>
                                                         </td>
 
-                                                        {/* Base Salary */}
+                                                        {/* Gross Salary */}
                                                         <td style={{
                                                             width: columnWidths.baseSalary,
                                                             border: '1px solid var(--bs-border-color)',
@@ -3441,7 +3441,7 @@ const PayrollRunManagementPage = () => {
                                                             </div>
                                                         </td>
 
-                                                        {/* Gross Salary (Non-editable) */}
+                                                        {/* Gross Pay (Non-editable) */}
                                                         <td style={{
                                                             width: columnWidths.grossSalary,
                                                             border: '1px solid var(--bs-border-color)',
@@ -3512,7 +3512,7 @@ const PayrollRunManagementPage = () => {
                                                                             debouncedCalculateRecord.flush();
                                                                         }
                                                                     }}
-                                                                    title={`Tax Deductions - Changes will affect Net Salary\nCurrent: ${formatCurrency(getSubcategoryValue(record, 'tax_deductions', key))}`}
+                                                                    title={`Tax Deductions - Changes will affect Net Wages\nCurrent: ${formatCurrency(getSubcategoryValue(record, 'tax_deductions', key))}`}
                                                                     style={{
                                                                         fontSize: '11px',
                                                                         border: '1px solid var(--bs-border-color)',
@@ -3946,7 +3946,7 @@ const PayrollRunManagementPage = () => {
                                                             </td>
                                                         )}
 
-                                                        {/* Net Salary (Non-editable) */}
+                                                        {/* Net Wages (Non-editable) */}
                                                         <td style={{
                                                             width: columnWidths.netSalary,
                                                             border: '1px solid var(--bs-border-color)',
@@ -4790,11 +4790,11 @@ const PayrollRunManagementPage = () => {
                                     </div>
                                     <div className="col-md-6">
                                         <ul className="list-unstyled small">
-                                            <li><IconifyIcon icon="solar:close-circle-broken" className="text-danger me-1" />Base Salary</li>
-                                            <li><IconifyIcon icon="solar:close-circle-broken" className="text-danger me-1" />Total Allowances</li>
                                             <li><IconifyIcon icon="solar:close-circle-broken" className="text-danger me-1" />Gross Salary</li>
+                                            <li><IconifyIcon icon="solar:close-circle-broken" className="text-danger me-1" />Total Allowances</li>
+                                            <li><IconifyIcon icon="solar:close-circle-broken" className="text-danger me-1" />Gross Pay</li>
                                             <li><IconifyIcon icon="solar:close-circle-broken" className="text-danger me-1" />Total Deductions</li>
-                                            <li><IconifyIcon icon="solar:close-circle-broken" className="text-danger me-1" />Net Salary</li>
+                                            <li><IconifyIcon icon="solar:close-circle-broken" className="text-danger me-1" />Net Wages</li>
                                             <li><IconifyIcon icon="solar:close-circle-broken" className="text-danger me-1" />Total Working Days</li>
                                             <li><IconifyIcon icon="solar:close-circle-broken" className="text-danger me-1" />Attendance Deduction</li>
                                             <li><IconifyIcon icon="solar:close-circle-broken" className="text-danger me-1" />Overtime Hours</li>
