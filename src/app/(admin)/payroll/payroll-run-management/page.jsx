@@ -1008,7 +1008,7 @@ const PayrollRunManagementPage = () => {
         } finally {
             setLoading(false);
         }
-    }, [fetchCompanies, fetchDepartments, fetchLocations, fetchPayPeriods, fetchPayrollRuns, fetchPayrollSettings, fetchEmployees]);
+    }, [fetchCompanies, fetchDepartments, fetchLocations, fetchPayPeriods, fetchPayrollRuns, fetchPayrollSettings, fetchEmployees, showAlert]);
 
 
     // Add this new export handler function
@@ -6523,7 +6523,7 @@ const PayrollRunManagementPage = () => {
                                                                     </div>
                                                                 </div>
                                                                 <Form.Text className="text-muted">
-                                                                    Employees will be filtered based on this payroll run's company and locations
+                                                                    Employees will be filtered based on this payroll run&apos;s company and locations
                                                                 </Form.Text>
                                                             </Form.Group>
                                                         </Col>
