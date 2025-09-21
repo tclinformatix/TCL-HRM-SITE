@@ -39,6 +39,7 @@ const TaxManagementPage = () => {
     const [showEmployeesWithTaxModal, setShowEmployeesWithTaxModal] = useState(false);
     const [showEmployeeTaxDetailsModal, setShowEmployeeTaxDetailsModal] = useState(false);
     const [showExportModal, setShowExportModal] = useState(false);
+    const [exportError, setExportError] = useState('');
 
     // Data states
     const [fiscalYearSummary, setFiscalYearSummary] = useState(null);
@@ -309,10 +310,11 @@ const TaxManagementPage = () => {
 
         try {
             setSubmitLoading(true);
+            setExportError(''); // Clear any previous errors
 
             const params = new URLSearchParams();
             params.append('type', format);
-            params.append('company', selectedCompany); // Add required company parameter
+            params.append('company', selectedCompany);
 
             if (fiscalYearStart) params.append('fiscal_start_year', fiscalYearStart);
             if (fiscalYearEnd) params.append('fiscal_end_year', fiscalYearEnd);
@@ -334,7 +336,6 @@ const TaxManagementPage = () => {
                 const link = document.createElement('a');
                 link.href = url;
 
-                // Get filename from backend response headers
                 const contentDisposition = response.headers.get('content-disposition');
                 let filename = `tax_report_${new Date().toISOString().slice(0, 19).replace(/:/g, '-')}.${format}`;
 
@@ -346,7 +347,6 @@ const TaxManagementPage = () => {
                 }
 
                 link.download = filename;
-
                 document.body.appendChild(link);
                 link.click();
                 document.body.removeChild(link);
@@ -354,13 +354,14 @@ const TaxManagementPage = () => {
 
                 showAlert(`Tax report exported successfully as ${format.toUpperCase()}`, 'success');
                 setShowExportModal(false);
-                setSelectedCompany(''); // Reset selection
+                setSelectedCompany('');
             } else {
                 const errorData = await response.json().catch(() => ({ error: 'Unknown error occurred' }));
-                throw new Error(errorData.error || 'Failed to export tax report');
+                const errorMessage = errorData.detail || errorData.error || `Failed to export tax report (${response.status})`;
+                setExportError(errorMessage);
             }
         } catch (error) {
-            showAlert(`Failed to export tax report: ${error.message}`, 'danger');
+            setExportError(`Network error: ${error.message}`);
         } finally {
             setSubmitLoading(false);
         }
@@ -1746,12 +1747,28 @@ const TaxManagementPage = () => {
                             </p>
                         </div>
 
+                        {/* Show export error if any */}
+                        {exportError && (
+                            <Alert variant="danger" className="mb-3">
+                                <div className="d-flex align-items-start">
+                                    <IconifyIcon icon="solar:danger-circle-broken" className="me-2 mt-1" />
+                                    <div>
+                                        <strong>Export Failed:</strong>
+                                        <div className="mt-1">{exportError}</div>
+                                    </div>
+                                </div>
+                            </Alert>
+                        )}
+
                         {/* Company Selection */}
                         <Form.Group className="mb-3">
                             <Form.Label>Select Company <span className="text-danger">*</span></Form.Label>
                             <Form.Select
                                 value={selectedCompany}
-                                onChange={(e) => setSelectedCompany(e.target.value)}
+                                onChange={(e) => {
+                                    setSelectedCompany(e.target.value);
+                                    setExportError(''); // Clear error when company changes
+                                }}
                                 required
                             >
                                 <option value="">Choose Company...</option>
@@ -1804,6 +1821,7 @@ const TaxManagementPage = () => {
                             onClick={() => {
                                 setShowExportModal(false);
                                 setSelectedCompany('');
+                                setExportError('');
                             }}
                             disabled={submitLoading}
                         >
