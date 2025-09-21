@@ -506,16 +506,25 @@ const PayrollRunManagementPage = () => {
     const filteredRebateEmployees = useMemo(() => {
         if (!rebateFilters.company) return [];
 
+        // Get payroll run locations for filtering
+        const payrollRunLocations = selectedPayrollRun ? (
+            Array.isArray(selectedPayrollRun.location)
+                ? selectedPayrollRun.location.map(loc => loc.toString())
+                : selectedPayrollRun.location
+                    ? [selectedPayrollRun.location.toString()]
+                    : []
+        ) : [];
+
         let filtered = employees.filter(emp => {
             const matchesCompany = emp.employee_company?.toString() === rebateFilters.company.toString();
-            return matchesCompany;
-        });
 
-        if (rebateFilters.location) {
-            filtered = filtered.filter(emp =>
-                emp.employee_working_location?.toString() === rebateFilters.location.toString()
-            );
-        }
+            // If override is enabled, filter by payroll run locations
+            const matchesLocation = calculationData.override_rebate_requirement
+                ? payrollRunLocations.length === 0 || payrollRunLocations.includes(emp.employee_working_location?.toString())
+                : !rebateFilters.location || emp.employee_working_location?.toString() === rebateFilters.location.toString();
+
+            return matchesCompany && matchesLocation;
+        });
 
         if (rebateFilters.department) {
             filtered = filtered.filter(emp =>
@@ -532,7 +541,7 @@ const PayrollRunManagementPage = () => {
         }
 
         return filtered;
-    }, [employees, rebateFilters, rebateSearchTerm]);
+    }, [employees, rebateFilters, rebateSearchTerm, selectedPayrollRun, calculationData.override_rebate_requirement]);
 
     // ==================== API FUNCTIONS ====================
 
@@ -6405,8 +6414,23 @@ const PayrollRunManagementPage = () => {
                                             const isChecked = e.target.checked;
                                             handleCalculationChange(e);
 
-                                            // Clear selected employees and reset filters when unchecked
-                                            if (!isChecked) {
+                                            if (isChecked && selectedPayrollRun) {
+                                                // Auto-populate with payroll run's company and locations
+                                                const payrollRunLocations = Array.isArray(selectedPayrollRun.location)
+                                                    ? selectedPayrollRun.location.map(loc => loc.toString())
+                                                    : selectedPayrollRun.location
+                                                        ? [selectedPayrollRun.location.toString()]
+                                                        : [];
+
+                                                setRebateFilters({
+                                                    company: selectedPayrollRun.company.toString(),
+                                                    location: '', // We'll filter by all payroll run locations in the useMemo
+                                                    department: ''
+                                                });
+                                                setRebateEmployees([]);
+                                                setRebateSearchTerm('');
+                                            } else {
+                                                // Clear when unchecked
                                                 setRebateEmployees([]);
                                                 setRebateFilters({
                                                     company: '',
@@ -6432,94 +6456,112 @@ const PayrollRunManagementPage = () => {
 
                                                 {/* Company, Location, Department Filters */}
                                                 <Row className="g-3 mb-3">
-                                                    <Col md={4}>
-                                                        <Form.Group>
-                                                            <Form.Label>Company <span className="text-danger">*</span></Form.Label>
-                                                            <Form.Select
-                                                                value={rebateFilters.company}
-                                                                onChange={(e) => {
-                                                                    const companyId = e.target.value;
-                                                                    setRebateFilters({
-                                                                        company: companyId,
-                                                                        location: '',
-                                                                        department: ''
-                                                                    });
-                                                                    // Clear selected employees when company changes
-                                                                    setRebateEmployees([]);
-                                                                }}
-                                                            >
-                                                                <option value="">Select Company</option>
-                                                                {companies.map(company => (
-                                                                    <option key={company.id} value={company.id}>
-                                                                        {company.name}
-                                                                    </option>
-                                                                ))}
-                                                            </Form.Select>
-                                                        </Form.Group>
-                                                    </Col>
+                                                    {!calculationData.override_rebate_requirement && (
+                                                        <Col md={6}>
+                                                            <Form.Group>
+                                                                <Form.Label>Company <span className="text-danger">*</span></Form.Label>
+                                                                <Form.Select
+                                                                    value={rebateFilters.company}
+                                                                    onChange={(e) => {
+                                                                        const companyId = e.target.value;
+                                                                        setRebateFilters({
+                                                                            company: companyId,
+                                                                            location: '',
+                                                                            department: ''
+                                                                        });
+                                                                        setRebateEmployees([]);
+                                                                    }}
+                                                                >
+                                                                    <option value="">Select Company</option>
+                                                                    {companies.map(company => (
+                                                                        <option key={company.id} value={company.id}>
+                                                                            {company.name}
+                                                                        </option>
+                                                                    ))}
+                                                                </Form.Select>
+                                                            </Form.Group>
+                                                        </Col>
+                                                    )}
 
-                                                    <Col md={4}>
-                                                        <Form.Group>
-                                                            <Form.Label>Location (Optional)</Form.Label>
-                                                            <Form.Select
-                                                                value={rebateFilters.location}
-                                                                onChange={(e) => {
-                                                                    const locationId = e.target.value;
-                                                                    setRebateFilters(prev => ({
-                                                                        ...prev,
-                                                                        location: locationId,
-                                                                        department: ''
-                                                                    }));
-                                                                    // Clear selected employees when location changes
-                                                                    setRebateEmployees(prev =>
-                                                                        prev.filter(empId => {
-                                                                            const emp = employees.find(e => e.employee_id === empId);
-                                                                            return emp && (!locationId || emp.employee_working_location?.toString() === locationId);
-                                                                        })
-                                                                    );
-                                                                }}
-                                                                disabled={!rebateFilters.company}
-                                                            >
-                                                                <option value="">All Locations</option>
-                                                                {filteredRebateLocations.map(location => (
-                                                                    <option key={location.id} value={location.id}>
-                                                                        {location.name}
-                                                                    </option>
-                                                                ))}
-                                                            </Form.Select>
-                                                        </Form.Group>
-                                                    </Col>
+                                                    {calculationData.override_rebate_requirement && selectedPayrollRun && (
+                                                        <Col md={12}>
+                                                            <Form.Group>
+                                                                <Form.Label>Payroll Run Details</Form.Label>
+                                                                <div className="p-3 bg-info bg-opacity-10 rounded border">
+                                                                    <div className="d-flex align-items-center justify-content-between">
+                                                                        <div>
+                                                                            <div className="fw-medium text-dark">{selectedPayrollRun.run_name}</div>
+                                                                            <small className="text-muted">
+                                                                                Company: {selectedPayrollRun.company_name}
+                                                                            </small>
+                                                                            <div className="mt-1">
+                                                                                <small className="text-info">
+                                                                                    Locations: {(() => {
+                                                                                        // Get payroll run location IDs
+                                                                                        const payrollRunLocationIds = Array.isArray(selectedPayrollRun.location)
+                                                                                            ? selectedPayrollRun.location.map(loc => loc.toString())
+                                                                                            : selectedPayrollRun.location
+                                                                                                ? [selectedPayrollRun.location.toString()]
+                                                                                                : [];
 
-                                                    <Col md={4}>
-                                                        <Form.Group>
-                                                            <Form.Label>Department (Optional)</Form.Label>
-                                                            <Form.Select
-                                                                value={rebateFilters.department}
-                                                                onChange={(e) => {
-                                                                    const deptId = e.target.value;
-                                                                    setRebateFilters(prev => ({
-                                                                        ...prev,
-                                                                        department: deptId
-                                                                    }));
-                                                                    // Clear selected employees when department changes
-                                                                    setRebateEmployees(prev =>
-                                                                        prev.filter(empId => {
-                                                                            const emp = employees.find(e => e.employee_id === empId);
-                                                                            return emp && (!deptId || emp.employee_department?.toString() === deptId);
-                                                                        })
-                                                                    );
-                                                                }}
-                                                                disabled={!rebateFilters.company}
-                                                            >
-                                                                <option value="">All Departments</option>
-                                                                {filteredRebateDepartments.map(department => (
-                                                                    <option key={department.id} value={department.id}>
-                                                                        {department.name}
-                                                                    </option>
-                                                                ))}
-                                                            </Form.Select>
-                                                        </Form.Group>
-                                                    </Col>
+                                                                                        if (payrollRunLocationIds.length === 0) return 'No locations';
+
+                                                                                        // Find location names
+                                                                                        const locationNames = payrollRunLocationIds.map(id => {
+                                                                                            const location = locations.find(loc => loc.id.toString() === id);
+                                                                                            return location ? (location.location_name || location.name) : `Location ${id}`;
+                                                                                        }).filter(Boolean);
+
+                                                                                        if (locationNames.length === 0) return 'Locations not found';
+                                                                                        if (locationNames.length === 1) return locationNames[0];
+                                                                                        if (locationNames.length === 2) return locationNames.join(', ');
+                                                                                        return `${locationNames[0]} +${locationNames.length - 1} more`;
+                                                                                    })()}
+                                                                                </small>
+                                                                            </div>
+                                                                        </div>
+                                                                    </div>
+                                                                </div>
+                                                                <Form.Text className="text-muted">
+                                                                    Employees will be filtered based on this payroll run's company and locations
+                                                                </Form.Text>
+                                                            </Form.Group>
+                                                        </Col>
+                                                    )}
+
+                                                    {!calculationData.override_rebate_requirement && (
+                                                        <Col md={6}>
+                                                            <Form.Group>
+                                                                <Form.Label>Location (Optional)</Form.Label>
+                                                                <Form.Select
+                                                                    value={rebateFilters.location}
+                                                                    onChange={(e) => {
+                                                                        const locationId = e.target.value;
+                                                                        setRebateFilters(prev => ({
+                                                                            ...prev,
+                                                                            location: locationId,
+                                                                            department: ''
+                                                                        }));
+                                                                        setRebateEmployees(prev =>
+                                                                            prev.filter(empId => {
+                                                                                const emp = employees.find(e => e.employee_id === empId);
+                                                                                return emp && (!locationId || emp.employee_working_location?.toString() === locationId);
+                                                                            })
+                                                                        );
+                                                                    }}
+                                                                    disabled={!rebateFilters.company}
+                                                                >
+                                                                    <option value="">All Locations</option>
+                                                                    {filteredRebateLocations.map(location => (
+                                                                        <option key={location.id} value={location.id}>
+                                                                            {location.name}
+                                                                        </option>
+                                                                    ))}
+                                                                </Form.Select>
+                                                            </Form.Group>
+                                                        </Col>
+                                                    )}
+
                                                 </Row>
 
                                                 {/* Employee Search and Selection */}
@@ -6599,7 +6641,9 @@ const PayrollRunManagementPage = () => {
                                                                 <div className="text-center py-3">
                                                                     <IconifyIcon icon="solar:users-group-rounded-broken" className="fs-48 text-muted mb-2" />
                                                                     <p className="text-muted mb-0">
-                                                                        {rebateSearchTerm ? 'No employees found matching search criteria' : 'No employees found for selected filters'}
+                                                                        {rebateSearchTerm ? 'No employees found matching search criteria' :
+                                                                            calculationData.override_rebate_requirement ? 'No employees found in this payroll run' :
+                                                                                'No employees found for selected filters'}
                                                                     </p>
                                                                 </div>
                                                             )}
@@ -6608,6 +6652,9 @@ const PayrollRunManagementPage = () => {
                                                         <div className="mt-2 text-center">
                                                             <small className="text-muted">
                                                                 {rebateEmployees.length} of {filteredRebateEmployees.length} employee(s) selected for rebate
+                                                                {calculationData.override_rebate_requirement && (
+                                                                    <span className="text-info ms-1">(from payroll run: {selectedPayrollRun?.run_name})</span>
+                                                                )}
                                                                 {rebateSearchTerm && filteredRebateEmployees.length !== employees.filter(emp => emp.employee_company?.toString() === rebateFilters.company?.toString()).length && (
                                                                     <span className="text-info ms-1">(filtered)</span>
                                                                 )}
